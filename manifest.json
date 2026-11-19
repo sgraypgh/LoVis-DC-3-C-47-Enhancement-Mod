@@ -1,0 +1,16 @@
+{
+  "dependencies": [],
+  "content_type": "MISC",
+  "title": "Enhanced DC-3",
+  "manufacturer": "Douglas",
+  "creator": "Lovis Simulation",
+  "package_version": "0.3.0",
+  "minimum_game_version": "1.23.12",
+  "package_order_hint": "CUSTOM_SIMOBJECTS_PATCH",
+  "release_notes": {
+    "neutral": {
+      "LastUpdate": "v0.3.0: Completed 11 system overhauls including Zulu clock, dual-engine pneumatic de-icer, Sperry series vacuum interlocks, DC generator cut-in & voltmeter fix, dual-engine hydraulics with transit dips, resistance-bulb temp bus power, R-1830 radial oil viscosity, fuel boost pump delta, gyro rotor inertia, and 4-position manifold pressure selector.",
+      "OlderHistory": "v0.2.3: Initial Zulu clock and pneumatic de-icer boot system updates."
+    }
+  }
+}

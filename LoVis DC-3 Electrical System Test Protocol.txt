@@ -1,0 +1,145 @@
+================================================================================
+LOVIS SIMULATION DUCKWORKS DC-3 — ELECTRICAL SYSTEM TEST PROTOCOL (MOD 16)
+================================================================================
+Aircraft Variants : Classic (dc3_interior.xml) & Retrofit (dc3_interior_retrofit.xml)
+Pre-Test Setup    : Run MSFSLayoutGenerator.exe on layout.json before launching MSFS.
+                    Load aircraft Cold & Dark at a ramp parking spot (Night or Dusk
+                    recommended to clearly observe 24V vs. 28V light dimming).
+
+--------------------------------------------------------------------------------
+PHASE I: COLD & DARK, 24V BATTERY BUS & AVIONICS ISOLATION
+--------------------------------------------------------------------------------
+[ ] TEST 01 — Cold & Dark Dead-Bus Baseline
+    - Setup : Battery Master OFF, External Power (GPU) OFF, Generators OFF.
+    - Verify:
+      1. Voltmeter ('GAUGE_ndl_volt') rests at 0.0V.
+      2. Left & Right Ammeters ('GAUGE_ndl_ampsB' / 'ampsA') rest dead-center at 0A (80).
+      3. Resistance-bulb CAT and CHT needles rest at unpowered stops (-10°C / 0°C).
+      4. Radar Altimeter warning lamp ('lowaltvis') and all interior/exterior lights OFF.
+
+[ ] TEST 02 — 24V Lead-Acid Resting Voltage & High-Draw Load Sag
+    - Setup : Turn Battery Master ON (leave Avionics Master, Pitot, Landing Lights OFF).
+    - Verify:
+      1. Voltmeter rises to ~24.2V - 24.5V (not 28.0V).
+      2. Both ammeters deflect slightly left of center into minor battery discharge.
+      3. CAT & CHT needles energize and indicate ambient/engine temperature (> 18V).
+      4. Turn Pitot Heat ON (+12A) and both Landing Lights ON (+16A):
+         - Both ammeters swing further left into heavy discharge.
+         - Voltmeter visibly sags downward under resistive load.
+
+[ ] TEST 03 — Avionics Bus Isolation ('bus.4') & 24V Incandescent Dimming
+    - Setup : Battery Master ON, Engines OFF (< 1,150 RPM), Avionics Master OFF.
+    - Verify:
+      1. All radios (COM 1/2, NAV 1/2, ADF, Transponder, GNS 430/530, KAP 140) remain
+         completely dark and unpowered.
+      2. Turn Nav Lights, Beacon, Landing Lights, and Rear Cockpit Spot ('SWITCH_Compass') ON:
+         - Lights illuminate at ~65% - 68% dimmed battery intensity.
+      3. Turn Avionics Master ON:
+         - All communication, navigation, and autopilot units power up cleanly.
+
+--------------------------------------------------------------------------------
+PHASE II: EXTERNAL POWER (GPU) & STARTER CRANKING VOLTAGE SAG
+--------------------------------------------------------------------------------
+[ ] TEST 04 — External Power (GPU) 29.5V Clamping
+    - Setup : Engines OFF, Battery Master ON, connect External Power / Battery Cart.
+    - Verify:
+      1. Voltmeter rises to 29.5V (clamped below the 30V redline stop).
+      2. Exterior and interior lights brighten to 100% intensity.
+      3. Disconnect External Power before starting Test 05.
+
+[ ] TEST 05 — Warm vs. Sub-Zero Cold-Soaked Starter Cranking Sag
+    - Part A (Warm OAT > 15°C, Battery Only, GPU OFF):
+      1. Engage Engine 1 Starter ('startswitch'):
+         - Voltmeter sags by ~5.5V (dropping from ~24.5V down to ~18.5V - 19.0V).
+         - Active exterior and cockpit lights visibly dim during cranking.
+         - Voltmeter and lights rebound immediately upon starter release.
+    - Part B (Sub-Zero OAT < 0°C via Weather Menu, Battery Only, GPU OFF):
+      1. Set outside ambient temperature to -15°C and engage Engine 1 Starter:
+         - Cranking sag deepens to -8.5V (clamping at the 15.5V floor).
+         - Because bus voltage drops below 18V, CAT/CHT resistance-bulb gauges drop
+           offline during cranking and recover once the starter disengages.
+         - EFB '24V SHIP BATTERY' % drains noticeably faster during cold cranking.
+
+--------------------------------------------------------------------------------
+PHASE III: GENERATOR CUT-IN, REGULATOR TRIM, OVERLOAD & RUNAWAY DRILLS
+--------------------------------------------------------------------------------
+[ ] TEST 06 — Reverse-Current Relay Cut-In & GPU Conflict Interlock
+    - Part A (GPU Conflict Test):
+      1. With External Power still connected and both Generator Switches ON, start
+         Engine 1 and advance throttle past 1,200 RPM for > 3.0 seconds:
+         - Generator 1 reverse-current relay trips offline ('L:Lovis_Gen1_Relay_Tripped = 1').
+      2. Disconnect External Power, then hold Generator 1 Switch momentarily to
+         RESET (Position 2):
+         - Generator 1 comes online cleanly; voltmeter regulates at 28.0V.
+    - Part B (Normal Cut-In & 28V Light Brightening):
+      1. Start both engines, ensure GPU is disconnected, and slowly advance throttles:
+         - Below 1,150 RPM: Ammeters remain in discharge; lights stay at ~68% dim.
+         - Crossing 1,150 RPM: Relays close, voltmeter steps up to 28.0V, ammeters
+           swing right into positive charge, and interior/exterior lights brighten to 100%.
+
+[ ] TEST 07 — Carbon-Pile Voltage Regulator Load Sharing & 50A Overload Wear
+    - Part A (Asymmetric Regulator Trim — test via SPAD.neXt or wear):
+      1. Set 'L:Lovis_Wear_Gen1_Health = 60' and 'L:Lovis_Wear_Gen2_Health = 100':
+         - Right ammeter carries ~66% of total bus load while Left ammeter carries ~34%.
+      2. Shut down Engine 1 (or turn Generator 1 OFF):
+         - Right ammeter immediately swings up to carry 100% of total bus load.
+    - Part B (Single-Generator 50A Continuous Overload):
+      1. On a single generator, turn ON Pitot Heat (+12A) and both Landing Lights (+16A)
+         so total load exceeds 50.0A:
+         - Active generator health degrades at 0.04%/sec and logs a 'GEN' squawk (Bit 8)
+           on EFB Tab II until Pitot Heat or Landing Lights are shed below 50A.
+
+[ ] TEST 08 — Carbon-Pile Regulator Runaway Emergency Drill (SPAD.neXt Trigger)
+    - Setup : Both engines running at cruise RPM (1,800 RPM), both Generators ON.
+    - Trigger: Set 'L:Lovis_Fail_GenReg1 = 1' in SPAD.neXt (or via Bathtub squawk).
+    - Verify:
+      1. Voltmeter pegs at 30.0V (31.5V internal bus surge).
+      2. Left Ammeter ('GAUGE_ndl_ampsB') pegs at +75A; Right Ammeter ('ampsA')
+         swings negative into -18A reverse current.
+      3. After 4.0 seconds, Generator 2's reverse-current relay trips offline.
+      4. Execute Emergency Drill:
+         - Turn Generator 1 Switch OFF -> Bus voltage drops back to battery (~24.2V).
+         - Hold Generator 2 Switch momentarily to RESET (Position 2) -> Generator 2
+           re-engages, restoring normal 28.0V single-generator operation.
+
+--------------------------------------------------------------------------------
+PHASE IV: FEATHER PUMP SURGE, PITOT THERMAL TRIP, EFB RESET & RETROFIT PARITY
+--------------------------------------------------------------------------------
+[ ] TEST 09 — Propeller Feathering Pump 8-Second +65A Motor Surge
+    - Setup : Engine 1 running at 1,800 RPM, Generator 1 ON (28.0V).
+    - Action: Press Left Propeller Feathering Button ('DC3_propfeather1'):
+      1. For 8.0 seconds, Left Ammeter spikes by +65A and voltmeter sags by ~2.5V
+         (to ~25.5V), with subtle incandescent light dimming.
+      2. After 8.0 seconds, feather pump motor completes transit and ammeter/voltmeter
+         return to normal cruise values without triggering 50A overload wear.
+      3. Return feather button to normal unfeathered position.
+
+[ ] TEST 10 — Warm-Weather Ground Pitot Thermal Breaker Trip
+    - Setup : Aircraft parked on ground ('SIM ON GROUND = 1'), OAT > 15°C, Battery ON.
+    - Action: Turn Pitot Heat ON and leave undisturbed for 5 minutes (300 seconds):
+      1. At 300 seconds, Pitot Heat automatically trips OFF ('K:PITOT_HEAT_OFF').
+      2. A 'SYS' electrical squawk (Bit 8) logs on EFB Tab II.
+
+[ ] TEST 11 — EFB Form 41-B Shop Overhaul Reset & Retrofit Variant Check
+    - Action: Park on ground (< 50 RPM, Parking Brake ON), open MSFS 2024 EFB ->
+              'DC-3 Logbook' -> Tab II -> Click 'OVERHAUL ENGINES' & 'OVERHAUL AIRFRAME':
+      1. 'Gen1' and 'Gen2' health reset to 100%, 'Fail_GenReg1/2' and
+         'Gen1/2_Relay_Tripped' clear to 0, and ammeters return to a 50/50 split.
+    - Variant Check: Load the Retrofit DC-3 ('dc3_interior_retrofit.xml') and confirm
+      'AS140_Screen_1' (KAP 140) and 'emissive_rearlights' dim/brighten with bus
+      voltage while GNS 430/530 screens obey the Avionics Master Switch.
+
+--------------------------------------------------------------------------------
+EXPECTED BUS VOLTAGE & BRIGHTNESS QUICK REFERENCE MATRIX
+--------------------------------------------------------------------------------
+Operating Condition                     | Bus Volts | Light Factor | Gauge / System State
+----------------------------------------|-----------|--------------|----------------------
+Cold & Dark (Battery & GPU OFF)         |   0.0V    |     0.00     | All electric gauges dead
+Cold Cranking (-15°C OAT, Bat Only)     |  15.5V    |     0.25     | CAT/CHT drop offline (<18V)
+Warm Cranking (+20°C OAT, Bat Only)     |  18.8V    |     0.46     | Lights dim; gauges active
+24V Battery Resting (Idle < 1,150 RPM)  |  24.2V    |     0.68     | Lights ~68%; ammeters discharge
+Generator Online + Feather Pump (8s)    |  25.5V    |     0.77     | +65A surge; transient sag
+Generators Online (> 1,150 RPM Normal)  |  28.0V    |     1.00     | Full 100% brightness; charging
+External Power / GPU Connected          |  29.5V    |     1.00     | Clamped < 30V stop
+Regulator Runaway Fault                 |  31.5V    |     1.00     | Voltmeter pegged 30V; +75A
+================================================================================

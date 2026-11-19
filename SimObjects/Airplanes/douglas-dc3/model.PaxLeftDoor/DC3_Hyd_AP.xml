@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModelInfo guid="{8f4a2c10-9b3d-4e7a-8c11-2d5f9a0e4b71}" version="1.1">
+  <LODS>
+    <LOD minSize="0" ModelFile="DC3_Hyd_AP.gltf"/>
+  </LODS>
+</ModelInfo>

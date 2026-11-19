@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModelInfo guid="{9c5b3d21-1a4e-5f8b-9d22-3e6a0b1f5c82}" version="1.1">
+  <LODS>
+    <LOD minSize="0" ModelFile="DC3_Hyd_Gear.gltf"/>
+  </LODS>
+</ModelInfo>

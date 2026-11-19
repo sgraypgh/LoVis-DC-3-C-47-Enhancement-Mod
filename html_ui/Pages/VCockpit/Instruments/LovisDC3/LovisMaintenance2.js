@@ -1,0 +1,138 @@
+class LovisMaintenance2 extends BaseInstrument {
+    constructor() {
+        super();
+        this.engBits = [
+            { bit: 1, name: "PROP" },
+            { bit: 2, name: "ENG" },
+            { bit: 4, name: "CHT" },
+            { bit: 8, name: "GEN" },
+            { bit: 16, name: "FIRE" },
+            { bit: 32, name: "PMP" },
+            { bit: 64, name: "PLG" }
+        ];
+        this.sysBits = [
+            { bit: 1, name: "FLAP" },
+            { bit: 2, name: "GEAR" },
+            { bit: 4, name: "HYD" },
+            { bit: 8, name: "VAC" },
+            { bit: 16, name: "BRK" }
+        ];
+    }
+
+    get templateID() { return "LovisMaintenance2"; }
+
+    colorForPct(pct) {
+        if (pct <= 45) return "#ff5252";
+        if (pct <= 75) return "#ffd740";
+        return "#69f0ae";
+    }
+
+    cycleLabel(mask, bitList) {
+        if (!mask || mask <= 0) return "OK";
+        let active = [];
+        for (let f of bitList) {
+            if ((mask & f.bit) !== 0) active.push(f.name);
+        }
+        if (active.length === 0) return "OK";
+        if (active.length === 1) return active[0];
+        let simSec = SimVar.GetSimVarValue("E:SIMULATION TIME", "seconds") || 0;
+        let idx = Math.floor(simSec / 2.5) % active.length;
+        return active[idx] + " " + (idx + 1) + "/" + active.length;
+    }
+
+    Update() {
+        super.Update();
+        let mf = this.querySelector("#Mainframe2");
+        if (!mf) return;
+
+        let onGround = SimVar.GetSimVarValue("SIM ON GROUND", "bool");
+        let rpm1 = SimVar.GetSimVarValue("GENERAL ENG RPM:1", "rpm");
+        let rpm2 = SimVar.GetSimVarValue("GENERAL ENG RPM:2", "rpm");
+        let pBrake = SimVar.GetSimVarValue("BRAKE PARKING INDICATOR", "bool");
+        let sel = Math.round(SimVar.GetSimVarValue("L:DC3_manifold_gauge_select", "enum"));
+
+        if (onGround && rpm1 < 50 && rpm2 < 50 && pBrake && sel !== 3) {
+            mf.style.display = "flex";
+            let c1 = this.querySelector("#m2-c1");
+            let c2 = this.querySelector("#m2-c2");
+            let n1 = this.querySelector("#m2-n1");
+            let n2 = this.querySelector("#m2-n2");
+
+            c1.style.fontSize = "11px";
+            c2.style.fontSize = "11px";
+            n1.style.fontSize = "11px";
+            n2.style.fontSize = "11px";
+
+            if (sel === 2) {
+                let eg1 = SimVar.GetSimVarValue("L:Lovis_Wear_Eng1_Health", "number") || 100.0;
+                let pr1 = SimVar.GetSimVarValue("L:Lovis_Wear_Prop1_Health", "number") || 100.0;
+                let gn1 = SimVar.GetSimVarValue("L:Lovis_Wear_Gen1_Health", "number") || 100.0;
+                let bt1 = Math.round(SimVar.GetSimVarValue("L:Lovis_Fault_Eng1", "number") || 0);
+
+                let eg2 = SimVar.GetSimVarValue("L:Lovis_Wear_Eng2_Health", "number") || 100.0;
+                let pr2 = SimVar.GetSimVarValue("L:Lovis_Wear_Prop2_Health", "number") || 100.0;
+                let gn2 = SimVar.GetSimVarValue("L:Lovis_Wear_Gen2_Health", "number") || 100.0;
+                let bt2 = Math.round(SimVar.GetSimVarValue("L:Lovis_Fault_Eng2", "number") || 0);
+
+                c1.innerHTML = "EG1:" + eg1.toFixed(0) + "%<br>GN1:" + gn1.toFixed(0) + "%";
+                c1.style.color = this.colorForPct(Math.min(eg1, gn1));
+
+                let lbl1 = this.cycleLabel(bt1, this.engBits);
+                let col1 = (bt1 > 0) ? "#ff5252" : "#69f0ae";
+                c2.style.color = this.colorForPct(pr1);
+                c2.innerHTML = "PR1:" + pr1.toFixed(0) + "%<br><span style='color:" + col1 + ";'>" + lbl1 + "</span>";
+
+                n1.innerHTML = "EG2:" + eg2.toFixed(0) + "%<br>GN2:" + gn2.toFixed(0) + "%";
+                n1.style.color = this.colorForPct(Math.min(eg2, gn2));
+
+                let lbl2 = this.cycleLabel(bt2, this.engBits);
+                let col2 = (bt2 > 0) ? "#ff5252" : "#69f0ae";
+                n2.style.color = this.colorForPct(pr2);
+                n2.innerHTML = "PR2:" + pr2.toFixed(0) + "%<br><span style='color:" + col2 + ";'>" + lbl2 + "</span>";
+            } else if (sel === 1) {
+                let flp = SimVar.GetSimVarValue("L:Lovis_Wear_Flap_Health", "number") || 100.0;
+                let ger = SimVar.GetSimVarValue("L:Lovis_Wear_Gear_Health", "number") || 100.0;
+                let hyd = SimVar.GetSimVarValue("L:Lovis_Wear_Hyd_Health", "number") || 100.0;
+                let vac = SimVar.GetSimVarValue("L:Lovis_Wear_Vac_Health", "number") || 100.0;
+                let brk = SimVar.GetSimVarValue("L:Lovis_Wear_Brakes_Health", "number") || 100.0;
+                let co2 = SimVar.GetSimVarValue("L:Lovis_CO2_Bottle_Used", "bool");
+                let btS = Math.round(SimVar.GetSimVarValue("L:Lovis_Fault_Sys", "number") || 0);
+                let cyc = Math.round(SimVar.GetSimVarValue("L:Lovis_Landing_Cycles", "number") || 0);
+
+                c1.innerHTML = "FLP:" + flp.toFixed(0) + "%<br>HYD:" + hyd.toFixed(0) + "%";
+                c1.style.color = this.colorForPct(Math.min(flp, hyd));
+
+                c2.innerHTML = "GER:" + ger.toFixed(0) + "%<br>VAC:" + vac.toFixed(0) + "%";
+                c2.style.color = this.colorForPct(Math.min(ger, vac));
+
+                let lblS = this.cycleLabel(btS, this.sysBits);
+                let colS = (btS > 0) ? "#ff5252" : "#69f0ae";
+                n1.style.color = this.colorForPct(brk);
+                n1.innerHTML = "BRK:" + brk.toFixed(0) + "%<br><span style='color:" + colS + ";'>" + lblS + "</span>";
+
+                n2.style.color = co2 ? "#ff5252" : "#69f0ae";
+                n2.innerHTML = (co2 ? "CO2:MT" : "CO2:OK") + "<br><span style='color:#69f0ae;'>CYC:" + cyc.toString().padStart(3, "0") + "</span>";
+            } else {
+                // Pos 0 (BLEED ENG LINES): Top Radio = Oil-Pressure Hobbs (HB1 / HB2 & LAST), Bottom Radio = Inspection (INSP / DUE)
+                let hb1 = SimVar.GetSimVarValue("L:Lovis_Hobbs_Eng1", "number") || 0.0;
+                let hb2 = SimVar.GetSimVarValue("L:Lovis_Hobbs_Eng2", "number") || 0.0;
+                let lst = SimVar.GetSimVarValue("L:Lovis_Flight_Last", "number") || 0.0;
+                let hrs = SimVar.GetSimVarValue("L:Lovis_Hours_Since_Insp", "number") || 0.0;
+                let rem = 10.0 - hrs;
+                let inspCol = (hrs >= 10.0) ? "#ff5252" : (hrs >= 8.0 ? "#ffd740" : "#69f0ae");
+
+                c1.style.color = "#69f0ae";
+                c1.innerHTML = "HB1:" + hb1.toFixed(1).padStart(6, "0") + "<br>HB2:" + hb2.toFixed(1).padStart(6, "0");
+                c2.style.color = "#69f0ae";
+                c2.innerHTML = "LAST:" + lst.toFixed(1) + "H<br>&nbsp;";
+
+                n1.style.color = inspCol;
+                n1.innerHTML = "INSP:" + hrs.toFixed(1) + "H<br>" + (rem >= 0 ? ("DUE:" + rem.toFixed(1) + "H") : "OVERDUE!");
+                n2.textContent = "";
+            }
+        } else {
+            mf.style.display = "none";
+        }
+    }
+}
+registerInstrument("lovis-maintenance2", LovisMaintenance2);

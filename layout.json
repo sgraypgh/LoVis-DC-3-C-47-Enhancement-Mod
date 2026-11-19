@@ -1,0 +1,179 @@
+{
+  "content": [
+    {
+      "path": "LoVis DC-3 Electrical System Test Protocol.txt",
+      "size": 9913,
+      "date": 134394541696222182
+    },
+    {
+      "path": "LoVis DC-3 Master Flight Test Protocol.txt",
+      "size": 13311,
+      "date": 134394885152006814
+    },
+    {
+      "path": "readme.txt",
+      "size": 53370,
+      "date": 134394877497463771
+    },
+    {
+      "path": "html_ui/efb_ui/efb_apps/LovisDC3Logbook/LovisDC3Logbook.css",
+      "size": 3708,
+      "date": 134392573281424039
+    },
+    {
+      "path": "html_ui/efb_ui/efb_apps/LovisDC3Logbook/LovisDC3Logbook.js",
+      "size": 15114,
+      "date": 134392569315579317
+    },
+    {
+      "path": "html_ui/efb_ui/efb_apps/LovisDC3Logbook/Assets/app-icon.svg",
+      "size": 638,
+      "date": 134392567636444338
+    },
+    {
+      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/autopilot_dial.png",
+      "size": 144238,
+      "date": 134393521841240259
+    },
+    {
+      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/DC3_AP_Hyd.html",
+      "size": 585,
+      "date": 134395055117068787
+    },
+    {
+      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/DC3_Gear_Hyd.html",
+      "size": 587,
+      "date": 134395055039284201
+    },
+    {
+      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/DC3_Hydraulics.css",
+      "size": 555,
+      "date": 134395054824482866
+    },
+    {
+      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/DC3_Hydraulics.js",
+      "size": 1393,
+      "date": 134393508919650183
+    },
+    {
+      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/gear_dial.png",
+      "size": 182295,
+      "date": 134393524205453801
+    },
+    {
+      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/gear_needle.png",
+      "size": 19242,
+      "date": 134393522465398868
+    },
+    {
+      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/LovisMaintenance2.html",
+      "size": 1590,
+      "date": 134391443230559600
+    },
+    {
+      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/LovisMaintenance2.js",
+      "size": 7103,
+      "date": 134391675898599663
+    },
+    {
+      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/LovisPersistence.html",
+      "size": 1623,
+      "date": 134391438669473237
+    },
+    {
+      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/LovisPersistence.js",
+      "size": 31458,
+      "date": 134394876853120330
+    },
+    {
+      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/needle.png",
+      "size": 25353,
+      "date": 134393521857830569
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3/systems.cfg",
+      "size": 28156,
+      "date": 134394497473570284
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3/model.common/dc3_interior.xml",
+      "size": 190848,
+      "date": 134395355666549158
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3/model.common/dc3_interior_retrofit.xml",
+      "size": 191748,
+      "date": 134395355756214521
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/dc3PAXL_interior.xml",
+      "size": 654,
+      "date": 133126617214969418
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/dc3PAXL_interior_LOD00.bin",
+      "size": 44533084,
+      "date": 133235511644101929
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/dc3PAXL_interior_LOD00.gltf",
+      "size": 2411001,
+      "date": 133235513910624587
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/DC3_Hyd_AP.bin",
+      "size": 140,
+      "date": 134393559712657359
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/DC3_Hyd_AP.gltf",
+      "size": 1446,
+      "date": 134393559712682503
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/DC3_Hyd_AP.xml",
+      "size": 193,
+      "date": 134393559712692884
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/DC3_Hyd_Gear.bin",
+      "size": 140,
+      "date": 134393559712692884
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/DC3_Hyd_Gear.gltf",
+      "size": 1454,
+      "date": 134393559712692884
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/DC3_Hyd_Gear.xml",
+      "size": 195,
+      "date": 134393559712703480
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3/panel/panel.cfg",
+      "size": 737,
+      "date": 134395152605382680
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3/panel.retrofit/panel.cfg",
+      "size": 822,
+      "date": 134395152714090921
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3/texture/DIALSD_ALB.PNG.KTX2",
+      "size": 5593040,
+      "date": 134392787000000006
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3/texture/DIALSD_ALB.PNG.KTX2.json",
+      "size": 127,
+      "date": 134392787000000006
+    },
+    {
+      "path": "SimObjects/Airplanes/douglas-dc3-livery-PLmetal/model.PAXL/model.CFG",
+      "size": 1096,
+      "date": 134393576446754285
+    }
+  ]
+}
