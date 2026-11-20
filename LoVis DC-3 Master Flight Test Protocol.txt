@@ -32,14 +32,17 @@ Other sections below retain their original expectations; they are not all
 validated acceptance criteria.
 
 [ ] E.00a - Fouling buildup suspension
-    - On a normal Classic start, compare per-engine fouling and PLG bits
-      before and after the initial low-RPM warm-up. Neither should increase
-      from the removed startup trigger; retain existing squawks and log entries.
-    - If open cowls and low power occur during normal flight, compare fouling
-      without extending or changing the flight solely to create that condition.
-      The removed cowl trigger should not add fouling. Existing cleanup can
-      reduce values under its separate conditions; no faults need be injected.
-    - Retrofit and live validation remain pending.
+    - PARTIAL (Classic startup): a one-second read-only trace captured the
+      left engine starting while rich. Mixture reached 86-87% as RPM fell
+      below 800, remaining about 636-795 RPM for approximately 18 seconds.
+      Fouling stayed at 0.00% and no PLG bits appeared. The right engine was
+      already running near 1,060 RPM and also remained at 0.00%. This directly
+      validates the removed startup buildup trigger for the observed engine.
+    - Post-warm-up, climb, cruise, landing and shutdown snapshots also showed
+      0.00% fouling on both engines and no engine fault bits.
+    - The former cowl-open/low-power buildup condition was not deliberately
+      created or naturally observed in this flight; do not extend a flight
+      solely to provoke it. Retrofit live validation remains pending.
 
 [ ] E.00 - Takeoff-RPM wear change
     - PARTIAL: a normal Classic takeoff after the shared timer removal was
