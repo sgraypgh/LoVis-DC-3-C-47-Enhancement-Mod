@@ -9,6 +9,9 @@
             this.filter = "ALL";
             this.lastLogStr = "";
             this.timer = null;
+            this.activeTab = "tab-service";
+            this.diagnosticErrors = new Set();
+            this.identityErrors = new Set();
         }
 
         onOpen() {
@@ -29,6 +32,8 @@
                     btn.classList.add("active");
                     const pane = root.querySelector("#" + btn.dataset.tab);
                     if (pane) pane.classList.add("active");
+                    this.activeTab = btn.dataset.tab;
+                    if (this.activeTab === "tab-diagnostics") this.refreshDiagnostics();
                 };
             });
             root.querySelector("#btn-service").onclick = () => SimVar.SetSimVarValue("L:Lovis_Service_Aircraft", "bool", 1);
@@ -65,6 +70,25 @@
             const root = this.rootRef.getOrDefault();
             if (!root) return;
             const g = (n) => (typeof SimVar !== "undefined" ? SimVar.GetSimVarValue(n, "number") : 0) || 0;
+            const text = (name) => {
+                if (typeof SimVar === "undefined" || typeof SimVar.GetSimVarValue !== "function") return "";
+                try {
+                    const value = SimVar.GetSimVarValue(name, "string");
+                    this.identityErrors.delete(name);
+                    return typeof value === "string" ? value.replace(/\0/g, "").trim() : "";
+                } catch (error) {
+                    if (!this.identityErrors.has(name)) {
+                        console.error("LoVis logbook could not read " + name, error);
+                        this.identityErrors.add(name);
+                    }
+                    return "";
+                }
+            };
+            const airline = text("ATC AIRLINE");
+            const title = text("TITLE");
+            root.querySelector("#livery-identity").textContent = title
+                ? title + (airline ? " | AIRLINE CALLSIGN: " + airline : "")
+                : airline ? "AIRLINE CALLSIGN: " + airline : "AIRCRAFT: UNAVAILABLE";
             const hb1 = g("L:Lovis_Hobbs_Eng1"), hb2 = g("L:Lovis_Hobbs_Eng2"), cyc = Math.round(g("L:Lovis_Landing_Cycles"));
             const insp = g("L:Lovis_Hours_Since_Insp"), due = Math.max(0, 10 - insp);
 
@@ -118,7 +142,89 @@
                 ? "GROUND CREW READY — SELECT SERVICING ACTION"
                 : "LOCKED IN FLIGHT (PARK ON GROUND, <50 RPM, BRAKE SET)";
 
+            if (this.activeTab === "tab-diagnostics") this.refreshDiagnostics();
             this.renderLog();
+        }
+
+        refreshDiagnostics() {
+            const root = this.rootRef.getOrDefault();
+            if (!root) return;
+            const available = typeof SimVar !== "undefined" && typeof SimVar.GetSimVarValue === "function";
+            const read = (name, unit) => {
+                if (!available) return null;
+                try {
+                    const value = SimVar.GetSimVarValue(name, unit);
+                    if (unit === "bool" && typeof value === "boolean") {
+                        this.diagnosticErrors.delete(name);
+                        return value ? 1 : 0;
+                    }
+                    if (typeof value !== "number" || !Number.isFinite(value)) return null;
+                    this.diagnosticErrors.delete(name);
+                    return value;
+                } catch (error) {
+                    if (!this.diagnosticErrors.has(name)) {
+                        console.error("LoVis diagnostics could not read " + name, error);
+                        this.diagnosticErrors.add(name);
+                    }
+                    return null;
+                }
+            };
+            const number = (value, digits, unit = "") =>
+                value === null ? "N/A" : value.toFixed(digits) + unit;
+            const flag = (value) => value === 0 ? "OFF" : value === 1 ? "ON" : "N/A";
+            const active = v => v === 1 ? "ink-ok" : "";
+            const failure = v => v === 1 ? "ink-red" : "";
+            const percent = v => v >= 0 && v <= 100;
+            const health = v => percent(v) ? this.cls(v, 75, 45) : "";
+            const quantity = v => v >= 0 && v <= 29 ? this.cls(v, 20, 15) : "";
+            const carbIce = v => percent(v) ? (v > 15 ? "ink-red" : v > 0 ? "ink-warn" : "") : "";
+            const fouling = v => percent(v) ? (v > 40 ? "ink-red" : v > 25 ? "ink-warn" : "") : "";
+            const counter = v => v > 180 ? "ink-red" : v > 0 ? "ink-warn" : "";
+            const faultBits = v => Number.isInteger(v) && v > 0 ? "ink-warn" : "";
+            const colored = (value, format, classify, tag) => {
+                const text = format(value);
+                const color = value === null ? "" : classify(value);
+                const label = { "ink-ok": "Active or normal", "ink-warn": "Caution", "ink-red": "Warning" }[color];
+                return color ? `<${tag} class="${color}" aria-label="${label}: ${text}">${text}</${tag}>` : `<${tag}>${text}</${tag}>`;
+            };
+            const engine = (name, unit, format, classify = () => "") =>
+                [1, 2].map(index => colored(read(name(index), unit), format, classify, "td"));
+            const rows = [
+                ["RPM", engine(i => "GENERAL ENG RPM:" + i, "rpm", v => number(v, 0))],
+                ["Manifold pressure", engine(i => "RECIP ENG MANIFOLD PRESSURE:" + i, "inHg", v => number(v, 1, " inHg"))],
+                ["Native CHT", engine(i => "ENG CYLINDER HEAD TEMPERATURE:" + i, "celsius", v => number(v, 1, " C"))],
+                ["Oil temperature", engine(i => "ENG OIL TEMPERATURE:" + i, "celsius", v => number(v, 1, " C"))],
+                ["Engine health", engine(i => "L:Lovis_Wear_Eng" + i + "_Health", "number", v => number(v, 2, "%"), health)],
+                ["Propeller health", engine(i => "L:Lovis_Wear_Prop" + i + "_Health", "number", v => number(v, 2, "%"), health)],
+                ["Generator health", engine(i => "L:Lovis_Wear_Gen" + i + "_Health", "number", v => number(v, 2, "%"), health)],
+                ["Oil quantity", engine(i => "L:Lovis_Eng" + i + "_Oil_Gal", "number", v => number(v, 3, " gal"), quantity)],
+                ["Pilot throttle", engine(i => "L:DUCKWORKS_THROTTLE" + i + "_SET", "number", v => number(v === null ? null : v * 100, 1, "%"))],
+                ["Native throttle", engine(i => "GENERAL ENG THROTTLE LEVER POSITION:" + i, "percent", v => number(v, 1, "%"))],
+                ["High blower", engine(i => "L:C47_supercharger_eng" + i, "number", flag, active)],
+                ["Carb ice", engine(i => "L:Lovis_Carb_Ice_" + i, "number", v => number(v, 1, "%"), carbIce)],
+                ["Plug fouling", engine(i => "L:Lovis_Plug_Foul_" + i, "number", v => number(v, 1, "%"), fouling)],
+                ["Boost switch", engine(i => "GENERAL ENG FUEL PUMP SWITCH:" + i, "bool", flag, active)],
+                ["Native boost on", engine(i => "GENERAL ENG FUEL PUMP ON:" + i, "bool", flag, active)],
+                ["Duckworks boost", engine(i => "L:Duckworks_Switch_Fuel_Pump_" + i, "number", flag, active)],
+                ["Pump failure", engine(i => "L:Lovis_Fail_EngFPump" + i, "number", flag, failure)],
+                ["Engine failure", engine(i => "L:Lovis_Fail_Eng" + i, "number", flag, failure)],
+                ["Fire", engine(i => "L:Lovis_Fire_Eng" + i, "number", flag, failure)],
+                ["Native failure", engine(i => "ENG FAILED:" + i, "bool", flag, failure)],
+                ["LoVis owns failure", engine(i => "L:Lovis_Eng" + i + "_Failure_Owned", "number", flag, v => v === 1 ? "ink-warn" : "")],
+                ["Logged fault bits", engine(i => "L:Lovis_Fault_Eng" + i, "number", v => number(v, 0), faultBits)],
+                ["Overheat counter", engine(i => "L:eng" + i + "failcount", "number", v => number(v, 0), counter)]
+            ];
+            root.querySelector("#diagnostics-status").textContent = available
+                ? "READ ONLY — UPDATES ABOUT TWICE PER SECOND WHILE OPEN. PAUSE MAY HOLD VALUES; ZERO DOES NOT PROVE LOVIS IS INITIALIZED."
+                : "READ ONLY — SIMVAR API UNAVAILABLE; READINGS CANNOT BE VERIFIED.";
+            root.querySelector("#diagnostics-power").innerHTML =
+                "BATTERY: " + colored(read("ELECTRICAL MASTER BATTERY", "bool"), flag, active, "span") +
+                "  |  CHARGE: " + colored(read("L:Lovis_Battery_Charge_Pct", "number"), v => number(v, 1, "%"),
+                    v => percent(v) ? this.cls(v, 60, 35) : "", "span") +
+                "  |  MAIN BUS: " + number(read("ELECTRICAL MAIN BUS VOLTAGE", "volts"), 1, " V");
+            root.querySelector("#diagnostics-body").innerHTML = rows.map(([label, values]) =>
+                `<tr><td>${label}</td>${values[0]}${values[1]}</tr>`
+            ).join("");
         }
 
         renderLog() {
@@ -152,9 +258,10 @@
             return h("div", { ref: this.rootRef, class: "lovis-efb-cover" },
                 h("div", { class: "lovis-parchment" },
                     h("div", { class: "lovis-hdr" },
-                        h("div", { class: "lovis-code" }, "WAR DEPT. A.A.F. FORM NO. 41-B \u2022 LOVIS SIMULATION"),
+                        h("div", { class: "lovis-code" }, "CIVIL AVIATION RECORD \u2022 LOVIS SIMULATION"),
                         h("div", { class: "lovis-title" }, "AIRCRAFT FLIGHT & MAINTENANCE RECORD"),
-                        h("div", { class: "lovis-sub" }, "DOUGLAS C-47 / DC-3 \u2022 PRATT & WHITNEY R-1830-92 TWIN WASP")
+                        h("div", { class: "lovis-sub" }, "DOUGLAS DC-3"),
+                        h("div", { id: "livery-identity", class: "lovis-sub" }, "AIRCRAFT: UNAVAILABLE")
                     ),
                     h("div", { class: "lovis-meta" },
                         h("div", null, "ENG 1 HOBBS: ", h("span", { id: "val-hb1" }, "0.0"), " HRS"),
@@ -165,7 +272,8 @@
                     h("div", { class: "lovis-tabs" },
                         h("button", { class: "lovis-tab-btn active", "data-tab": "tab-service" }, "I. LINE SERVICING"),
                         h("button", { class: "lovis-tab-btn", "data-tab": "tab-shop" }, "II. SHOP OVERHAUL"),
-                        h("button", { class: "lovis-tab-btn", "data-tab": "tab-log" }, "III. CONTINUOUS LOG")
+                        h("button", { class: "lovis-tab-btn", "data-tab": "tab-log" }, "III. CONTINUOUS LOG"),
+                        h("button", { class: "lovis-tab-btn", "data-tab": "tab-diagnostics" }, "IV. DIAGNOSTICS")
                     ),
                     h("div", { id: "tab-service", class: "lovis-pane active" },
                         h("div", { class: "lovis-sec-hdr" }, "FLUID QUANTITIES & ELECTRICAL RESERVE"),
@@ -207,6 +315,24 @@
                                     )
                                 ),
                                 h("tbody", { id: "log-tbody" })
+                            )
+                        )
+                    ),
+                    h("div", { id: "tab-diagnostics", class: "lovis-pane" },
+                        h("div", { class: "lovis-sec-hdr" }, "LIVE ENGINE DIAGNOSTICS — READ ONLY"),
+                        h("div", { id: "diagnostics-status", class: "lovis-note" }, "WAITING FOR READINGS"),
+                        h("div", { class: "lovis-note" }, "GREEN: ACTIVE / NORMAL  |  AMBER: CAUTION  |  RED: WARNING. GREEN DOES NOT MEAN SAFE IN ALL CONDITIONS."),
+                        h("div", { id: "diagnostics-power", class: "lovis-note" }, "BATTERY: N/A  |  CHARGE: N/A  |  MAIN BUS: N/A"),
+                        h("div", { class: "lovis-tbl-wrap" },
+                            h("table", { class: "lovis-tbl lovis-diagnostics" },
+                                h("thead", null,
+                                    h("tr", null,
+                                        h("th", null, "READING"),
+                                        h("th", null, "LEFT"),
+                                        h("th", null, "RIGHT")
+                                    )
+                                ),
+                                h("tbody", { id: "diagnostics-body" })
                             )
                         )
                     )

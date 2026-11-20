@@ -8,8 +8,6 @@ class LovisPersistence extends BaseInstrument {
         this.wasAirborne = false;
         this.enginesWereRunning = false;
         this.currentLegHrs = 0.0;
-        this.toRpmTimer1 = 0.0;
-        this.toRpmTimer2 = 0.0;
         this.lastCht1 = null;
         this.lastCht2 = null;
         this.eventLog = [];
@@ -242,23 +240,19 @@ class LovisPersistence extends BaseInstrument {
             this.logEvent(2, iasKts, "GEAR_IAS");
         }
 
-        if (rpm1 > 2650) this.toRpmTimer1 += dt;
-        else this.toRpmTimer1 = Math.max(0.0, this.toRpmTimer1 - dt);
-        if (rpm1 > 2755 || this.toRpmTimer1 > 90.0) {
-            this.clampVar("L:Lovis_Wear_Prop1_Health", -((rpm1 > 2755) ? 0.08 : 0.02) * dt, 10, 100);
+        if (rpm1 > 2755) {
+            this.clampVar("L:Lovis_Wear_Prop1_Health", -0.08 * dt, 10, 100);
             this.addFaultBit("L:Lovis_Fault_Eng1", 1);
             this.logEvent(3, rpm1, "PROP1_RPM");
         }
 
-        if (rpm2 > 2650) this.toRpmTimer2 += dt;
-        else this.toRpmTimer2 = Math.max(0.0, this.toRpmTimer2 - dt);
-        if (rpm2 > 2755 || this.toRpmTimer2 > 90.0) {
-            this.clampVar("L:Lovis_Wear_Prop2_Health", -((rpm2 > 2755) ? 0.08 : 0.02) * dt, 10, 100);
+        if (rpm2 > 2755) {
+            this.clampVar("L:Lovis_Wear_Prop2_Health", -0.08 * dt, 10, 100);
             this.addFaultBit("L:Lovis_Fault_Eng2", 1);
             this.logEvent(3, rpm2, "PROP2_RPM");
         }
 
-        let visibleMoist = inCloud || precip > 0;
+        let visibleMoist = inCloud || (precip & (4 | 8)) !== 0;
         if (comb1) {
             this.clampVar("L:Lovis_Hours_Since_Insp", dtHrs, 0, 999);
             this.clampVar("L:Lovis_Wear_Eng1_Health", -0.08 * dtHrs, 10, 100);
@@ -269,10 +263,8 @@ class LovisPersistence extends BaseInstrument {
             else if (humidity > 65 && oatC >= -5 && oatC <= 18 && mp1 < 23) this.clampVar("L:Lovis_Carb_Ice_1", 0.20 * dt, 0, 100);
             else if (oatC > 18) this.clampVar("L:Lovis_Carb_Ice_1", -0.5 * dt, 0, 100);
 
-            if ((rpm1 < 800 && mix1 > 0.85) || (!onGround && cowl1 === 3 && mp1 < 18)) {
-                let f1 = this.clampVar("L:Lovis_Plug_Foul_1", 0.25 * dt, 0, 100);
-                if (f1 > 40) { this.addFaultBit("L:Lovis_Fault_Eng1", 64); this.logEvent(6, f1, "PLG1_FOUL"); }
-            } else if (rpm1 >= 1700 && mix1 < 0.75) {
+            // Preserve the former buildup branch's precedence over cleanup.
+            if (rpm1 >= 1700 && mix1 < 0.75 && !(!onGround && cowl1 === 3 && mp1 < 18)) {
                 let f1 = this.clampVar("L:Lovis_Plug_Foul_1", -3.5 * dt, 0, 100);
                 if (f1 <= 25) this.clearFaultBit("L:Lovis_Fault_Eng1", 64);
             }
@@ -286,11 +278,6 @@ class LovisPersistence extends BaseInstrument {
                 this.clampVar("L:Lovis_Wear_Eng1_Health", -0.06 * dt, 10, 100);
                 this.addFaultBit("L:Lovis_Fault_Eng1", 2);
                 this.logEvent(7, mp1, "ENG1_BLOWER_DET");
-            }
-            if (!onGround && cowl1 === 3 && iasKts > 140) {
-                this.clampVar("L:Lovis_Wear_Eng1_Health", -0.05 * dt, 10, 100);
-                this.addFaultBit("L:Lovis_Fault_Eng1", 2);
-                this.logEvent(4, iasKts, "COWL1_IAS");
             }
             if (cheat1 > 50 && mp1 > 32.0) {
                 this.clampVar("L:Lovis_Wear_Eng1_Health", -0.04 * dt, 10, 100);
@@ -316,10 +303,7 @@ class LovisPersistence extends BaseInstrument {
             else if (humidity > 65 && oatC >= -5 && oatC <= 18 && mp2 < 23) this.clampVar("L:Lovis_Carb_Ice_2", 0.20 * dt, 0, 100);
             else if (oatC > 18) this.clampVar("L:Lovis_Carb_Ice_2", -0.5 * dt, 0, 100);
 
-            if ((rpm2 < 800 && mix2 > 0.85) || (!onGround && cowl2 === 3 && mp2 < 18)) {
-                let f2 = this.clampVar("L:Lovis_Plug_Foul_2", 0.25 * dt, 0, 100);
-                if (f2 > 40) { this.addFaultBit("L:Lovis_Fault_Eng2", 64); this.logEvent(6, f2, "PLG2_FOUL"); }
-            } else if (rpm2 >= 1700 && mix2 < 0.75) {
+            if (rpm2 >= 1700 && mix2 < 0.75 && !(!onGround && cowl2 === 3 && mp2 < 18)) {
                 let f2 = this.clampVar("L:Lovis_Plug_Foul_2", -3.5 * dt, 0, 100);
                 if (f2 <= 25) this.clearFaultBit("L:Lovis_Fault_Eng2", 64);
             }
@@ -333,11 +317,6 @@ class LovisPersistence extends BaseInstrument {
                 this.clampVar("L:Lovis_Wear_Eng2_Health", -0.06 * dt, 10, 100);
                 this.addFaultBit("L:Lovis_Fault_Eng2", 2);
                 this.logEvent(7, mp2, "ENG2_BLOWER_DET");
-            }
-            if (!onGround && cowl2 === 3 && iasKts > 140) {
-                this.clampVar("L:Lovis_Wear_Eng2_Health", -0.05 * dt, 10, 100);
-                this.addFaultBit("L:Lovis_Fault_Eng2", 2);
-                this.logEvent(4, iasKts, "COWL2_IAS");
             }
             if (cheat2 > 50 && mp2 > 32.0) {
                 this.clampVar("L:Lovis_Wear_Eng2_Health", -0.04 * dt, 10, 100);
@@ -430,7 +409,14 @@ class LovisPersistence extends BaseInstrument {
          ["Plug_Foul_1", "Plug_Foul_2", "Carb_Ice_1", "Carb_Ice_2", "Fault_Eng1", "Fault_Eng2", "Fire_Eng1", "Fire_Eng2",
           "Fail_Gen1", "Fail_Gen2", "Fail_GenReg1", "Fail_GenReg2", "Gen1_Relay_Tripped", "Gen2_Relay_Tripped",
           "Fail_Eng1", "Fail_Eng2", "Fail_EngFPump1", "Fail_EngFPump2"].forEach(k => SimVar.SetSimVarValue("L:Lovis_" + k, "number", 0));
+         ["eng1failcount", "eng2failcount"].forEach(k => SimVar.SetSimVarValue("L:" + k, "number", 0));
          this.recordLog("ENGINE & PROP OVERHAUL");
+         for (let engine = 1; engine <= 2; engine++) {
+             if (SimVar.GetSimVarValue("ENG FAILED:" + engine, "bool") &&
+                 !SimVar.GetSimVarValue("L:Lovis_Eng" + engine + "_Failure_Owned", "bool")) {
+                 this.recordLog("ENG" + engine + " UNOWNED NATIVE FAILURE RETAINED");
+             }
+         }
      }
 
      if (SimVar.GetSimVarValue("L:Lovis_Cmd_Overhaul_Sys", "bool")) {

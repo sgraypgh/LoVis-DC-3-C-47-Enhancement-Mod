@@ -1,6 +1,307 @@
 ================================================================================
 LOVIS SIMULATION DUCKWORKS DC-3 ENHANCEMENTS
 ================================================================================
+This mod was developed using VS Code Studio with GitHub and AI.
+
+REQUIREMENTS AND TESTED SETUP
+MSFS 2024 build: 1.9.20.0
+Aircraft variant: Both Classic and Retrofit
+
+Microsoft/Aeroplane Heaven DC-3
+  Version: MSFS default
+
+Duckworks DC-3:
+  Version: 0.4.4
+  Community folder: E:\Microsoft Flight Simulator\MSFS Addons\Aircraft\zzz-duckworks-enhancement-dc-3
+  Download page: https://flightsim.to/addon/43893/duckworks-dc-3-improvement-mod
+
+Mod name: Duckworks Engine Starting Mod
+  Author: Canadian Captain Moustache
+  Version: No version number listed
+  Community package folder: E:\Microsoft Flight Simulator\MSFS Addons\Aircraft\zzz-duckworks-enh-dc-3_engine_mod
+  Download: Obtain from the original mod source; temporary Discord link removed.
+  Purpose: Simulates corrected engine start procedures not requiring Auto-Rich mixture setting before engine start.
+  Status: Used in conjuction with the Lovis DC-3 Mod
+
+Mod name: Duckworks Castering Tailwheel and Icing Mod
+  Author: Duckworks
+  Version: No version number listed
+  Community package folder: E:\Microsoft Flight Simulator\MSFS Addons\Aircraft\zzzzz-duckworks-castering-icing-dc-3
+  Download: Obtain from the original mod source; temporary Discord link removed.
+  Purpose: Castering wheel and icing improvements
+  Status: Used in conjuction with the Lovis DC-3 Mod
+
+Livery:
+  Name and author: DC-3 PCA NC25693 by jamespejam
+  Version: 2.1
+  Community folder: E:\Microsoft Flight Simulator\MSFS Addons\Liveries\Aircraft Liveries\DC-3\DC3-PennsylvaniaCentral_NC25693
+  Download page: https://flightsim.to/addon/69681/douglas-dc-3-pennsylvania-central-airlines
+
+Dependency status: Used together; not yet tested separately.
+
+================================================================================
+READ-ONLY LIVE TEST TELEMETRY (DEVELOPMENT TOOL)
+================================================================================
+With the Classic aircraft loaded, run from the Git workspace:
+  powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Read-MsfsTelemetry.ps1
+For a short sequence of snapshots:
+  powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Read-MsfsTelemetry.ps1 -Samples 10
+
+RemoteSigned applies only to that PowerShell process, allowing these locally
+created scripts without changing the saved Windows execution policy.
+
+This local, read-only SimConnect client returns timestamped JSON snapshots
+of both engines, throttle inputs/outputs, oil, health, failures and bus voltage.
+It sends no control events, writes no SimVars/LVars and changes no aircraft
+files. No network listener, simulator restart or package redeployment is needed.
+Snapshots are taken on demand; this is not an always-connected background service.
+Each sample includes the aircraft TITLE; use Classic only for current testing.
+
+The tool discovers an existing SimConnect.dll loaded by MSFS. If none is
+available, supply -SimConnectDllPath with the full path to an installed
+64-bit SDK/client DLL. No third-party DLL is copied into or shipped with LoVis.
+Only complete, finite readings are emitted; connection errors, simulator
+exceptions and missing responses stop the command explicitly.
+Zero-valued LVars alone do not prove that the LoVis gauges are initialized.
+The CHT readings are native engine temperatures, not modified cockpit needles.
+Snapshots cannot rule out rapid oscillation between samples; paused simulator
+values may stay unchanged even while the local capture timestamps advance.
+
+The tools and their regression checks are development files, not package
+payload. The installed aircraft does not need updating to use this tool.
+Run decoder checks without MSFS:
+  powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\msfs-telemetry.tests.ps1
+
+UNOWNED NATIVE FAILURE TEST - READ-ONLY PREPARATION
+For a Classic ramp preflight with no failure injection or recovery:
+  powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Test-MsfsUnownedFailurePreflight.ps1
+The preflight rejects unresolved or invalid prior test journals, a simulator
+process change, stale or non-advancing snapshots, and an unsafe or already
+failed baseline. It sends no failure event and creates no test journal.
+The offline journal prototype requires two fresh, advancing snapshots with
+matching guarded state at each transition, after the preceding journal stage.
+This is not a live failure-test driver: a fresh snapshot cannot guarantee
+that conditions remain unchanged, and the shared native failure bit cannot
+prove that a concurrent independent failure is absent. Separate approval is
+required before any test injection and again before any recovery toggle.
+The MSFS 2024 SDK lists ENG FAILED as a read-only failure flag and
+TOGGLE_ENGINE1_FAILURE / TOGGLE_ENGINE2_FAILURE as toggle events, not
+source-specific recovery controls:
+  https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simvars/aircraft-simvars/aircraft-engine-variables/#ENG-FAILED
+  https://docs.flightsimulator.com/msfs2024/retail/programming-apis/key-events/aircraft-miscellaneous-events/#TOGGLE_ENGINE1_FAILURE
+
+CONTROLLED PUMP FAILURE TEST - INJECTION DISABLED
+A live Classic ramp test set and cleared the pump flag, but LoVis did not
+automatically clear its owned native engine failure. The failure and ownership
+were cleared separately and verified. A subsequent change moved an XML comment
+out of the shared controller's update code, keeping it in a single text node.
+After deployment and restart, separately authorized Classic-only tests observed
+the ownership marker clear and stopped-engine pump failures on each side set
+and then automatically clear the pump, owned and native failure flags. This
+does not establish precisely why the original test failed or validate other
+failure scenarios. The shared template is also referenced by the retained Retrofit
+edits; no Retrofit-specific files were changed or tested for this change.
+The separate tools\Test-MsfsPumpFailure.ps1 retains its preflight and recovery
+paths; further injection is disabled until explicitly authorized.
+The read-only telemetry command above has no write or control capability.
+Preflight/WhatIf does not inject a fault:
+  powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Test-MsfsPumpFailure.ps1 -Engine 1 -Run -WhatIf
+A prepared -ObserveBoost mode requires a powered bus above 18 V and the
+target boost pump initially off. It waits up to 120 seconds for the user to
+turn the pump on, verifies the test fault remains set while the native failure
+and ownership clear, then clears the test flag. Separately authorized
+stopped-engine Classic tests verified this bypass on both sides. Further
+injection is disabled pending explicit approval.
+A separate -ObserveUnpoweredBoost mode checks that the target switch is on
+with bus voltage at or below 18 V and that the test pump and owned native
+failure remain set. Classic stopped-engine tests passed on both sides at 0 V:
+the switch was on but the pump-on indications were off. Voltages near the
+18 V threshold and a boost-on input with insufficient voltage remain untested.
+The prepared -ObserveOverhaul mode monitors both engines' reset values while
+an owned pump failure is active. An initial Classic attempt timed out and
+cleared the test fault before a later EFB overhaul reset engine health.
+Subsequent separately authorized tests on each side verified that overhaul
+cleared an active pump failure and the owned native failure. Both engines
+then restarted in a ramp check. The active-fault tests do not establish that
+an unowned native failure is retained.
+Guard regression checks require no simulator:
+  powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\pump-failure-test-guards.tests.ps1
+  powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\overhaul-test.tests.ps1
+
+The test, when re-enabled, is limited to one engine-driven pump failure at a time,
+with both engines stopped, boost off, parking brake set, Classic loaded and
+simulator time advancing. Powered boost bypass on both sides was live-validated;
+unpowered switches were also checked at 0 V. Active pump-fault overhaul
+cleanup was verified on both sides; ice, plug fouling and native failures
+from other sources remain untested. The tool requires explicit confirmation,
+records an unresolved recovery journal before writing, attempts to restore the
+test flag, and verifies both LoVis-owned and native failure bits clear.
+Closing MSFS, changing aircraft, a crash or interruption may prevent cleanup.
+If cleanup is not verified, do not fly; retain the recovery journal and resolve
+the fault before continuing. Recovery is restricted to the same MSFS process,
+aircraft title, stationary ramp and stopped engines. After an MSFS restart,
+manual investigation is required. A concurrent independent failure using the
+same flag cannot be distinguished reliably; never clear another source's fault.
+Testing can produce simulator/logbook side effects that cannot be undone by
+clearing the injected flag.
+
+The separate tools\Test-MsfsCombinedFailure.ps1 tests simultaneous pump and
+engine failures with powered boost and both engines stopped. It journals
+and restores both test flags; version 2 combined-test journals must be
+recovered with this tool, not the pump-only tool. Separately authorized
+Classic tests passed on both sides: boost bypassed the pump failure without
+masking the separate engine failure. Further injection is disabled pending
+explicit approval.
+Guard and simulated cleanup checks require no simulator:
+  powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\combined-failure-test.tests.ps1
+
+================================================================================
+ENGINE INTEGRATION UPDATE - AWAITING MSFS VALIDATION
+================================================================================
+The default aircraft, Duckworks, engine-start companion, castering/icing
+companion and LoVis remain separate packages. No engines.cfg or third-party
+package was edited for this update.
+
+Current live validation scope: CLASSIC ONLY. The shared cowl-airspeed and
+takeoff-RPM wear changes also apply to Retrofit; Retrofit live testing is
+deferred. The Classic hydraulic animation's missing RPN closing brace has
+also been corrected, without retuning its pressure calculations.
+
+* SHARED THROTTLE CONTROL
+  - ModelBehaviorDefs\LovisDC3\Engines.xml retains Duckworks throttle inputs,
+    cockpit dragging and animations, replacing its periodic throttle writer
+    with one LoVis controller per engine at 25 Hz.
+  - LOW blower scaling (0.6798), carb-icing loss and fouled single-magneto
+    loss now multiply together. Separate icing/fouling throttle writers were
+    removed; an intended penalty must not increase the normal blower command.
+  - Existing icing/fouling thresholds and penalty magnitudes are unchanged.
+  - Classic stopped-engine ramp check: with both pilot levers near 40%, LOW
+    produced about 27.2% native throttle on both sides. Selecting HIGH on
+    either side produced about 40% on that side while the other stayed LOW.
+    Four one-second samples per condition were stable; faster oscillation
+    and fault penalties remain unverified in MSFS.
+  - With LOW selected and engines stopped, moving each pilot throttle to
+    about 50% individually left the opposite throttle at idle. This was
+    checked separately using hardware throttle control and cockpit levers.
+  - At full-forward pilot input, each engine individually produced 100%
+    native throttle in HIGH and about 67.98% in LOW, with the opposite
+    throttle idle. HIGH endpoints were checked using both cockpit levers
+    and hardware throttles.
+  - Each hardware throttle was also checked individually in HIGH at about
+    50%, producing about 50% native output while the opposite stayed idle.
+    Both throttles were returned to idle and both blowers to LOW. These
+    samples do not verify continuous travel.
+  - Running-engine ramp check, one engine at a time in LOW: near 1200 RPM,
+    left pilot input 19.45% produced 13.23% native throttle and right input
+    19.84% produced 13.49%; the other engine was stopped with throttle idle.
+    Four one-second samples per side were stable; other running conditions
+    and faster oscillations remain unverified. Both engines were shut down.
+  - At low power with one engine running at a time, fixed pilot input
+    produced left LOW/HIGH/LOW outputs of 10.77%/15.84%/10.77% and right
+    outputs of 10.24%/15.05%/10.24%. The opposite engine remained stopped.
+    HIGH output was stable over four one-second samples per side; this does
+    not validate faster transients or other power settings.
+
+* SINGLE OIL-CONSUMPTION OWNER
+  - LovisPersistence.js owns oil consumption: 0.30 US gal/hr per running
+    engine at 2000 RPM, proportional to RPM, doubled below 75% engine health.
+    The duplicate XML oil-consumption loop was removed.
+  - This restores the intended existing rate; it is not a newly validated
+    real-engine consumption specification. Servicing and storage remain.
+  - Classic ramp checks, one engine running at a time for about 303
+    simulation seconds: left averaged 1252 RPM and consumed 0.01568 US gal
+    versus 0.01578 expected; right averaged 1231 RPM and consumed 0.01539
+    versus 0.01552 expected. The stopped engine's oil was unchanged in
+    each check. The degraded-health rate remains unverified.
+    After the right shutdown, plug fouling read 1.52%; it was not reset.
+  - After restarting MSFS, both oil quantities and right plug fouling
+    reloaded to their stored precision. EFB servicing restored both oils to
+    29.0 US gal and the battery from 39.26% to 100%, without clearing the
+    fouling. Hydraulic fluid was already full, so its refill was not tested.
+  - Classic cruise check over 604.9 simulation seconds, sampled every five
+    seconds: left averaged 2041 RPM and consumed 0.05150 US gal versus
+    0.05143 expected; right averaged 2037 RPM and consumed 0.05142 versus
+    0.05135 expected. Both engines had ENG fault bit 2 before this interval;
+    no native or LoVis engine failures were active during the samples.
+    The EFB log subsequently showed COWL1_IAS and COWL2_IAS entries,
+    including displayed values of 143-150 KIAS, confirming that the former
+    cowl airspeed rule triggered on both sides. Flaps were moved to TRAIL
+    before the oil measurement. After landing, a user-authorized engine
+    overhaul cleared both squawks and restored engine, propeller and
+    generator health to 100%; native failure flags remained clear.
+  - In a subsequent Classic flight, each throttle responded independently
+    to small cruise adjustments. Both cowl selectors were OPEN for six
+    samples at 138.1-139.2 KIAS, with no new squawks or accelerated wear
+    observed in those samples. This attempt did not reach the former
+    >140 KIAS trigger; a later brief above-threshold check is noted below.
+    The EFB logged PROP1_RPM:2698 after departure, and no new entries were
+    reported at the later cruise check. After landing, native and LoVis
+    engine-failure flags were clear, the left PROP squawk remained, and
+    left/right plug fouling read 6.09%/0%. The left fouling's cause and
+    onset are unknown. This flight preceded removal of the takeoff-RPM
+    timer described below.
+
+* TAKEOFF-RPM WEAR
+  - Removed the shared rule that degraded propeller health and logged PROP
+    after its >2650 RPM timer exceeded 90 seconds. Dakota IV R-1830-90C
+    Pilot's Notes, PDF page 32, list 2700 RPM at the specified takeoff
+    rating with a five-minute limit. That military installation and its
+    100-octane fuel are not automatically identical to the simulator.
+  - No replacement duration-based damage rule has been added. This is not
+    permission to exceed applicable operating limits. The existing immediate
+    >2755 RPM wear and PROP rule remains unchanged but is not validated for
+    this installation. Existing squawks, wear and log entries are preserved.
+    Both variants use the shared rule; Retrofit live checks are pending.
+  - A subsequent Classic takeoff sampled about every two seconds showed both
+    engines above 2650 RPM for approximately 36.7 seconds between adjacent
+    above-threshold samples, with maxima of 2724/2729 RPM. Prop health stayed
+    99.939%/100%; the existing left PROP bit remained and no new fault bits
+    appeared. This did not exercise the removed 90-second condition live.
+    After landing, modeled plug fouling read 13.68%/12.16% left/right;
+    its cause and onset were not continuously sampled. Nothing was cleared.
+  - In the same flight, five samples spanning about 4.2 simulation seconds
+    showed both cowl selectors OPEN at 141.06-141.17 KIAS. Engine health
+    changed by approximately 0.000067 percentage points per side, consistent
+    with normal runtime wear; ENG bits remained clear and no new EFB entries
+    were reported. The retained physical animation was not independently
+    verified; both selectors were returned to TRAIL.
+
+* ENGINE FAILURE AND OVERHAUL RECONCILIATION
+  - One controller per engine combines engine failure, fire, and engine-driven
+    pump failure without powered boost assistance. Boost cannot bypass an
+    engine failure or fire. The inherited overheat counter now latches a
+    LoVis failure instead of repeatedly toggling the native failure. It only
+    accumulates while the engine is running, so residual heat in a stopped
+    engine does not immediately undo an overhaul.
+  - Engine overhaul also resets inherited overheat counters.
+    Native failures applied by LoVis clear on the next controller update
+    once no LoVis failure cause remains.
+  - Pre-existing/unowned native failures are NOT cleared by overhaul or boost.
+    Overhaul records "UNOWNED NATIVE FAILURE RETAINED" in the maintenance log;
+    clear the originating simulator/tool failure separately.
+  - Ownership is local to the loaded aircraft session. MSFS exposes a shared
+    failure bit: concurrent external injection while LoVis owns that same
+    failure cannot be distinguished reliably.
+
+Install the complete updated LoVis package, INCLUDING ModelBehaviorDefs.
+Keep the companion packages installed and the confirmed load order unchanged.
+Do not copy only the Classic interior XML file. Tests are development files and
+are not listed in layout.json.
+
+Power ratings, CHT limits, the retained immediate overspeed threshold and
+damage rates, starting/mixture calibration and propeller tuning have NOT
+been retuned in this batch. The wider review findings are not all resolved.
+Run the focused checks added to the Master Flight Test Protocol before using
+the full flight protocol as an acceptance gate.
+
+Developer regression check (Node.js built-in test runner):
+  node --test tests\engine-integration.test.cjs
+On this workstation without standalone Node.js, use PowerShell:
+  $env:ELECTRON_RUN_AS_NODE='1'
+  & "$env:LOCALAPPDATA\Programs\Microsoft VS Code\Code.exe" --test tests\engine-integration.test.cjs
+The automated checks currently exercise Classic wiring, template RPN and
+JavaScript with mock SimVars/events; they do not test Retrofit or establish
+native MSFS engine response.
 
 ================================================================================
 DOUGLAS DC-3 MODIFICATION 1: 24-HOUR ZULU CLOCK
@@ -332,7 +633,7 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
     user profile storage and restore them automatically across full MSFS 
     restarts ('L:Lovis_Persistence_Ready == 2').
 
-* MSFS 2024 EFB FORM 41-B LOGBOOK — TAB I: LINE SERVICING
+* MSFS 2024 EFB DC-3 LOGBOOK — TAB I: LINE SERVICING
   - Replaced the earlier Collins radio overlay so Comm 1 / Nav 1 remain pure
     navigation and communication radios at all times.
   - Open the MSFS 2024 Electronic Flight Bag (EFB) and select 'DC-3 Logbook'
@@ -361,10 +662,9 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
     with cold oil (< 30°C), high-RPM closed-throttle dives (> 2,450 RPM / 
     < 15" MP), or Cylinder Head Temperatures above 245°C. Degraded engines 
     run hotter on CHT (+0.25°C per % lost) and burn oil twice as fast (< 75%).
-  - Per-Engine Prop Overspeed ('Lovis_Wear_Prop1_Health', '_Prop2_Health'): 
-    Exceeding the 2,755 RPM mechanical redline or holding takeoff power 
-    (> 2,650 RPM) for longer than 90 seconds degrades propeller governor/hub 
-    health and logs 'PROP'.
+  - Per-Engine Prop Overspeed ('Lovis_Wear_Prop1_Health', '_Prop2_Health'):
+    Exceeding the retained, unvalidated 2,755 RPM threshold degrades
+    propeller governor/hub health and logs 'PROP'.
   - Flap & Landing Gear Overspeed ('Lovis_Wear_Flap_Health', '_Gear_Health'): 
     Two-stage DC-3 flap protection degrades structural health above 135 KIAS 
     for approach flaps (<= 50%) or above 112 KIAS for full landing flaps 
@@ -398,11 +698,12 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
     and Oil Cutoffs, and pulling 'ExtinguisherPULL'—discharging the single-shot 
     CO2 bottle ('L:Lovis_CO2_Bottle_Used = 1') and extinguishing the fire.
 
-* MSFS 2024 EFB FORM 41-B LOGBOOK — TABS II & III: SHOP OVERHAUL & CONTINUOUS LOG
+* MSFS 2024 EFB DC-3 LOGBOOK — SHOP OVERHAUL, LOG & DIAGNOSTICS
   - Hosted natively inside the MSFS 2024 Electronic Flight Bag ('html_ui/efb_ui/
-    efb_apps/LovisDC3Logbook/') styled as a 1940s War Dept. A.A.F. Form 41-B
-    Aircraft Flight & Maintenance Record, keeping Collins Comm 2 / Nav 2 as
-    dedicated radios.
+    efb_apps/LovisDC3Logbook/') as a civil aircraft flight and maintenance
+    record, keeping Collins Comm 2 / Nav 2 as dedicated radios. The header
+    shows the active aircraft/livery title and, when provided by MSFS, its
+    airline callsign; it does not guess an airline when metadata is missing.
   - Header Strip: Displays live Engine 1 & 2 Hobbs hours ('HB1', 'HB2'),
     lifetime landing cycles, and hours remaining until the next 10-hour
     inspection ('INSP DUE' / 'OVERDUE!').
@@ -422,18 +723,36 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
     automatically recording every completed flight leg ('FLT +x.xH'), every
     inspection/overhaul/servicing sign-off, and every in-flight squawk, with
     category filters, 'COPY LOG' clipboard export, and 'CLEAR'.
-  - Spark Plug Lead Fouling ('Lovis_Plug_Foul_1', '_2'): Prolonged rich-mixture
-    ground idling (< 800 RPM with Mixture > 85%) or flying with Cowl Flaps
-    OPEN (Pos 3) at low power (< 18" MP) builds lead fouling. Above 25%,
-    single-magneto run-up checks exhibit noticeable RPM/power stumble; above
-    40%, logs 'PLG' (Bit 64). Cleared via a lean run-up burn-off (>= 1,700 RPM
-    with Mixture < 75%) or an EFB 'OVERHAUL ENGINES' sign-off.
+  - Tab IV (Diagnostics): Optional read-only live engine and electrical
+    readings, including precise oil and health values, boost and failure
+    flags, native failure ownership, RPM and throttle. The view requests
+    readings approximately twice per second while open; paused values may
+    remain unchanged. N/A means a reading could not be obtained, while zero
+    alone does not establish that the LoVis gauges are initialized. Native
+    CHT is not necessarily the modified cockpit indication. The diagnostics
+    tab has no fault-injection or servicing controls. Green marks active
+    switches or normal condition, not necessarily a safe operating setting.
+    Amber marks caution and red marks warnings; N/A remains uncolored.
+    Health, oil and battery charge use the existing EFB color bands. Carb
+    ice is amber above 0% and red above 15%, where the model applies a
+    throttle penalty. Plug fouling is amber above 25% and red above 40%,
+    matching the single-magneto penalty and former fault-log thresholds.
+    Active failure flags are red; failure ownership and logged fault bits
+    are amber. The overheat counter is amber above zero and red above 180.
+    Colors describe the current model, not validated real-world limits.
+  - Spark Plug Fouling ('Lovis_Plug_Foul_1', '_2'): Automatic buildup is
+    suspended in both variants pending a better-supported model. Existing
+    values, PLG squawks and log entries are not reset. Above 25%, the
+    single-magneto power penalty remains. Existing cleanup is unchanged:
+    running at >= 1,700 RPM with Mixture < 75% reduces fouling, except in
+    flight with cowl OPEN and MP < 18" Hg; it clears PLG at <= 25%. Engine
+    overhaul also resets fouling. Cleanup rate and thresholds are unvalidated.
   - Unlocked Tailwheel Brake Wear: Taxiing or applying differential toe brakes
     above 25 KIAS with the tailwheel unlocked ('TAILWHEEL LOCK ON:1 == 0')
     accelerates brake lining wear ('Lovis_Wear_Brakes_Health' on Pos 1).
 
 ================================================================================
-DOUGLAS DC-3 MODIFICATION 14: COWL FLAP CHT THERMAL & OVER-COOLING FOULING
+DOUGLAS DC-3 MODIFICATION 14: COWL FLAP CHT THERMAL COUPLING
 ================================================================================
 Target Systems : GAUGE_ndl_cyltemp, GAUGE_ndl_cyltemp2 (CHT), 
                  DC3_lever_cowl_flaps0/1, Lovis_Plug_Foul_1/2
@@ -450,12 +769,10 @@ Component ID   : Lovis_Temp_Gauge_Power_Overrides (XML) & LovisPersistence (JS)
   - Low-Power Cruise / Descent with Cowl Flaps OPEN (Pos 3, MP < 28" Hg):
     Pulls CHT down by up to -22°C to reflect high-airflow cylinder cooling.
 
-* COLD-CYLINDER OVER-COOLING SPARK PLUG FOULING
-  - Leaving Cowl Flaps OPEN (Pos 3) in flight at reduced manifold pressure
-    (< 25" Hg) over-cools the cylinders, gradually accumulating spark plug
-    lead fouling ('L:Lovis_Plug_Foul_1' / '_2') and logging 'PLG' (Bit 64)
-    on Pos 2 once fouling exceeds 40%. Cleared via closing/trailing cowl flaps
-    and performing a lean run-up burn-off (>= 1,700 RPM with Mixture < 75%).
+* SPARK PLUG FOULING
+  - The former cowl-open/low-power buildup rule is suspended, along with the
+    rich low-RPM rule. Existing fouling and cleanup behavior remain as above;
+    no cylinder-temperature-based fouling model is currently implemented.
 
 ================================================================================
 DOUGLAS DC-3 MODIFICATION 15: INDUCTION CARBURETOR ICING & CARB HEAT MANAGEMENT
@@ -466,13 +783,16 @@ Target Systems : GAUGE_ndl_carbtemp, GAUGE_ndl_carbtemp2 (CAT),
 * ATMOSPHERIC & THROTTLE-BASED INDUCTION ICING ('L:Lovis_Carb_Ice_1' / '_2')
   - Models gradual induction throat ice accumulation (0% - 100%) driven by
     outside air temperature, visible moisture/humidity, and manifold pressure:
-  - High Icing Risk (+0.45%/sec): OAT -8°C to +16°C in clouds or precipitation
-    with reduced throttle (MP < 25" Hg).
+  - High Icing Risk (+0.45%/sec): OAT -8°C to +16°C in clouds, rain or snow
+    with reduced throttle (MP < 25" Hg). The no-precipitation mask is not
+    treated as precipitation.
   - Moderate Icing Risk (+0.20%/sec): OAT -5°C to +18°C with relative humidity
     above 65% and reduced throttle (MP < 23" Hg).
   - Progressive Power & Manifold Pressure Sag: Above 15% ice, induction throat
     restriction progressively reduces effective throttle and manifold pressure
     (up to 35% power loss at 100% ice).
+  - The accumulation rates and simulator humidity input still require
+    validation; current ice percentages do not establish actual icing.
 
 * MANUAL CARBURETOR HEAT RECOVERY & CAT TEMPERATURE RISE
   - Applying Carburetor Heat ('GENERAL ENG ANTI ICE POSITION:1/2 > 20%') raises
@@ -579,7 +899,7 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, LovisPersistence.j
   - Detonation Wear & Squawk Logging: Operating High Blower below 6,500 ft above 
     34.0" Hg degrades 'L:Lovis_Wear_Eng1/2_Health' at 0.06%/sec, sets the 'ENG' 
     fault flag (Bit 2), and logs 'ENG1_BLOWER_DET' / 'ENG2_BLOWER_DET' in the 
-    EFB Form 41-B Continuous Log until blowers are returned to LOW or throttle 
+    EFB DC-3 Continuous Log until blowers are returned to LOW or throttle
     is reduced below 34.0" Hg. (Ground run-up blower checks at 30" Hg remain 
     unaffected.)
 
@@ -593,14 +913,19 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, LovisPersistence.j
     is below 30°C, thickened 120-weight oil extends the electric feathering pump 
     motor surge (+65A draw / -2.5V bus sag) from 8.0 seconds to 14.0 seconds.
 
-* COWL FLAP HIGH-SPEED AIRFLOW BUFFET & ACTUATOR WEAR (> 140 KIAS)
-  - High-Speed Linkage Flutter: Leaving either Cowl Flap lever in FULL OPEN 
-    (Pos 3) above 140 KIAS induces an 8 Hz trailing-edge aerodynamic flutter 
-    ('±1800' animation oscillation) and buffeting drag until moved to TRAIL 
-    (Pos 2), OFF (Pos 1), or CLOSED (Pos 0).
-  - Structural Rod Wear: Operating with Cowl Flaps FULL OPEN above 140 KIAS 
-    degrades 'L:Lovis_Wear_Eng1/2_Health' at 0.05%/sec, logs 'ENG' (Bit 2), and 
-    records 'COWL1_IAS' / 'COWL2_IAS' in the EFB Continuous Log.
+* COWL FLAP HIGH-SPEED AIRFLOW BUFFET (> 140 KIAS)
+  - The existing Classic cowl-flap animation above 140 KIAS is retained as
+    an approximation; its threshold and motion are not historically
+    validated. The MSFS DC-3 Operations Manual mentions possible buffet
+    with open cowl flaps but does not establish this threshold.
+  - The former cowl-airspeed engine wear and ENG squawk were removed from
+    the shared persistence instrument for both Classic and Retrofit. The
+    prior 140-KIAS threshold and 0.05%/sec engine wear rate lack supporting
+    evidence. Existing squawks and log entries are not automatically cleared.
+    Dakota IV R-1830-90C Pilot's Notes, PDF page 18, recommend TRAIL for
+    takeoff and climb and OPEN for ground running; their military equipment
+    is not necessarily identical to the civilian configuration. Retrofit
+    behavior remains otherwise untested.
 
 * UNBAFFLED AUXILIARY FUEL TANK STEEP-PITCH UNPORTING (< 15 GAL)
   - Pickup Unporting Simulation: Reflects the unbaffled construction of the 
@@ -705,8 +1030,8 @@ on EFB Tab II (76-100% Green | 46-75% Amber | 10-45% Red).
 
 * L:Lovis_Wear_Prop1_Health / L:Lovis_Wear_Prop2_Health (10.0 - 100.0)
   - Left & Right Hamilton Standard Hydromatic propeller governor/hub health.
-  - Degrades if engine speed exceeds 2,755 RPM or stays above 2,650 RPM for
-    longer than 90 seconds.
+  - Degrades if engine speed exceeds the retained, unvalidated 2,755 RPM
+    threshold.
 
 * L:Lovis_Wear_Gen1_Health / L:Lovis_Wear_Gen2_Health (10.0 - 100.0)
   - Left & Right DC generator brush, commutator, and carbon-pile voltage 
@@ -753,11 +1078,10 @@ on EFB Tab II (76-100% Green | 46-75% Amber | 10-45% Red).
     engine oil pressure > 20 PSI until final engine shutdown).
 	
 * L:Lovis_Plug_Foul_1 / L:Lovis_Plug_Foul_2 (0.0 - 100.0)
-  - Per-engine spark plug lead fouling percentage. Accumulates during rich
-    low-RPM ground idling (< 1,000 RPM, Mixture > 80%) or flying with Cowl Flaps
-    OPEN (Pos 3) at low power (< 25" MP). Above 25%, causes single-magneto
-    stumble; above 40%, logs 'PLG' (Bit 64) on Pos 2. Burned off at >= 1,700
-    RPM with Mixture < 75%, or reset on Pos 2 overhaul.
+  - Per-engine stored fouling percentage. Automatic buildup is suspended.
+    Existing values still cause a single-magneto penalty above 25%; existing
+    PLG squawks remain until cleanup or engine overhaul. The existing modeled
+    cleanup conditions and their unvalidated rate are described above.
 
 * L:Lovis_Carb_Ice_1 / L:Lovis_Carb_Ice_2 (0.0 - 100.0)
   - Per-engine induction carburetor ice percentage. Accumulates in moist or
@@ -835,7 +1159,7 @@ on EFB Tab II (76-100% Green | 46-75% Amber | 10-45% Red).
     1 = Flap Overspeed (KIAS)
 	2 = Gear Overspeed (KIAS)
 	3 = Prop RPM
-    4 = Engine Abuse (MP / Cowl Flap >140 KIAS / Carb Heat >32" MP)
+    4 = Engine Abuse (MP / Carb Heat >32" MP; older logs may include cowl IAS)
     5 = CHT Over-Temp (°C) or Rapid Descent Shock Cooling (°C/min)
 	6 = Plug Foul (%)
 	7 = High-Blower Detonation (MP)
@@ -848,13 +1172,14 @@ Multiple active faults add together using bitwise flags so no fault ever
 overwrites another.
 
 * Per-Engine Fault Bitmasks: L:Lovis_Fault_Eng1 & L:Lovis_Fault_Eng2
-  - Bit 1  : PROP — Propeller overspeed (> 2,755 RPM or > 2,650 RPM for > 90s)
+  - Bit 1  : PROP — Retained propeller RPM rule (> 2,755 RPM; unvalidated).
+    Older squawks may also come from the removed 90-second takeoff-RPM rule.
   - Bit 2  : ENG  — Cold-oil over-boost, closed-throttle dive, or engine failure
   - Bit 4  : CHT  — Cylinder head over-temperature (> 245°C)
   - Bit 8  : GEN  — Generator offline squawk
   - Bit 16 : FIRE — R-1830 engine fire
   - Bit 32 : PMP  — Engine-driven fuel pump failure
-  - Bit 64 : PLG  — Spark plug fouling (< 800 RPM w/ Mix > 85%, or Cowl OPEN < 18" MP)
+  - Bit 64 : PLG  — Existing spark plug fouling squawk; automatic buildup suspended.
 
 * Airframe & Systems Fault Bitmask: L:Lovis_Fault_Sys
   - Bit 1  : FLAP — Flap overspeed (> 135 KIAS <= 50% flaps, > 112 KIAS > 50% flaps)
@@ -867,7 +1192,7 @@ overwrites another.
 --------------------------------------------------------------------------------
 5. QUICK EFB LOGBOOK & RAMP SERVICING REFERENCE (ENGINES < 50 RPM, BRAKE ON)
 --------------------------------------------------------------------------------
-Open MSFS 2024 EFB Tablet (Tab) -> 'DC-3 Logbook' (Form 41-B):
+Open MSFS 2024 EFB Tablet (Tab) -> 'DC-3 Logbook':
 * Tab I  (Line Servicing) : View OIL1, OIL2, HYD, BAT, CO2, LAST LEG -> Click
                             'REPLENISH OIL, HYD & BATTERY' to top off all fluids
 * Tab II (Shop Overhaul)  : View all 11 component health % & active squawks ->

@@ -15,10 +15,133 @@ Fuel & Payload    : Left Main: 100 gal | Right Main: 100 gal | Center1 (Aux L): 
                     Center2 (Aux R): 12 gal (pre-sets <15 gal for Aux unporting test).
 
 --------------------------------------------------------------------------------
+FOCUSED ENGINE INTEGRATION CHECKS (BEFORE THE FULL PROTOCOL)
+--------------------------------------------------------------------------------
+Simulator only. Current test scope is CLASSIC ONLY; Retrofit checks are deferred.
+Use a ramp with parking brake set and a clear propeller area.
+Load the complete updated LoVis package,
+including ModelBehaviorDefs. Keep the existing companion mods installed.
+Use a SimVar/LVar inspection tool for injected faults and numeric readings.
+Do not carry injected faults into an ordinary flight.
+
+The shared 90-second takeoff-RPM wear rule was removed for Classic and
+Retrofit. The retained immediate >2755 RPM threshold and CHT/damage
+thresholds remain unvalidated. Automatic plug-fouling buildup is suspended
+for both variants; existing fouling, squawks, penalties, and cleanup remain.
+Other sections below retain their original expectations; they are not all
+validated acceptance criteria.
+
+[ ] E.00a - Fouling buildup suspension
+    - On a normal Classic start, compare per-engine fouling and PLG bits
+      before and after the initial low-RPM warm-up. Neither should increase
+      from the removed startup trigger; retain existing squawks and log entries.
+    - If open cowls and low power occur during normal flight, compare fouling
+      without extending or changing the flight solely to create that condition.
+      The removed cowl trigger should not add fouling. Existing cleanup can
+      reduce values under its separate conditions; no faults need be injected.
+    - Retrofit and live validation remain pending.
+
+[ ] E.00 - Takeoff-RPM wear change
+    - PARTIAL: a normal Classic takeoff after the shared timer removal was
+      sampled about every two seconds. Each engine was above 2650 RPM for
+      about 36.7 seconds between adjacent above-threshold samples; observed
+      maxima were 2724/2729 RPM. Prop health remained 99.939%/100%, with
+      the prior left PROP bit still set and no new fault bits. This did not
+      exercise the removed 90-second condition in the live simulator; do not
+      extend takeoff power solely to test it.
+    - After landing, modeled plug fouling was 13.68%/12.16% left/right;
+      the cause and onset were not continuously sampled. No servicing or
+      fault clearing was performed.
+
+[ ] E.01 - Throttle inputs and combined penalties
+    - PARTIAL: stopped-engine Classic ramp check at approximately 40% pilot
+      throttle verified each LOW/HIGH selection independently. Four one-second
+      samples per condition remained steady; faster oscillations are unknown.
+      Both levers were returned to idle and both blowers to LOW afterward.
+    - PARTIAL: hardware control and mouse-operated cockpit levers were checked
+      separately in LOW at about 50% with the opposite at idle; the opposite
+      reading remained zero.
+    - PARTIAL: at full-forward pilot input, each engine individually produced
+      100% native throttle in HIGH and about 67.98% in LOW, with the opposite
+      throttle idle. HIGH endpoints used both cockpit levers and hardware.
+    - PARTIAL: each hardware throttle was checked individually in HIGH at
+      about 50%, producing about 50% native output with the opposite idle.
+      Both throttles were returned to idle and both blowers to LOW. Continuous
+      travel remains unverified.
+    - PARTIAL: with one engine running at a time in LOW near 1200 RPM, left
+      input 19.45% produced 13.23% native throttle and right input 19.84%
+      produced 13.49%, with the other engine stopped and throttle idle.
+      Four one-second samples per side were stable. Other running conditions
+      and faster oscillations remain unverified. Both engines were shut down.
+    - PARTIAL: at low power with one engine running at a time and fixed pilot
+      input, LOW/HIGH/LOW outputs were 10.77%/15.84%/10.77% left and
+      10.24%/15.05%/10.24% right. HIGH readings were stable over four
+      one-second samples per side. Faster transients and other power settings
+      remain unverified; both engines were shut down.
+    - PARTIAL: in Classic cruise with both engines running in LOW, a small
+      left throttle reduction lowered left MP from 30.16 to 29.74 inHg while
+      right remained near 29.91. After restoring left and reducing right,
+      right MP fell to 28.85 and left rose to 31.04. This checks individual
+      response at these settings, not continuous travel or rapid transients.
+    - Verify cockpit dragging and hardware throttle axes still control each
+      engine independently; repeat in LOW and HIGH blower.
+    - At a fixed, modest pilot throttle setting, record native throttle
+      position, then inject L:Lovis_Carb_Ice_1 = 50 and
+      L:Lovis_Plug_Foul_1 = 50; select one magneto on engine 1.
+    - Verify throttle stays BELOW its fault-free value without oscillation
+      between separate normal/icing/fouling commands. Engine 2 is unaffected.
+    - Return to BOTH, then clear both injected LVars. Verify the normal
+      command returns. Repeat on engine 2. Account for ice/fouling changing
+      over time in the live wear model; use recorded LVars for comparison.
+
+[ ] E.02 - Pump assistance and failure repair (ramp only)
+    - Inject L:Lovis_Fail_EngFPump1 = 1 with boost OFF: ENG FAILED:1 should set.
+      Turn boost ON with bus voltage >18 V: the LoVis-owned failure should
+      clear. With insufficient voltage it should remain.
+    - With boost still ON, inject L:Lovis_Fail_Eng1 = 1: failure must remain.
+      Clear that flag and verify pump assistance can again restore operation.
+    - Stop both engines (<50 RPM), set parking brake and command OVERHAUL
+      ENGINES. Verify failure flags/counters clear and the owned native
+      failure clears on the next controller update. Confirm restart works.
+    - Repeat on engine 2. Separately inject a native simulator failure while
+      no LoVis failure is active. Overhaul must leave that unowned failure
+      active and log "UNOWNED NATIVE FAILURE RETAINED"; clear it at its source.
+
+[ ] E.03 - Single oil-consumption rate
+    - PARTIAL: Classic ramp checks ran one engine at a time for about 303
+      simulation seconds, sampling every five seconds. Left averaged
+      1252 RPM and consumed 0.01568 US gal versus 0.01578 expected; right
+      averaged 1231 RPM and consumed 0.01539 versus 0.01552 expected.
+      Oil on the stopped engine was unchanged in each check. Right plug
+      fouling read 1.52% after shutdown and was not reset.
+    - PARTIAL: after restarting MSFS, oil reloaded at 28.8833/28.8797 US gal
+      and right fouling at 1.519%. EFB servicing restored both oils to
+      29.0 US gal and battery charge from 39.26% to 100%; fouling remained.
+      Hydraulic fluid was already full, so its refill was not tested.
+    - PARTIAL: Classic cruise sampled every five seconds for 604.9 simulation
+      seconds. Left averaged 2041 RPM and consumed 0.05150 US gal versus
+      0.05143 expected; right averaged 2037 RPM and consumed 0.05142 versus
+      0.05135 expected. Both engines had previously logged ENG fault bit 2;
+      no native or LoVis engine failures were active during the samples.
+      The EFB log showed COWL1_IAS and COWL2_IAS entries, confirming that
+      the former cowl airspeed rule triggered on both sides before the
+      measurement.
+      After landing, a user-authorized engine overhaul cleared both squawks
+      and restored engine, propeller and generator health to 100%.
+    - In a later stable flight segment with healthy engines, record exact
+      oil quantities and RPM for a timed interval, not rounded EFB readings.
+    - At 2000 RPM expect 0.30 US gal per hour per running engine
+      (0.05 gal in 10 minutes), not approximately twice that.
+    - For other steady RPM use 0.30 * RPM/2000 * elapsed_seconds/3600.
+      Below 75% engine health the intended rate doubles.
+    - Confirm a stopped engine does not consume oil, then verify servicing
+      and saving/reloading quantities still work.
+
+--------------------------------------------------------------------------------
 PRE-FLIGHT REPEATABILITY RESET (RUN BEFORE EACH TEST FLIGHT)
 --------------------------------------------------------------------------------
 [ ] 1. Load aircraft Cold & Dark at KNZY Ramp (Parking Brake SET, Engines < 50 RPM).
-[ ] 2. Open MSFS 2024 EFB -> 'DC-3 Logbook' (Form 41-B):
+[ ] 2. Open MSFS 2024 EFB -> 'DC-3 Logbook':
        - Tab I  : Click 'REPLENISH OIL, HYD & BATTERY' (29.0G Oil, 100% Hyd, 100% Bat).
        - Tab II : Click '10-HR INSPECTION', 'OVERHAUL ENGINES', & 'OVERHAUL AIRFRAME'
                   (resets all 11 component healths to 100% and clears active squawks).
@@ -132,10 +255,30 @@ PHASE IV: TAKEOFF, CLIMB, AUX UNPORTING, COWL FLAPS & SUPERCHARGER (MODS 2, 14, 
         LOW until above 6,500 ft critical altitude.
 
 [ ] 4.04 — Cowl Flap Thermal Coupling & > 140 KIAS Buffet (Mod 14, 17)
+    - PARTIAL PASS: in a later Classic flight, five samples spanning about
+      4.2 simulation seconds showed both selectors OPEN at 141.06-141.17
+      KIAS. Engine health changed by about 0.000067 percentage points per
+      side, consistent with ordinary runtime wear, not the former cowl
+      penalty. ENG bits remained clear and the pre-existing left PROP bit
+      remained set. The user reported no new EFB entries. Selectors returned
+      to TRAIL. The physical flap animation and Retrofit remain unverified.
+    - PARTIAL: after removal of the shared cowl-airspeed wear rule, six
+      Classic samples with both selectors OPEN were 138.1-139.2 KIAS.
+      No new squawks or accelerated wear appeared in those samples, but
+      the former >140 KIAS trigger condition was not reached. The selectors
+      were returned to TRAIL; do not increase power solely to reach the test.
+    - During this flight the EFB logged PROP1_RPM:2698 after departure.
+      The pre-existing left PROP squawk remained; no new EFB entries were
+      reported at the later cruise check. After landing, native and LoVis
+      engine-failure flags were clear; left/right plug fouling read
+      6.09%/0%. The cause and onset of the left fouling were not established.
+      The former takeoff-RPM wear rule was later removed; this historical
+      squawk and propeller wear are not automatically cleared.
     - Action: Level off at 7,500 ft cruising northwest along the coast (SLI -> LAX) above
       140 KIAS and move Cowl Flaps to FULL OPEN (Pos 3):
-      * Verify 8 Hz trailing-edge cowl flap flutter and 'COWL1_IAS' log; return Cowl
-        Flaps to TRAIL (Pos 2) or CLOSED (Pos 0).
+      * Observe the retained approximate cowl animation. Verify no new cowl-airspeed
+        ENG squawk or accelerated cowl-related engine wear; existing squawks are not
+        cleared. Return Cowl Flaps to TRAIL (Pos 2) or CLOSED (Pos 0).
 
 [ ] 4.05 — Goodrich Type G-2 Pneumatic De-Icer Boot Pulsation (Mod 2)
     - Action: Turn Wing/Structural De-Ice Switch ON at cruise RPM:
@@ -182,7 +325,7 @@ PHASE VI: LANDING AT KNTD, PITOT THERMAL TRIP & EFB SIGN-OFF (MODS 12, 13, 16)
       for 5 minutes (300 seconds):
       * Verify Pitot Heat automatically trips OFF and logs a 'SYS' Bit 8 squawk.
 
-[ ] 6.02 — EFB Form 41-B Logbook Verification & Cross-Session Persistence (Mod 12, 13)
+[ ] 6.02 — EFB DC-3 Logbook Verification & Cross-Session Persistence (Mod 12, 13)
     - Action: Park on KNTD ramp (< 50 RPM, Parking Brake ON), open EFB 'DC-3 Logbook':
       * Tab I  : Verify oil burn, hydraulic usage, battery SOC, and EMPTY CO2 bottle.
       * Tab II : Verify degraded component % and active squawks from Phase III–VI.

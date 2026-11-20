@@ -16,6 +16,7 @@
 <Include ModelBehaviorFile="duckworks_dc3\duckworks_dc3_engines.xml"/>
 <Include ModelBehaviorFile="duckworks_dc3\duckworks_dc3_fuel.xml"/>
 <Include ModelBehaviorFile="duckworks_dc3\duckworks_dc3_parking_brake.xml"/>
+<Include ModelBehaviorFile="LovisDC3\Engines.xml"/>
 
 <Component ID="SPERRY">
 	<!-- ## switches  -->
@@ -2091,6 +2092,7 @@
                         }
                         (A:GENERAL ENG RPM:1, rpm) 400 &gt;= (A:GENERAL ENG RPM:2, rpm) 400 &gt;= and if{
                             (L:totalhydraulicpress,number) 1.3 /
+                        }
                     }
                 </ANIM_CODE>
                 <ANIM_LENGTH>200</ANIM_LENGTH>
@@ -2402,22 +2404,22 @@
 
             (L:totalhydraulicpress,number) (L:hydpumpcount,number) 0 &gt;= or if{ 1 (&gt;L:Hydsystem,bool) } els{ 0 (&gt;L:Hydsystem,bool) }
 
-            (A:ENG OIL TEMPERATURE:1, Celsius) 100 &gt; (A:ENG CYLINDER HEAD TEMPERATURE:1, Celsius) 260 &gt; and (L:eng1failcount,number) 182 &lt; and if{ 
+            (A:ENG OIL TEMPERATURE:1, Celsius) 100 &gt; (A:ENG CYLINDER HEAD TEMPERATURE:1, Celsius) 260 &gt; and (A:GENERAL ENG COMBUSTION:1, bool) and (L:eng1failcount,number) 182 &lt; and if{
             (L:eng1failcount,number) ++ (&gt;L:eng1failcount,number) 
-            (L:eng1failcount,number) 180 &gt; if{ 1 (&gt;K:TOGGLE_ENGINE1_FAILURE) }
+            (L:eng1failcount,number) 180 &gt; if{ 1 (&gt;L:Lovis_Fail_Eng1, bool) }
             } 
 
-            (A:ENG OIL TEMPERATURE:2, Celsius) 100 &gt; (A:ENG CYLINDER HEAD TEMPERATURE:2, Celsius) 260 &gt; and (L:eng2failcount,number) 182 &lt; and if{ 
+            (A:ENG OIL TEMPERATURE:2, Celsius) 100 &gt; (A:ENG CYLINDER HEAD TEMPERATURE:2, Celsius) 260 &gt; and (A:GENERAL ENG COMBUSTION:2, bool) and (L:eng2failcount,number) 182 &lt; and if{
             (L:eng2failcount,number) ++ (&gt;L:eng2failcount,number) 
-            (L:eng2failcount,number) 180 &gt; if{ 1 (&gt;K:TOGGLE_ENGINE2_FAILURE) }
+            (L:eng2failcount,number) 180 &gt; if{ 1 (&gt;L:Lovis_Fail_Eng2, bool) }
             }
                 </Update>
             <!-- Throttle -->
-            <UseTemplate Name="Duckworks_Custom_Throttle">
+            <UseTemplate Name="Lovis_Engine_Throttle">
                 <ID>1</ID>
                 <NODE_ID>ENGINE_Lever_Throttle_1</NODE_ID>
             </UseTemplate>
-            <UseTemplate Name="Duckworks_Custom_Throttle">
+            <UseTemplate Name="Lovis_Engine_Throttle">
                 <NODE_ID>ENGINE_Lever_Throttle_2</NODE_ID>
                 <ID>2</ID>
             </UseTemplate>
@@ -3644,36 +3646,6 @@
             </UseTemplate>
         </Component>
 
-     <!-- ## LoVis Induction Carburetor Icing Power Sag -->
-     <Component ID="Lovis_Carb_Icing_Power_Sag" Node="ENGINE_Lever_Throttle_1">
-         <Update Frequency="10">
-                 (L:Lovis_Carb_Ice_1, number) 15 &gt; if{
-                     (L:DUCKWORKS_THROTTLE1_SET)
-                     1.0 (L:Lovis_Carb_Ice_1, number) 15 - 0.004 * - 0.65 max *
-                     16384 * (&gt;K:THROTTLE1_SET)
-                 }
-                 (L:Lovis_Carb_Ice_2, number) 15 &gt; if{
-                     (L:DUCKWORKS_THROTTLE2_SET)
-                     1.0 (L:Lovis_Carb_Ice_2, number) 15 - 0.004 * - 0.65 max *
-                     16384 * (&gt;K:THROTTLE2_SET)
-                 }
-             </Update>
-     </Component>
-
-        <!-- ## LoVis Spark Plug Lead Fouling Single-Magneto Run-Up Sag -->
-        <Component ID="Lovis_Plug_Fouling_MagCheck" Node="ENGINE_Lever_Throttle_1">
-            <Update Frequency="10">
-                    (L:Lovis_Plug_Foul_1, number) 25 &gt;
-                    (A:RECIP ENG LEFT MAGNETO:1, bool) (A:RECIP ENG RIGHT MAGNETO:1, bool) != and if{
-                        (L:DUCKWORKS_THROTTLE1_SET) 0.82 * 16384 * (&gt;K:THROTTLE1_SET)
-                    }
-                    (L:Lovis_Plug_Foul_2, number) 25 &gt;
-                    (A:RECIP ENG LEFT MAGNETO:2, bool) (A:RECIP ENG RIGHT MAGNETO:2, bool) != and if{
-                        (L:DUCKWORKS_THROTTLE2_SET) 0.82 * 16384 * (&gt;K:THROTTLE2_SET)
-                    }
-                </Update>
-        </Component>
-
         <!-- ## LoVis Single-Engine Windmilling Propeller Asymmetric Yaw Drag -->
         <Component ID="Lovis_Asymmetric_Windmill_Drag" Node="HANDLING_Wheel_RudderTrim">
             <Update Frequency="5">
@@ -3707,8 +3679,14 @@
                 </Update>
         </Component>
 
-        <!-- ## LoVis Radial Oil Burn, Wear, Bathtub Failures, Engine Fire & Shop Overhaul -->
+        <!-- ## LoVis Wear, Native Failure Sync & Servicing -->
         <Component ID="Lovis_Wear_And_Servicing" Node="GAUGE_ndl_eng1_oilpress">
+            <UseTemplate Name="Lovis_Engine_Failure_Integration">
+                <ID>1</ID>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Engine_Failure_Integration">
+                <ID>2</ID>
+            </UseTemplate>
             <Update Frequency="10">
                     (E:SIMULATION TIME, seconds) (L:Lovis_Last_SimTime, number) - 0 max 0.5 min sp0
                     (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Last_SimTime, number)
@@ -3730,18 +3708,6 @@
                         (L:Lovis_Wear_Brakes_Health, number) 1 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Brakes_Health, number) }
                         (L:Lovis_Wear_Vac_Health, number) 1 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Vac_Health, number) }
 
-                        <!-- Oil burn (doubles if engine health < 75%) -->
-                        (A:GENERAL ENG COMBUSTION:1, bool) if{
-                            (L:Lovis_Eng1_Oil_Gal, number)
-                            0.000083 (L:Lovis_Wear_Eng1_Health, number) 75 &lt; if{ 2 * }
-                            (A:GENERAL ENG RPM:1, rpm) 2000 / * l0 * - 5.0 max (&gt;L:Lovis_Eng1_Oil_Gal, number)
-                        }
-                        (A:GENERAL ENG COMBUSTION:2, bool) if{
-                            (L:Lovis_Eng2_Oil_Gal, number)
-                            0.000083 (L:Lovis_Wear_Eng2_Health, number) 75 &lt; if{ 2 * }
-                            (A:GENERAL ENG RPM:2, rpm) 2000 / * l0 * - 5.0 max (&gt;L:Lovis_Eng2_Oil_Gal, number)
-                        }
-
                         <!-- Hydraulic seepage (accelerates if Hyd Health < 75%) & Flap overspeed jam (< 40%) -->
                         (A:GEAR LEFT POSITION, percent) 1 &gt; (A:GEAR LEFT POSITION, percent) 99 &lt; and
                         (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) (A:FLAPS HANDLE PERCENT, percent) - abs 1 &gt; or if{
@@ -3760,28 +3726,10 @@
                         (L:Lovis_Fail_Gen2, bool) ! (L:Lovis_Fail_Gen2_Applied, bool) and if{ 1 (&gt;K:TOGGLE_ALTERNATOR2_FAILURE) 0 (&gt;L:Lovis_Fail_Gen2_Applied, bool) }
                         (L:Lovis_Fail_Vac, bool) (L:Lovis_Fail_Vac_Applied, bool) ! and if{ 1 (&gt;K:TOGGLE_VACUUM_FAILURE) 1 (&gt;L:Lovis_Fail_Vac_Applied, bool) }
                         (L:Lovis_Fail_Vac, bool) ! (L:Lovis_Fail_Vac_Applied, bool) and if{ 1 (&gt;K:TOGGLE_VACUUM_FAILURE) 0 (&gt;L:Lovis_Fail_Vac_Applied, bool) }
-                        (L:Lovis_Fail_Eng1, bool) (L:Lovis_Fire_Eng1, bool) or (A:ENG FAILED:1, bool) ! and if{ 1 (&gt;K:TOGGLE_ENGINE1_FAILURE) }
-                        (L:Lovis_Fail_Eng2, bool) (L:Lovis_Fire_Eng2, bool) or (A:ENG FAILED:2, bool) ! and if{ 1 (&gt;K:TOGGLE_ENGINE2_FAILURE) }
                         (L:Lovis_Fail_BrakeL, bool) (L:Lovis_Fail_BrakeL_Applied, bool) ! and if{ 1 (&gt;K:TOGGLE_LEFT_BRAKE_FAILURE) 1 (&gt;L:Lovis_Fail_BrakeL_Applied, bool) }
                         (L:Lovis_Fail_BrakeL, bool) ! (L:Lovis_Fail_BrakeL_Applied, bool) and if{ 1 (&gt;K:TOGGLE_LEFT_BRAKE_FAILURE) 0 (&gt;L:Lovis_Fail_BrakeL_Applied, bool) }
                         (L:Lovis_Fail_BrakeR, bool) (L:Lovis_Fail_BrakeR_Applied, bool) ! and if{ 1 (&gt;K:TOGGLE_RIGHT_BRAKE_FAILURE) 1 (&gt;L:Lovis_Fail_BrakeR_Applied, bool) }
                         (L:Lovis_Fail_BrakeR, bool) ! (L:Lovis_Fail_BrakeR_Applied, bool) and if{ 1 (&gt;K:TOGGLE_RIGHT_BRAKE_FAILURE) 0 (&gt;L:Lovis_Fail_BrakeR_Applied, bool) }
-
-                        <!-- Engine-Driven Fuel Pump Failure Bypass -->
-                        (L:Lovis_Fail_EngFPump1, bool) if{
-                            (A:GENERAL ENG FUEL PUMP ON:1, bool) (L:Duckworks_Switch_Fuel_Pump_1, bool) or (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; and if{
-                                (A:ENG FAILED:1, bool) (L:Lovis_Fail_Eng1, bool) ! and (L:Lovis_Fire_Eng1, bool) ! and if{ 1 (&gt;K:TOGGLE_ENGINE1_FAILURE) }
-                            } els{
-                                (A:ENG FAILED:1, bool) ! if{ 1 (&gt;K:TOGGLE_ENGINE1_FAILURE) }
-                            }
-                        }
-                        (L:Lovis_Fail_EngFPump2, bool) if{
-                            (A:GENERAL ENG FUEL PUMP ON:2, bool) (L:Duckworks_Switch_Fuel_Pump_2, bool) or (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; and if{
-                                (A:ENG FAILED:2, bool) (L:Lovis_Fail_Eng2, bool) ! and (L:Lovis_Fire_Eng2, bool) ! and if{ 1 (&gt;K:TOGGLE_ENGINE2_FAILURE) }
-                            } els{
-                                (A:ENG FAILED:2, bool) ! if{ 1 (&gt;K:TOGGLE_ENGINE2_FAILURE) }
-                            }
-                        }
 
                         <!-- Battery Net Charge / Discharge -->
                         1150 100 (L:Lovis_Wear_Gen1_Health, number) (L:Lovis_Wear_Gen2_Health, number) min - 3 * + sp1

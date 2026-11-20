@@ -1,0 +1,67 @@
+<ModelBehaviors>
+    <Template Name="Lovis_Engine_Throttle">
+        <DefaultTemplateParameters>
+            <NODE_ID>ENGINE_Lever_Throttle_#ID#</NODE_ID>
+            <ANIM_NAME>ENGINE_Lever_Throttle_#ID#</ANIM_NAME>
+            <TOOLTIPID>THROTTLE #ID# (%((L:DUCKWORKS_THROTTLE#ID#_SET) 100 *)%!d!%%)</TOOLTIPID>
+            <INPUT_EVENT_ID_SOURCE>THROTTLE</INPUT_EVENT_ID_SOURCE>
+        </DefaultTemplateParameters>
+        <Component ID="ENGINE_Lever_Throttle_#ID#" Node="#NODE_ID#">
+            <UseTemplate Name="ASOBO_GT_Interaction_DraggingYAxis_Code">
+                <UP_CODE>
+                    (L:DUCKWORKS_THROTTLE#ID#_SET) 0.01 + 1 min (&gt;L:DUCKWORKS_THROTTLE#ID#_SET)
+                </UP_CODE>
+                <DOWN_CODE>
+                    (L:DUCKWORKS_THROTTLE#ID#_SET) 0.01 - 0 max (&gt;L:DUCKWORKS_THROTTLE#ID#_SET)
+                </DOWN_CODE>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_Anim_Code">
+                <ANIM_LAG>100</ANIM_LAG>
+                <ANIM_CODE>(L:DUCKWORKS_THROTTLE#ID#_SET) 100 *</ANIM_CODE>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_Interaction_Base_Template">
+                <USE_INPUT_EVENT_ID>THROTTLE</USE_INPUT_EVENT_ID>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>25</FREQUENCY>
+                <UPDATE_CODE>
+                    (L:DUCKWORKS_THROTTLE#ID#_SET)
+                    (L:C47_supercharger_eng#ID#, bool) ! if{ 0.6798 * }
+                    (L:Lovis_Carb_Ice_#ID#, number) 15 &gt; if{
+                        1 (L:Lovis_Carb_Ice_#ID#, number) 15 - 0.004 * - 0.65 max *
+                    }
+                    (L:Lovis_Plug_Foul_#ID#, number) 25 &gt;
+                    (A:RECIP ENG LEFT MAGNETO:#ID#, bool) (A:RECIP ENG RIGHT MAGNETO:#ID#, bool) != and if{
+                        0.82 *
+                    }
+                    16384 * 0 max 16384 min (&gt;K:THROTTLE#ID#_SET)
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+
+    <Template Name="Lovis_Engine_Failure_Integration">
+        <Component ID="Lovis_Engine_#ID#_Failure">
+            <!-- A shared native failure bit cannot identify a pre-existing external cause. -->
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (L:Lovis_Fail_Eng#ID#, bool) (L:Lovis_Fire_Eng#ID#, bool) or
+                    (L:Lovis_Fail_EngFPump#ID#, bool)
+                    (A:GENERAL ENG FUEL PUMP ON:#ID#, bool) (L:Duckworks_Switch_Fuel_Pump_#ID#, bool) or
+                    (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; and ! and or if{
+                        (A:ENG FAILED:#ID#, bool) ! if{
+                            1 (&gt;K:TOGGLE_ENGINE#ID#_FAILURE)
+                            1 (&gt;L:Lovis_Eng#ID#_Failure_Owned, bool)
+                        }
+                    } els{
+                        (L:Lovis_Eng#ID#_Failure_Owned, bool) if{
+                            (A:ENG FAILED:#ID#, bool) if{ 1 (&gt;K:TOGGLE_ENGINE#ID#_FAILURE) }
+                            0 (&gt;L:Lovis_Eng#ID#_Failure_Owned, bool)
+                        }
+                    }
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+</ModelBehaviors>

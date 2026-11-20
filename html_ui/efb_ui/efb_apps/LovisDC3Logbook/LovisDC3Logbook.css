@@ -12,6 +12,7 @@
 .lovis-code { font-size: 11px; letter-spacing: 1px; color: #5c4630; font-weight: bold; }
 .lovis-title { font-size: 18px; font-weight: bold; letter-spacing: 1px; color: #1b140d; margin: 2px 0; }
 .lovis-sub { font-size: 11px; color: #4a3826; font-weight: bold; }
+#livery-identity { overflow-wrap: anywhere; }
 .lovis-meta {
     display: flex; justify-content: space-between; font-size: 12px; font-weight: bold;
     background-color: #e4d5b7; padding: 6px 10px; border: 1px solid #8c7353; margin-bottom: 10px;
@@ -59,3 +60,6 @@
 .lovis-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
 .lovis-tbl th { background-color: #dfd0b2; text-align: left; padding: 5px 8px; border-bottom: 1px solid #5c4630; }
 .lovis-tbl td { padding: 5px 8px; border-bottom: 1px solid #c9b99a; font-weight: bold; }
+.lovis-diagnostics th:not(:first-child), .lovis-diagnostics td:not(:first-child) {
+    text-align: right; width: 23%;
+}
