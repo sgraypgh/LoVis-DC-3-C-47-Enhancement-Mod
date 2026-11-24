@@ -8,8 +8,7 @@ Standard Route    : KNZY (NAS North Island, 26 ft) -> KNTD (NAS Point Mugu, 13 f
                     immediately after climb, marine-layer carb icing, and rapid
                     descent into KNTD)
 Weather Setup     : Dusk or Night (to observe 24V vs. 28V light dimming); Custom Weather
-                    with OAT +18°C at KNZY & KNTD (warm ground air >15°C for Pitot
-                    thermal trip) and scattered coastal stratus clouds (-2°C to +12°C
+                    with OAT +18°C at KNZY & KNTD and scattered coastal stratus clouds (-2°C to +12°C
                     between 3,000–7,000 ft for atmospheric carb icing).
 Fuel & Payload    : Left Main: 100 gal | Right Main: 100 gal | Center1 (Aux L): 12 gal |
                     Center2 (Aux R): 12 gal (pre-sets <15 gal for Aux unporting test).
@@ -18,6 +17,58 @@ Fuel & Payload    : Left Main: 100 gal | Right Main: 100 gal | Center1 (Aux L): 
 FOCUSED ENGINE INTEGRATION CHECKS (BEFORE THE FULL PROTOCOL)
 --------------------------------------------------------------------------------
 Simulator only. Current test scope is CLASSIC ONLY; Retrofit checks are deferred.
+This is a proposed test plan, not an aircraft manual. Previous observations
+describe older builds; electrical changes in this candidate need live retesting.
+Fault-injection, simulated emergency, high-temperature and deliberate wear
+drills elsewhere in this older protocol are not authorized by this document.
+Do not run them, or service/reset persisted state, without separate approval
+and a reviewed recovery plan.
+
+FOCUSED FOLLOW-UP AFTER ELECTRICAL
+Classic first. Reuse earlier observations; the unchecked legacy checklist
+below is a source of candidate checks, not a set of mandatory pass criteria.
+The user operates the aircraft; record existing maintenance state first.
+No induced fault, deliberate damage, servicing or record reset is included.
+
+Hydraulics:
+- Engines stopped: observe hand-pump pressure build/hold and sight glass, then
+  operate a cowl flap and a flap detent using stored pressure. Record the
+  pressure proxy, readiness and actual cockpit indications before and after.
+  Prior testing found no actuator-specific debit from the hand-pump proxy.
+- With normal engine operation, observe each engine/pump source and selector
+  at safe settings, the main pressure indication and readiness. Verify flap
+  indication and the hand-pumped-to-native flap handoff through engine start
+  and shutdown. Engine-off exterior flap animation does not by itself prove
+  a native aerodynamic flap change.
+- Proposed modeling direction if gaps are confirmed: use a consistent
+  pressure/reservoir representation with bounded pressure use during
+  actuation and recovery from available pumps; distinguish temporary fluid
+  displacement from persistent leakage. Reconcile existing fluid-debit
+  writers rather than adding a second charge. Make the sight glass depend on
+  reservoir quantity and pressure-related displacement. Numerical rates are
+  engineering approximations until supported by measurements or a matching
+  aircraft reference.
+- Compare pressure behavior with the applicable installation: Canadian
+  Pacific gives 600-875 PSI regulation; Pan American gives 650-850 PSI.
+  The current approximately 500-PSI flap/cowl gate is a provisional software
+  cutoff, not proof of a historical mechanical interlock. Do not silently
+  treat either reference as a universal setting. Gear and brake checks require
+  conditions appropriate for those controls; do not cycle gear on the ramp.
+
+Engine and propeller:
+- During ordinary start, warm-up and a normal flight, sample RPM, manifold
+  pressure, oil pressure/temperature, CHT, fuel/boost state and oil quantities.
+  Compare cockpit indications with native values without assuming a displayed
+  temperature offset changes actual engine physics.
+- Observe throttle and LOW/HIGH behavior at suitable power settings, carb heat
+  and icing when conditions naturally permit, and propeller governing. Keep
+  the installed R-1830-90C/LOW-HIGH architecture as the working baseline.
+  Existing oil consumption and several throttle/fuel-pump checks have already
+  passed in limited conditions; extend only where evidence is missing.
+- Feathering, windmilling, intentionally low fluid, overload and damage
+  scenarios need separate planning and approval. Do not introduce adverse
+  conditions merely to satisfy the older checklist.
+
 Use a ramp with parking brake set and a clear propeller area.
 Load the complete updated LoVis package,
 including ModelBehaviorDefs. Keep the existing companion mods installed.
@@ -141,14 +192,11 @@ validated acceptance criteria.
       and saving/reloading quantities still work.
 
 --------------------------------------------------------------------------------
-PRE-FLIGHT REPEATABILITY RESET (RUN BEFORE EACH TEST FLIGHT)
+PRE-FLIGHT STATE RECORD (DO NOT RESET WITHOUT APPROVAL)
 --------------------------------------------------------------------------------
 [ ] 1. Load aircraft Cold & Dark at KNZY Ramp (Parking Brake SET, Engines < 50 RPM).
-[ ] 2. Open MSFS 2024 EFB -> 'DC-3 Logbook':
-       - Tab I  : Click 'REPLENISH OIL, HYD & BATTERY' (29.0G Oil, 100% Hyd, 100% Bat).
-       - Tab II : Click '10-HR INSPECTION', 'OVERHAUL ENGINES', & 'OVERHAUL AIRFRAME'
-                  (resets all 11 component healths to 100% and clears active squawks).
-       - Tab III: Optional — Click 'CLEAR' to start a fresh test flight log.
+[ ] 2. Record current fluid levels, component health, squawks and log entries.
+       Do not service, overhaul or clear history without separate approval.
 
 --------------------------------------------------------------------------------
 PHASE I: COLD & DARK, 24V BATTERY BUS, HYDRAULICS & COCKPIT GAUGES (MODS 1,4,5,6,7,10,11)
@@ -160,36 +208,354 @@ PHASE I: COLD & DARK, 24V BATTERY BUS, HYDRAULICS & COCKPIT GAUGES (MODS 1,4,5,6
       * Radar Altimeter warning lamp ('lowaltvis') OFF.
       * Artificial Horizon pitch bar & bank pointer rest in unpowered slump (<3.0" Hg).
       * Analog Clock displays accurate Zulu (UTC) time (Mod 1).
+    - PARTIAL (Classic): Cold-dark telemetry confirmed Battery 1/2, external power,
+      avionics, and main bus OFF/0V with both engines stopped. User reports the
+      radar-altimeter warning lamp has remained illuminated in prior attempts.
+      The user also reports the adjustment knob set to 300 while the gauge indicates
+      320; this is a known, unresolved radar-altimeter issue, not a new battery-test fault.
 
 [ ] 1.02 — 24V Lead-Acid Battery, Avionics Isolation & 24V Light Dimming (Mod 4, 16)
     - Action: Turn Battery Master ON (Avionics Master OFF).
-      * Voltmeter rises to ~24.2V - 24.5V; ammeters deflect slightly left (discharge).
+      * Record native bus voltage and the voltmeter; record generator bus
+        currents without assuming they indicate battery discharge.
       * CAT & CHT needles energize (>18V).
-      * Turn Nav, Beacon, Landing Lights, and Rear Cockpit Spot ON -> Lights glow at
-        ~68% dimmed battery intensity; ammeters swing further left (+16A landing load).
+      * Turn Nav, Beacon, Landing Lights, and Rear Cockpit Spot ON -> Observe light
+        brightness and ammeter response. The original +16A landing-light figure
+        is a LoVis display-model assumption, not a verified historical limit.
       * Confirm all radios (COM 1/2, NAV 1/2, ADF, XPNDR, GNS 430/530) remain OFF until
         Avionics Master is turned ON ('bus.4' isolation).
+    - PARTIAL (Classic): Battery 1 ON with Battery 2, GPU, and avionics OFF; engines
+      remained stopped. Telemetry bus was 25.39V initially; cockpit voltmeter appeared
+      to read 24V and CAT/CHT gauges energized. Avionics isolation was confirmed by
+      the avionics circuit remaining OFF; individual radios were not checked.
+    - PRE-UPDATE (lighting): With all four lights OFF, telemetry read 24.97V and
+      -34.81A total load. With Nav, Beacon, Landing Lights, and Rear Cockpit Spot ON,
+      telemetry read 24.95V and -108.88A total load (74.07A additional load).
+      The ammeter photo shows both needles on the discharge side; battery-light
+      intensity was unclear. This does not verify the expected ~68% brightness
+      or 24.2V-24.5V loaded voltage. Investigate the load/ammeter response
+      before marking this test passed.
+    - Test ended with lights and Battery 1 OFF; telemetry confirmed 0V bus, 0A load,
+      and 83.06% battery charge. The radar-altimeter lamp remained illuminated during
+      an avionics ON/OFF check; it is tracked as the known issue recorded under 1.01.
+    - POST-UPDATE (Classic): Retested after deploying the shared systems.cfg
+      landing-light change from 420/500W to 80/95W per circuit. On Battery 1 alone,
+      landing lights added 12.03A of discharge (35.40A off, 47.43A on, 35.35A off
+      again); bus telemetry was 25.39V, 25.38V, and 25.36V, respectively.
+      Nav, Beacon, Landing, and the reported Cockpit Lights added 23.89A with the
+      rear-spot dimmer at zero. With the Rear Wall Spot at maximum, discharge
+      was 61.58A, up 26.24A from the 35.35A lights-off baseline. That is lower
+      than the earlier 74.07A increase, although the lighting settings were not
+      independently matched. The observed cockpit voltmeter (~23V) and native
+      main-bus telemetry (25.25V) are separate readings.
+    - Battery-only run ended at 0V bus, 0A load, and 95.59% LoVis battery charge.
+    - Battery/cart comparison (Classic): With landing lights ON and the rear
+      spot at maximum, main-bus telemetry rose from 25.17V on Battery 1 to 28.50V
+      on the cart (Battery 2 ON, native External Power OFF). The cockpit voltmeter
+      rose from about 24V to 29V. The rear spot showed no visible change; the
+      landing beam was assessed separately in a fixed exterior view. With only
+      landing lights on, bus voltage rose from 25.13V on battery to 28.50V on the
+      cart, but the beam showed no visible change and light potentiometer 2
+      remained at 100%. The calculated bus voltage and brightness factor both
+      read zero on both sources. A cart-only follow-up confirmed 28.50V native
+      with both calculated values still zero and the update timestamp advancing.
+      The Behaviors debugger showed only the two timestamp statements: the first
+      inline XML comment cut off the rest of the Classic electrical update.
+      The comments were moved outside the update in both variants, without
+      changing the RPN.
+    - Post-fix landing-light dimming (Classic): PASS. From a fixed exterior
+      view with only the landing lights on, the user saw the beams get brighter
+      on the cart. Battery 1 only: 25.39V native, 22.05V LoVis calculated,
+      77.4% brightness factor, and potentiometer 2 at 77%. Cart only:
+      28.50V native and calculated, 100% brightness factor and potentiometer 2.
+      Both calculated values and the dimmer now respond to the power source.
+      Retrofit live validation is pending.
+    - Rear Wall Spot dimming retest (Classic): PASS. From a fixed cockpit view
+      with the spot set to maximum and the other lights off, the user saw both
+      the red patch on the wall and the lamp itself dim when switching from
+      cart only to Battery 1 only. Native bus voltage fell from 28.50V to
+      25.37V, and potentiometer 21 fell from 100% to 80% with no dimmer movement.
+    - Avionics isolation (Classic, cart): The user observed the radios, ADF, and
+      transponder light up with Avionics Master ON and go dark when it was turned
+      OFF. Telemetry confirmed the avionics circuit followed the switch while
+      the main bus remained at 28.50V. Operating each radio was not tested.
+    - Cart-only battery drain (Classic): with ship Battery 1 OFF, cart Battery 2
+      ON, native external power OFF, and both engines stopped, the ship battery
+      state fell from 40.01781% to 39.56274% over 30.35 simulated seconds.
+      Cart power was 28.5V. A subsequent all-off sample showed 39.28914%.
+      The JavaScript battery-only discharge branch was changed to exclude
+      cart and native external power. After deployment, cart-only retest:
+      28.5V bus, Battery 1 OFF, Battery 2 ON, external power OFF, and charge
+      stable at 39.2891% for 30.35 simulated seconds. A battery-only retest
+      showed charge falling from 38.88083% to 38.65283% over 15.22 simulated
+      seconds. The selector chooses either BATTERY or CART; the separate cart
+      switch deploys or stows the cart. Discharge-rate realism is not verified.
+    - STATUS: Leave 1.02 open. Classic landing-beam and Rear Wall Spot dimming
+      passed. Cart-only drain is fixed in the tested Classic configuration.
+      Native landing-light load, current indications, battery discharge
+      rate and remaining electrical behavior require further verification.
 
 [ ] 1.03 — Hydraulic Accumulator, Star Valve & Sight Glass (Mod 6)
     - Action: Open Star Shutoff Valve ('L:HydShutOffValve'), pump Manual Hand Pump to
       500+ PSI, then close Star Shutoff Valve.
-      * Verify pressure holds steady when closed (bleeds in ~60s if left open).
-      * Rear sight glass ball ('hydsightball_anim') sits near Top Arrow (100% / 10 qt).
+      For a separately planned Classic check, record manual flap position before
+      starting an engine, observe the native detent handoff, then record flap
+      position after engine shutdown. The updated handoff has only offline tests.
+      * Verify pressure holds with the Star Valve closed. For the LoVis bleed
+        check, time the decay with the valve open and record starting pressure.
+        No fixed real-aircraft bleed time has been verified.
+      * With the reservoir full and the accumulator depressurized, check the
+        top arrow. Verify the ball drops as the accumulator is charged and
+        returns toward the top after pressure is released.
+    - Classic, engines and electrical power off: the user saw about 600 PSI
+      after 14 hand-pump strokes and still read about 600 PSI before reopening
+      the valve. With the valve closed, the hand-pump pressure proxy declined
+      from 9.6776 to 9.5568 over 60.37s (98.8% retained). Pressure build and
+      closed-valve hold passed.
+    - Stroke-count check (Classic, starting at zero): the gauge was just under
+      500 PSI after 10 complete handle cycles and first exceeded 500 PSI on
+      cycle 11. This is a simulator observation, not a historical requirement.
+      The DC-3 Ground Training Manual (2005), GTM 13.4 and PDF p. 71, calls
+      for pumping to the desired gauge pressure without a specified stroke
+      count; it lists 500 PSI as a minimum for the brake system.
+    - PRE-GAUGE-FIX 500-PSI threshold calibration (Classic, cold and dark): from
+      hydpumpcount 0, the user pumped one stroke at a time and stopped at a
+      cockpit gauge reading of 500 PSI, then closed the Star Valve. At the
+      first closed-valve sample, hydpumpcount was 8.2158, native engine
+      hydraulic pressure was 0 PSI on both sides, hydraulic readiness was 1,
+      and fluid remained 99.75%. This calibrates the hand-pump readiness gate
+      near 8.2 proxy units at the 500-PSI indication; it is not a full-scale
+      gauge calibration.
+    - PRE-GAUGE-FIX Classic pressure-interlock check: At zero pressure, the user moved
+      the left cowl lever from OPEN to CLOSED; the flap stayed open. Telemetry
+      showed hydpumpcount 0, hydsystem_check 0, lever 0, and target 16383.
+      At a 300-PSI gauge reading, hydpumpcount was 5.4122 and hydsystem_check
+      remained 0; the cowl did not move. With the lever still commanded CLOSED,
+      the user then pumped to a 500-PSI gauge reading; the left cowl closed.
+      The post-close snapshot showed hydpumpcount 9.3824, hydsystem_check 1,
+      target 0, native engine pressures 0 PSI, and fluid at 99.75%.
+      The separate 500-PSI calibration sample read 8.2158, so the proxy-to-
+      gauge mapping varies between runs; 8.2 is a provisional gate threshold,
+      not a full-scale calibration.
+    - Pressure interlock update: Classic and Retrofit require a hand-pump
+      proxy threshold or the existing engine-pressure threshold before
+      enabling cowl or stored-pressure flap operation.
+      If stored pressure falls below the threshold, the manual flap position
+      is held rather than reset. No cowl-actuator pressure debit was added
+      because the reviewed references do not specify actuator fluid volume;
+      consumption under load remains unverified. Classic gate behavior passed
+      at zero, 300 PSI, and the reported 500 PSI point with the old gauge;
+      the corrected gauge requires a new calibration and live retest.
+    - With the valve open and no pumping, the proxy fell from 5.1312 at the
+      first sample to zero by 55.55s. The trace started after the valve opened,
+      so 55.55s is not the full bleed time. The measured decay rate (~0.10
+      proxy units/sec) implies roughly 95s from the charged state, not the
+      checklist's ~60s.
+    - Timed Classic retest: after 12 strokes to about 600 PSI, sampling began
+      with the valve closed and captured the opening within 0.28s. The
+      hand-pump pressure proxy was 9.2558 at the first open sample, 3.2558
+      at 60.02s, and zero at 92.81s. Fluid telemetry stayed at 100%.
+      Bleed-to-zero worked but missed the ~60s checklist target.
+    - Sight glass: The user reported the ball at the lower arrow after pumping,
+      then at the top arrow after bleeding pressure and reclosing the Star Valve.
+      Telemetry confirmed the valve closed, the hand-pump pressure proxy at
+      zero, and LoVis fluid still at 100%. The top-arrow indication was
+      verified in the depressurized state; the lower arrow was seen again after
+      the timed retest's recharge. After the 500 PSI threshold test, the user
+      saw it slightly above the lower arrow; a follow-up snapshot showed the
+      valve closed, the hand-pump pressure proxy at 8.34, and LoVis fluid at 100%.
+    - Reference check: Canadian Pacific DC-3 Flight Manual, p. 8-5 (PDF p. 31),
+      identifies the sight gauge as reservoir quantity. The MSFS DC-3
+      Operations Manual, p. 9 (PDF p. 6), separately documents the marker
+      dropping as fluid is transferred from the reservoir to the accumulator.
+      That direction matches the Classic test; LoVis fluid telemetry is not
+      a measurement of that transfer. The MSFS manual's six handle cycles are
+      not tied to a first crossing of 500 PSI. No reviewed reference supports
+      the old ~60s target, so 92.81s is a measured LoVis result, not a DC-3 spec.
+    - Stored-pressure flap check (Classic, parked, engines off, valve closed):
+      The user saw the flaps one notch down while the cockpit flap indicator
+      still showed UP. The pressure gauge and sight-glass ball did not visibly
+      change. The LoVis engine-off flap position
+      rose from 0 to 49 before the handle returned to neutral, while both
+      native MSFS flap-position readings stayed at 0%. The Classic cockpit
+      flap indication reads native left flap position, consistent with the
+      UP indication. The hand-pump pressure
+      proxy fell only from 9.9630 to 9.9566 over about 3.2s of movement,
+      consistent with the previously measured closed-valve seepage. Fluid
+      telemetry stayed at 100%. This verifies visible extension, not native
+      flap position or pressure consumption under load.
+    - Retraction follow-up: The user reported the flaps visibly returned to
+      full UP with no change in the cockpit flap indicator, pressure gauge,
+      or sight-glass ball. A later snapshot showed both native flap positions
+      at 0%, the LoVis engine-off flap position at 3 on its 0-100 scale,
+      the selector neutral, the Star Valve closed, and LoVis fluid at 100%.
+      Retraction was not traced in motion, so pressure draw on retraction was
+      not measured.
+    - Post-fix Classic engine-off flap indicator: PASS. The user saw the
+      indicator move off UP on extension and return to UP on retraction.
+      The exterior animation value went from 0 to 49 and back to 0 while
+      the native left flap reading stayed at 0%. The selector returned to
+      neutral and the Star Valve stayed closed. Engine-running handoff and
+      Retrofit live validation remain pending. The fix does not alter native
+      flap motion or pressure consumption.
+    - Post-fix Classic engine-running indicator: PASS. At idle with the
+      aircraft parked, both native flap positions rose from 0% to 25% with
+      one selector detent and returned to 0% on retraction. The user saw the
+      cockpit indicator follow down and back to UP. Hand-pump pressure proxy
+      was zero. The user saw no change in the pressure gauges or reservoir
+      sight-glass ball during the cycle. This confirms the indicator hands off
+      to the native position while the engines run; it does not verify a
+      visible accumulator-pressure response or establish hydraulic fluid use.
+    - Engine-driven cowl-flap check (Classic, idle): the user cycled the left
+      cowl flap from fully open to closed and back to fully open; the right
+      remained open. The user saw no pressure-gauge change; the sight glass
+      was not observed. Across the trace, hand-pump pressure remained zero,
+      fluid telemetry stayed at 99.75%, and the LoVis total hydraulic-pressure
+      estimate remained within 67.867-67.882. Engine RPM stayed near 1,055.
+      No measurable change in these telemetry values was resolved during the
+      short actuator cycle; this does not establish accumulator-pressure
+      consumption or sight-glass response.
+    - Visual repeat: the user watched both the pressure gauges and sight glass
+      during a second left-cowl close/open cycle and saw no change in either.
+      Telemetry captured the lever moving from open (3) to closed (0) and back
+      open (3); the LoVis pressure estimate stayed within 67.871-67.879, fluid
+      remained 99.75%, and the hand-pump proxy remained zero.
+    - Stored-pressure cowl-flap check (Classic, engines and electrical power
+      off, Star Valve closed): after pumping to about 600 PSI, the trace
+      confirmed the hand-pump proxy at 9.9508, hydraulic check ready, and fluid
+      at 99.75%. The user cycled the left cowl flap fully open to closed and
+      back fully open; the right remained open. The user saw no change in either
+      pressure gauge or the sight-glass ball. Telemetry captured the left lever
+      moving 3->0->3 and its target 16383->0->16383; fluid remained at 99.75%.
+      The hand-pump proxy fell from 9.9508 to 9.8730 over 38.9s with the valve
+      closed (about 0.002 units/s). During the cowl movement interval it fell
+      from 9.8876 to 9.8812 over 3.2s, consistent with the background decay.
+      The trace did not resolve an actuator-specific pressure draw or fluid
+      transfer.
+    - Stored-pressure flap gate validation (Classic, engines off, Star Valve
+      closed): at the 500-PSI check, the hand-pump proxy was 9.3824 and
+      hydraulic readiness was 1. The user cycled the flaps down one detent and
+      back to full UP; the cockpit indicator followed. The user saw no pressure
+      gauge change and thought the sight-glass ball might be lower. Across the
+      roughly 200s since the 500-PSI sample, the proxy fell from 9.3824 to
+      8.9816, readiness stayed 1, and fluid stayed at 99.75%. This matches the
+      closed-valve seepage rate and does not resolve actuator pressure draw.
+    - Below-threshold flap checks (Classic, engines off, Star Valve closed):
+      the user briefly selected DOWN and returned to NEUTRAL at zero pressure
+      and again at a reported 300 PSI. The flaps and indicator stayed UP in
+      both checks. Telemetry showed pump proxy and readiness at zero after the
+      first check; at 300 PSI the proxy was 5.7266 before and 5.6330 after the
+      second check, with readiness 0 in both samples. No in-motion trace was
+      captured.
+    - Flap position hold (Classic, engines off): after charging to a reported
+      600 PSI, the user lowered the flaps one notch and selected NEUTRAL.
+      Telemetry showed proxy 10.0630 and readiness 1. The user opened the Star
+      Valve until the gauge read 300 PSI and closed it; the flaps and indicator
+      remained one notch down. The next sample showed proxy 5.2082 and
+      readiness 0. A brief UP command caused no movement. After recharging to
+      a reported 600 PSI, the user raised the flaps and indicator fully UP;
+      the subsequent sample showed proxy 10.0384 and readiness 1.
+    - Gauge overrange anomaly (Classic, engines off): after pumping, the user
+      found the pressure needles near the maximum; a snapshot showed proxy
+      10.7656 and the valve closed. On opening the valve, the user saw pressure
+      decrease slowly to around 1800 PSI, suddenly drop to about 600 PSI, then
+      decrease slowly again; the subsequent proxy sample was 8.5908. In a
+      single-stroke repeat, the user reported about 600 PSI at proxy 9.7444.
+      The next stroke raised the proxy from 9.6462 to 10.6162, and the user
+      reported the needle pegged. On reopening the valve, the proxy fell from
+      10.3352 to 9.4938; the user saw the needle drop almost immediately to
+      just above 600 PSI, then slowly below 600. The exact proxy at the visual
+      jump was not recorded. The pump code can increment from below 10 to
+      above 10; its contribution to the gauge discontinuity remains unproven.
+      The Classic Behaviors debugger showed two loaded components for the
+      pressure animation. The Duckworks animation displayed its full code,
+      but the LoVis animation stopped at the inline XML comment after the
+      initial engine-pressure expression, before the hand-pump branch, and
+      displayed zero. The duplicate animations are confirmed present and the
+      LoVis code is truncated; their role in the jump still requires a
+      controlled post-fix test.
+    - Gauge fix prepared in both variants: removed the competing Duckworks
+      side-pressure animation, moved the inline comment outside the LoVis
+      animation code, and capped each hand-pump stroke at proxy 10. The
+      LoVis animation's engine-pressure and manual-pump paths execute as
+      written in focused RPN tests.
+    - Post-fix Classic gauge test (engines off): starting at zero, the user
+      saw both gauges just under 500 PSI at proxy 3.8746 and about 550 PSI
+      at proxy 4.4710, without jumps. At about 1100 PSI the proxy was 8.4276.
+      Three further strokes gave two sampled peaks of 9.98 without exceeding
+      10; the user saw just under 1250 PSI and no sudden movement. After
+      bleeding to a reported 500 PSI and closing the valve, the proxy was
+      4.0916, but readiness was 0 because the old gate was still 8.2.
+      This supports a provisional hand-pump threshold of 4.0, consistent
+      with the corrected animation's nominal 500-PSI scale. The threshold
+      has been updated in both variants.
+    - Post-recalibration Classic interlock retest (engines off): at zero,
+      the user selected left cowl CLOSED; the target stayed OPEN and readiness
+      was 0. At a reported 300 PSI, proxy 2.2954, the cowl still did not
+      move. Pumping further produced proxy 4.4664, readiness 1 and cowl target
+      CLOSED; the user saw the cowl close at approximately 525 PSI. The trace
+      brackets, but does not establish, the exact gauge indication at the
+      threshold. With readiness still on at proxy 4.1796, the user lowered the
+      flaps one notch and raised them again; the indicator followed. After
+      bleeding to a reported 300 PSI, proxy 2.5250 and readiness 0, a brief
+      DOWN command caused no flap or indicator movement. The separate engine-
+      pressure threshold and Retrofit gauge behavior remain unverified.
+    - STATUS: Classic pressure build, closed-valve hold, sight-glass travel
+      direction, and engine-off/running flap indication were checked. The
+      corrected Classic gauge did not jump during the cap test. Keep 1.03 open
+      for the exact recalibrated threshold, engine-pressure threshold,
+      quantitative reservoir indication, bleed-model fidelity, actuator
+      pressure/fluid use, and Retrofit validation.
 
 [ ] 1.04 — 4-Position Manifold Pressure Selector Valve (Mod 11)
     - Action: Rotate 'DC3_manifold_gauge_select' through all 4 positions (Engines OFF):
       * Verify sense-line routing between Normal (3), Bleed Inst (2), Opposite (1),
         and Bleed Lines (0) reading local sea-level barometric pressure (~29.92" Hg at KNZY).
+    - PARTIAL (Classic, engines off): the user reported no needle change
+      through the four positions and an approximate gauge reading of 30 inHg.
+      A subsequent snapshot showed both engines stopped and both native
+      manifold readings at 29.76 inHg. Similar readings in this condition do
+      not establish that the selector routes the individual pressure sources.
 
 --------------------------------------------------------------------------------
 PHASE II: EXTERNAL POWER, COLD CRANKING SAG & ENGINE START (MODS 8, 9, 16)
 --------------------------------------------------------------------------------
-[ ] 2.01 — GPU Clamping & Cold-Soaked Cranking Voltage Sag (Mod 4, 16)
-    - Action: Connect External Power / Battery Cart -> Voltmeter clamps at 29.5V; lights
-      brighten to 100%. Disconnect GPU, set Weather OAT to -15°C briefly, and engage
-      Engine 1 Starter:
-      * Voltmeter sags by -8.5V down to 15.5V floor; cockpit lights dim sharply and
-        CAT/CHT needles drop offline (<18V) during cranking. Restore OAT to +18°C.
+[ ] 2.01 — Ground Power & Cranking Voltage (Mod 4, 16)
+    - Record native voltage, cockpit indication and lighting on each source and
+      during a normal start. Do not assume a fixed sag or 29.5V GPU reading.
+      In Classic the synthetic cranking sag and extra cold battery drain were removed;
+      native transient fidelity must be evaluated.
+    - PARTIAL (Classic): Cart-only power reached 28.50V in main-bus telemetry and
+      about 29V on the cockpit gauge (see 1.02). The 29.5V target and light
+      brightening were not verified; cold cranking was not attempted.
+    - Energizer-only check (Classic): at approximately -14.8C simulator ambient,
+      with Battery 1 on, cart and native external power off, and left magnetos
+      and mixture off, the user held left ENERGIZE and reported approximately
+      22V on the cockpit voltmeter and dimming lights. The one-second idle
+      samples captured no native left-starter activation; they did not resolve
+      a simultaneous energizer-switch sample. This does not verify the native
+      starter-driven cold-cranking sag. Battery 1 was subsequently switched off;
+      the recorded LoVis battery charge was 64.17%.
+    - Energize/mesh attempt (Classic): at -14.8C, the user reported a minimum
+      cockpit voltmeter reading of about 16V and light dimming. A trace captured
+      left ENERGIZE and MESH together from 24.88 to 30.72s, about 5.84s between
+      the first and last simultaneous samples. Native starter and RPM remained
+      zero, and the calculated LoVis bus stayed near 21.35V during overlap.
+      Both switches returned to neutral. The native starter-driven cold sag
+      was not verified; the installed startup logic requires more than seven
+      seconds of overlapping left ENERGIZE and MESH updates before requesting
+      the native starter.
+    - Meshed cold-cranking repeat (Classic): at -14.8C and on Battery 1 alone,
+      the left native starter engaged with both switches selected. The user
+      observed about 15V on the cockpit voltmeter and dimming lights, then
+      manually returned ENERGIZE and MESH to OFF; the switches did not shut
+      off automatically. The LoVis calculated voltage reached its 15.5V floor
+      during the native-starter interval, while native bus telemetry remained
+      around 25.2V. Combustion remained off; the native starter later released.
+      CAT/CHT needle response was not observed. A subsequent snapshot confirmed
+      the engine stopped, Battery 1 off, and LoVis battery charge at 56.06%.
+      This observed the former synthetic indication and visible light dimming;
+      it does not establish a native cold-cranking voltage sag.
 
 [ ] 2.02 — Engine Start, Fuel Boost Delta & R-1830 Cold Oil Viscosity (Mod 8, 9, 10)
     - Action: Connect GPU, prime, and start Right Engine (#2) then Left Engine (#1).
@@ -197,13 +563,61 @@ PHASE II: EXTERNAL POWER, COLD CRANKING SAG & ENGINE START (MODS 8, 9, 16)
       * Cold R-1830 oil (<30°C) surges oil pressure to 85-95 PSI until warmed to 65-75 PSI.
       * Artificial Horizon erects smoothly as vacuum exceeds 3.0" Hg.
 
-[ ] 2.03 — GPU-vs-Generator Conflict Interlock & 28V Cut-In (Mod 16)
-    - Action: Leave GPU connected, turn Generators ON, and advance throttles > 1,200 RPM
-      for > 3.0 seconds:
-      * Generator reverse-current relays trip offline ('L:Lovis_Gen1/2_Relay_Tripped = 1').
-      * Disconnect GPU, toggle Generator Switches momentarily to RESET (Pos 2), then ON:
-        Relays close at 1,150 RPM, voltmeter rises to 28.0V, ammeters swing positive,
-        and interior/exterior lights brighten to 100%.
+[ ] 2.03 — Generator Source and Cut-In Observation (Mod 16)
+    - After normal starts and ground power disconnection, record RPM, native
+      bus voltage and individual generator currents as each source is selected.
+      Compare native cut-in with the separate LoVis online flag. The invented
+      GPU conflict and reverse-current trips are suspended; no fixed native
+      relay-closing RPM is asserted.
+    - PARTIAL (Classic, cart disconnected): With both generators OFF at about
+      1046/1048 RPM, native main-bus voltage was 25.37V and LoVis calculated
+      19.86V. After both generator switches were turned ON at similar idle RPM,
+      native bus rose to 28.0V and both generator bus loads read about 20.85A,
+      while LoVis calculated 18.54V and continued battery discharge because
+      both RPMs were below its separate cut-in threshold. At about 1203/1196
+      RPM, native and calculated bus were 28.0V, generator bus loads remained
+      about 20.85A each, and battery charge rose from 39.30255% to 39.48347%
+      over 10.18 simulated seconds. The user's photo showed about 28V and
+      positive ammeter readings around 20A each. Generator relay flags stayed
+      clear. Both existing GEN squawks were retained. Native and LoVis cut-in
+      behavior disagree; the conflict/interlock test has not been performed.
+    - CONNECTION CHECK (Classic, engines and power OFF): With both generator
+      switches OFF, a temporary native event disconnected the left generator
+      from its bus (connection 1 -> 0) and restored it (0 -> 1). The right
+      connection stayed at 1, bus voltage at 0V, and both GEN squawks remained.
+      With the left engine at about 1248 RPM, left generator ON, right
+      generator OFF, ship battery selected, and cart disconnected, the same
+      temporary disconnect reduced native main-bus voltage from 28.0V to
+      25.31V and left generator-bus load from 41.13A to 0A; reconnecting
+      restored both readings. LoVis calculated voltage stayed at 28.0V while
+      disconnected, and its battery charge continued rising. The right
+      connection, switches, relay flags, and existing GEN squawks remained
+      unchanged. Automatic cut-in and failure/relay behavior remain untested.
+    - BATTERY RETEST (Classic, after JavaScript change): With only the left
+      generator ON near 1241 RPM, connected, and the cart disconnected, charge
+      rose from 34.54688% to 34.84960% in 15.23 simulated seconds. Temporarily
+      disconnecting its bus reduced charge from 35.70128% to 35.47337% in
+      15.11 seconds; after reconnection charge began rising and native bus
+      voltage returned to 28V. Both GEN squawks remained set. Calculated
+      LoVis voltage incorrectly remained 28V during the disconnect, so voltage
+      and automatic cut-in coordination remain open. Relay and failure cases
+      are covered by automated checks but have not been tested live.
+    - INDICATION RETEST (Classic, after shared generator-online change): With
+      the left generator connected at approximately 1259 RPM, native and
+      calculated bus voltage were 28V and its LoVis online flag was 1.
+      Temporarily disconnecting it changed that flag to 0; native bus voltage
+      fell to 25.36V and calculated voltage to 19.55V. The cockpit dim factor
+      changed from 1.0 to 0.8. Reconnecting restored the flag and both 28V
+      readings. Both GEN squawks remained set. These are telemetry results;
+      the physical needles and lighting were not separately observed. The
+      battery-voltage model and automatic native cut-in remain unresolved.
+    - TEST SIDE EFFECT: After single-generator indication testing, left
+      generator health fell from 99.7946% to 94.9580%. The previous modeled
+      50A overload rule could add unverified load figures and rapidly reduce
+      health. With the user's permission, only left generator health was
+      restored to 99.7946% in the live aircraft; both GEN squawks and right
+      generator health were retained. Persistence across restart remains to
+      be checked. The unvalidated automatic overload wear rule is suspended.
 
 --------------------------------------------------------------------------------
 PHASE III: ENGINE RUN-UP, FEATHER SURGE & VALVE DISCIPLINE (MODS 3, 6, 13, 15, 16, 17)
@@ -213,13 +627,10 @@ PHASE III: ENGINE RUN-UP, FEATHER SURGE & VALVE DISCIPLINE (MODS 3, 6, 13, 15, 1
       ('L:APhydroValve') AND Pedestal AP Lever ('Duckworks_Switch_AP_Emergency_Position')
       are ON (regulating at 4.15" Hg).
 
-[ ] 3.02 — Asymmetric Regulator Load Sharing & Feathering Pump Surge (Mod 16, 17)
-    - Action A (Optional Regulator Trim Check): Set 'L:Lovis_Wear_Gen1_Health = 60' in
-      SPAD.neXt -> Confirm Right ammeter carries ~66% of bus load vs ~34% Left, then
-      restore 'L:Lovis_Wear_Gen1_Health = 100'.
-    - Action B (Feathering Pump Surge): Press Left Propeller Feathering Button ('DC3_propfeather1'):
-      * Ammeter spikes by +65A and voltmeter sags by ~2.5V (to ~25.5V) for 8.0 seconds
-        (14.0 seconds if oil temp < 30°C). Return feather button to normal.
+[ ] 3.02 — Generator Loads & Feathering Observation (Mod 16, 17)
+    - During a separately planned normal feathering check, record native bus
+      voltage and both generator currents. Fabricated current additions, voltage
+      sag and health-based load sharing were removed; pump load remains open.
 
 [ ] 3.03 — Carburetor Heat CAT Rise & Plug Fouling Burn-Off (Mod 13, 15)
     - Action: Pull Carb Heaters FULL HOT at 1,700 RPM -> Verify CAT needles rise by
@@ -227,7 +638,7 @@ PHASE III: ENGINE RUN-UP, FEATHER SURGE & VALVE DISCIPLINE (MODS 3, 6, 13, 15, 1
       * If 'Lovis_Plug_Foul_1/2 > 25%', run at >= 1,700 RPM with Mixture in AUTO LEAN
         (< 75%) for 15 seconds to verify fouling burn-off.
 
-[ ] 3.04 — Hydraulic Relief-Valve Neutral Discipline (Mod 6)
+[ ] 3.04 — Approximate Hydraulic Bypass Wear (Mod 6)
     - Action: Leave Flap Selector ('L:FlapSelector') engaged for > 15 seconds after flaps
       are stationary -> Verify 'HYD' Bit 4 squawk logs until returned to NEUTRAL.
 ================================================================================
@@ -297,20 +708,17 @@ PHASE V: MARINE-LAYER ICING, EMERGENCY DRILLS & RAPID DESCENT (MODS 13, 15, 16, 
       * Observe 'L:Lovis_Carb_Ice_1/2' rising above 15% and gradual MP/throttle power sag.
       * Apply Carb Heat FULL HOT -> CAT rises +32°C, ice melts (-2.5%/sec), and MP recovers.
 
-[ ] 5.02 — Carbon-Pile Regulator Runaway & Single-Generator 50A Load Drill (Mod 16)
-    - Trigger: Set 'L:Lovis_Fail_GenReg1 = 1' in SPAD.neXt at cruise power:
-      * Voltmeter pegs at 30V (31.5V bus); Left Ammeter pegs +75A; Right Ammeter swings
-        to -18A reverse current and trips Generator 2 relay after 4.0 seconds.
-      * Drill: Turn Generator 1 Switch OFF -> Hold Generator 2 Switch to RESET (Pos 2) ->
-        ON (28.0V restored). Turn Pitot + Both Landing Lights ON (> 50A single-gen) to
-        verify 50A overload warning, then shed loads below 50A.
+[ ] 5.02 — Generator Failure Drill Suspended (Mod 16)
+    - Random generator faults, fabricated runaway indications and automatic
+      overload wear are suspended. Do not inject a fault without an explicitly
+      authorized test and reviewed recovery procedure. Preserve existing squawks.
 
 [ ] 5.03 — Engine Fire, CO2 Extinguisher & Windmilling Asymmetric Yaw Drag (Mod 13, 18)
     - Trigger: Set 'L:Lovis_Fire_Eng2 = 1' in SPAD.neXt (or fail Engine 2):
       * Verify 4 Hz CHT 2 flicker, 2 Hz front-panel warning lamp flash, and 18% yaw pull
         toward the unfeathered windmilling right propeller.
-      * Drill: Close Throttle 2 -> Press Right Feather Button (windmilling yaw drag
-        clears!) -> Mixture 2 Cutoff -> Fuel 2 OFF -> Open Floor Fire Door -> Selector
+      * Drill: Close Throttle 2 -> Press Right Feather Button (actual feathering and
+        windmilling drag response are unverified) -> Mixture 2 Cutoff -> Fuel 2 OFF -> Open Floor Fire Door -> Selector
         RIGHT (1) -> Pull Cutoffs -> Pull Extinguisher Handle (fire extinguishes;
         CO2 bottle marks EMPTY).
 
@@ -321,12 +729,11 @@ PHASE V: MARINE-LAYER ICING, EMERGENCY DRILLS & RAPID DESCENT (MODS 13, 15, 16, 
         (Pos 0) for normal step-down descent into Point Mugu.
 
 --------------------------------------------------------------------------------
-PHASE VI: LANDING AT KNTD, PITOT THERMAL TRIP & EFB SIGN-OFF (MODS 12, 13, 16)
+PHASE VI: LANDING AT KNTD & EFB SIGN-OFF (MODS 12, 13, 16)
 --------------------------------------------------------------------------------
-[ ] 6.01 — Warm-Weather Ground Pitot Thermal Trip (Mod 16)
-    - Action: After landing at KNTD (OAT +18°C > 15°C), leave Pitot Heat ON while parked
-      for 5 minutes (300 seconds):
-      * Verify Pitot Heat automatically trips OFF and logs a 'SYS' Bit 8 squawk.
+[ ] 6.01 — Pitot thermal trip: suspended; the former threshold was not
+    substantiated and incorrectly set the vacuum fault bit. No ground pitot
+    heat soak test is requested.
 
 [ ] 6.02 — EFB DC-3 Logbook Verification & Cross-Session Persistence (Mod 12, 13)
     - Action: Park on KNTD ramp (< 50 RPM, Parking Brake ON), open EFB 'DC-3 Logbook':

@@ -2,6 +2,8 @@
 LOVIS SIMULATION DUCKWORKS DC-3 ENHANCEMENTS
 ================================================================================
 This mod was developed using VS Code Studio with GitHub and AI.
+Version x.x.x - 11/24/2026
+================================================================================
 
 REQUIREMENTS AND TESTED SETUP
 MSFS 2024 build: 1.9.20.0
@@ -39,6 +41,779 @@ Livery:
 
 Dependency status: Used together; not yet tested separately.
 
+CLASSIC ELECTRICAL NORMAL-OPERATION DECISION
+Keep the native electrical network and existing generator control; do not
+introduce new fault or wear behavior ahead of normal operation. The SDK's
+v1.00 battery definition exposes capacity and a capacity-to-voltage curve,
+but the reviewed documentation does not provide a charge-acceptance or
+battery source-resistance setting. battery_charging_current is documented as
+an FSX legacy setting. Battery-load and battery-voltage SimVars are marked
+settable for v1.00; main-bus voltage is not. An isolated v1 voltage write
+changed the physical bus and load, but also reset the native state of charge;
+it is not a safe independent cranking-sag control.
+The Classic pilot-facing electrical candidate below does not change native
+battery physics. Native charge rate and cranking sag remain uncalibrated.
+See the Electrical System
+Test Protocol for the retained live results and scope of verification.
+
+CLASSIC PILOT-FACING ELECTRICAL CANDIDATE
+The voltmeter and existing brightness control use a modeled SHIP-only voltage:
+23.6 + 1.8 * SOC - discharge_A * (0.012 + 0.048 * (1 - SOC)^2), clamped
+at zero. SOC is the separately saved LoVis reserve in the range 0..1. If a
+connected generator, CART or external power supplies the bus, the model uses
+the native bus voltage instead. These coefficients are practical assumptions,
+not measured DC-3 battery specifications.
+
+The modeled battery current uses native positive discharge. When SHIP is on,
+a charging source is selected and native bus voltage exceeds 26 V, modeled
+charge acceptance is at most 0.5 + 50 * (1 - SOC) amperes and is capped by
+the magnitude of a negative native reading. If native charge current is zero,
+the model still permits charging from that source so that a full native battery
+does not strand a depleted LoVis reserve. At 100% LoVis reserve charging stops.
+The existing owner integrates this same current on advancing frames against
+the configured 88.8 Ah SHIP capacity, and persists the existing per-aircraft
+reserve; it does not change native SOC or charging.
+
+Each generator ammeter shows its native generator-bus load plus its equal
+share of modeled battery charging when generators alone supply the bus.
+With CART or external power selected, the unverified charging contribution is
+not attributed to either generator. The voltmeter, ammeters and selected oil
+annunciators and temperature gauges fall back to native power if the owner
+is not ready. These are cockpit approximations, not measured output currents.
+The Retrofit voltage model and the native electrical network remain unchanged.
+
+FOLLOW-UP INSTALLED WITH MSFS CLOSED
+The Classic boost-pressure display and mechanical-pump failure bypass use
+the modeled bus voltage when the owner is ready and native voltage otherwise.
+Their existing greater-than-18 V condition is unchanged; this does not change
+native boost-pump power or establish a real-world cutoff.
+The Classic and Retrofit CART selector controllers now require SIM ON GROUND
+to connect the cart. In flight they return the selector to OFF and disconnect
+battery 2; landing does not automatically reselect it. The original ground
+speed and SHIP selector interlocks remain. Offline tests cover these states.
+After installation, a parked Classic CART cycle showed 28.5 V on the native
+and modeled buses with unchanged SHIP reserve; CART and the bus returned off.
+An additional CART-to-SHIP-to-CART cycle showed modeled voltages of
+28.5, 24.868 and 28.5 V and returned both sources and the bus off.
+With CART off at takeoff, one in-flight attempt to select it at about
+1,509 ft AGL was rejected; CART stayed off and the selector remained OFF
+after landing. This does not verify automatic disconnect of a cart already
+connected at liftoff. External cart appearance and Retrofit still need live
+verification.
+
+The candidate was installed with MSFS closed using the installed runtime as
+the baseline, preserving unrelated installed behavior and all eight saved
+maintenance slots. Focused offline tests passed. A live parked SHIP-only
+check matched the modeled voltage and brightness formula and returned SHIP
+off. A subsequent CART-only selector cycle showed 28.5 V native and modeled,
+brightness 1 and unchanged SHIP reserve; CART and the bus were returned off.
+Each boost pump added about 3.81 A in separate SHIP checks, with modeled
+voltage matching the measured load; both pumps also ran on CART at 28.5 V.
+Avionics power availability followed the master on CART and SHIP, and a
+CART-to-SHIP-to-CART transfer showed 28.5, 24.874 and 28.5 modeled volts.
+In watchdog-protected landing-light checks, SHIP current rose by 32.624 A
+and modeled voltage fell from 24.871 to 24.474 V; CART stayed at 28.5 V
+without discharging SHIP. These checks did not verify visual lamp brightness,
+screens, radio audio, fuel pressure or low-voltage cutoffs. All tested controls
+were returned off.
+The first installed Classic low-voltage candidate disconnected boost-pump
+and avionics circuits on SHIP power-up. A correction now requires the
+maintenance owner to sample SHIP-on and powered-bus state before allowing
+the low-voltage controller to trip. The corrected startup was live-checked
+parked: SHIP reached about 25.4 V and the pump and avionics connections
+remained closed. Both boost pumps then ran individually on SHIP, adding
+about 3.81 A each. SHIP and both pump switches were returned off and all
+controlled circuit connections were confirmed restored. A separate avionics
+check confirmed the master switched avionics availability on and off while
+all ten associated avionics/radio circuit connections remained closed.
+In a later parked CART-only check, the bus held 28.5 V and avionics
+availability followed the master; the user confirmed the radio displays were
+powered and readable. Receive audio and navigation performance were not
+tested because no usable frequency was available in the loaded scenery. Per
+user direction, radio/nav function is assumed for the current baseline, not
+independently verified. These load checks do not verify the assumed
+low-voltage thresholds or airborne operation.
+
+On November 24, a manually operated right-engine start was captured with
+CART selected. The starter released and returned to neutral after about
+10.9 seconds; the engine reached about 1,089 RPM. The CART bus stayed at
+28.5 V, so this did not measure SHIP cranking sag or battery starter load.
+CART is the standard source for normal starts; SHIP-powered starts are a
+separate electrical-characterization test.
+Both generators were observed online together near 1,201-1,203 RPM at 28 V.
+GEN 1 was also observed online by itself above 1,200 RPM and disconnected
+below 1,150 RPM; GEN 2 was observed online by itself at 1,184 RPM. Sampled
+native battery current reached about -103 A with both generators and about
+-31 A with one; these are not calibrated output or charge-acceptance values.
+See the Electrical System Test Protocol for traces and limitations. A
+separate SHIP-powered start sampled 25.34-25.36 V and 357.36 A native battery
+load; these are not calibrated transients, and this CART start adds no SHIP
+load evidence. Generator traces confirm the sampled cut-in/drop-out direction
+but do not establish exact RPM thresholds or calibrated output. Low-voltage
+cutoffs and broader airborne behavior remain unverified; the focused in-flight
+CART selector check is documented above.
+A subsequent generator-only SHIP check held 28 V near 1,244 RPM; native
+estimated capacity rose from 99.797% to 100% in about 30 seconds with native
+battery load near -29.2 A, while LoVis reserve rose 0.172 percentage points
+over the sampled minute. After shutdown the native capacity read 99.697% and
+remained stable in a 30-second stopped sample. This does not calibrate charge
+acceptance, and the change across shutdown is unexplained; no service or
+reserve reset was performed.
+A right-engine CART start then independently confirmed GEN 2: with CART off,
+GEN 2 held 28 V near 1,247 RPM, and pitot heat added about 7 A without
+dropping the bus. With SHIP on, native battery current was about -32.8 A and
+capacity rose from 99.774% to 100% in about 30 seconds; LoVis reserve rose
+0.173 points over the minute. Switching GEN 2 off and lowering its RPM to
+about 1,071 each transferred the bus to SHIP at about 25.39 V and 35.4 A
+native discharge. Raising RPM to about 1,264 restored GEN 2, 28 V and
+charging. The final stopped preflight passed; reserve was 82.166% and native
+capacity 99.818%, stable for 30 seconds. These are simulator samples, not
+calibrated ratings or exact RPM thresholds; no fault, service or reset was
+used.
+
+A subsequent normal flight check kept both generators Online and the bus at
+28 V with CART off and SHIP on. During a roughly 60-second shallow-climb/
+cruise sample near 1,975-2,060 ft and 119-122 kt, pitot heat, NAV and beacon
+were on and landing lights were off. Native battery current read -149.91 A
+while native capacity showed 100%; LoVis reserve rose from 83.636% to 83.799%.
+This confirms bus stability in the sampled airborne condition, not calibrated
+charge acceptance or a level-cruise result. The final stopped preflight passed
+with all sources off and bus at 0 V; reserve was 83.064% and native capacity
+98.345%. No fault, service or reset was issued. Postflight hydraulic fluid
+read 70.34% versus 88.405% before the flight, and engine 1 fault bits read 2;
+neither maintenance-state change was diagnosed or cleared.
+
+The Classic candidate adds assumed modeled-voltage cutoffs: 16 V for starters
+and boost pumps and 18 V for radio/avionics circuits. Starters are isolated
+only on the ground so the Duckworks airborne windmilling path is retained.
+The controller leaves pilot switches alone, owns only connections it opened,
+and restores them when SHIP is switched off, a source raises modeled voltage
+above 26 V, or the owner heartbeat is lost. After a low-voltage trip, cycle
+SHIP or connect a suitable source to retry; this avoids repeated on/off cycles
+as unloaded voltage recovers. A conflicting external reconnect stops control
+of that connection for the current aircraft instance. A pending toggle is not
+retried until its readback changes. Thresholds are assumptions; native power
+limits and starter speed remain unchanged. The native circuits retain their
+20 V minimum and Duckworks' starter logic retains its native >22 V check.
+An isolated unpowered lab confirmed the RPN event and indexed readback on
+buses 1 and 4. Reloading the lab reset its disconnected bus 4 circuit and
+local test state, but this does not prove DC-3 lifecycle recovery. The
+candidate's startup correction is installed and tested parked at normal
+voltage; the low-voltage trip thresholds and lifecycle recovery still require
+live verification. CART load sharing and charging are assumptions.
+The installed shared electrical configuration now uses provisional 28 V
+targets of 4.2 A per boost pump, 7 A for pitot heat, 3.5 A for both nav
+light circuits and 18 A per landing light, from the user's browser example.
+These change native circuit loads for both Classic and Retrofit and are not
+historical specifications. Engine-off Classic tests measured approximately
+3.81 A per boost pump, 6.34 A for pitot heat, 1.58 A per navigation light
+and 32.64 A for both landing lights at about 25.4 V. Retrofit, generator
+load limits and individual landing-light loads remain untested.
+A single Classic generator supplied a 7.00 A pitot increment at 28 V.
+Both generators supplied the bus together at about 1,250 RPM, but native
+battery current indicated about 101 A charging. A SHIP-only start sampled
+about 356 A with bus voltage near 25.3 V; native battery sag and charge
+acceptance remain unresolved, not corrected by the provisional loads.
+The separate MSFS 2024 v2 modular system documents native lead-acid load
+sag and a maximum charge-rate parameter. An isolated lab showed about
+23.97 V at 300 A with a static load, and 8.88 A from a 28 V source while a
+nearly full battery's capacity rose. The latter is consistent with the lab's
+configured 0.1 C limit; neither result calibrates the DC-3 or establishes
+actual starter transients or aircraft charge rates.
+An isolated experimental taper initially clamped at 2 A because its curve
+used a 0-1 input while the simulator supplied 0-100. After correcting that
+scale, the lab current tapered from 2.3353 to 2.3329 A as capacity rose near
+99.16%, matching its provisional curve. Further isolated tests at about 83%,
+58%, 36%, 29% and 5% also followed the provisional limit while capacity
+increased. A separate 0% lab test did not show the expected 50 A or any
+capacity increase. Starting the source first produced a 50 A reading at
+zero capacity, but capacity remained zero for 30 seconds; that is not
+proof of charging. Empty-battery recovery and DC-3 integration remain
+unverified; this candidate is not installed.
+In a separate low-load v2 generator test, the legacy generator master
+followed the switch, but legacy GENALT load and bus-voltage readings stayed
+zero while the generator supplied 0.25 A. Existing Classic diagnostics must
+therefore be adapted before migration; the lab source is not an engine model.
+Migrating the existing network and its legacy-dependent controls to v2 has
+not been validated.
+A separate open-loop lab changed generator and bus voltage from 24 to 28
+and back to 24 V, with the 112 ohm load drawing 0.2143, 0.2500 and 0.2143 A.
+This confirms physical response to the test input, not generator current
+regulation, overload protection, engine coupling or DC-3 integration.
+An isolated feedback trial converged on 0.230 A with that load and responded
+to disconnect/reconnect steps, but initially drew 0.250 A on reconnection.
+It is not a hard current limit; failure behavior and integration are untested.
+An approved stopped-engine SimConnect attempt to set SHIP battery current
+returned a generic data error; subsequent samples did not show the requested
+change. This does not establish whether other control methods work.
+In a separate low-load v1 lab, one battery-voltage write from 25.4 to 23 V
+changed the bus from 25.4 to 23 V and the load from 0.2268 to 0.2054 A, but
+also changed native charge from nearly 100% to 23.33%, consistent with the
+lab's voltage-versus-capacity curve. This was not a DC-3 test and does not
+provide a charging fix or justify manipulating aircraft battery voltage.
+At about 23.33% charge, an isolated v1 lab drew 99.75 A from a 100 A
+source both with and without the FSX battery_charging_current=1 setting;
+reducing source capacity to 10 A reduced charging to 9.75 A but also limited
+the whole source. A separate split-bus lab charged at 10 A while a second
+source maintained the main bus at 28 V. When the main source was removed,
+the isolated battery did not supply the main bus and the independent charger
+continued charging. Battery power returned after manual tie reconnection.
+The tie readback remained on even while the bus was physically isolated.
+This lab topology is not a fail-safe aircraft charging solution and is not
+installed; source accounting, automatic backup and reliable tie state remain
+unresolved.
+An MSFS developer response reports that v2 battery charging current is not
+available through ELECTRICAL BATTERY LOAD, and a separate v2 self-charging
+report was reproduced and logged. On MSFS 2024 1.9.24.0, our isolated v2
+lab also showed SOC increasing after its external source was switched off,
+including after separate battery switch and battery-line cycles; SOC stayed
+constant with the battery off. This is a lab observation, not a DC-3 test.
+See the Electrical System Test Protocol for the measurements and sources.
+
+ELECTRICAL TEST CANDIDATE STATUS
+The experimental EFB generator apply and recovery candidate was installed
+with MSFS closed on 2026-11-22 local time. It has not been validated in MSFS.
+Powered fault application and recovery each require separate approval.
+See the latest entry in the Electrical System Test Protocol.
+
+The selected Classic generator cut-in target is 1,200 engine RPM. This is a
+design choice, not a measured threshold. The installed controller requests
+cut-in at 1,200 RPM and drop-out at 1,150 RPM through the existing guarded
+breaker controller. Live samples showed each generator latching above 1,200 RPM
+and dropping out near 1,150 RPM; sampling does not establish exact thresholds.
+Native power may briefly exist below the target before the controller is ready.
+
+The candidate assumes 28 V regulation and retains the native RPM-dependent
+capacity curve, with 100 A as a nominal reference rather than a constant
+available output. It retains unity-efficiency battery amp-hour accounting.
+Because generator-bus load is not verified output current, automatic overload
+damage and random generator/regulator faults remain suspended. These are
+practical modeling choices, not physical or historical certification.
+
+The candidate bounds confirmation age to two seconds, with a 10 ms allowance
+for EFB/native clock skew; the read-only clock probe reported available in MSFS.
+Check the test clock read-only before any separately approved trial. Do not
+pause during a trial: a pause and resume between observations can be missed.
+Cancellation cannot recall an already dispatched request. If an outcome is
+unknown, do not retry or reset: review the saved record and live state.
+The journal, publication and checkpoint are not one atomic operation.
+The workspace EFB recovery preparation refreshes the reviewed snapshot before
+preparing, refusing changed identity or test markers and retaining the later
+checkpoint guard. This update was installed with MSFS closed and used for a
+GEN 1 recovery with engines stopped. A checkpoint change between reads can
+still cause refusal. GEN 1 subsequently showed its qualified online diagnostic
+under power; GEN 2 powered fault and recovery remain untested.
+The installed candidate distinguishes an explicitly busy checkpoint read and
+retries that read-only response at most twice, 50 ms apart. Other errors and
+unknown outcomes are not retried. Live review and GEN 2 preparation succeeded,
+but did not establish whether a busy retry occurred. GEN 2 confirmation later
+timed out with an unknown outcome; a gauge log reported a combined stale or
+unmatched guard. Subsequent live and saved checks found no GEN 2 fault, but
+do not establish the entire transient outcome. See the electrical test protocol.
+The separately approved diagnostic update distinguishing owner, authorization,
+clock and stale-confirmation refusals was installed with MSFS closed. It does
+not identify that earlier refusal retrospectively and has not been validated
+in the simulator. It does not authorize or retry a fault test.
+
+For an automated, read-only two-snapshot Classic electrical preflight, run:
+  powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Test-MsfsElectricalPreflight.ps1 -ExpectedTitle "<exact aircraft title>" -SimConnectDllPath "<SDK SimConnect.dll>"
+The default Stopped mode verifies stopped engines and sources; -Mode Powered
+checks the separate 1,200-1,300 RPM SHIP-powered baseline. It returns sampled
+telemetry and fails explicitly when conditions are not met, including neutral
+starter selectors and inactive starters with cleared Duckworks spin counters.
+It does not operate
+controls, establish generator output, authorize fault tests, or guarantee that
+the state remains unchanged after sampling.
+
+Detailed read-only telemetry also samples native battery estimated capacity
+for index 1. This is separate from the LoVis saved reserve; neither its
+indexing behavior nor its physical accuracy is established by one snapshot.
+The ElectricalDetail option also samples the Classic cockpit dimming factor
+and potentiometers 3, 5, 21 and 22 for lighting-control checks.
+No synchronization or change to battery accounting is implied.
+It also samples Duckworks starter spin counters and magneto selectors, fuel
+valves, native and cockpit fuel selectors, tank quantities and master ignition
+to support investigation of start
+automation. These readings do not authorize or perform an engine start.
+
+The experimental workspace landing-light automation checks both indexed
+switches and stops without retrying an unknown event. Its unpowered OFF/ON/OFF
+switch cycle passed live after an initial readback error; it does not verify
+lamp brightness. Run tools\Test-MsfsLandingLightAutomation.ps1 with the exact
+aircraft title and SimConnect DLL path for a read-only precheck; -Run sends
+the cockpit events after confirmation. The test stops on uncertain readback.
+See the electrical protocol.
+
+The experimental SHIP-powered light test, tools\Test-MsfsShipLightAutomation.ps1,
+defaults to a read-only precheck. A live -Run requires confirmation and a new
+-TracePath; its JSONL trace records event attempts and sampled pairs before
+validation, with named stages to identify where a run stopped. It waits 1.5
+seconds after each event and stops without retries on
+unexpected state. The approved Eastern Classic run completed OFF/ON/OFF and
+SHIP shutdown: sampled battery current changed from 35.40 A to 47.46 A with
+both lights on. This is native, uncalibrated current, not a brightness test.
+The earlier failed run did not retain enough evidence to identify its stage.
+
+For an existing detailed JSONL start trace, the read-only
+tools\Measure-MsfsStartTrace.ps1 reports sampled SHIP baseline, energize and
+cranking ranges for a selected engine. It rejects mixed identities and missing
+or invalid data; its extrema do not establish unsampled peaks or calibrated
+physical performance.
+
+The experimental tools\Test-MsfsStarterEnergizeAutomation.ps1 defaults to a
+read-only precheck. With -Run, confirmation and a new -TracePath, it selects
+SHIP, energizes one starter without meshing, verifies neutral, then turns SHIP
+off. It requires ignition and magnetos off, mesh neutral and stopped engines;
+it stops without retrying on uncertainty, potentially leaving SHIP or the
+energizer on. It does not start an engine. This energizer automation has not
+been validated as physical energizer operation: one separately approved live
+right-side switch cycle passed, but native current showed no meaningful
+increase. Any further state-changing run requires separate approval.
+
+The experimental tools\Test-MsfsBoostPumpAutomation.ps1 also defaults to a
+read-only precheck. Its separately approved right boost-only cycle measured
+35.404 A before, 38.449 A on and 35.400 A after. A separately approved
+-WithEnergizer cycle measured 35.398 A before, 38.443 A with the pump on and
+38.441 A with pump and energizer selected. Switch and pump readbacks passed;
+mesh remained neutral and no starter or engine activity was observed. These
+are sampled, uncalibrated native currents, not proof of energizer operation.
+Unexpected results stop without retry and can leave controls on.
+
+An engines-off snapshot showed cockpit fuel selectors 2/3 but both native
+selectors OFF, with 402 gallons total and 101 gallons in each main tank.
+The pre-candidate cold control restore, now installed again, writes saved cockpit
+selector LVars without issuing native selector events; this is a possible source
+of the mismatch, not a
+verified complete cause. Do not start until native routing and cockpit
+indications are reconciled. The earlier engine-labelled FUEL SELECTED
+QUANTITY fields were removed: the SDK indexes them by tank selection, not
+engine, so their zero readings were not per-engine selected fuel quantities.
+To check one engine's main-tank routing as part of the read-only stopped
+preflight, add -CheckStartMainFuelEngine 1 or 2 to
+tools\Test-MsfsElectricalPreflight.ps1. It checks both snapshots for matching
+cockpit/native main-tank selections, positive reported tank quantity, fuel
+available and the engine fuel valve open.
+OFF and auxiliary selections are rejected by this limited check; it does not
+establish fuel delivery, ignition readiness or authorization to start.
+An approved right-selector trial stopped before recording its event attempt
+because of a PowerShell trace-scope error. The event call follows that failed
+trace write, so it was not reached; the independent stopped preflight still
+showed the native selector OFF. The trace scope was corrected and regression
+tested. No automatic retry was made.
+With separate approval, a new single right-main selector event succeeded:
+native selector 0 -> 20 and right-engine fuel availability 0 -> 1, with
+SHIP and engines off. An independent preflight passed the right main-tank
+check. A separately approved left-main event then changed native selector
+0 -> 19 and left fuel availability 0 -> 1. Both cockpit/native selectors then
+agreed with SHIP and engines off. The experimental
+tools\Test-MsfsMainFuelSelector.ps1 defaults to a read-only precheck; a live
+event requires -Run, confirmation and a new trace. These observations do not
+establish fuel delivery during a start or a persistent fix after reload.
+The restoration candidate, deployed with MSFS closed for testing, restores fuel
+selectors as follows. When parked
+and stopped, it restores saved selector positions through their corresponding
+native events and waits for native readback before finishing cockpit restore.
+It skips saved fuel selection when motion, brakes or starter state make it
+unsafe, and reports the skip; a changed state, invalid saved position or
+unconfirmed readback stops the owner without retry. A native dispatch check
+independently rejects unsafe or unpaired selector events. These guards and
+both selector mappings passed offline tests. All 38 installed layout entries,
+the pause probe and eight unchanged maintenance slots passed deployment checks.
+On the subsequent reload, the owner fenced with Ready=-2 and stop reason 99
+(unspecified); cockpit and native selectors were 0/0 and fuel availability
+0/0 in two samples. Reserve remained 99.137985559388071%, and all eight
+maintenance slots still matched their pre-deployment checksums. The cause and
+whether any restoration event was attempted are unknown. Do not retry an
+uncertain event or start until the owner and routing are investigated.
+With approval, the installed package was rolled back to its pre-candidate
+module and JavaScript with MSFS closed. All 38 layout entries, the pause
+probe and eight unchanged maintenance slots were verified. The candidate
+remains in the workspace; rollback does not resolve the fuel-routing mismatch.
+After restart, the stopped preflight passed with Ready=2, stop reason 0,
+reserve unchanged, SHIP off and both engines stopped. Cockpit selectors were
+2/3 but native selectors and fuel availability were 0/0.
+The workspace candidate now distinguishes stop reasons 9 (fuel restore
+interrupted), 10 (unconfirmed readback), 11 (invalid saved fuel position),
+12 (invalid native pairing), 13 (native fuel preflight failed), 14 (projection
+outcome unknown), and 15 (unsupported output rejected before projection).
+Code 99 remains unclassified. These diagnostics cannot explain the earlier
+code 99 retrospectively and have not been deployed.
+
+The workspace fuel candidate now checkpoints an active restoration marker
+before any selector event; native dispatch requires that saved marker and
+permits only one event publication per owner incarnation. A lost receipt or
+interrupted/unconfirmed restoration leaves the marker in the per-aircraft
+record, and reopening fences rather than automatically retrying. Normal
+confirmed readback removes the marker via a checkpoint. This is offline-tested
+only; recovery from an unresolved marker requires a separately designed and
+reviewed procedure. It cannot retroactively journal the earlier uncertain
+attempt, and the candidate must not be deployed as an automatic retry of it.
+The workspace EFB saved-record review separately lists fuel markers and samples
+parked/engine/starter conditions, both cockpit and native selectors, main-tank
+quantities, fuel valves and availability. Those readings are non-atomic and
+independently report read errors; they neither establish the prior event's
+outcome nor authorize a start, marker removal or recovery.
+
+An independent read-only native fuel-guard probe was separately deployed with
+approval. On 2026-11-23 at 18:24:41 UTC its single snapshot passed all 14
+current title, motion, ground, brake, speed, engine and readiness-LVar checks.
+It did not inspect the owner's private lifecycle state and cannot establish
+what happened during the earlier fenced load. The installed owner remains the
+rollback; cockpit selectors 2/3 still disagree with native selectors 0/0 and
+both fuel-available flags remain 0. Do not start engines in this state.
+
+Reanalysis of 23 retained generator samples found an empirical relationship:
+sum of each active generator's bus amps divided by its load fraction matched
+summed bus load plus battery charging current within 0.00015 A.
+This explains the apparent imbalance when bus amps were mistaken for total
+generator output. These simulator readings are correlated, not independent
+calibration; the high charging rate itself remains unvalidated.
+
+================================================================================
+PER-AIRCRAFT MAINTENANCE PERSISTENCE
+================================================================================
+The maintenance owner automatically checkpoints its 41 values and continuous log
+through the packaged native WASM module. Each aircraft TITLE has a separate record,
+including separate Classic and Retrofit records. Native XML and native LocalVar
+saving no longer compete with this owner. Legitimate zero values are not seeded
+back to healthy defaults.
+
+Load parked, with the parking brake set and engines stopped. An existing verified
+record restores automatically. Ready=2 indicates the active owner; missing or
+failed records are unavailable, not healthy zero-valued aircraft.
+For a genuinely new record, III. CONTINUOUS LOG provides a two-click INITIALIZE
+NEW RECORD confirmation. It does not overwrite an existing reserved record or
+migrate the former shared SDK/localStorage maintenance data.
+
+Periodic wear checkpoints occur after three gauge seconds. Completed servicing,
+new log entries, failure/fault changes and explicit log clears checkpoint
+immediately. There is no additional final shutdown save: abrupt termination can
+lose changes after the last automatic checkpoint.
+CLEAR checks the viewed log, not an unrelated background frame counter. If new
+entries arrive before the owner applies it, they are retained and rejection is
+shown explicitly. LOG CLEAR SAVED follows the durable checkpoint acknowledgement.
+Unknown transport outcomes stop the owner without automatically retrying writes.
+
+Live validation on MSFS 2024 1.9.24.0, November 22, 2026:
+  - Eastern N18124 and Pennsylvania Central NC25693, Classic and Retrofit.
+  - Parked, brake set, engines stopped, normal simulation rate.
+  - Automatic battery consumption saving and line-service replenishment/logging.
+  - Restart Flight and full simulator shutdown/reopen.
+  - All 41 values restored exactly for each of the four independent records.
+  - Nonempty service-log survival and saved log-clear survival across restart.
+This does not certify engine-running wear, airborne/hot-start behavior, Northwest
+wiring, other liveries, external writers or power-loss recovery guarantees.
+The six-title admission list is retained; only the four titles above were tested.
+The 11 archived controls are not a new per-livery cockpit-control restoration
+feature; the original shared SDK/localStorage cockpit preferences remain.
+
+CLASSIC GENERATOR ISOLATION (DEPLOYED; ENGINES-OFF LIVE CHECKS PASSED)
+Installed on 2026-11-22 with MSFS fully closed: native template, Classic XML,
+generated gauge/EFB and installed layout. All payload/layout checks passed;
+installed WASM, Retrofit, configuration and eight maintenance slots were
+unchanged. The 78 focused tests passed. After restart, a read-only Eastern
+N18124 Pax Classic snapshot confirmed Ready=2, both controllers enabled and
+observing (state 0), and neither native breaker pulled. A separately approved
+engines-off native event check then passed for both generators: breaker readback
+0 -> 1 -> 0 and bus connection 1 -> 0 -> 1. Both original states were restored;
+LoVis remained observing/unowned and generator fault/relay flags were unchanged.
+These are internal simulator connections, not operable cockpit breakers.
+A second approved check used transient projected relay indications to exercise
+the deployed native controller. Both generators reached owned isolation
+(state 2, connection off), then automatically restored their connections and
+returned to state 0 after the test indication cleared. The other generator
+remained unchanged in each exercise; final Ready=2 and both trip flags clear.
+The authoritative maintenance bank was not edited. Its active Eastern slots
+continued automatic checkpoints with saved failure/trip flags clear; the six
+other slots were byte-identical. Powered effects, charging/cut-in reconciliation
+and authoritative maintenance-fault creation/persistence remain unvalidated.
+Classic generator failures/relay trips now request the documented native
+generator breaker, not an unverified alternator-failure toggle. Only a breaker
+opened by this controller is eligible for restoration; pre-existing pulled
+breakers and native failure bits are not cleared. Saved maintenance flags remain
+authoritative and unchanged. Retrofit, regulator faults and cut-in settings are
+not changed by this controller.
+Requests are never retried on missing readback. EFB Shop/Diagnostics reports
+STOPPED - REVIEW BREAKER if the eight-simulation-second readback deadline,
+clock, readiness or observed ownership checks fail. Review is required rather
+than forcing a reset. Aircraft-scoped ownership is not saved in work records.
+Overlapping actions on the same already-owned breaker remain indistinguishable;
+exclusive external-writer safety is not guaranteed. The native event/readback
+check above is not full live certification of the LoVis fault controller.
+
+CLASSIC BATTERY DIRECTION (DEPLOYED; OFFLINE VERIFIED)
+Installed on 2026-11-22 with MSFS closed: generated gauge and installed layout
+only. Both files and every layout entry were verified; other payloads and all
+eight maintenance slots were unchanged by deployment. Live direction checks
+passed on Eastern N18124 Pax Classic: native discharge reduced the reserve;
+native charging below 1150 RPM increased it while the old online flags stayed
+0. These checks do not validate the provisional physical charge rates.
+with the ship battery selected, indexed native ELECTRICAL BATTERY LOAD:1 now
+selects charge for negative current, discharge for positive current, and no
+change for zero current. Ship battery OFF leaves its reserve unchanged.
+That first correction retained +0.02/-0.015 percentage points/second, clamped
+to 0..100; it did not use current magnitude. The subsequent current-based
+Classic reserve change is described below.
+Retrofit keeps its previous source/RPM rule. The admitted aircraft mapping
+selects the variant; unavailable native input stops the owner rather than
+guessing a direction. This battery-only change did not fix generator status;
+the subsequent generator qualification and live checks are described below.
+The documented native-charging/LoVis-discharging idle case was reproduced
+offline before the fix; 81 focused tests now pass.
+
+CLASSIC GENERATOR LOAD STATUS (BOUNDARY CORRECTION DEPLOYED; LIVE CHECKS PASSED)
+Each generator alone passed a parked live source check at about 1112-1129 RPM:
+main bus remained 28 V and native battery current remained charging. A switched-
+off generator showed zero native load while its backfed bus still showed 28 V.
+Both original ON states were restored and verified, without faults or RESET.
+The Classic callback now replaces its unsupported RPM/health online estimate
+with positive ELECTRICAL GENALT LOAD, gated by master, native RPM > 0,
+generator-bus voltage > 0, connection and existing failure/relay demand.
+Legacy Lovis_Gen1_Online/Lovis_Gen2_Online names remain; they are qualified
+load diagnostics, not independent generator-output measurements or proof of
+availability at zero load.
+This is a diagnostic correction, not a new physical cut-in or regulator model.
+Native settings, battery rates and Retrofit's prior rule are unchanged.
+The first load-only correction was installed on 2026-11-22: runtime and installed
+layout only. Both hashes and every layout entry were verified; WASM, other
+aircraft payloads and all eight maintenance slots were unchanged by deployment.
+Live stopped-engine tests subsequently disproved that version: native load was
+100% with zero generator voltage, and battery-backed generator-bus amps could
+remain positive. Online incorrectly became 1 when masters were selected ON.
+The new zero-RPM/zero-voltage guards fix those captured regressions without a
+guessed cut-in threshold. All 88 focused EFB/owner/engine tests pass, including
+the previous running-source cases below 1150 RPM and unreadable-input fencing.
+The boundary correction was installed on 2026-11-22 with MSFS fully closed:
+runtime, updated EFB explanation and actual installed layout only. All three
+hashes/layout entries passed; eight slots, CSS, WASM and other protected payloads
+were unchanged. Both corrected stopped-source checks passed live: masters ON
+with a dead bus, then SHIP supplying positive bus load, both at zero RPM and
+generator voltage with native load 100%. Online correctly remained 0/0.
+Running-source verification also passed at about 1108/1098 RPM: main and
+generator buses held 28 V, native load was about 30.46/30.60%, battery load
+about -93.59 A (charging), and Online was 1/1. Controllers remained observing
+and generator/regulator/relay flags clear. This verifies the diagnostic, not
+physical capacity, regulator behavior or battery-rate calibration.
+Electrical remains the active system until its outstanding work is resolved.
+
+SYSTEM DIAGNOSTICS SUBTABS (DEPLOYED; LIVE RENDER CHECK PASSED)
+Under IV. DIAGNOSTICS, select ENGINE / PROP, ELECTRICAL, HYDRAULICS, FUEL,
+AVIONICS or ICING. Engine remains the default; the chosen system is retained
+while this EFB page instance is open. Only the displayed system is polled,
+using the existing half-second refresh. Diagnostics never write controls,
+service commands, failures or maintenance records.
+Each row shows the exact native SimVar or LoVis/model LVar name and read unit.
+System-wide readings span the left/right columns. Electrical includes source
+masters, native battery current, custom reserve, voltage/brightness, generator
+load percent, bus amps/volts, connection/breaker/controller status, health and
+fault/relay flags, nav/beacon/landing lights, avionics and pitot power.
+Generator health, breaker and isolation rows appear only in Electrical, not
+duplicated under Engine/Propeller.
+Owner readiness is always visible; failed/unavailable reads show N/A. Model
+values may remain stale when ownership is not active, and an SDK-returned zero
+does not prove a variable is initialized. READING LIMITS / COLOR KEY expands
+the active system's interpretation notes; pressure proxies are not labeled PSI,
+generator-bus amps are not labeled actual generator output and commands are
+kept separate from actuation readback. The inventory covers relevant variables
+used by this aircraft, not every SDK variable or an unverified capability.
+44 focused Diagnostics/owner tests pass. A local browser layout check with
+simulated inputs verified all six views at three viewport sizes, source/unit
+columns, no horizontal table overflow, at least 140 pixels of reading space
+and zero writes. The user separately confirmed both repaired views work in MSFS.
+Installed on 2026-11-22 with MSFS closed: EFB JavaScript, CSS and actual
+installed layout only. All three installed hashes and every layout entry passed;
+eight maintenance slots, maintenance runtime, WASM and aircraft behavior and
+configuration were unchanged. Open IV. DIAGNOSTICS, then ELECTRICAL after
+restart to continue the current system's live checks.
+Adding these views does not change the electrical-first testing order.
+The first in-simulator check showed the buttons but reported Engine/Electrical
+not working. Both share an isolation-source helper that used Array.flatMap.
+A regression with that API unavailable reproduced the two-view failure; the
+helper now uses a simple array and all six views pass in that environment.
+Installed with MSFS closed on 2026-11-22: EFB JavaScript and installed layout
+only; both hashes/layout and eight unchanged maintenance slots passed. CSS,
+runtime, WASM and aircraft behavior were preserved. Live confirmation passed
+after restart: the user reports both Engine and Electrical now display
+their readings. No engine or electrical behavior was changed by this correction.
+
+PREVIOUS CLASSIC BATTERY RESERVE (SUPERSEDED BY THE CANDIDATE ABOVE)
+The Classic reserve model uses native discharge current, but limits
+reserve charging acceptance to C/10: min(-native_battery_load_A, capacity_Ah
+/ 10). The SDK describes C/10 as the default for its legacy charging-current
+parameter; applying that limit to LoVis reserve is an engineering assumption,
+not a validated charging curve for this aircraft. The candidate does not limit
+native battery current, change the generator or bus, or synchronize native
+state of charge. The narrowly scoped runtime and EFB explanation were
+installed with MSFS closed on 2026-11-23; all 39 package entries and eight
+maintenance slots were verified. After restarting, the Eastern Classic loaded
+with its maintenance owner ready, battery and sources off. The changed
+charging calculation has not yet been live-validated.
+With SHIP selected, reserve delta in percentage points is:
+  -reserve_load_A * elapsed_seconds * 100 / (3600 * capacity_Ah),
+where reserve_load_A is native load for discharge and the negative of the
+limited acceptance for charging.
+Capacity comes from battery.1 in systems.cfg (currently 88.8 Ah), extracted
+and validated during the build, not duplicated as a runtime magic constant.
+Missing/nonpositive/nonfinite capacity stops the build or fences the owner;
+unavailable native current also fences without saving a guessed reserve.
+Zero current and SHIP OFF leave reserve unchanged; bounds remain 0..100.
+Existing saved percentages, native controls/capacity, service behavior and
+Retrofit's fixed-rate logic are preserved. This is an approximate reserve
+model, not validation of physical capacity, voltage or regulator limits.
+The earlier uncapped integration passed conversion, load/time/capacity scaling,
+bounds and fencing regressions. It was installed with MSFS closed on 2026-11-22:
+runtime, EFB explanation and actual layout only, all three
+hashes/layout verified and eight slots unchanged. CSS, WASM and other protected
+payloads were preserved. Live discharge dropped 0.6771 points over 60.60 seconds
+(expected 0.6708); landing-light load increased current and depletion rate.
+Live charging added 1.7353 points over 60.66 seconds (expected 1.7131).
+Differences were within one three-second maintenance-update allowance. SHIP OFF/
+CART ON also preserved reserve unchanged. These verify the implemented accounting,
+not physical battery calibration.
+
+CONTROLLED GENERATOR TEST SUPPORT (INSTALLED; LIVE TEST NOT EXECUTED)
+The active maintenance-gauge Driver has explicit prepare/run methods; there
+are no test buttons or writes in Diagnostics and no automatic fault trigger.
+prepareGeneratorIsolationTest(generator) returns a unique test ID and current
+owner identity with confirm=false. Execution requires confirm=true, that same
+aircraft/incarnation, an idle Classic owner, parked/brake-set conditions and
+both healthy, connected, loaded generators running on SHIP power.
+Applying the test changes only the selected authoritative GEN failure demand
+and adds one test-provenance log entry through a serialized durable checkpoint.
+It does not toggle native failure bits or send breaker events; the existing
+controller must perform and acknowledge isolation.
+Recovery uses the same test ID and a fresh current-owner authorization after
+reload if necessary. It clears only the proven test demand and updates its own
+log entry; unrelated faults/relay demands remain untouched. Already-clear
+demand is reported explicitly, not recreated. Missing provenance is refused.
+Unknown publication/commit receipts fence without retry or guessed rollback.
+Demand-cleared acknowledgement is NOT proof of physical breaker restoration:
+controller state, breaker/connection, other generator and bus must be read back.
+97 combined EFB/owner/engine tests pass, including real-WASM checkpoint/reopen,
+consent/safety rejection, recovery provenance and unknown-receipt fencing.
+The separately approved support deployment installed runtime/EFB JavaScript
+and updated only their entries in the actual installed layout, with MSFS closed.
+All three deployed hashes/layout entries and eight unchanged maintenance slots
+were verified; CSS, WASM and aircraft behavior/configuration were preserved.
+Live invocation requires the maintenance gauge's JavaScript debugger context,
+not the EFB LogClient. The local debugger listed and opened the LovisPersistence
+view (VCockpit07 - KX155A_1); its console displayed gauge initialization logs.
+The read-only owner-status expression did not return a result, and MSFS was
+subsequently confirmed no longer running. Windows recorded a CoherentGTJS.dll
+access-violation crash immediately after the inspector opened, before support
+deployment. This timing does not establish the crash's cause. Do not reattach
+that debugger route until the crash risk is investigated. Cached inspector
+contents are not proof of a current live owner connection.
+Any temporary saved fault/log changes still require separate scoped approval;
+support installation did not authorize or execute a live fault test.
+After a Windows reboot MSFS started normally; a parked, engines-off Classic
+telemetry snapshot reported maintenance Ready=2 and clear generator faults.
+This confirms readiness only, not live test API or isolation behavior.
+An alternative read-only EFB-to-Driver connection check, including a WASM
+message route, was installed with separate approval while MSFS was closed.
+Live Diagnostics displayed a Driver reply for Eastern N18124 Classic with
+Ready=2. This check cannot execute a generator test; the gated test control
+and paused-message behavior remain unfinished.
+The repository also contains an Electrical-only, read-only preparation panel.
+It obtains a preliminary identifier from the current Classic Driver and can
+display and copy a non-atomic snapshot. The installed version captures working
+state and electrical readings, not a verified saved checkpoint, a complete
+recovery journal or authorization to execute a test. It does not inject a fault.
+This panel and its transport were installed with separate approval while MSFS was
+closed. In a parked Classic live check, both generator snapshots were prepared
+and copied; the user confirmed each pasted as JSON. This does not establish
+saved provenance, powered isolation or paused-confirmation safety.
+The updated panel also reads the validated on-disk checkpoint and
+compares its revision and checksum with the active owner's last saved record.
+It refuses an unavailable, conflicting or changing context rather than copying
+a guessed checkpoint. The separately captured working state, checkpoint and
+electrical readings are not atomic; the checkpoint is verified only at read
+time. This remains neither a complete recovery journal nor permission to test.
+The update was installed with separate approval while MSFS was closed. A parked
+Eastern Classic GEN 1 and GEN 2 preparations returned and copied
+saved-checkpoint snapshots; they did not test powered generators or authorize
+fault injection.
+The repository-only snapshot additionally captures native ship-battery current
+and both qualified Online flags for later comparison. These readbacks are
+non-atomic and do not make the snapshot a recovery journal. This addition has
+not been installed. A separate read-only marker review captures the saved and
+working generator-test log entries separately, including unrecognized entries;
+it does not prepare or perform recovery and is also not installed. A separate
+normal running switch check verified each generator alone and both restored at
+a 28 V bus; it did not inject a fault.
+The repository-only recovery transaction now also reads the validated disk
+checkpoint before clearing a test demand. It refuses a missing or duplicate
+saved ACTIVE marker or a saved/working demand mismatch. The native recovery
+publication rechecks the same revision and checksum and rejects a pending log
+clear before projecting a demand clear. Applying a test likewise checks saved
+generator faults and log provenance and rechecks the checkpoint before projecting
+a demand. Test apply and recovery also require
+motion at preparation and again at native publication. These checks cannot
+detect every pause spanning a delayed request; they are not an atomic recovery
+journal or a pause-safe execution route. They have not been installed or tested
+with a live fault.
+The repository owner also refuses log clearing while the working or saved log
+contains an ACTIVE generator-test marker; a recovered marker may be cleared
+normally. Normal log rollover also retains active markers. This protects
+existing provenance, but is not a complete recovery journal. These safeguards
+are not installed.
+The repository test path now saves and verifies an ACTIVE intent, unchanged
+maintenance state and a non-atomic baseline of source, engine, generator,
+breaker, connection and controller readings before publishing a test demand.
+An uncertain publication
+with saved demand zero and a nonzero or unreadable native failure indication
+prevents automatic projection on reopening. It requires review rather than an
+automatic clear. This baseline does not record subsequent live observations or
+make the later publication and checkpoint atomic, and it does not solve delayed
+confirmations. It has been installed for read-only checks, but not live-tested.
+Parking and power are rechecked after intent is saved; changes refuse fault
+publication but leave the intent for review. Native publication also rechecks
+parked/brake, power, engine, generator, connection, breaker and projected fault
+inputs before test output, and rechecks parked/brake conditions before recovery
+output. The direct Driver preparation is single-use, bound to its original
+request and expires after 60 seconds; cancellation and expiration are rechecked
+before journal preparation and publication. Cancellation cannot retract a
+message already dispatched to native code. These checks do not prove
+paused-message ordering or make an already-dispatched confirmation pause-safe.
+The repository Diagnostics page can also review a checksum-validated saved
+record when the owner is stopped. It is read-only, is not compared with an
+active owner, and does not execute recovery. If live readings are unavailable,
+the saved record remains reviewable with an explicit readings error. Saved test
+baselines are also decoded alongside the raw marker and
+current readings for comparison; they are not an automatic pass/fail verdict.
+An installed stop-reason diagnostic reproduced an owner reply timeout following
+a parked pause. The repository now uses an experimental pause-aware owner
+deadline: it waits for 32 consecutive active-motion polling intervals, restarts
+the interval count after pause or a long callback gap, and never retries an
+unknown operation. The owner remains pending while paused; a persistent lack of
+active callbacks can therefore delay timeout reporting. With separate approval,
+a narrowly scoped candidate was installed with MSFS closed and the eight
+maintenance slots preserved. In a parked live pause lasting at least 19 seconds,
+Ready remained 2, and linked checkpoints resumed after unpausing. This does not
+prove that a request was outstanding when paused or establish safety for queued
+generator test confirmations.
+
+MAINTAINING AND REBUILDING
+Edit src\maintenance sources, not the generated package JavaScript. Maintenance
+RPN is in classic-rpn.xml and retrofit-rpn.xml there; the corresponding four
+native model Update bodies intentionally remain 0. The gauge, owner, browser
+transport, native store and EFB page sources are in the same directory.
+Existing dated protocol/module/store identifiers intentionally remain stable so
+the tested records do not move to a different namespace.
+Rebuild from the Git workspace with an installed MSFS SDK:
+  powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Build-MaintenancePackage.ps1 -SdkRoot "F:\MSFS SDK"
+Alternatively set MSFS_SDK to your SDK directory. -SkipWasm rebuilds JavaScript
+using an already-built native module. The script uses installed Node.js, or the
+existing VS Code runtime when Node.js is absent. It updates only repository files,
+never the installed simulator package or work records.
+The workspace native module contains the fuel-restoration candidate; its reload
+attempt fenced the owner, and successful live restoration has not been
+established. The installed package was rolled back to the pre-candidate module.
+With Node.js available, run the focused checks after building:
+  node --test tests\maintenance-owner.test.cjs tests\efb-diagnostics.test.cjs tests\engine-integration.test.cjs
+The owner tests execute the real built WASM through a local SDK/WASI fixture.
+Build intermediates in .build and fixture scratch directories are not payload.
+
 ================================================================================
 READ-ONLY LIVE TEST TELEMETRY (DEVELOPMENT TOOL)
 ================================================================================
@@ -46,12 +821,24 @@ With the Classic aircraft loaded, run from the Git workspace:
   powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Read-MsfsTelemetry.ps1
 For a short sequence of snapshots:
   powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Read-MsfsTelemetry.ps1 -Samples 10
+For an experimental detailed electrical trace:
+  powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Read-MsfsTelemetry.ps1 -ElectricalDetail -Samples 120 -IntervalMilliseconds 250
+This opt-in adds energize/mesh selector positions, indexed landing-light
+switches, starter-active readings, Classic cut-in latches, fuel selectors,
+tank quantities, fuel availability, valves, magnetos and ignition. If a
+definition is rejected, the normal snapshot remains available without the
+switch. Do not combine IntervalMilliseconds with IntervalSeconds. The delay
+is between completed snapshots, so it is not a guaranteed sampling rate.
 
 RemoteSigned applies only to that PowerShell process, allowing these locally
 created scripts without changing the saved Windows execution policy.
 
 This local, read-only SimConnect client returns timestamped JSON snapshots
-of both engines, throttle inputs/outputs, oil, health, failures and bus voltage.
+of both engines, throttle inputs/outputs, hydraulic pressure and LoVis hydraulic
+state, oil, health, failures and bus voltage.
+Propeller readings also distinguish the LoVis feather button, native propeller
+lever, blade beta, feather switch and feathered state. These fields are prepared
+for future observation; their behavior has not been validated in MSFS.
 It sends no control events, writes no SimVars/LVars and changes no aircraft
 files. No network listener, simulator restart or package redeployment is needed.
 Snapshots are taken on demand; this is not an always-connected background service.
@@ -426,27 +1213,20 @@ Description    : Wires both Sperry Gyropilot vacuum indications in series
 
 
 ================================================================================
-DOUGLAS DC-3 MODIFICATION 4: DC GENERATOR CUT-IN, HIGH-DRAW LOADS & VOLTMETER
+DOUGLAS DC-3 MODIFICATION 4: DC GENERATOR INDICATIONS & VOLTMETER
 ================================================================================
 Target Systems : GAUGE_ndl_ampsB (Left), GAUGE_ndl_ampsA (Right), GAUGE_ndl_volt
 Component ID   : Lovis_Electrical_Overrides & Lovis_Wear_And_Servicing
+Scope          : Classic cockpit changes; Retrofit remains on its prior behavior.
 
-* REVERSE-CURRENT RELAY CUT-IN (1,150 RPM THRESHOLD)
-  - Below 1,150 RPM or with Generators OFF: Both -80 to +80 ammeters swing left 
-    of center '0' into live battery discharge proportional to active electrical 
-    loads (including dedicated high-draw resistive load modeling for Pitot Heat 
-    [~12A total] and Landing Lights [~16A total]).
-  - Above 1,150 RPM with Generators ON: Relays engage and both ammeters swing 
-    right of center '0' into positive charging current.
-  - Dead Bus (Battery & External Cart OFF): Both ammeters rest dead-center at 0A.
-
-* VOLTMETER OVERHAUL, GPU CLAMP & BATTERY STATE-OF-CHARGE SAG
-  - Fixes Duckworks' 'if {' RPN syntax bug in the base voltmeter template.
-  - Displays true battery voltage (~24.5V with load sag and proportional voltage 
-    drop as 'L:Lovis_Battery_Charge_Pct' depletes) when operating on battery 
-    alone, regulates at 28.0V when engine generators are online, and clamps 
-    External Power / Battery Cart voltage at 29.5V so the needle never pegs 
-    past the 30V dial stop.
+* INDICATORS
+  - The Classic ammeters use native bus loads plus the modeled charging share,
+    clamped to the -80 to +80 animation range. These are approximate indications,
+    not independently verified generator output.
+  - The Classic voltmeter displays modeled SHIP voltage or native voltage
+    with an external source, clamped to the 0-30V dial. Validation is pending.
+  - The remaining wear-adjusted 1,150 RPM LoVis online threshold is an
+    approximation for custom state and charging, not native relay cut-in.
 
 
 ================================================================================
@@ -479,18 +1259,30 @@ Component ID   : Lovis_Hydraulic_Overrides (Appended to interior XMLs)
     - AP Shut-Off Valve Open ('1') & Pedestal Lever ON ('1')    : 80-100 PSI 
       engaged operating pressure scaled from 1,000 RPM to cruise RPM (with 
       transient gear-transit pressure dip).
-  - Star Shutoff Valve ('L:HydShutOffValve'): Opening the valve allows the 
-    manual Hydraulic Hand Pump to charge accumulator pressure (with a ~60s 
-    bleed-down if left open); closing the valve traps pressure with realistic 
-    slow accumulator seepage (~50 min to zero when 'Lovis_Wear_Hyd_Health' 
-    >= 75%, or 5x faster bypass seepage when seals are worn below 75%).
+  - Star Shutoff Valve ('L:HydShutOffValve'): Opening the valve allows the
+    manual Hydraulic Hand Pump to charge the accumulator proxy, capped at 10.
+    Open-valve bleed from a nearly charged state took about 93s in Classic;
+    closing the valve slows proxy decay. No historical bleed time is verified.
+  - The side pressure animation has one uninterrupted LoVis code path instead
+    of competing LoVis and Duckworks definitions. The Classic gauge moved
+    smoothly up to the pump cap in a live check; Retrofit remains untested.
+    The manual-pressure interlock uses a provisional 4.0 proxy threshold for
+    the corrected 500-PSI indication. A Classic retest blocked a cowl-close
+    command at a reported 300 PSI and allowed movement at about 525 PSI;
+    flap movement was similarly blocked at 300 and allowed above threshold.
+    The exact transition and engine-pressure threshold remain unverified.
+  - Classic manual-flap state now initializes from native flap position,
+    survives engine start for the native detent handoff, and follows native
+    travel before shutdown. Exact detent boundary positions are included.
+    This corrects a state-transfer bug, not hydraulic consumption; simulator
+    movement and the discrete detent approximation still require testing.
 
-* RELIEF-VALVE BYPASS OVERHEATING ("SPLITTING THE VALVES" NEUTRAL DISCIPLINE)
+* APPROXIMATE BYPASS WEAR ("SPLITTING THE VALVES" NEUTRAL DISCIPLINE)
   - Monitors the open-center Flap Selector ('L:FlapSelector') and Landing Gear 
     Latch ('L:DC3_Gear_latch') whenever engine pumps are turning (> 600 RPM) 
     and actuators are stationary. Leaving either selector engaged out of 
-    neutral for > 15.0 seconds forces fluid across the 875 PSI relief valve, 
-    overheating the oil, degrading 'L:Lovis_Wear_Hyd_Health' at 0.03%/sec, 
+    neutral for > 15.0 seconds triggers an approximate bypass-wear model,
+    degrading 'L:Lovis_Wear_Hyd_Health' at 0.03%/sec,
     depleting 'L:Lovis_Hyd_Fluid_Pct' at 0.02%/sec, and logging a 'HYD' 
     squawk (Bit 4) until returned to neutral.
 
@@ -498,8 +1290,11 @@ Component ID   : Lovis_Hydraulic_Overrides (Appended to interior XMLs)
   - Cold MIL-H-5606 Viscosity Surge: In sub-freezing ambient temperatures 
     (OAT < 0°C while engine compartment oil temp < 40°C), thickened mineral 
     hydraulic oil raises indicated manifold pressure by up to +150 PSI 
-    (+15 dial steps, capped at the 875 PSI relief valve) until warmed up.
-  - Simulates realistic hydraulic manifold pressure drops while landing gear 
+    (+15 dial steps, capped at the modeled 875 PSI indication) until warmed up.
+    The Canadian Pacific manual separately describes regulator unloading at
+    875 PSI and a 1050-1100 PSI system relief valve; the simulated cap and
+    bypass wear are not proof of either component's physical behavior.
+  - Adds approximate hydraulic manifold gauge dips while landing gear
     struts (15-step drop), wing flaps (8-step drop), or engine cowl flaps 
     (3-step twitch) are actively in transit, recovering smoothly to regulated 
     pressure once locked.
@@ -530,10 +1325,11 @@ Component ID   : Lovis_Temp_Gauge_Power_Overrides (Appended to interior XMLs)
     their unpowered resting stops (-10°C / 0°C) while the mechanical capillary 
     Oil Temperature gauges continue reading live oil temperature.
 	
-* RADAR ALTIMETER ALTITUDE LIMIT LAMP BUS GATING ('lowaltvis')
-  - Gates the red Radar Altimeter Altitude Limit warning lamp behind live 
-    main 24V DC bus voltage (>18V) and active avionics/radar altimeter power, 
-    preventing false illumination during Cold & Dark ramp states.
+* RADAR ALTIMETER ALTITUDE LIMIT LAMP (Classic)
+  - The avionics-circuit and radio-height condition controls complementary
+    unlit and emissive lamp meshes. In a parked Classic test below decision
+    height, the user confirmed the lamp dark with avionics OFF and illuminated
+    with avionics ON. Altitude-transition behavior remains untested live.
 
 
 ================================================================================
@@ -561,6 +1357,10 @@ DOUGLAS DC-3 MODIFICATION 9: ELECTRIC FUEL BOOST PUMP PRESSURE DELTA
 ================================================================================
 Target Systems : GAUGE_ndl_eng1_fuelpress, GAUGE_ndl_eng2_fuelpress
 Component ID   : Lovis_Fuel_Boost_Overrides (Appended to interior XMLs)
+
+  - Classic right fuel-selector initialization recognizes both native
+    main-tank selector codes, matching the left-side mapping. Simulator
+    initialization and actual fuel routing require verification.
 
 * PRE-START MIXTURE PRIMING & IN-FLIGHT BOOST DELTA
   - Preserves Duckworks' realistic pre-start boost pump and mixture priming 
@@ -622,9 +1422,30 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
     ('L:Lovis_Hyd_Fluid_Pct') during gear and flap cycles, degrading main 
     hydraulic manifold pressure below 45% and cutting engine-driven pumps at 
     the 30% (3.0-quart) standpipe reserve threshold.
-  - Battery Charge & Discharge: Tracks net charging above 1,150 RPM with 
-    generators online versus net drain on battery alone ('L:Lovis_Battery_Charge_Pct'), 
-    sagging voltmeter readout as battery charge depletes.
+    Hydraulic wear and seepage calculations no longer raise values that are
+    already below their normal wear floors; the XML paths have offline RPN
+    tests but have not been independently validated in MSFS.
+  - Battery Charge & Discharge: Tracks approximate custom charging and drain
+    in 'L:Lovis_Battery_Charge_Pct'. It does not drive native bus voltage.
+    The fixed rates are not validated battery physics. The JavaScript 15%
+    floor and Classic automatic zero-to-full reset were removed; a zero or
+    near-zero charge is saved. Retrofit retains its earlier cockpit reset and
+    discharge floors; its XML discharge no longer raises charge already below
+    15%. Retrofit behavior and its XML update paths remain unverified in MSFS.
+    A Classic cart-only test found erroneous aircraft-battery discharge.
+    After the JavaScript discharge branch was changed to exclude the cart,
+    a Classic cart-only retest showed stable charge for 30 seconds; battery-only
+    discharge remained observable. Discharge-rate realism remains unverified.
+    A later powered test found that charge increased with the only running
+    generator disconnected from its bus. The JavaScript charge branch now
+    checks the generator's bus connection, LoVis failure and relay state, and
+    wear-adjusted cut-in threshold. A Classic retest confirmed charging with
+    the left generator connected and discharge when it was disconnected.
+    Charging now also requires the ship battery master. Relay and failure
+    cases, native cut-in and this switch assumption require live validation.
+  - Generator Indications: Voltage and individual currents now follow native
+    readings rather than the separate LoVis online flags. These changes have
+    offline regression coverage but have not yet been checked in MSFS.
 
 * CROSS-SESSION PERSISTENCE ('GetStoredData' / 'SetStoredData')
   - Uses an HTML/JS cockpit gauge ('LovisPersistence.html' wired onto 
@@ -632,6 +1453,19 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
     four fluid and battery variables every 3 seconds to MSFS's persistent 
     user profile storage and restore them automatically across full MSFS 
     restarts ('L:Lovis_Persistence_Ready == 2').
+  - Consecutive identical maintenance entries are deduplicated; a different
+    intervening event or a changed recorded reading is still logged.
+  - Restart Flight has exposed a persistence reset race in the current
+    JavaScript implementation. A native-persistence trial is under
+    evaluation; it is not yet a release fix or a migration solution.
+  - In one trial, Northwest Classic loaded the same five distinctive native
+    state values as PCA Classic after a full simulator shutdown. Independent
+    per-livery state is therefore not established and must not be assumed.
+    Northwest's selected panel did not load the LoVis persistence gauge;
+    its wear and maintenance functionality was not validated.
+  - Separate records for each livery and each Classic/Retrofit variant are
+    required but not yet implemented. Existing shared records and logs must
+    not be assumed to belong to the aircraft currently displayed.
 
 * MSFS 2024 EFB DC-3 LOGBOOK — TAB I: LINE SERVICING
   - Replaced the earlier Collins radio overlay so Comm 1 / Nav 1 remain pure
@@ -640,10 +1474,20 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
     ('Tab I: Line Servicing') to inspect live Engine 1 & 2 oil quantities,
     hydraulic reservoir %, 24V battery charge %, CO2 bottle status, and last
     flight leg duration.
+  - Oil, hydraulic fluid and component health displays show real zero values
+    rather than treating them as full. Unavailable readings show N/A. Values
+    immediately after loading may not yet be initialized. A Classic trial
+    displayed zero left oil, hydraulic fluid and left generator health in red
+    before and after Restart Flight; other values and cockpit indications
+    have not been comprehensively validated in MSFS.
   - When parked on the ground ('SIM ON GROUND') with both engines stopped
     (< 50 RPM) and Parking Brake ON, clicking 'REPLENISH OIL, HYD & BATTERY'
     replenishes Engine 1 & 2 oil to 29.0 gal, hydraulic fluid to 100%, and
     battery charge to 100%, logging a signed entry in the continuous logbook.
+    Maintenance controls also require a ready persistence gauge and valid
+    ramp readings. A ready flag alone does not establish correct record
+    ownership across aircraft changes or restarts. If fault readings are
+    unavailable, the page does not claim that the aircraft is airworthy.
 
 
 ================================================================================
@@ -660,7 +1504,10 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
   - Per-Engine Wear ('Lovis_Wear_Eng1_Health', 'Lovis_Wear_Eng2_Health'): 
     Gradual runtime wear plus accelerated wear from high boost (> 35" MP) 
     with cold oil (< 30°C), high-RPM closed-throttle dives (> 2,450 RPM / 
-    < 15" MP), or Cylinder Head Temperatures above 245°C. Degraded engines 
+    < 15" MP), or the modeled cylinder temperature above 260°C. The former
+    245°C wear trigger penalized documented -90C climb operation. This is
+    not a regime-aware 230°C continuous-limit warning; damage rates and the
+    custom temperature offset remain unvalidated. Degraded engines
     run hotter on CHT (+0.25°C per % lost) and burn oil twice as fast (< 75%).
   - Per-Engine Prop Overspeed ('Lovis_Wear_Prop1_Health', '_Prop2_Health'):
     Exceeding the retained, unvalidated 2,755 RPM threshold degrades
@@ -679,16 +1526,18 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
     across three reliability phases: Phase 1 Post-Inspection Infant Mortality 
     (0.0-1.0 hr), Phase 2 Normal Baseline (1.0-10.0 hrs), and Phase 3 Overdue 
     Wear-Out (> 10.0 hrs).
-  - Weighted random squawks include hydraulic leaks, Generator 1/2 offline, 
+  - Weighted random squawks include hydraulic leaks,
     vacuum pump failure, left/right brake failure, engine failure, and 
     Engine-Driven Fuel Pump failure ('L:Lovis_Fail_EngFPump1' / '_EngFPump2').
+    Random generator/regulator faults are suspended because native power
+    reconciliation is unverified. Existing faults are not automatically cleared.
   - Engine-Driven Fuel Pump Failure Recovery: Drops that engine's fuel 
     pressure to 0 PSI and starves the engine unless the pilot turns ON the 
     overhead Electric Fuel Boost Pump (> 18V DC bus), restoring 12.5 PSI bypass 
     pressure and normal engine operation.
 
 * R-1830 ENGINE FIRE & FLOOR-MOUNTED CO2 EXTINGUISHER SYSTEM
-  - Triggered by sustained redline CHT (> 260°C) with critically worn engines 
+  - Triggered by modeled CHT (> 260°C) with critically worn engines
     (<= 15% health) or via SPAD.neXt ('L:Lovis_Fire_Eng1' / '_Eng2 = 1').
   - Fails the affected engine, triggers a 4 Hz CHT needle flicker between 
     182°C and the 200°C gauge stop, and flashes the front-panel yellow engine 
@@ -762,7 +1611,7 @@ Component ID   : Lovis_Temp_Gauge_Power_Overrides (XML) & LovisPersistence (JS)
   - Connects the 4-position cockpit Cowl Flap levers ('0' = CLOSE, '1' = OFF,
     '2' = TRAIL, '3' = OPEN) directly to Cylinder Head Temperature (CHT):
   - High-Power Climb with Cowl Flaps CLOSED (Pos 0, MP > 30" Hg): Adds up to
-    +25°C to CHT, driving cylinder temps toward the 245°C wear/warning zone
+    +25°C to the indicated CHT, an unvalidated display approximation
     unless opened to TRAIL (Pos 2) or OPEN (Pos 3).
   - Standard Trail / Off (Pos 2 / Pos 1): Neutral baseline (0°C offset),
     centering cruise CHT around 185-195°C.
@@ -801,86 +1650,66 @@ Target Systems : GAUGE_ndl_carbtemp, GAUGE_ndl_carbtemp2 (CAT),
     -2.5%/sec, restoring full manifold pressure and engine power.
 
 ================================================================================
-DOUGLAS DC-3 MODIFICATION 16: AUTHENTIC 24V DC BUS ARCHITECTURE, REGULATOR
-                              TRIM, RUNAWAY FAULTS, TRANSIENTS & LIGHT DIMMING
+DOUGLAS DC-3 MODIFICATION 16: 24V DC BUS, INDICATIONS & LIGHT DIMMING
 ================================================================================
 Target Systems : systems.cfg ([LIGHTS] & [ELECTRICAL]), Lovis_Electrical_Overrides,
                  GAUGE_ndl_volt, emissive_rearlights, AS140_Screen_1,
                  LovisPersistence.js (Bathtub Curve & Overhaul Reset)
 Files Modified : systems.cfg, dc3_interior.xml, dc3_interior_retrofit.xml,
                  LovisPersistence.js
+Scope          : New cockpit indication and protection changes are Classic
+                 only. Shared JavaScript changes affect both variants; the
+                 Retrofit cockpit retains its earlier behavior.
 
-* 24V LEAD-ACID BATTERY, COLD CRANKING SAG & EXTERNAL POWER ('systems.cfg')
-  - Main Battery Resting Voltage: Reassigned 'battery.1' ('Main_Battery') from 
-    the 28V charging curve ('curve.4') to the authentic 24V lead-acid resting 
-    curve ('curve.1': 24.0V - 25.4V nominal), aligning MSFS main bus voltage 
-    with the cockpit voltmeter needle when operating below generator cut-in.
-  - Starter Cranking Sag & Cold-Soak Penalty: Engaging either 24V starter 
-    ('GENERAL ENG STARTER:1/2') on battery power alone imposes a -5.5V load 
-    sag in warm weather, scaling down to -8.5V in sub-freezing ambient air 
-    (OAT < 0C, clamped at 15.5V minimum) while draining battery state-of-charge 
-    at 0.08%/sec below 0C. This visibly dips the voltmeter, dims active 
-    cockpit lighting, and drops resistance-bulb gauges below their 18V threshold 
-    unless the external Battery Cart is connected.
-  - External Power / GPU Clamping & Generator Conflict Interlock: Set 
-    'externalpower.1' rated voltage to 28.5V and calibrated 'battery.2' 
-    ('Battery_Cart') to 'curve.6' (27.5V - 28.5V). Leaving External Power 
-    connected for > 3.0 seconds while either engine generator is online above 
-    cut-in RPM trips the online generator reverse-current relays offline 
-    ('L:Lovis_Gen1/2_Relay_Tripped') until External Power is disconnected and 
-    the Generator Switches are toggled to RESET.
+* BATTERY AND EXTERNAL POWER ('systems.cfg')
+  - Battery 1 uses curve.1 (24.0-25.4V); externalpower.1 is configured at
+    28.5V and battery.2 represents the Duckworks cart on curve.6.
+    Configured values are not proof of behavior under load.
+  - The former synthetic cold-cranking sag and extra cold battery drain,
+    plus the timed external-power conflict trip, are suspended. Native
+    cranking behavior and actual ground-power protection remain unverified.
   - Phantom Electric Actuator Removal: Reduced 'circuit.8' ('Flaps_Motor') and 
     'circuit.13' ('Gear_Motor') power draws to 0.1W to reflect the real DC-3's 
     engine-driven hydraulic gear and flap actuation without false electrical 
     ammeter spikes.
 
-* AVIONICS MASTER BUS ISOLATION & PITOT THERMAL PROTECTION
+* AVIONICS MASTER BUS ISOLATION & PITOT HEAT
   - Avionics Bus Isolation ('bus.4'): Rerouted all classic communication, 
     navigation, and autopilot circuits ('circuit.31' Transponder and 
     'circuit.33' - 'circuit.43' NAV 1/2/3, COM 1/2/3, ADC/AHRS, FIS, ADF/DME, 
     Audio, and Autopilot) from 'bus.6' ('RH_Eng_BUS') onto 'bus.4' 
     ('Avionics_BUS'), ensuring all radios obey the Avionics Master Switch.
-  - Warm-Weather Ground Pitot Thermal Trip: Leaving Pitot Heat ON for > 300 
-    seconds (5 minutes) on the ground when OAT > 15C trips Pitot Heat OFF 
-    ('K:PITOT_HEAT_OFF') due to lack of cooling airflow and logs a 'SYS' 
-    electrical squawk (Bit 8).
+  - The Classic unsupported automatic warm-ground pitot heat trip is suspended. It
+    incorrectly used the vacuum fault bit; existing fault bits are retained.
+    No replacement thermal protection or pitot damage model is claimed.
 
-* CARBON-PILE VOLTAGE REGULATOR TRIM, 50A OVERLOAD & RUNAWAY FAULTS
-  - Parallel Regulator Load Sharing: Dynamically distributes total main DC 
-    bus amperage (base MSFS draw plus 12A Pitot Heat, 16A Landing Lights, and 
-    +65A 8-second Propeller Feathering Pump motor surge) between Left 
-    ('GAUGE_ndl_ampsB') and Right ('GAUGE_ndl_ampsA') ammeters based on 
-    relative generator/regulator health ('L:Lovis_Wear_Gen1_Health' vs. 
-    'L:Lovis_Wear_Gen2_Health'). Freshly overhauled regulators (100% / 100%) 
-    split total bus load evenly (50% / 50%); asymmetric regulator wear shifts up 
-    to +/-35% of the bus load (15% to 85% share) toward the higher-trimmed 
-    generator until re-balanced via an EFB 'OVERHAUL ENGINES' sign-off.
-  - Propeller Feathering Pump Heavy Load Surge: Activating either propeller 
-    feathering button ('DC3_propfeather1/2') draws +65A for the 8.0-second 
-    feathering transit window, sagging bus voltage by 2.5V (1.5V on GPU) and 
-    deflecting the active ammeter(s) without triggering continuous overload wear.
-  - Single-Generator 50A Continuous Overload Wear: When operating on a single 
-    generator with continuous bus load exceeding 50.0A (excluding brief feather 
-    pump surges), the active generator degrades at 0.04%/sec and logs a 'GEN' 
-    squawk (Bit 8) until non-essential loads are shed below 50A.
-  - Carbon-Pile Regulator Runaway & Reverse-Current Relay Trip: Integrated 
-    into the Bathtub Curve squawk pool (30% of generator squawks), a stuck 
-    regulator ('L:Lovis_Fail_GenReg1/2') pegs bus voltage at 31.5V (clamped at 
-    30V on the dial) and drives the runaway ammeter to +75A while forcing the 
-    parallel generator into -18A reverse current—tripping the healthy generator's 
-    reverse-current relay ('L:Lovis_Gen1/2_Relay_Tripped') after 4.0 seconds 
-    until the crew switches the runaway generator OFF and resets the surviving 
-    generator via its momentary RESET position ('DUCKWORKS_SWITCH_DC_GEN#ID#_Position == 2').
+* GENERATOR LOAD AND FAULT LIMITATIONS
+  - Classic ammeters use individual native generator-bus loads plus the modeled
+    charging share; no extra pitot, landing-light or feathering loads are added.
+  - Single-generator automatic overload wear is suspended pending validation
+    of generator capacity, load accounting, and wear rates. The previous 50A
+    rule could rapidly degrade health using unverified added loads. No automatic
+    overload warning is currently provided, and existing squawks are retained.
+  - Random generator/regulator faults are suspended in shared persistence.
+    Classic invented runaway/reverse-current indications and trips are also
+    suspended; no native physical failure model is claimed. Existing persisted
+    flags and squawks remain. Classic RESET clears the corresponding relay
+    flag, not a regulator-failure flag. Retrofit retains its prior cockpit logic.
 
 * 24V BATTERY VS. 28V GENERATOR INCANDESCENT LIGHT DIMMING
   - Synchronized Exterior & Interior Bulb Dimming: Isolated all exterior 
     navigation, tail, beacon, landing, and passing lights onto 'PotentiometerIndex:2' 
     in 'systems.cfg' and computed 'L:Lovis_Bus_Brightness_Factor' from live bus 
-    voltage ('L:Lovis_Calc_Bus_Volts'). Exterior bulbs, rear cockpit dome/spot 
-    emissives ('emissive_rearlights'), and retrofit KAP 140 display emissives 
-    ('AS140_Screen_1') dim during starter cranking, feather pump surges, and 
-    24V battery/idle power, brightening smoothly to 100% once either generator 
-    cuts in at 28.0V.
+    voltage     ('L:Lovis_Calc_Bus_Volts'). Classic exterior lights use
+    the approximate squared voltage ratio; Classic cockpit lighting uses discrete
+    levels and the rear spot follows its potentiometer. Live visual behavior
+    and native starter/feather transients remain unverified.
+  - Classic: preserve pilot potentiometer settings across
+    power loss while voltage dimming is active, including adjustments made
+    while unpowered. Installed with MSFS closed. A live SHIP-only cycle retained
+    potentiometer 22 at 80% through power loss and restoration with the 0.8
+    dimming step. This did not test visual brightness, CART power or
+    adjustments made while unpowered.
 
 ================================================================================
 DOUGLAS DC-3 MODIFICATION 17: SUPERCHARGER CRITICAL ALTITUDE, FEATHERING OIL
@@ -903,15 +1732,14 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, LovisPersistence.j
     is reduced below 34.0" Hg. (Ground run-up blower checks at 30" Hg remain 
     unaffected.)
 
-* PROPELLER FEATHERING LOW-OIL STARVATION & COLD-OIL VISCOSITY TIMING
-  - Oil Hopper Standpipe Feathering Limit (< 10.0 Gal): Hamilton Standard 
-    Hydromatic propellers require engine lubricating oil to drive the feathering 
-    dome piston. If an engine's persisted oil tank ('L:Lovis_Eng1/2_Oil_Gal') 
-    drops below 10.0 gallons, the feathering pump standpipe loses oil prime and 
-    cannot feather the blades ('PROP_PITCH#ID#_SET' remains unfeathered).
-  - Cold-Oil Feathering Transit Extension (< 30°C): When engine oil temperature 
-    is below 30°C, thickened 120-weight oil extends the electric feathering pump 
-    motor surge (+65A draw / -2.5V bus sag) from 8.0 seconds to 14.0 seconds.
+* PROPELLER FEATHERING LIMITATIONS
+  - The Classic feather button sends a propeller-lever command only when the
+    custom oil quantity is at least 10 gallons. This threshold is unvalidated,
+    and the SDK identifies the event as a lever command, not proof of actual
+    feathering. Native feather-switch, blade position and electric pump
+    behavior require simulator observation.
+  - The former invented feather-pump current and voltage transients were
+    removed; actual pump electrical load and cold-oil transit remain open.
 
 * COWL FLAP HIGH-SPEED AIRFLOW BUFFET (> 140 KIAS)
   - The existing Classic cowl-flap animation above 140 KIAS is retained as
@@ -1003,11 +1831,11 @@ ON, clicking 'REPLENISH OIL, HYD & BATTERY' refills all four values to 100%.
     (3.0-quart standpipe reserve for manual hand pump only).
   - Display Colors: > 65% Green | 31% - 65% Amber | <= 30% Red.
 
-* L:Lovis_Battery_Charge_Pct (15.0 - 100.0)
-  - 24V ship battery state-of-charge in percent.
-  - Charges when either generator is ON above its cut-in RPM; discharges when
-    running on battery alone without GPU/External Power. Voltmeter sags as
-    charge depletes.
+* L:Lovis_Battery_Charge_Pct (0.0 - 100.0)
+  - Approximate custom 24V ship battery percentage, not native battery SOC.
+  - Charges when the ship battery is on and a connected generator satisfies
+    the separate LoVis online threshold; discharges on battery alone. Its
+    value does not determine the native voltage or voltmeter indication.
   - Display Colors: > 60% Green | 36% - 60% Amber | <= 35% Red.
 
 * L:Lovis_Service_Aircraft (0 or 1)
@@ -1023,9 +1851,10 @@ on EFB Tab II (76-100% Green | 46-75% Amber | 10-45% Red).
 [Displayed on Manifold Selector Pos 2: BLEED INSTRUMENTS — Engines Page]
 * L:Lovis_Wear_Eng1_Health / L:Lovis_Wear_Eng2_Health (10.0 - 100.0)
   - Left & Right R-1830 engine cylinder, piston ring, and bearing health.
-  - Degrades at 0.08%/hr normal runtime, plus rapid wear from > 35" MP with
-    cold oil (< 30°C), closed-throttle dives (> 2,100 RPM / < 18" MP), or
-    CHT > 235°C. Adds +0.25°C CHT per % lost; doubles oil burn below 75%;
+  - Degrades at 0.08%/hr normal runtime, plus modeled wear from > 35" MP with
+    cold oil (< 30°C), closed-throttle dives (> 2,450 RPM / < 15" MP), or
+    modeled CHT > 260°C. Rates and temperature offsets are unvalidated.
+    Adds +0.25°C indicated CHT per % lost; doubles oil burn below 75%;
     triggers an engine fire at <= 15% health if CHT exceeds 260°C.
 
 * L:Lovis_Wear_Prop1_Health / L:Lovis_Wear_Prop2_Health (10.0 - 100.0)
@@ -1035,11 +1864,10 @@ on EFB Tab II (76-100% Green | 46-75% Amber | 10-45% Red).
 
 * L:Lovis_Wear_Gen1_Health / L:Lovis_Wear_Gen2_Health (10.0 - 100.0)
   - Left & Right DC generator brush, commutator, and carbon-pile voltage 
-    regulator condition (0.10%/hr base wear, plus 0.04%/sec accelerated wear 
-    when operating single-generator above the 50A continuous limit). Raises 
-    reverse-current relay cut-in RPM from 1,150 RPM up to 1,450 RPM and shifts 
-    parallel DC bus load sharing by up to +/-35% (15% - 85% share) toward the 
-    healthier regulator until re-balanced via an EFB 'OVERHAUL ENGINES' sign-off.
+    regulator condition (0.10%/hr base wear). Automatic single-generator
+    overload wear is suspended pending validation. Wear raises the separate
+    LoVis online/charging threshold from 1,150 RPM to 1,420 RPM; it does not
+    set native relay cut-in or determine the displayed load sharing.
 
 [Displayed on Manifold Selector Pos 1: OPPOSITE INST & ENG — Systems Page]
 * L:Lovis_Wear_Flap_Health (10.0 - 100.0)
@@ -1114,8 +1942,10 @@ on EFB Tab II (76-100% Green | 46-75% Amber | 10-45% Red).
     switched ON (> 18V DC bus), restoring 12.5 PSI bypass pressure.
 
 * L:Lovis_Fail_Gen1 / L:Lovis_Fail_Gen2 / L:Lovis_Fail_Vac (0 or 1)
-  - Bathtub-curve accessory failure flags synced to native MSFS alternator
-    and vacuum failures. Repaired via Pos 2 (Gens) or Pos 1 (Vac) overhaul.
+  - Bathtub-curve accessory failure flags. The XML intends to synchronize
+    these with native alternator and vacuum failures, but execution and
+    failure ownership are not yet verified. Toggle events can invert an
+    existing native failure; do not assume overhaul safely repairs it.
 
 * L:Lovis_Fail_Eng1 / L:Lovis_Fail_Eng2 / L:Lovis_Fail_BrakeL / L:Lovis_Fail_BrakeR (0 or 1)
   - Bathtub-curve engine and left/right brake failure flags. Repaired via
@@ -1125,34 +1955,22 @@ on EFB Tab II (76-100% Green | 46-75% Amber | 10-45% Red).
   - Storage status diagnostic: 2 = MSFS Profile Cloud Storage Active |
     1 = Local Storage Fallback | 0 = Booting | -2 = Script Error.
 
-* L:Lovis_Calc_Bus_Volts (0.0 - 31.5)
-  - Master calculated main DC bus voltage computed by 'Lovis_Electrical_Overrides'. 
-    Reflects 0.0V (Cold & Dark), ~24.5V resting battery with load/SOC sag, 
-    ~15.5V - 19.0V during 24V starter cranking (scaled by OAT below 0C), -2.5V 
-    sag during 8-second propeller feathering pump transit, 28.0V regulated 
-    generator charging, 29.5V external ground power, and 31.5V during a 
-    carbon-pile voltage regulator runaway. Drives 'GAUGE_ndl_volt' and light 
-    dimming.
+* L:Lovis_Calc_Bus_Volts
+  - In Classic, nonnegative native main-bus voltage, used for light dimming.
+    Its voltmeter independently reads the same SimVar, clamped to its dial.
+    Retrofit retains the earlier synthetic voltage calculation.
 
 * L:Lovis_Bus_Brightness_Factor (0.0 - 1.0)
-  - Incandescent bulb and cockpit emissive brightness multiplier driven by 
-    'L:Lovis_Calc_Bus_Volts'. Evaluates to 0.0 when bus voltage is <= 15.5V, 
-    ~0.35 - 0.45 during starter cranking, ~0.68 on 24V battery or idle power, 
-    and 1.00 when regulated at 28.0V with engine generators online. Drives 
-    exterior lights ('PotentiometerIndex:2') and interior emissives in sync.
+  - Approximate squared, clamped native-voltage ratio: (clamp(V/28, 0, 1))^2.
+    Classic exterior brightness uses it; Classic cockpit dimming is stepped.
 
 * L:Lovis_Fail_GenReg1 / L:Lovis_Fail_GenReg2 (0 or 1, persisted)
-  - Active carbon-pile voltage regulator runaway fault flags injected by the 
-    Bathtub Curve engine (30% of generator squawks). Pegs bus voltage to 31.5V 
-    and drives the affected ammeter to +75A until the runaway generator switch 
-    is turned OFF; cleared via EFB 'OVERHAUL ENGINES'.
+  - Persisted historical regulator flags; new random generator/regulator faults
+    and the synthetic runaway indication are suspended.
 
 * L:Lovis_Gen1_Relay_Tripped / L:Lovis_Gen2_Relay_Tripped (0 or 1, persisted)
-  - Reverse-current cutout relay trip state. Triggers automatically if a 
-    healthy generator experiences reverse current from a parallel runaway 
-    generator (> 4.0s) or if External Power is left connected while generators 
-    are online (> 3.0s). Reset in flight by holding the affected Generator 
-    Switch momentarily to RESET (Position 2) after isolating the fault source.
+  - Persisted LoVis relay flags. Automatic invented trips are suspended;
+    RESET clears the corresponding flag. Native power interaction is unverified.
 
 * L:Lovis_Log_Code / L:Lovis_Log_Val (SPAD.neXt Diagnostic Event Recorder)
   - Logs the most recent wear/fault trigger code and exact value:
@@ -1175,7 +1993,7 @@ overwrites another.
   - Bit 1  : PROP — Retained propeller RPM rule (> 2,755 RPM; unvalidated).
     Older squawks may also come from the removed 90-second takeoff-RPM rule.
   - Bit 2  : ENG  — Cold-oil over-boost, closed-throttle dive, or engine failure
-  - Bit 4  : CHT  — Cylinder head over-temperature (> 245°C)
+  - Bit 4  : CHT  — modeled CHT above 260°C or shock-cooling squawk
   - Bit 8  : GEN  — Generator offline squawk
   - Bit 16 : FIRE — R-1830 engine fire
   - Bit 32 : PMP  — Engine-driven fuel pump failure

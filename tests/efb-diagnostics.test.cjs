@@ -3,35 +3,50 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const metadata = require("../src/maintenance/programs-template.json").metadata;
 
 const source = fs.readFileSync(path.join(__dirname, "..", "html_ui", "efb_ui", "efb_apps",
     "LovisDC3Logbook", "LovisDC3Logbook.js"), "utf8");
 
-function fixture(withSimVar = true) {
-    const values = new Map();
+test("generated EFB script avoids the object-spread syntax rejected by Coherent", () => {
+    assert.equal(/\{\s*\.\.\./.test(source), false, "Generated EFB script contains object spread");
+});
+
+function fixture(withSimVar = true, options = {}) {
+    const values = new Map([["L:Lovis_Persistence_Ready", 2]]);
     const errors = [];
     const reads = [];
     const writes = [];
+    const copies = [];
     const nodes = new Map();
     const makeNode = () => ({
         textContent: "", innerHTML: "", className: "",
+        attributes: {},
+        setAttribute(name, value) { this.attributes[name] = value; },
         classList: { add() {}, remove() {} }
     });
     const tabs = ["tab-service", "tab-shop", "tab-log", "tab-diagnostics"].map(tab => ({
         ...makeNode(), dataset: { tab }
     }));
+    const systems = ["engine", "electrical", "hydraulic", "fuel", "avionics", "icing"].map(system => ({
+        ...makeNode(), dataset: { system }
+    }));
     const root = {
+        ...makeNode(),
         querySelector(selector) {
             if (!nodes.has(selector)) nodes.set(selector, makeNode());
             return nodes.get(selector);
         },
         querySelectorAll(selector) {
-            return selector === ".lovis-tab-btn" ? tabs : [...tabs, ...tabs.map(tab => this.querySelector("#" + tab.dataset.tab))];
+            if (selector === ".lovis-tab-btn") return tabs;
+            if (selector === ".lovis-system-btn") return systems;
+            return [...tabs, ...tabs.map(tab => this.querySelector("#" + tab.dataset.tab))];
         }
     };
     let appClass;
     let interval;
     let cleared;
+    let copyInput;
     const context = {
         window: {
             msfssdk: {
@@ -48,7 +63,17 @@ function fixture(withSimVar = true) {
         setInterval: callback => { interval = callback; return 42; },
         clearInterval: id => { cleared = id; },
         console: { error: (...args) => errors.push(args) },
-        navigator: {}
+        navigator: options.legacyClipboard ? {} : { clipboard: options.clipboard || { writeText: async text => { copies.push(text); } } },
+        document: {
+            createElement: () => ({ value: "", style: {}, setAttribute() {}, focus() {}, select() {} }),
+            body: { appendChild: input => { copyInput = input; }, removeChild: () => { copyInput = null; } },
+            execCommand: command => {
+                assert.equal(command, "copy");
+                if (options.refuseLegacyClipboard) return false;
+                copies.push(copyInput.value);
+                return true;
+            }
+        }
     };
     if (withSimVar) {
         context.SimVar = {
@@ -61,12 +86,521 @@ function fixture(withSimVar = true) {
             SetSimVarValue: (...args) => writes.push(args)
         };
     }
-    vm.runInNewContext(source, context);
+    vm.runInNewContext((options.missingFlatMap ? "Array.prototype.flatMap = undefined;\n" : "") + source, context);
     const app = new appClass();
     const element = app.render();
     const page = new element.type(element.props);
-    return { page, root, tabs, values, reads, writes, errors, tick: () => interval(), cleared: () => cleared };
+    page.refreshOwnerLog = () => {};
+    page.ownerReceipt = withSimVar ? { status: "log_read", title: 0, state: { log: [] } } : null;
+    return { page, root, tabs, systems, values, reads, writes, copies, errors, tick: () => interval(), cleared: () => cleared };
 }
+
+test("owner connection check reports read-only Driver status and failures", async () => {
+    const f = fixture();
+    f.page.logClient = { inspectDriver: async () => ({ title: "Test Classic", variant: "classic" }) };
+    f.page.onAfterRender(null);
+    await f.root.querySelector("#btn-inspect-owner").onclick();
+    assert.match(f.root.querySelector("#owner-inspection-status").textContent, /Test Classic.*CLASSIC/);
+    assert.deepEqual(f.writes, []);
+    f.page.logClient.inspectDriver = async () => { throw new Error("driver_inspection_unknown_no_retry"); };
+    await f.root.querySelector("#btn-inspect-owner").onclick();
+    assert.match(f.root.querySelector("#owner-inspection-status").textContent, /UNKNOWN.*NO RETRY/);
+    assert.ok(f.errors.length);
+    assert.deepEqual(f.writes, []);
+});
+test("generator clock check reports availability without changing aircraft state", async () => {
+    const f = fixture();
+    f.page.logClient = { inspectDriver: async () => ({ title: "Test Classic", variant: "classic" }),
+        checkGeneratorClock: async () => ({ status: "generator_clock_ready" }) };
+    f.page.onAfterRender(null);
+    await f.root.querySelector("#btn-check-generator-clock").onclick();
+    assert.match(f.root.querySelector("#owner-inspection-status").textContent, /CLOCK AVAILABLE.*PAUSE SAFETY NOT PROVEN/);
+    f.page.logClient.checkGeneratorClock = async () => { throw new Error("generator_clock_unavailable"); };
+    await f.root.querySelector("#btn-check-generator-clock").onclick();
+    assert.match(f.root.querySelector("#owner-inspection-status").textContent, /DO NOT RUN TEST/);
+    assert.deepEqual(f.writes, []);
+});
+test("generator preparation captures and copies a read-only non-atomic snapshot", async () => {
+    const f = fixture();
+    const identity = { title: "Test Classic", variant: "classic", incarnation: "current", epoch: 1 };
+    f.values.set("TITLE", identity.title);
+    f.values.set("L:Lovis_Fail_Gen2", 1);
+    f.values.set("ALTERNATOR CONNECTION ON:1:5", true);
+    f.values.set("ELECTRICAL BATTERY LOAD:1", -24.5);
+    f.values.set("L:Lovis_Gen1_Online", true);
+    f.values.set("L:Lovis_Gen2_Online", false);
+    f.page.logClient = {
+        inspectDriver: async () => identity,
+        prepareGeneratorTest: async (generator, current) => {
+            assert.equal(current, identity);
+            return { ...identity, generator, testId: "a".repeat(32), action: "apply", confirm: false };
+        },
+        read: async () => ({ status: "log_read", title: identity.title, epoch: 1,
+            sequence: 7, state: { values: metadata.fields.map((_, i) => i),
+                controls: metadata.controls.map((_, i) => i), log: ["existing log"] } }),
+        readCheckpoint: async () => ({ savedRevision: 4, savedChecksum: "0123456789abcdef", sequence: 6,
+            state: { values: metadata.fields.map(() => 0), controls: metadata.controls.map(() => 0),
+                log: ["saved log"] } })
+    };
+    f.page.onAfterRender(null);
+    f.page.selectDiagnosticsSystem("electrical");
+    assert.equal(f.root.querySelector("#generator-test-preparation").hidden, false);
+    await f.root.querySelector("#btn-prepare-generator1").onclick();
+    const result = f.root.querySelector("#generator-preparation-status").textContent;
+    assert.match(result, /GENERATOR 1/);
+    assert.match(result, /a{32}/);
+    assert.match(result, /NOT EXECUTED/);
+    const snapshot = JSON.parse(f.root.querySelector("#generator-preparation-snapshot").textContent);
+    assert.match(snapshot.warning, /NON-ATOMIC/);
+    assert.equal(snapshot.ownerSequence, 7);
+    assert.equal(snapshot.ownerWorkingState.log[0], "existing log");
+    assert.equal(snapshot.savedCheckpoint.revision, 4);
+    assert.equal(snapshot.savedCheckpoint.checksum, "0123456789abcdef");
+    assert.equal(snapshot.savedCheckpoint.state.log[0], "saved log");
+    const failureIndex = snapshot.ownerStateFields.indexOf("L:Lovis_Fail_Gen1");
+    assert.ok(failureIndex >= 0);
+    assert.equal(snapshot.ownerWorkingState.values[failureIndex], failureIndex);
+    assert.equal(snapshot.readings.find(row => row.name === "L:Lovis_Fail_Gen2").value, 1);
+    assert.equal(snapshot.readings.find(row => row.name === "ALTERNATOR CONNECTION ON:1:5").value, 1);
+    assert.equal(snapshot.readings.find(row => row.name === "ELECTRICAL BATTERY LOAD:1").value, -24.5);
+    assert.equal(snapshot.readings.find(row => row.name === "L:Lovis_Gen1_Online").value, 1);
+    assert.equal(snapshot.readings.find(row => row.name === "L:Lovis_Gen2_Online").value, 0);
+    assert.equal(f.root.querySelector("#btn-copy-generator-snapshot").disabled, false);
+    await f.root.querySelector("#btn-copy-generator-snapshot").onclick();
+    assert.equal(f.copies[0], JSON.stringify(snapshot, null, 2));
+    await f.root.querySelector("#btn-prepare-generator2").onclick();
+    assert.equal(JSON.parse(f.root.querySelector("#generator-preparation-snapshot").textContent).generator, 2);
+    assert.deepEqual(f.writes, []);
+    f.page.logClient.prepareGeneratorTest = async () => { throw new Error("generator_prepare_refused"); };
+    await f.root.querySelector("#btn-prepare-generator2").onclick();
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /REFUSED.*generator_prepare_refused/);
+    assert.equal(f.root.querySelector("#btn-copy-generator-snapshot").disabled, true);
+    assert.equal(f.root.querySelector("#generator-preparation-snapshot").textContent, "");
+    assert.ok(f.errors.length);
+    f.page.selectDiagnosticsSystem("engine");
+    assert.equal(f.root.querySelector("#generator-test-preparation").hidden, true);
+});
+
+test("generator execution requires a copied snapshot, arming and explicit confirmation", async () => {
+    const f = fixture();
+    const identity = { title: "Test Classic", variant: "classic", incarnation: "current", epoch: 1 };
+    const state = { values: metadata.fields.map(() => 0), controls: metadata.controls.map(() => 0), log: [] };
+    let executions = 0;
+    f.values.set("TITLE", identity.title);
+    f.page.logClient = {
+        inspectDriver: async () => identity,
+        prepareGeneratorTest: async generator => ({ ...identity, generator, testId: "a".repeat(32), action: "apply", confirm: false }),
+        read: async () => ({ status: "log_read", title: identity.title, epoch: 1, sequence: 1, state }),
+        readCheckpoint: async () => ({ savedRevision: 4, savedChecksum: "0123456789abcdef", sequence: 1, state }),
+        executeGeneratorTest: async request => {
+            ++executions;
+            assert.deepEqual(JSON.parse(JSON.stringify(request)), {
+                ...identity, generator: 1, testId: "a".repeat(32), action: "apply", confirm: true
+            });
+            return "test_demand_saved";
+        }
+    };
+    f.page.onAfterRender(null);
+    await f.root.querySelector("#btn-prepare-generator1").onclick();
+    f.root.querySelector("#btn-arm-generator-test").onclick();
+    await f.root.querySelector("#btn-confirm-generator-test").onclick();
+    assert.equal(executions, 0);
+    await f.root.querySelector("#btn-copy-generator-snapshot").onclick();
+    f.root.querySelector("#btn-arm-generator-test").onclick();
+    f.root.querySelector("#btn-cancel-generator-test").onclick();
+    await f.root.querySelector("#btn-confirm-generator-test").onclick();
+    assert.equal(executions, 0);
+    await f.root.querySelector("#btn-prepare-generator1").onclick();
+    await f.root.querySelector("#btn-copy-generator-snapshot").onclick();
+    const preparedRequest = f.page.generatorPrepared.request;
+    await f.root.querySelector("#btn-confirm-generator-test").onclick();
+    assert.equal(executions, 0);
+    f.root.querySelector("#btn-arm-generator-test").onclick();
+    await f.root.querySelector("#btn-confirm-generator-test").onclick();
+    assert.equal(executions, 1);
+    assert.equal(preparedRequest.confirm, false);
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /NOT A PHYSICAL PASS/);
+    await f.root.querySelector("#btn-confirm-generator-test").onclick();
+    assert.equal(executions, 1);
+    await f.root.querySelector("#btn-prepare-generator1").onclick();
+    await f.root.querySelector("#btn-copy-generator-snapshot").onclick();
+    f.root.querySelector("#btn-arm-generator-test").onclick();
+    f.page.logClient.executeGeneratorTest = async () => { ++executions; throw new Error("receipt_lost"); };
+    await f.root.querySelector("#btn-confirm-generator-test").onclick();
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /UNKNOWN OR REFUSED; DO NOT RETRY/);
+    await f.root.querySelector("#btn-confirm-generator-test").onclick();
+    assert.equal(executions, 2);
+    assert.deepEqual(f.writes, []);
+});
+
+test("a delayed clipboard write cannot arm a newer generator snapshot", async () => {
+    let finishCopy;
+    const f = fixture(true, { clipboard: { writeText: () => new Promise(resolve => { finishCopy = resolve; }) } });
+    const identity = { title: "Test Classic", variant: "classic", incarnation: "current", epoch: 1 };
+    const state = { values: metadata.fields.map(() => 0), controls: metadata.controls.map(() => 0), log: [] };
+    f.values.set("TITLE", identity.title);
+    f.page.logClient = {
+        inspectDriver: async () => identity,
+        prepareGeneratorTest: async generator => ({ ...identity, generator, testId: String(generator).repeat(32), action: "apply", confirm: false }),
+        read: async () => ({ status: "log_read", title: identity.title, epoch: 1, sequence: 1, state }),
+        readCheckpoint: async () => ({ savedRevision: 4, savedChecksum: "0123456789abcdef", sequence: 1, state })
+    };
+    f.page.onAfterRender(null);
+    await f.root.querySelector("#btn-prepare-generator1").onclick();
+    const pending = f.root.querySelector("#btn-copy-generator-snapshot").onclick();
+    await f.root.querySelector("#btn-prepare-generator2").onclick();
+    finishCopy();await pending;
+    assert.equal(f.root.querySelector("#btn-arm-generator-test").disabled, true);
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /snapshot_changed_during_copy/);
+    assert.deepEqual(f.writes, []);
+});
+test("closing the EFB invalidates an in-flight generator preparation", async () => {
+    let finishInspection;
+    const f = fixture();
+    const identity = { title: "Test Classic", variant: "classic", incarnation: "current", epoch: 1 };
+    const state = { values: metadata.fields.map(() => 0), controls: metadata.controls.map(() => 0), log: [] };
+    let first = true;
+    f.values.set("TITLE", identity.title);
+    f.page.logClient = {
+        inspectDriver: async () => {
+            if (first) { first = false; return new Promise(resolve => { finishInspection = resolve; }); }
+            return identity;
+        },
+        prepareGeneratorTest: async generator => ({ ...identity, generator, testId: "a".repeat(32), action: "apply", confirm: false }),
+        read: async () => ({ status: "log_read", title: identity.title, epoch: 1, sequence: 1, state }),
+        readCheckpoint: async () => ({ savedRevision: 4, savedChecksum: "0123456789abcdef", sequence: 1, state })
+    };
+    f.page.onAfterRender(null);
+    const pending = f.root.querySelector("#btn-prepare-generator1").onclick();
+    f.page.onClose();finishInspection(identity);await pending;
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /preparation_cancelled/);
+    assert.equal(f.root.querySelector("#btn-copy-generator-snapshot").disabled, true);
+    assert.equal(f.root.querySelector("#btn-confirm-generator-test").disabled, true);
+    assert.deepEqual(f.writes, []);
+});
+
+test("generator recovery is prepared only from matching saved and working active provenance", async () => {
+    const f = fixture();
+    const identity = { title: "Test Classic", variant: "classic", incarnation: "current", epoch: 1 };
+    const marker = "LOVIS_GENERATOR_TEST:" + "a".repeat(32) + ":2:ACTIVE";
+    const state = { values: metadata.fields.map(() => 0), controls: metadata.controls.map(() => 0), log: [marker] };
+    let preparations = 0, executions = 0;
+    f.values.set("TITLE", identity.title);
+    f.page.logClient = {
+        inspectDriver: async () => identity,
+        prepareGeneratorTest: async (generator, current, testId) => {
+            ++preparations;
+            return { ...identity, generator, testId, action: "recover", confirm: false };
+        },
+        read: async () => ({ status: "log_read", title: identity.title, epoch: 1, sequence: 1, state }),
+        readCheckpoint: async () => ({ savedRevision: 4, savedChecksum: "0123456789abcdef", sequence: 1, state }),
+        executeGeneratorTest: async request => { ++executions; assert.equal(request.testId, "a".repeat(32)); return "test_demand_cleared"; }
+    };
+    f.page.onAfterRender(null);
+    await f.root.querySelector("#btn-prepare-generator-recovery").onclick();
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /review_saved_test_markers_first/);
+    await f.root.querySelector("#btn-review-generator-markers").onclick();
+    await f.root.querySelector("#btn-prepare-generator-recovery").onclick();
+    assert.equal(preparations, 1);
+    assert.equal(JSON.parse(f.root.querySelector("#generator-preparation-snapshot").textContent).recoveryRequest.generator, 2);
+    await f.root.querySelector("#btn-copy-generator-snapshot").onclick();
+    f.root.querySelector("#btn-arm-generator-test").onclick();
+    await f.root.querySelector("#btn-confirm-generator-test").onclick();
+    assert.equal(executions, 1);
+    await f.root.querySelector("#btn-review-generator-markers").onclick();
+    f.page.logClient.readCheckpoint = async () => ({
+        savedRevision: 5, savedChecksum: "fedcba9876543210", sequence: 2, state
+    });
+    await f.root.querySelector("#btn-prepare-generator-recovery").onclick();
+    assert.equal(preparations, 2);
+    assert.equal(JSON.parse(f.root.querySelector("#generator-preparation-snapshot").textContent).savedCheckpoint.revision, 5);
+    await f.root.querySelector("#btn-review-generator-markers").onclick();
+    const changed = { ...state, log: [marker.replace(":ACTIVE", ":RECOVERED")] };
+    f.page.logClient.readCheckpoint = async () => ({
+        savedRevision: 6, savedChecksum: "abcdef0123456789", sequence: 3, state: changed
+    });
+    await f.root.querySelector("#btn-prepare-generator-recovery").onclick();
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /provenance_changed/);
+    assert.equal(preparations, 2);
+    f.page.logClient.readCheckpoint = async () => ({
+        savedRevision: 6, savedChecksum: "abcdef0123456789", sequence: 3, state
+    });
+    await f.root.querySelector("#btn-review-generator-markers").onclick();
+    let reads = 0;
+    f.page.logClient.readCheckpoint = async () => ({
+        savedRevision: ++reads === 1 ? 6 : 7, savedChecksum: "abcdef0123456789", sequence: 3, state
+    });
+    await f.root.querySelector("#btn-prepare-generator-recovery").onclick();
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /checkpoint_changed/);
+    assert.equal(preparations, 2);
+    assert.deepEqual(f.writes, []);
+});
+
+test("generator marker review copies saved and working provenance separately without preparing or recovering", async () => {
+    const f = fixture();
+    const identity = { title: "Test Classic", variant: "classic", incarnation: "current", epoch: 1 };
+    const marker = "LOVIS_GENERATOR_TEST:" + "a".repeat(32) + ":1:ACTIVE";
+    const baseline = "LOVIS_GENERATOR_TEST:" + "a".repeat(32) +
+        ':1:BASELINE:{"version":1,"source":{"bus":28},"generators":[{},{}]}';
+    const recovered = marker.replace(":ACTIVE", ":RECOVERED");
+    const malformed = "LOVIS_GENERATOR_TEST:unrecognized";
+    const state = log => ({ values: metadata.fields.map(() => 0), controls: metadata.controls.map(() => 0), log });
+    f.values.set("TITLE", identity.title);
+    let replaced = false;
+    f.page.logClient = {
+        inspectDriver: async () => replaced ? { ...identity, incarnation: "replaced" } : identity,
+        prepareGeneratorTest: async () => { throw new Error("unexpected preparation"); },
+        read: async () => ({ status: "log_read", title: identity.title, epoch: 1,
+            sequence: 8, state: state(["normal log", recovered, malformed]) }),
+        readCheckpoint: async () => ({ savedRevision: 4, savedChecksum: "0123456789abcdef", sequence: 9,
+            state: state([marker, baseline]) })
+    };
+    f.page.onAfterRender(null);
+    await f.root.querySelector("#btn-review-generator-markers").onclick();
+    const snapshot = JSON.parse(f.root.querySelector("#generator-preparation-snapshot").textContent);
+    assert.equal(snapshot.action, "review");
+    assert.equal(snapshot.confirm, false);
+    assert.equal(snapshot.testId, null);
+    assert.deepEqual(snapshot.savedTestMarkers, [marker, baseline]);
+    assert.equal(snapshot.savedTestBaselines[0].baseline.source.bus, 28);
+    assert.deepEqual(snapshot.workingTestMarkers, [recovered, malformed]);
+    assert.equal(snapshot.savedCheckpoint.revision, 4);
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /REVIEW ONLY; NO RECOVERY EXECUTED/);
+    await f.root.querySelector("#btn-copy-generator-snapshot").onclick();
+    assert.equal(f.copies[0], JSON.stringify(snapshot, null, 2));
+    f.page.logClient.readCheckpoint = async () => { replaced = true; return {
+        savedRevision: 4, savedChecksum: "0123456789abcdef", sequence: 9, state: state([marker])
+    }; };
+    await f.root.querySelector("#btn-review-generator-markers").onclick();
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /identity_changed/);
+    assert.equal(f.root.querySelector("#btn-copy-generator-snapshot").disabled, true);
+    assert.equal(f.root.querySelector("#generator-preparation-snapshot").textContent, "");
+    assert.deepEqual(f.writes, []);
+});
+
+test("saved generator journal remains reviewable with no running owner", async () => {
+    const f = fixture(), title = metadata.mappings[0].title;
+    const marker = "LOVIS_GENERATOR_TEST:" + "a".repeat(32) + ":1:ACTIVE";
+    const baselineData = { version: 1, source: { bus: 28 }, generators: [{ rpm: 1100 }, { rpm: 1110 }] };
+    const baseline = "LOVIS_GENERATOR_TEST:" + "a".repeat(32) + ":1:BASELINE:" + JSON.stringify(baselineData);
+    const malformed = "LOVIS_GENERATOR_TEST:" + "b".repeat(32) + ":2:BASELINE:{bad";
+    const fuelMarker = "LOVIS_FUEL_RESTORE:" + "c".repeat(32) + ":ACTIVE";
+    f.values.set("TITLE", title);
+    f.values.set("L:LeftFuelSelector", 2);
+    f.values.set("FUEL TANK SELECTOR:1", 0);
+    f.page.logClient = { reviewSavedJournal: async () => ({
+        title, savedRevision: 4, savedChecksum: "0123456789abcdef",
+        state: { values: metadata.fields.map(() => 0), controls: metadata.controls.map(() => 0),
+            log: [marker, baseline, malformed, fuelMarker] }
+    }) };
+    f.page.onAfterRender(null);
+    await f.root.querySelector("#btn-review-stopped-journal").onclick();
+    assert.ok(f.root.querySelector("#generator-preparation-snapshot").textContent,
+        f.root.querySelector("#generator-preparation-status").textContent);
+    const snapshot = JSON.parse(f.root.querySelector("#generator-preparation-snapshot").textContent);
+    assert.equal(snapshot.action, "review_saved");
+    assert.deepEqual(snapshot.savedTestMarkers, [marker, baseline, malformed]);
+    assert.deepEqual(snapshot.savedFuelMarkers, [fuelMarker]);
+    assert.equal(snapshot.fuelReadings.find(item => item.name === "L:LeftFuelSelector").value, 2);
+    assert.equal(snapshot.fuelReadings.find(item => item.name === "FUEL TANK SELECTOR:1").value, 0);
+    assert.equal(snapshot.fuelReadingsError, null);
+    assert.deepEqual(snapshot.savedTestBaselines[0], { testId: "a".repeat(32), generator: 1, baseline: baselineData });
+    assert.equal(snapshot.savedTestBaselines[1].entry, malformed);
+    assert.ok(snapshot.savedTestBaselines[1].error);
+    assert.match(snapshot.warning, /NOT AGAINST ACTIVE OWNER/);
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /NO RECOVERY EXECUTED/);
+    await f.root.querySelector("#btn-copy-generator-snapshot").onclick();
+    assert.equal(f.copies[0], JSON.stringify(snapshot, null, 2));
+    f.values.set("ELECTRICAL MAIN BUS VOLTAGE", new Error("unreadable_bus"));
+    await f.root.querySelector("#btn-review-stopped-journal").onclick();
+    const partial = JSON.parse(f.root.querySelector("#generator-preparation-snapshot").textContent);
+    assert.deepEqual(partial.savedTestMarkers, [marker, baseline, malformed]);
+    assert.equal(partial.readings, null);
+    assert.match(partial.readingsError, /unreadable_bus/);
+    assert.ok(partial.fuelReadings);
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /LIVE READINGS UNAVAILABLE/);
+    f.values.set("ELECTRICAL MAIN BUS VOLTAGE", 0);
+    f.values.set("RECIP ENG FUEL AVAILABLE:1", new Error("unreadable_fuel"));
+    await f.root.querySelector("#btn-review-stopped-journal").onclick();
+    const partialFuel = JSON.parse(f.root.querySelector("#generator-preparation-snapshot").textContent);
+    assert.ok(partialFuel.readings);
+    assert.equal(partialFuel.fuelReadings, null);
+    assert.match(partialFuel.fuelReadingsError, /unreadable_fuel/);
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /unreadable_fuel/);
+    f.page.logClient.reviewSavedJournal = async () => { throw new Error("journal_review_unavailable"); };
+    await f.root.querySelector("#btn-review-stopped-journal").onclick();
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /journal_review_unavailable/);
+    assert.equal(f.root.querySelector("#btn-copy-generator-snapshot").disabled, true);
+    assert.deepEqual(f.writes, []);
+});
+
+test("generator snapshot refuses invalid readings and changed owner identity without a copyable result", async () => {
+    const f = fixture();
+    const identity = { title: "Test Classic", variant: "classic", incarnation: "current", epoch: 1 };
+    f.values.set("TITLE", identity.title);
+    let replaced = false;
+    f.page.logClient = {
+        inspectDriver: async () => replaced ? { ...identity, incarnation: "replaced" } : identity,
+        prepareGeneratorTest: async generator => ({ ...identity, generator, testId: "b".repeat(32), action: "apply", confirm: false }),
+        read: async () => ({ status: "log_read", title: identity.title, epoch: 1,
+            sequence: 1, state: { values: metadata.fields.map(() => 0), controls: metadata.controls.map(() => 0), log: [] } }),
+        readCheckpoint: async () => ({ savedRevision: 1, savedChecksum: "0123456789abcdef", sequence: 1,
+            state: { values: metadata.fields.map(() => 0), controls: metadata.controls.map(() => 0), log: [] } })
+    };
+    f.page.onAfterRender(null);
+    f.values.set("L:Lovis_Fail_Gen1", 2);
+    await f.root.querySelector("#btn-prepare-generator1").onclick();
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /invalid_read:L:Lovis_Fail_Gen1/);
+    assert.equal(f.root.querySelector("#btn-copy-generator-snapshot").disabled, true);
+    f.values.set("L:Lovis_Fail_Gen1", 0);
+    f.page.logClient.read = async () => {
+        replaced = true;
+        return { status: "log_read", title: identity.title, epoch: 1,
+            sequence: 1, state: { values: metadata.fields.map(() => 0), controls: metadata.controls.map(() => 0), log: [] } };
+    };
+    await f.root.querySelector("#btn-prepare-generator2").onclick();
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /identity_changed/);
+    assert.equal(f.root.querySelector("#btn-copy-generator-snapshot").disabled, true);
+    replaced = false;
+    f.page.logClient.read = async () => ({ status: "log_read", title: identity.title, epoch: 1,
+        sequence: 2, state: { values: [], controls: [], log: [] } });
+    await f.root.querySelector("#btn-prepare-generator1").onclick();
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /owner_unavailable/);
+    assert.equal(f.root.querySelector("#btn-copy-generator-snapshot").disabled, true);
+    f.page.logClient.read = async () => ({ status: "log_read", title: identity.title, epoch: 1,
+        sequence: 2, state: { values: metadata.fields.map(() => 0), controls: metadata.controls.map(() => 0), log: [] } });
+    f.page.logClient.readCheckpoint = async () => { throw new Error("checkpoint_read_unavailable"); };
+    await f.root.querySelector("#btn-prepare-generator1").onclick();
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /checkpoint_read_unavailable/);
+    assert.equal(f.root.querySelector("#btn-copy-generator-snapshot").disabled, true);
+    f.page.logClient.readCheckpoint = async () => ({ savedRevision: 1, savedChecksum: "0123456789abcdef",
+        sequence: 2, state: { values: [], controls: [], log: [] } });
+    await f.root.querySelector("#btn-prepare-generator1").onclick();
+    assert.match(f.root.querySelector("#generator-preparation-status").textContent, /owner_unavailable/);
+    assert.equal(f.root.querySelector("#btn-copy-generator-snapshot").disabled, true);
+    assert.deepEqual(f.writes, []);
+});
+
+test("snapshot copy uses the legacy clipboard only when available and reports refusal", async () => {
+    for (const refused of [false, true]) {
+        const f = fixture(true, { legacyClipboard: true, refuseLegacyClipboard: refused });
+        f.page.generatorSnapshot = '{"test":"read-only"}';
+        await f.page.copyGeneratorSnapshot();
+        const status = f.root.querySelector("#generator-preparation-status").textContent;
+        if (refused) {
+            assert.match(status, /COPY FAILED.*clipboard_copy_refused/);
+            assert.deepEqual(f.copies, []);
+        } else {
+            assert.match(status, /SNAPSHOT COPIED/);
+            assert.deepEqual(f.copies, ['{"test":"read-only"}']);
+        }
+        assert.deepEqual(f.writes, []);
+    }
+});
+
+test("maintenance actions require an initialized persistence gauge and valid ramp state", () => {
+    const f = fixture();
+    f.values.set("SIM ON GROUND", 1);
+    f.values.set("BRAKE PARKING INDICATOR", 1);
+    f.values.set("L:Lovis_Persistence_Ready", 0);
+    f.page.onAfterRender(null);
+    const service = f.root.querySelector("#btn-service");
+    assert.equal(service.disabled, true);
+    assert.match(f.root.querySelector("#ramp-status").textContent, /PERSISTENCE.*NOT READY/);
+    assert.match(f.root.querySelector("#squawk-list").textContent, /UNAVAILABLE/);
+    service.onclick();
+    assert.deepEqual(f.writes, []);
+
+    f.values.set("L:Lovis_Persistence_Ready", 2);
+    f.tick();
+    assert.equal(service.disabled, false);
+    service.onclick();
+    assert.deepEqual(f.writes, [["L:Lovis_Service_Aircraft", "bool", 1]]);
+
+    f.values.set("L:Lovis_Persistence_Ready", -2);
+    service.onclick();
+    assert.equal(f.writes.length, 1, "A stale enabled button must not submit a command");
+    f.tick();
+    assert.equal(service.disabled, true);
+
+    f.values.set("L:Lovis_Persistence_Ready", 1);
+    f.values.set("GENERAL ENG RPM:1", NaN);
+    f.tick();
+    assert.equal(service.disabled, true);
+    service.onclick();
+    assert.equal(f.writes.length, 1);
+});
+
+test("invalid ramp readings never unlock maintenance", () => {
+    const f = fixture();
+    f.values.set("SIM ON GROUND", 1);
+    f.values.set("BRAKE PARKING INDICATOR", 1);
+    f.page.onAfterRender(null);
+    const service = f.root.querySelector("#btn-service");
+    for (const [name, invalid] of [
+        ["GENERAL ENG RPM:1", -1],
+        ["GENERAL ENG RPM:2", -1],
+        ["SIM ON GROUND", 2],
+        ["BRAKE PARKING INDICATOR", 2]
+    ]) {
+        const previous = f.values.has(name) ? f.values.get(name) : 0;
+        f.values.set(name, invalid);
+        f.tick();
+        assert.equal(service.disabled, true, name);
+        assert.match(f.root.querySelector("#ramp-status").textContent, /UNAVAILABLE/);
+        service.onclick();
+        assert.deepEqual(f.writes, []);
+        f.values.set(name, previous);
+    }
+});
+
+test("stopped generator isolation is surfaced without writes or an airworthy fallback", () => {
+    const f = fixture();
+    f.values.set("L:1:Lovis_Gen1_Isolation_Enabled", 1);
+    f.values.set("L:1:Lovis_Gen1_Isolation_State", 4);
+    f.page.onAfterRender(null);
+    assert.match(f.root.querySelector("#squawk-list").textContent, /GEN 1 CONTROL: STOPPED - REVIEW BREAKER/);
+    assert.doesNotMatch(f.root.querySelector("#squawk-list").textContent, /AIRWORTHY/);
+    f.tabs[3].onclick();
+    f.systems[1].onclick();
+    assert.match(f.root.querySelector("#diagnostics-body").innerHTML,
+        /Generator isolation<\/td><td class="ink-red">STOPPED - REVIEW BREAKER<\/td><td>NOT INSTALLED/);
+    f.values.set("L:1:Lovis_Gen1_Isolation_State", NaN);
+    f.tick();
+    assert.match(f.root.querySelector("#squawk-list").textContent, /GEN 1 CONTROL: N\/A/);
+    assert.deepEqual(f.writes, []);
+});
+
+test("electrical diagnostics distinguish the Classic cut-in request from an unavailable controller", () => {
+    const f = fixture();
+    f.values.set("L:1:Lovis_Gen1_Isolation_Enabled", 1);
+    f.values.set("L:1:Lovis_Gen1_CutIn_Latched", 1);
+    f.page.onAfterRender(null);
+    f.tabs[3].onclick();
+    f.systems[1].onclick();
+    assert.match(f.root.querySelector("#diagnostics-body").innerHTML,
+        /Cut-in latch \(Classic\)<\/td><td>ON<\/td><td>NOT INSTALLED/);
+    f.values.set("L:1:Lovis_Gen1_CutIn_Latched", NaN);
+    f.tick();
+    assert.match(f.root.querySelector("#diagnostics-body").innerHTML,
+        /Cut-in latch \(Classic\)<\/td><td>N\/A<\/td><td>NOT INSTALLED/);
+    assert.deepEqual(f.writes, []);
+});
+
+test("unreadable fault flags are not reported as airworthy", () => {
+    const f = fixture();
+    f.values.set("L:Lovis_Fault_Eng1", 8);
+    f.values.set("L:Lovis_Fault_Eng2", NaN);
+    f.page.onAfterRender(null);
+    const squawks = f.root.querySelector("#squawk-list");
+    assert.match(squawks.textContent, /ENG 1: GEN/);
+    assert.match(squawks.textContent, /UNAVAILABLE/);
+    assert.doesNotMatch(squawks.textContent, /AIRWORTHY/);
+    f.values.set("L:Lovis_Fault_Eng2", 0);
+    f.values.set("L:Lovis_Fault_Eng1", 0);
+    f.tick();
+    assert.match(squawks.textContent, /AIRWORTHY/);
+});
 
 test("diagnostics are opt-in, update while open, and never write simulator values", () => {
     const f = fixture();
@@ -118,6 +652,126 @@ test("unavailable and failed diagnostic reads are explicit rather than healthy-l
     assert.deepEqual(f.writes, []);
 });
 
+test("system subtabs retain selection, read only the displayed system and never write controls", () => {
+    const f = fixture();
+    f.values.set("ENG HYDRAULIC PRESSURE:1", 2180.3);
+    f.values.set("L:hydpumpcount", 4.25);
+    f.values.set("L:DUCKWORKS_MIXTURE1_SET", 0.5);
+    f.values.set("RADIO HEIGHT", 120);
+    f.values.set("L:Lovis_Carb_Ice_2", 2.5);
+    f.page.onAfterRender(null);
+    f.tabs[3].onclick();
+    assert.equal(f.page.diagnosticsSystem, "engine");
+    assert.doesNotMatch(f.root.querySelector("#diagnostics-body").innerHTML, /Generator health|Generator breaker pulled|Generator isolation/);
+    for (const [system, expected] of [
+        ["hydraulic", /2180\.3 PSI/],
+        ["fuel", /50\.0%/],
+        ["avionics", /120\.0 ft/],
+        ["icing", /2\.50%/],
+        ["electrical", /Native generator load consumed/]
+    ]) {
+        f.root.querySelector("#diagnostics-scroll").scrollTop = 90;
+        f.systems.find(button => button.dataset.system === system).onclick();
+        assert.equal(f.page.activeTab, "tab-diagnostics");
+        assert.equal(f.page.diagnosticsSystem, system);
+        assert.equal(f.root.querySelector("#diagnostics-scroll").scrollTop, 0);
+        assert.match(f.root.querySelector("#diagnostics-body").innerHTML, expected);
+        if (system === "electrical") {
+            for (const label of ["Generator health", "Generator breaker pulled", "Generator isolation"])
+                assert.equal(f.root.querySelector("#diagnostics-body").innerHTML.split(`<td>${label}</td>`).length - 1, 1);
+        }
+        assert.equal(f.systems.filter(button => button.attributes["aria-pressed"] === "true").length, 1);
+        f.tick();
+    }
+    const pressureReads = f.reads.filter(name => name === "ENG HYDRAULIC PRESSURE:1").length;
+    f.tick();
+    assert.equal(f.reads.filter(name => name === "ENG HYDRAULIC PRESSURE:1").length, pressureReads);
+    f.tabs[0].onclick();
+    const generatorReads = f.reads.filter(name => name === "ELECTRICAL GENALT LOAD:1").length;
+    f.tick();
+    assert.equal(f.reads.filter(name => name === "ELECTRICAL GENALT LOAD:1").length, generatorReads);
+    f.tabs[3].onclick();
+    assert.equal(f.page.diagnosticsSystem, "electrical");
+    assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Native generator load consumed/);
+    assert.deepEqual(f.writes, []);
+});
+
+test("electrical diagnostics distinguish shared battery current, native load percent and backfed voltage", () => {
+    const f = fixture();
+    f.values.set("ELECTRICAL BATTERY LOAD:1", -26.5249);
+    f.values.set("LIGHT NAV ON", 1);
+    f.values.set("LIGHT BEACON ON", 1);
+    f.values.set("ELECTRICAL GENALT LOAD:1", 0);
+    f.values.set("ELECTRICAL GENALT LOAD:2", 60.7966);
+    f.values.set("ELECTRICAL GENALT BUS VOLTAGE:1", 28);
+    f.values.set("ELECTRICAL GENALT BUS VOLTAGE:2", 28);
+    f.values.set("ALTERNATOR CONNECTION ON:1:5", 1);
+    f.page.onAfterRender(null);
+    f.tabs[3].onclick();
+    f.systems[1].onclick();
+    const body = f.root.querySelector("#diagnostics-body").innerHTML;
+    assert.match(body, /Native SHIP battery load<\/td><td colspan="2">-26\.52 A/);
+    assert.match(body, /Native generator load consumed<\/td><td>0\.00%<\/td><td>60\.80%/);
+    assert.match(body, /Generator-bus voltage<\/td><td>28\.00 V<\/td><td>28\.00 V/);
+    assert.match(body, /NATIVE: ALTERNATOR CONNECTION ON:1:5/);
+    assert.match(body, /NATIVE: ELECTRICAL GENALT LOAD:2.*Read unit: percent/);
+    assert.match(body, /Nav lights<\/td><td colspan="2" class="ink-ok"[^>]*>ON/);
+    assert.match(body, /Beacon lights<\/td><td colspan="2" class="ink-ok"[^>]*>ON/);
+    assert.match(body, /NATIVE: LIGHT BEACON ON.*Read unit: bool/);
+    f.values.set("LIGHT BEACON ON", 0);
+    f.tick();
+    assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Beacon lights<\/td><td colspan="2">OFF/);
+    f.values.set("LIGHT BEACON ON", NaN);
+    f.tick();
+    assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Beacon lights<\/td><td colspan="2">N\/A/);
+    assert.match(f.root.querySelector("#diagnostics-notes").textContent, /Backfed voltage alone does not prove supply/);
+    assert.deepEqual(f.writes, []);
+});
+
+test("new system views show failed reads and stopped ownership without zero fallbacks", () => {
+    const f = fixture();
+    f.values.set("ELECTRICAL GENALT LOAD:1", new Error("generator input unavailable"));
+    f.values.set("ELECTRICAL BATTERY LOAD:1", NaN);
+    f.values.set("L:Lovis_Persistence_Ready", -2);
+    f.page.onAfterRender(null);
+    f.tabs[3].onclick();
+    f.systems[1].onclick();
+    f.tick();
+    assert.match(f.root.querySelector("#diagnostics-status").textContent, /OWNER: STOPPED \(-2\)/);
+    assert.match(f.root.querySelector("#diagnostics-status").textContent, /MAY BE STALE/);
+    const body = f.root.querySelector("#diagnostics-body").innerHTML;
+    assert.match(body, /Native generator load consumed<\/td><td>N\/A<\/td><td>0\.00%/);
+    assert.match(body, /Native SHIP battery load<\/td><td colspan="2">N\/A/);
+    assert.equal(f.errors.filter(args => args[0].includes("ELECTRICAL GENALT LOAD:1")).length, 1);
+    const missing = fixture(false);
+    missing.page.onAfterRender(null);
+    missing.tabs[3].onclick();
+    for (const button of missing.systems) {
+        button.onclick();
+        assert.match(missing.root.querySelector("#diagnostics-status").textContent, /API UNAVAILABLE/);
+        assert.match(missing.root.querySelector("#diagnostics-body").innerHTML, />N\/A</);
+    }
+    assert.deepEqual(f.writes, []);
+    assert.deepEqual(missing.writes, []);
+});
+
+test("Engine and Electrical render alongside the other views without Array.flatMap support", () => {
+    const f = fixture(true, { missingFlatMap: true });
+    f.page.onAfterRender(null);
+    f.systems[2].onclick();
+    f.tabs[3].onclick();
+    for (const system of ["hydraulic", "fuel", "avionics", "icing", "engine", "electrical"]) {
+        const button = f.systems.find(item => item.dataset.system === system);
+        assert.doesNotThrow(() => button.onclick(), system);
+        assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /lovis-diag-source/);
+        if (system === "electrical")
+            assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Generator isolation/);
+        if (system === "engine")
+            assert.doesNotMatch(f.root.querySelector("#diagnostics-body").innerHTML, /Generator isolation/);
+    }
+    assert.deepEqual(f.writes, []);
+});
+
 test("logbook identifies the active livery without guessing an airline", () => {
     const f = fixture();
     f.values.set("TITLE", "Douglas DC-3 Pennsylvania Central NC25693 - Pax Classic");
@@ -135,6 +789,52 @@ test("logbook identifies the active livery without guessing an airline", () => {
     f.tick();
     assert.equal(f.root.querySelector("#livery-identity").textContent, "AIRCRAFT: UNAVAILABLE");
     assert.deepEqual(f.writes, []);
+});
+
+test("service page does not display an empty battery as fully charged", () => {
+    const f = fixture();
+    f.values.set("L:Lovis_Battery_Charge_Pct", 0);
+    f.page.onAfterRender(null);
+    assert.match(f.root.querySelector("#fluids-grid").innerHTML,
+        /24V SHIP BATTERY<\/span><span class="ink-red">0%<\/span>/);
+    f.values.set("L:Lovis_Battery_Charge_Pct", 36);
+    f.tick();
+    assert.match(f.root.querySelector("#fluids-grid").innerHTML,
+        /24V SHIP BATTERY<\/span><span class="ink-warn">36%<\/span>/);
+    assert.deepEqual(f.writes, []);
+    const missing = fixture(false);
+    missing.page.onAfterRender(null);
+    assert.match(missing.root.querySelector("#fluids-grid").innerHTML,
+        /24V SHIP BATTERY<\/span><span class="">N\/A<\/span>/);
+});
+
+test("service and shop pages distinguish empty or failed values from unavailable readings", () => {
+    const f = fixture();
+    f.values.set("L:Lovis_Eng1_Oil_Gal", 0);
+    f.values.set("L:Lovis_Hyd_Fluid_Pct", 0);
+    f.values.set("L:Lovis_Wear_Gen1_Health", 0);
+    f.values.set("L:Lovis_Eng2_Oil_Gal", NaN);
+    f.values.set("L:Lovis_Wear_Gen2_Health", NaN);
+    f.page.onAfterRender(null);
+    const fluids = f.root.querySelector("#fluids-grid").innerHTML;
+    const health = f.root.querySelector("#health-grid").innerHTML;
+    assert.match(fluids, /ENG 1 OIL TANK<\/span><span class="ink-red">0\.0 GAL/);
+    assert.match(fluids, /HYDRAULIC RESERVOIR<\/span><span class="ink-red">0%/);
+    assert.match(fluids, /ENG 2 OIL TANK<\/span><span class="">N\/A/);
+    assert.match(health, /GEN 1 BRUSHES<\/span><span class="ink-red">0%/);
+    assert.match(health, /GEN 2 BRUSHES<\/span><span class="">N\/A/);
+    const missing = fixture(false);
+    missing.page.onAfterRender(null);
+    assert.match(missing.root.querySelector("#fluids-grid").innerHTML, /ENG 1 OIL TANK<\/span><span class="">N\/A/);
+    assert.match(missing.root.querySelector("#health-grid").innerHTML, /GEN 1 BRUSHES<\/span><span class="">N\/A/);
+    f.values.set("L:Lovis_Wear_Gen1_Health", new Error("read failed"));
+    f.tick();
+    f.tick();
+    assert.match(f.root.querySelector("#health-grid").innerHTML, /GEN 1 BRUSHES<\/span><span class="">N\/A/);
+    assert.equal(f.errors.length, 1);
+    f.values.set("L:Lovis_Wear_Gen1_Health", 99);
+    f.tick();
+    assert.match(f.root.querySelector("#health-grid").innerHTML, /GEN 1 BRUSHES<\/span><span class="ink-ok">99%/);
 });
 
 test("diagnostic colors follow active states and model or existing EFB boundaries", () => {

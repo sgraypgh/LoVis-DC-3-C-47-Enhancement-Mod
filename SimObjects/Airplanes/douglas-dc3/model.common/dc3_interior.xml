@@ -551,9 +551,17 @@
 <Component ID="lowaltvis" Node="lowaltvis">
     <UseTemplate Name="ASOBO_GT_Visibility_Code">
         <VISIBILITY_CODE>
-            (A:ELECTRICAL MASTER BATTERY:1, bool) (A:ELECTRICAL MASTER BATTERY:2, bool) or
-            (A:EXTERNAL POWER ON:1, bool) or
-            (A:CIRCUIT AVIONICS ON, bool) and
+            (A:CIRCUIT AVIONICS ON, bool)
+            (A:Radio Height, feet) (A:DECISION HEIGHT, feet) &lt; and
+            if{ 0 } els{ 1 }
+        </VISIBILITY_CODE>
+    </UseTemplate>
+</Component>
+
+<Component ID="lowaltvisON" Node="lowaltvisON">
+    <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>
+            (A:CIRCUIT AVIONICS ON, bool)
             (A:Radio Height, feet) (A:DECISION HEIGHT, feet) &lt; and
             if{ 1 } els{ 0 }
         </VISIBILITY_CODE>
@@ -563,7 +571,7 @@
 <Component ID="oil_low_eng1" Node="lowpress_eng1">
     <UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
         <EMISSIVE_CODE>
-            (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; if{
+            (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) } 18 &gt; if{
                 (L:Lovis_Fire_Eng1, bool) if{
                     (E:SIMULATION TIME, seconds) 0.5 % 0.25 &lt;
                 } els{
@@ -577,7 +585,7 @@
 <Component ID="oil_low_eng2" Node="lowpress_eng2">
     <UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
         <EMISSIVE_CODE>
-            (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; if{
+            (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) } 18 &gt; if{
                 (L:Lovis_Fire_Eng2, bool) if{
                     (E:SIMULATION TIME, seconds) 0.5 % 0.25 &lt;
                 } els{
@@ -591,7 +599,7 @@
 <UseTemplate Name="ASOBO_GT_Anim_Code">
     <ANIM_NAME>light_annunciator_oil_pressure0</ANIM_NAME>
     <ANIM_CODE>
-        (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; if{
+        (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) } 18 &gt; if{
             (L:Lovis_Fire_Eng1, bool) if{
                 (E:SIMULATION TIME, seconds) 0.5 % 0.25 &lt;
             } els{
@@ -605,7 +613,7 @@
 <UseTemplate Name="ASOBO_GT_Anim_Code">
     <ANIM_NAME>light_annunciator_oil_pressure1</ANIM_NAME>
     <ANIM_CODE>
-        (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; if{
+        (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) } 18 &gt; if{
             (L:Lovis_Fire_Eng2, bool) if{
                 (E:SIMULATION TIME, seconds) 0.5 % 0.25 &lt;
             } els{
@@ -819,10 +827,10 @@
 	<ANIM_SIMVAR_SCALE>0.5</ANIM_SIMVAR_SCALE>
 	<ANIM_SIMVAR_BIAS>50</ANIM_SIMVAR_BIAS>
 </UseTemplate>
-<UseTemplate Name="ASOBO_GT_Anim_Sim">
+<UseTemplate Name="ASOBO_GT_Anim_Code">
 	<ANIM_NAME>l_flap_percent_key</ANIM_NAME>
-	<ANIM_SIMVAR>TRAILING EDGE FLAPS LEFT PERCENT</ANIM_SIMVAR>
-	<ANIM_SIMVAR_UNITS>percent</ANIM_SIMVAR_UNITS>
+	<ANIM_CODE>(L:combustionachieved, bool) if{ (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) } els{ (L:Leftflapnoncombust, number) }</ANIM_CODE>
+	<ANIM_LENGTH>100</ANIM_LENGTH>
 </UseTemplate>
 
 <UseTemplate Name="ASOBO_GT_Anim_Sim">
@@ -1501,7 +1509,7 @@
 			<ANIM_LAG>5</ANIM_LAG>
 			<TOOLTIP_TITLE>COCKPIT.TOOLTIPS.HYDHANDPUMP_TITLE</TOOLTIP_TITLE>
 			<TT_DESCRIPTION_ID>COCKPIT.TOOLTIPS.HYDHANDPUMP_ACTION</TT_DESCRIPTION_ID>
-			<ONVAR>(L:HydShutOffValve, bool) if{ 1 (&gt;L:HydraulicHandPump, bool) (L:hydpumpcount,number) 10 &lt; if{ (L:hydpumpcount,number) ++ (&gt;L:hydpumpcount,number) } }</ONVAR>
+			<ONVAR>(L:HydShutOffValve, bool) if{ 1 (&gt;L:HydraulicHandPump, bool) (L:hydpumpcount,number) ++ 10 min (&gt;L:hydpumpcount,number) }</ONVAR>
 			<OFFVAR>0 (&gt;L:HydraulicHandPump, bool)</OFFVAR>
 		</UseTemplate>
 
@@ -1853,25 +1861,9 @@
 <Component ID="emissive_rearlights" Node="cocktorch">
     <UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
         <EMISSIVE_CODE>
-            (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (A:GENERAL ENG RPM:1, rpm) 1150 &gt; and
-            (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (A:GENERAL ENG RPM:2, rpm) 1150 &gt; and or if{
-                1.0
-            } els{
-                (A:ELECTRICAL MASTER BATTERY:2, bool) (A:EXTERNAL POWER ON:1, bool) or if{
-                    1.0
-                } els{
-                    (A:ELECTRICAL MASTER BATTERY:1, bool) if{
-                        (L:mesh_Starter, number) 1 != (A:GENERAL ENG STARTER:1, bool) or (A:GENERAL ENG STARTER:2, bool) or if{
-                            0.35
-                        } els{
-                            (L:SWITCH_Starter, number) 1 != if{ 0.65 } els{ 0.80 }
-                        }
-                    } els{
-                        0
-                    }
-                }
-            }
-            (A:LIGHT POTENTIOMETER:21, Percent over 100) *
+            (L:Lovis_Bus_Brightness_Factor, number) 0 &gt; if{
+                (A:LIGHT POTENTIOMETER:21, Percent over 100)
+            } els{ 0 }
         </EMISSIVE_CODE>
     </UseTemplate>
 </Component>
@@ -1881,136 +1873,8 @@
         <!--###########################################################-->
 
         <Component ID="Duckworks_Internal">
-            <Update Frequency="10">
-                    (E:SIMULATION TIME, seconds) (L:Lovis_Elec_LastTime, number) - 0 max 0.5 min sp10
-                    (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Elec_LastTime, number)
-
-                    <!-- 1. Momentary Generator Field Reset Switch (Position == 2 clears tripped relay or transient reg fault) -->
-                    (L:DUCKWORKS_SWITCH_DC_GEN1_Position, number) 2 == if{
-                        0 (&gt;L:Lovis_Fail_GenReg1, bool)
-                        0 (&gt;L:Lovis_Gen1_Relay_Tripped, bool)
-                    }
-                    (L:DUCKWORKS_SWITCH_DC_GEN2_Position, number) 2 == if{
-                        0 (&gt;L:Lovis_Fail_GenReg2, bool)
-                        0 (&gt;L:Lovis_Gen2_Relay_Tripped, bool)
-                    }
-
-                    <!-- 2. Per-Generator Wear Cut-In RPM (1150 RPM @ 100% -> 1450 RPM @ 0%) -->
-                    1150 100 (L:Lovis_Wear_Gen1_Health, number) - 0 max 3 * + s2
-                    1150 100 (L:Lovis_Wear_Gen2_Health, number) - 0 max 3 * + s3
-
-                    <!-- Online status (Switch ON + RPM > cut-in + Relay not tripped) -->
-                    (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (A:GENERAL ENG RPM:1, rpm) l2 &gt; and (L:Lovis_Gen1_Relay_Tripped, bool) ! and s4
-                    (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (A:GENERAL ENG RPM:2, rpm) l3 &gt; and (L:Lovis_Gen2_Relay_Tripped, bool) ! and s5
-
-                    <!-- 3. Propeller Feathering Pump Transit Window (8s warm oil >= 30C, 14s cold oil < 30C; +65A draw & -2.5V sag) -->
-                    (L:DC3_propfeather1, bool) if{
-                        (L:Lovis_Feather1_Timer, number) l10 + 16 min (&gt;L:Lovis_Feather1_Timer, number)
-                    } els{
-                        0 (&gt;L:Lovis_Feather1_Timer, number)
-                    }
-                    (L:DC3_propfeather2, bool) if{
-                        (L:Lovis_Feather2_Timer, number) l10 + 16 min (&gt;L:Lovis_Feather2_Timer, number)
-                    } els{
-                        0 (&gt;L:Lovis_Feather2_Timer, number)
-                    }
-                    (A:ENG OIL TEMPERATURE:1, Celsius) 30 &lt; if{ 14.0 } els{ 8.0 } s8
-                    (A:ENG OIL TEMPERATURE:2, Celsius) 30 &lt; if{ 14.0 } els{ 8.0 } s9
-                    (L:Lovis_Feather1_Timer, number) 0 &gt; (L:Lovis_Feather1_Timer, number) l8 &lt; and
-                    (L:Lovis_Feather2_Timer, number) 0 &gt; (L:Lovis_Feather2_Timer, number) l9 &lt; and or s7
-
-                    <!-- 4. Warm-Weather Ground Pitot Thermal Trip (5 min continuous on ground when OAT > 15C) -->
-                    (A:SIM ON GROUND, bool) (A:PITOT HEAT, bool) and (A:AMBIENT TEMPERATURE, Celsius) 15 &gt; and if{
-                        (L:Lovis_Pitot_GroundTimer, number) l10 + (&gt;L:Lovis_Pitot_GroundTimer, number)
-                        (L:Lovis_Pitot_GroundTimer, number) 300.0 &gt; if{
-                            1 (&gt;K:PITOT_HEAT_OFF)
-                            0 (&gt;L:Lovis_Pitot_GroundTimer, number)
-                            (L:Lovis_Fault_Sys, number) 8 | (&gt;L:Lovis_Fault_Sys, number)
-                        }
-                    } els{
-                        (L:Lovis_Pitot_GroundTimer, number) l10 2 * - 0 max (&gt;L:Lovis_Pitot_GroundTimer, number)
-                    }
-
-                    <!-- 5. Total Bus Load Calculation (Base MSFS draw + 12A Pitot + 16A Landing Lights + 65A Feather Pump) -->
-                    (A:ELECTRICAL GENALT BUS AMPS:1, amps) abs (A:ELECTRICAL GENALT BUS AMPS:2, amps) abs +
-                    (A:PITOT HEAT, bool) if{ 12 + }
-                    (A:LIGHT LANDING, bool) if{ 16 + }
-                    l7 if{ 65 + } s6
-
-                    <!-- 6. External GPU vs. Generator Conflict Interlock (Trips generator relays after 3s if GPU left connected above cut-in) -->
-                    (A:EXTERNAL POWER ON, bool) l4 l5 or and if{
-                        (L:Lovis_Gpu_ConflictTimer, number) l10 + (&gt;L:Lovis_Gpu_ConflictTimer, number)
-                        (L:Lovis_Gpu_ConflictTimer, number) 3.0 &gt; if{
-                            l4 if{ 1 (&gt;L:Lovis_Gen1_Relay_Tripped, bool) }
-                            l5 if{ 1 (&gt;L:Lovis_Gen2_Relay_Tripped, bool) }
-                        }
-                    } els{
-                        0 (&gt;L:Lovis_Gpu_ConflictTimer, number)
-                    }
-
-                    <!-- 7. Bus Voltage, Regulator Runaway, Feather Pump Sag & Cold-Soaked Battery Cranking -->
-                    l4 (L:Lovis_Fail_GenReg1, bool) and l5 (L:Lovis_Fail_GenReg2, bool) and or if{
-                        31.5 s0
-                        l4 l5 and if{
-                            (L:Lovis_Fail_GenReg1, bool) (L:Lovis_Fail_GenReg2, bool) ! and if{
-                                (L:Lovis_Gen2_RevTimer, number) l10 + (&gt;L:Lovis_Gen2_RevTimer, number)
-                                (L:Lovis_Gen2_RevTimer, number) 4.0 &gt; if{ 1 (&gt;L:Lovis_Gen2_Relay_Tripped, bool) }
-                            }
-                            (L:Lovis_Fail_GenReg2, bool) (L:Lovis_Fail_GenReg1, bool) ! and if{
-                                (L:Lovis_Gen1_RevTimer, number) l10 + (&gt;L:Lovis_Gen1_RevTimer, number)
-                                (L:Lovis_Gen1_RevTimer, number) 4.0 &gt; if{ 1 (&gt;L:Lovis_Gen1_Relay_Tripped, bool) }
-                            }
-                        }
-                    } els{
-                        0 (&gt;L:Lovis_Gen1_RevTimer, number)
-                        0 (&gt;L:Lovis_Gen2_RevTimer, number)
-                        l4 l5 or if{
-                            28.0 l7 if{ 2.5 - } s0
-                        } els{
-                            (A:ELECTRICAL MASTER BATTERY:2, bool) (A:EXTERNAL POWER ON:1, bool) or if{
-                                28.5 l7 if{ 1.5 - } s0
-                            } els{
-                                (A:ELECTRICAL MASTER BATTERY:1, bool) if{
-                                    24.5 (A:ELECTRICAL TOTAL LOAD AMPS, amps) abs 40 / -
-                                    100 (L:Lovis_Battery_Charge_Pct, number) - 0 max 0.06 * -
-                                    l7 if{ 2.5 - }
-                                    <!-- Starter Cranking Voltage Sag (-5.5V warm, scaling down to -8.5V in sub-freezing OAT < 0C) -->
-                                    (A:GENERAL ENG STARTER:1, bool) (A:GENERAL ENG STARTER:2, bool) or if{
-                                        5.5 0 (A:AMBIENT TEMPERATURE, Celsius) - 0 max 0.15 * 3.0 min + -
-                                        <!-- Cold cranking drains battery charge faster below 0C -->
-                                        (A:AMBIENT TEMPERATURE, Celsius) 0 &lt; if{
-                                            (L:Lovis_Battery_Charge_Pct, number) 0.08 l10 * - 15.0 max (&gt;L:Lovis_Battery_Charge_Pct, number)
-                                        }
-                                    }
-                                    15.5 max s0
-                                } els{
-                                    0 s0
-                                }
-                            }
-                        }
-                    }
-
-                    l0 (&gt;L:Lovis_Calc_Bus_Volts, number)
-
-                    <!-- 8. Single-Generator 50A Continuous Overload Wear (excludes brief 8s feather pump surge) -->
-                    l4 l5 != l6 l7 if{ 65 - } 50.0 &gt; and if{
-                        l4 if{
-                            (L:Lovis_Wear_Gen1_Health, number) 0.04 l10 * - 10.0 max (&gt;L:Lovis_Wear_Gen1_Health, number)
-                            (L:Lovis_Fault_Eng1, number) 8 | (&gt;L:Lovis_Fault_Eng1, number)
-                        }
-                        l5 if{
-                            (L:Lovis_Wear_Gen2_Health, number) 0.04 l10 * - 10.0 max (&gt;L:Lovis_Wear_Gen2_Health, number)
-                            (L:Lovis_Fault_Eng2, number) 8 | (&gt;L:Lovis_Fault_Eng2, number)
-                        }
-                    }
-
-                    <!-- 9. Incandescent Bulb Brightness Factor (Dims during cold/warm cranking, feathering & 24V battery) -->
-                    l0 15.5 &gt; if{
-                        l0 15.5 - 12.5 / 0.25 + 1.0 min
-                    } els{ 0 } (&gt;L:Lovis_Bus_Brightness_Factor, number)
-
-                    (L:Lovis_Bus_Brightness_Factor, number) 100 * (&gt;K:LIGHT_POTENTIOMETER_2_SET)
-                </Update>
+            <!-- Keep the electrical Update as one XML text node: an inline comment truncates the loaded RPN. -->
+            <Update Frequency="10"> 0 </Update>
 
             <!-- Right fuel selector OFF clickspot -->
             <UseTemplate Name="AH_modern_switch_template">
@@ -2075,29 +1939,6 @@
                 <ANIM_LENGTH>200</ANIM_LENGTH>
                 <ANIM_LAG>5</ANIM_LAG>
             </UseTemplate>
-                <!-- side panel, gear presssure and hydraulic pressure -->
-            <UseTemplate Name="AH_GT_Part_Anim">
-                <ANIM_NAME>GAUGE_ndl_total_HydPress</ANIM_NAME>
-                <ANIM_CODE>
-                    (L:HydPumpSelectorHandle,bool) 0 == if{
-                        (A:GENERAL ENG RPM:1, rpm) 400 &lt; (A:GENERAL ENG RPM:2, rpm) 400 &lt; and if{
-                            (L:hydpumpcount, number) 10 * 1.25 *
-                        }
-                        els{ (L:totalhydraulicpress,number)
-                        }
-                    }   
-                    (L:HydPumpSelectorHandle,bool) 1 == if{
-                        (A:GENERAL ENG RPM:2, rpm) 400 &lt; if{                            
-                            (L:hydpumpcount, number) 10 * 1.25 *
-                        }
-                        (A:GENERAL ENG RPM:1, rpm) 400 &gt;= (A:GENERAL ENG RPM:2, rpm) 400 &gt;= and if{
-                            (L:totalhydraulicpress,number) 1.3 /
-                        }
-                    }
-                </ANIM_CODE>
-                <ANIM_LENGTH>200</ANIM_LENGTH>
-                <ANIM_LAG>5</ANIM_LAG>
-            </UseTemplate>
             <!--Landing gear lights -->
             <UseTemplate Name="Duckworks_Visibility_Code_Template">
                 <NODE_ID>gear_green_off</NODE_ID>
@@ -2124,6 +1965,51 @@
             </UseTemplate>
             <!-- Engine start-up --> 
             <UseTemplate Name="Duckworks_Startup_Code_Template">
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>3</ID><BUS>1</BUS><DROP_VOLTS>16</DROP_VOLTS><GROUND_ONLY>1</GROUND_ONLY>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>4</ID><BUS>1</BUS><DROP_VOLTS>16</DROP_VOLTS><GROUND_ONLY>1</GROUND_ONLY>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>5</ID><BUS>1</BUS><DROP_VOLTS>16</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>6</ID><BUS>1</BUS><DROP_VOLTS>16</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>28</ID><BUS>4</BUS><DROP_VOLTS>18</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>31</ID><BUS>4</BUS><DROP_VOLTS>18</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>32</ID><BUS>1</BUS><DROP_VOLTS>18</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>33</ID><BUS>4</BUS><DROP_VOLTS>18</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>34</ID><BUS>4</BUS><DROP_VOLTS>18</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>35</ID><BUS>4</BUS><DROP_VOLTS>18</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>36</ID><BUS>4</BUS><DROP_VOLTS>18</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>37</ID><BUS>4</BUS><DROP_VOLTS>18</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>38</ID><BUS>4</BUS><DROP_VOLTS>18</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>41</ID><BUS>4</BUS><DROP_VOLTS>18</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>42</ID><BUS>4</BUS><DROP_VOLTS>18</DROP_VOLTS>
             </UseTemplate>
             <!-- Engine prime switches -->
             <UseTemplate Name="Duckworks_Switch_Primer_Mesh_Template">
@@ -2277,7 +2163,7 @@
             <UseTemplate Name="Duckworks_Magneto_Switch_Template">
                 <ID>2</ID>            
             </UseTemplate>
-            <!-- Manual pressure leak (Star valve open = 60s bleed; closed = realistic accumulator seepage scaled by Hyd_Health) -->
+            <!-- Manual pump proxy decay (valve open: 0.01/update; closed: 0.0002/update, 5x if hydraulic health <75%) -->
             <Update Frequency="10">
                     (L:hydpumpcount) 0 &gt; if{
                         (L:HydShutOffValve, bool) if{
@@ -2289,7 +2175,7 @@
                         }
                     }
 
-                    (L:hydpumpcount) 0 &gt; (L:totalhydraulicpress) 5 &gt; or if{
+                    (L:hydpumpcount) 4.0 &gt;= (L:totalhydraulicpress) 16.6667 &gt;= or if{
                         1 (&gt;L:hydsystem_check)
                     } els{ 
                         0 (&gt;L:hydsystem_check)
@@ -2303,117 +2189,7 @@
                     }
                 </Update>
             <!-- AH CUSTOM_INTERNAL -->
-            <Update Frequency="18">
-                    (L:funcinit,bool) 0 == if{
-                    0 (&gt;L:DC3_manifold_gauge_select, enum)
-                    0 (&gt;L:Duckworks_Switch_AP_Emergency_Position, bool)
-                    100 (&gt;L:oxyamount, number)  
-                    1 (&gt;L:ExtinguisherSelector, number)
-                    0  (&gt;K:LIGHT_POTENTIOMETER_6_SET)
-                    0 (&gt;K:LIGHT_POTENTIOMETER_7_SET)
-                                0 (&gt;K:LIGHT_POTENTIOMETER_9_SET)
-                                0 (&gt;K:LIGHT_POTENTIOMETER_8_SET)
-                                0 (&gt;K:LIGHT_POTENTIOMETER_10_SET)
-
-            (A:FUEL TANK SELECTOR:1,number) 0 == if{ 0 (&gt;L:LeftFuelSelector, number) }
-            (A:FUEL TANK SELECTOR:1,number) 4 == if{ 1 (&gt;L:LeftFuelSelector, number) }
-            (A:FUEL TANK SELECTOR:1,number) 19 == (A:FUEL TANK SELECTOR:1,number) 2 ==  or if{ 2 (&gt;L:LeftFuelSelector, number) }
-            (A:FUEL TANK SELECTOR:1,number) 20 == (A:FUEL TANK SELECTOR:1,number) 3 ==  or if{ 3 (&gt;L:LeftFuelSelector, number) }
-            (A:FUEL TANK SELECTOR:1,number) 5 == if{ 4 (&gt;L:LeftFuelSelector, number) }
-
-
-            (A:FUEL TANK SELECTOR:2,number) 0 == if{ 0 (&gt;L:RightFuelSelector, number) }
-            (A:FUEL TANK SELECTOR:2,number) 4 == if{ 1 (&gt;L:RightFuelSelector, number) }
-            (A:FUEL TANK SELECTOR:2,number) 19 == (A:FUEL TANK SELECTOR:2,number) 2 == if{ 2 (&gt;L:RightFuelSelector, number) }
-            (A:FUEL TANK SELECTOR:2,number) 20 == (A:FUEL TANK SELECTOR:2,number) 3 == if{ 3 (&gt;L:RightFuelSelector, number) }
-            (A:FUEL TANK SELECTOR:2,number) 5 == if{ 4 (&gt;L:RightFuelSelector, number) }
-
-            1 (&gt;L:SWITCH_starter, number)
-
-            1 (&gt;L:funcinit,bool)
-            }
-
-            (A:PLANE ALT ABOVE GROUND, feet) 0.01 * (&gt;L:radioheightcheck,number)
-
-            (A:GENERAL ENG THROTTLE LEVER POSITION:1,percent) 20 &lt; (A:GENERAL ENG THROTTLE LEVER POSITION:2,percent) 20 &lt; || (L:Duckworks_Switch_Landing_Gear_Horn, bool) 0 == and if{ 1 (&gt;L:throttlewarn,bool) } els{ 0 (&gt;L:throttlewarn,bool) }
-
-
-                (L:DC3_lever_cowl_flaps0, number) 0 == (L:hydsystem_check) 1 == and if{
-                    0 (&gt;K:COWLFLAP1_SET)
-                    0 (&gt;L:Duckworks_Cowl_Position_1)
-                }
-                (L:DC3_lever_cowl_flaps0, number) 3 == (L:hydsystem_check) 1 == and if{
-                    (A:AIRSPEED INDICATED, knots) 140 &gt; if{
-                        14500 (E:SIMULATION TIME, seconds) 8 * sin 1800 * +
-                    } els{
-                        16383
-                    } s10
-                    l10 (&gt;K:COWLFLAP1_SET)
-                    l10 (&gt;L:Duckworks_Cowl_Position_1)
-                }
-                (L:DC3_lever_cowl_flaps1, number) 0 == (L:hydsystem_check) 1 == and if{
-                    0 (&gt;K:COWLFLAP2_SET)
-                    0 (&gt;L:Duckworks_Cowl_Position_2)
-                }
-                (L:DC3_lever_cowl_flaps1, number) 3 == (L:hydsystem_check) 1 == and if{
-                    (A:AIRSPEED INDICATED, knots) 140 &gt; if{
-                        14500 (E:SIMULATION TIME, seconds) 8 * cos 1800 * +
-                    } els{
-                        16383
-                    } s11
-                    l11 (&gt;K:COWLFLAP2_SET)
-                    l11 (&gt;L:Duckworks_Cowl_Position_2)
-                }
-
-            (L:DC3_lever_cowl_flaps0, number) 2 == (L:DC3_lever_cowl_flaps1, number) 2 == || if{ 
-            (L:cowlflapcount,number) ++ 55 % (&gt;L:cowlflapcount,number) 
-            (L:cowlflapcount,number) 50 &gt; if{ 
-                16383 (A:RELATIVE WIND VELOCITY BODY Z, knots) 67 * /-/ + (&gt;L:cowltest,number)
-                (L:DC3_lever_cowl_flaps0, number) 2 == (L:hydsystem_check) 1 == and if{
-                    (L:cowltest,number) (&gt;K:COWLFLAP1_SET)
-                    (L:cowltest,number) (&gt;L:Duckworks_Cowl_Position_1)
-                }
-                (L:DC3_lever_cowl_flaps1, number) 2 == (L:hydsystem_check) 1 == and if{
-                    (L:cowltest,number) (&gt;K:COWLFLAP2_SET)
-                    (L:cowltest,number) (&gt;L:Duckworks_Cowl_Position_2)
-                }
-            }
-            }
-
-            (A:general eng combustion:1, bool) (L:hydpumpcount,number) 0 &gt; &amp;&amp; if{ 0 (&gt;L:hydpumpcount,number) }
-
-            (L:ExtinguisherSelector, number) 0 == (L:ExtinguisherPULL, bool) &amp;&amp; if{ 1 (&gt;L:Left_engine_extinguish) }
-            (L:ExtinguisherSelector, number) 2 == (L:ExtinguisherPULL, bool) &amp;&amp; if{ 1 (&gt;L:Right_engine_extinguish) }
-
-            (L:ExtinguisherSelector, number) 0 == (L:OilCut_emerg, bool) &amp;&amp; if{ 1 (&gt;L:Left_engine_oilcut) }
-            (L:ExtinguisherSelector, number) 2 == (L:OilCut_emerg, bool) &amp;&amp; if{ 1 (&gt;L:Right_engine_oilcut) }
-            (L:APhydroValve, bool) 0 == (L:HydPumpSelectorHandle, bool) &amp;&amp; if{ 1 (&gt;L:suctionenabled,bool) } els{ 0 (&gt;L:suctionenabled,bool) }
-                    (L:SWITCH_PrimerLock, bool) 100 * (&gt;L:primerlock, number)
-                    (A:ELECTRICAL MASTER BATTERY, bool) (A:GENERAL ENG GENERATOR SWITCH, bool) or (A:EXTERNAL POWER ON:1,bool) or if{ 1 (&gt;L:powercheck, bool) } els{ 0 (&gt;L:powercheck, bool) }                    
-
-                    (A:OLD ENG STARTER:1, enum) (&gt;L:magpos,number)
-                        (A:OLD ENG STARTER:2, enum) (&gt;L:magpos2,number)
-
-            (A:ENG HYDRAULIC PRESSURE:1, psi) (A:ENG HYDRAULIC PRESSURE:2, psi) + 2 / 30 / (&gt;L:totalhydraulicpress,number)
-
-                    (A:ADF1 ACTIVE FREQUENCY:1, KHz) 1000 / 10 % int 10 * (&gt;L:radio_adf1000_knob,number)
-                    (A:ADF1 ACTIVE FREQUENCY:1, KHz) 100 / 10 % int 10 * (&gt;L:radio_adf100_knob,number)
-                    (A:ADF1 ACTIVE FREQUENCY:1, KHz) 10 / 10 % int 10 * (&gt;L:radio_adf10_knob,number)
-                    (A:ADF1 ACTIVE FREQUENCY:1, KHz) 1 / 10 % int 10 * (&gt;L:radio_adf1_knob,number)
-                    (A:ADF1 ACTIVE FREQUENCY:1, KHz) (A:ADF1 ACTIVE FREQUENCY:1, KHz) int - 100 * 100 % (&gt;L:radio_adfdec_knob,number)    
-
-            (L:totalhydraulicpress,number) (L:hydpumpcount,number) 0 &gt;= or if{ 1 (&gt;L:Hydsystem,bool) } els{ 0 (&gt;L:Hydsystem,bool) }
-
-            (A:ENG OIL TEMPERATURE:1, Celsius) 100 &gt; (A:ENG CYLINDER HEAD TEMPERATURE:1, Celsius) 260 &gt; and (A:GENERAL ENG COMBUSTION:1, bool) and (L:eng1failcount,number) 182 &lt; and if{
-            (L:eng1failcount,number) ++ (&gt;L:eng1failcount,number) 
-            (L:eng1failcount,number) 180 &gt; if{ 1 (&gt;L:Lovis_Fail_Eng1, bool) }
-            } 
-
-            (A:ENG OIL TEMPERATURE:2, Celsius) 100 &gt; (A:ENG CYLINDER HEAD TEMPERATURE:2, Celsius) 260 &gt; and (A:GENERAL ENG COMBUSTION:2, bool) and (L:eng2failcount,number) 182 &lt; and if{
-            (L:eng2failcount,number) ++ (&gt;L:eng2failcount,number) 
-            (L:eng2failcount,number) 180 &gt; if{ 1 (&gt;L:Lovis_Fail_Eng2, bool) }
-            }
-                </Update>
+            <Update Frequency="18"> 0 </Update>
             <!-- Throttle -->
             <UseTemplate Name="Lovis_Engine_Throttle">
                 <ID>1</ID>
@@ -2435,7 +2211,7 @@
 
                     (L:flapfuncinit,bool) 0 == if{
                         1 (&gt;L:FlapHandle, number)
-                        (L:Leftflapnoncombust,enum) (&gt;L:flap_noncombustioncheck,number)
+                        (A:TRAILING EDGE FLAPS LEFT PERCENT,percent) (&gt;L:flap_noncombustioncheck,number)
                         (A:TRAILING EDGE FLAPS LEFT PERCENT,percent) (&gt;L:Leftflapnoncombust,number)
                         (A:TRAILING EDGE FLAPS RIGHT PERCENT,percent) (&gt;L:rightflapnoncombust,number)
                         1 (&gt;L:flapfuncinit,bool)
@@ -2446,7 +2222,7 @@
             (A:general eng combustion:1, bool) (A:general eng combustion:2, bool) || if{ 1 (&gt;L:combustionachieved,bool) } els{ 0 (&gt;L:combustionachieved,bool) 0 (&gt;L:init_flap,bool) }
 
 
-            (L:hydpumpcount,number) 5 &gt; (A:General eng combustion:1,bool) 0 == and (A:General eng combustion:2,bool) 0 == and if{ 
+            (L:hydsystem_check) 1 == (A:General eng combustion:1,bool) 0 == and (A:General eng combustion:2,bool) 0 == and if{
 
 
             (L:FlapHandle, number) 0 == if{ 
@@ -2459,15 +2235,21 @@
             (L:flap_noncombustioncheck,enum) (&gt;L:Leftflapnoncombust,number) 
             (L:flap_noncombustioncheck,enum) (&gt;L:rightflapnoncombust,number) 
             }
-            } els{ 0 (&gt;L:flap_noncombustioncheck,number) 0 (&gt;L:Leftflapnoncombust,number) 0 (&gt;L:rightflapnoncombust,number) }
+            } els{
+                (A:General eng combustion:1,bool) (A:General eng combustion:2,bool) or (L:init_flap,bool) and if{
+                    (A:TRAILING EDGE FLAPS LEFT PERCENT,percent) (&gt;L:flap_noncombustioncheck,number)
+                    (A:TRAILING EDGE FLAPS LEFT PERCENT,percent) (&gt;L:Leftflapnoncombust,number)
+                    (A:TRAILING EDGE FLAPS RIGHT PERCENT,percent) (&gt;L:rightflapnoncombust,number)
+                }
+            }
 
             (L:combustionachieved,bool) (L:init_flap,bool) 0 == and if{   
             (L:flap_noncombustioncheck,number) (&gt;L:flap_check,enum)
-            (L:flap_check,enum) 100 &lt; (L:flap_check,enum) 80 &gt; if{ 16383 (&gt;K:FLAPS_SET) 4 (&gt;K:FLAPS_DETENTS_SET) }
-            (L:flap_check,enum) 80 &lt; (L:flap_check,enum) 60 &gt; if{ 12287 (&gt;K:FLAPS_SET) 3 (&gt;K:FLAPS_DETENTS_SET) }
-            (L:flap_check,enum) 60 &lt; (L:flap_check,enum) 40 &gt; if{ 8191 (&gt;K:FLAPS_SET) 2 (&gt;K:FLAPS_DETENTS_SET) }
-            (L:flap_check,enum) 40 &lt; (L:flap_check,enum) 20 &gt; if{ 4096 (&gt;K:FLAPS_SET) 1 (&gt;K:FLAPS_DETENTS_SET) }
-            (L:flap_check,enum) 20 &lt; if{ 0 (&gt;K:FLAPS_SET) 0 (&gt;K:FLAPS_DETENTS_SET) }
+            (L:flap_check,enum) 100 &lt;= (L:flap_check,enum) 80 &gt; and if{ 16383 (&gt;K:FLAPS_SET) 4 (&gt;K:FLAPS_DETENTS_SET) }
+            (L:flap_check,enum) 80 &lt;= (L:flap_check,enum) 60 &gt; and if{ 12287 (&gt;K:FLAPS_SET) 3 (&gt;K:FLAPS_DETENTS_SET) }
+            (L:flap_check,enum) 60 &lt;= (L:flap_check,enum) 40 &gt; and if{ 8191 (&gt;K:FLAPS_SET) 2 (&gt;K:FLAPS_DETENTS_SET) }
+            (L:flap_check,enum) 40 &lt;= (L:flap_check,enum) 20 &gt; and if{ 4096 (&gt;K:FLAPS_SET) 1 (&gt;K:FLAPS_DETENTS_SET) }
+            (L:flap_check,enum) 20 &lt;= if{ 0 (&gt;K:FLAPS_SET) 0 (&gt;K:FLAPS_DETENTS_SET) }
             1 (&gt;L:init_flap,bool)
             }
 
@@ -2738,7 +2520,7 @@
                 <TOOLTIP_TITLE>COCKPIT.TOOLTIPS.SWITCH.AHBATT_TITLE</TOOLTIP_TITLE>
             </UseTemplate>
             <!-- External Power / Battery Cart Switch -->
-            <UseTemplate Name="DUCKWORKS_SWITCH_BATCART_Template">
+            <UseTemplate Name="Lovis_Switch_BatCart">
                 <NODE_ID>ELECTRICAL_Switch_ExternalPower_1</NODE_ID>
                 <ANIMTIP_0>TT:COCKPIT.TOOLTIPS.EXT_PWR_OFF_RESET</ANIMTIP_0>
                 <ANIMTIP_1>TT:COCKPIT.TOOLTIPS.EXT_PWR_ON</ANIMTIP_1>
@@ -2752,20 +2534,6 @@
                 <NODE_ID>SWITCH_Inverter</NODE_ID>
                 <ID>2</ID>
             </UseTemplate>
-            <!-- Amp needles -->
-            <UseTemplate Name="Duckworks_GEN_AMP_Template">
-                <NODE_ID>GAUGE_ndl_ampsB</NODE_ID>
-                <ID>1</ID>
-                <ANIM_OFFSET>80</ANIM_OFFSET>
-                <ANIM_OFFSET_LIVE>80</ANIM_OFFSET_LIVE>
-            </UseTemplate>
-            <UseTemplate Name="Duckworks_GEN_AMP_Template"> 
-                <NODE_ID>GAUGE_ndl_ampsA</NODE_ID>           
-                <ID>2</ID>
-                <ANIM_OFFSET>84</ANIM_OFFSET>
-                <ANIM_OFFSET_LIVE>80</ANIM_OFFSET_LIVE>
-            </UseTemplate>
-
 			<!-- Avionics master -->
             <UseTemplate Name="ASOBO_ELECTRICAL_Switch_Avionics_Master_Template">
                 <AVIONICS_BUS_ID>4</AVIONICS_BUS_ID>
@@ -3216,29 +2984,13 @@
             </UseTemplate>
         </Component>
 
-        <!-- ## LoVis Complete DC-3 Electrical Bus, GPU Interlock, Feather Pump, Cold Cranking & Pitot Thermal -->
+        <!-- ## LoVis Electrical Bus Indications -->
 		<!-- Voltage needle -->
 <Component ID="GAUGE_ndl_volt" Node="GAUGE_ndl_volt">
     <UseTemplate Name="ASOBO_GT_Anim_Code">
         <ANIM_NAME>GAUGE_ndl_volt</ANIM_NAME>
         <ANIM_CODE>
-            (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (A:GENERAL ENG RPM:1, rpm) 1150 &gt; and
-            (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (A:GENERAL ENG RPM:2, rpm) 1150 &gt; and or if{
-                28.0
-            } els{
-                (A:ELECTRICAL MASTER BATTERY:2, bool) (A:EXTERNAL POWER ON:1, bool) or if{
-                    28.5
-                } els{
-                    (A:ELECTRICAL MASTER BATTERY:1, bool) if{
-                        24.5 (A:ELECTRICAL TOTAL LOAD AMPS, amps) abs 40 / -
-                        (L:SWITCH_Starter, number) 1 != if{ 1.8 - }
-                        (L:mesh_Starter, number) 1 != (A:GENERAL ENG STARTER:1, bool) or (A:GENERAL ENG STARTER:2, bool) or if{ 6.0 - }
-                        15.5 max
-                    } els{
-                        0
-                    }
-                }
-            }
+            (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL MAIN BUS VOLTAGE, volts) } 0 max 30 min
         </ANIM_CODE>
         <ANIM_LENGTH>30</ANIM_LENGTH>
         <ANIM_LAG>20</ANIM_LAG>
@@ -3251,39 +3003,7 @@
             <UseTemplate Name="ASOBO_GT_Anim_Code">
                 <ANIM_NAME>GAUGE_ndl_ampsB</ANIM_NAME>
                 <ANIM_CODE>
-                    1150 100 (L:Lovis_Wear_Gen1_Health, number) - 0 max 3 * + s2
-                    1150 100 (L:Lovis_Wear_Gen2_Health, number) - 0 max 3 * + s3
-                    (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (A:GENERAL ENG RPM:1, rpm) l2 &gt; and (L:Lovis_Gen1_Relay_Tripped, bool) ! and s4
-                    (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (A:GENERAL ENG RPM:2, rpm) l3 &gt; and (L:Lovis_Gen2_Relay_Tripped, bool) ! and s5
-                    (L:Lovis_Feather1_Timer, number) 0 &gt; (L:Lovis_Feather1_Timer, number) 8.0 &lt; and
-                    (L:Lovis_Feather2_Timer, number) 0 &gt; (L:Lovis_Feather2_Timer, number) 8.0 &lt; and or s7
-
-                    l4 if{
-                        (L:Lovis_Fail_GenReg1, bool) if{
-                            155
-                        } els{
-                            (L:Lovis_Fail_GenReg2, bool) l5 and if{
-                                62
-                            } els{
-                                l5 if{
-                                    0.5 (L:Lovis_Wear_Gen1_Health, number) (L:Lovis_Wear_Gen2_Health, number) - 0.004 * + 0.85 min 0.15 max
-                                } els{ 1.0 } s6
-                                (A:ELECTRICAL GENALT BUS AMPS:1, amps) abs (A:ELECTRICAL GENALT BUS AMPS:2, amps) abs +
-                                (A:PITOT HEAT, bool) if{ 12 + }
-                                (A:LIGHT LANDING, bool) if{ 16 + }
-                                l7 if{ 65 + }
-                                l6 * 80 + 155 min
-                            }
-                        }
-                    } els{
-                        (A:ELECTRICAL MASTER BATTERY:1, bool) if{
-                            80 (A:ELECTRICAL TOTAL LOAD AMPS, amps) abs 4 / 5 max
-                            (A:PITOT HEAT, bool) if{ 6 + }
-                            (A:LIGHT LANDING, bool) if{ 8 + }
-                            l7 if{ 32 + }
-                            - 10 max
-                        } els{ 80 }
-                    }
+                    80 (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Model_Gen1_Amps, number) } els{ (A:ELECTRICAL GENALT BUS AMPS:1, amps) } + 0 max 160 min
                 </ANIM_CODE>
                 <ANIM_LENGTH>160</ANIM_LENGTH>
                 <ANIM_LAG>15</ANIM_LAG>
@@ -3293,39 +3013,7 @@
             <UseTemplate Name="ASOBO_GT_Anim_Code">
                 <ANIM_NAME>GAUGE_ndl_ampsA</ANIM_NAME>
                 <ANIM_CODE>
-                    1150 100 (L:Lovis_Wear_Gen1_Health, number) - 0 max 3 * + s2
-                    1150 100 (L:Lovis_Wear_Gen2_Health, number) - 0 max 3 * + s3
-                    (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (A:GENERAL ENG RPM:1, rpm) l2 &gt; and (L:Lovis_Gen1_Relay_Tripped, bool) ! and s4
-                    (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (A:GENERAL ENG RPM:2, rpm) l3 &gt; and (L:Lovis_Gen2_Relay_Tripped, bool) ! and s5
-                    (L:Lovis_Feather1_Timer, number) 0 &gt; (L:Lovis_Feather1_Timer, number) 8.0 &lt; and
-                    (L:Lovis_Feather2_Timer, number) 0 &gt; (L:Lovis_Feather2_Timer, number) 8.0 &lt; and or s7
-
-                    l5 if{
-                        (L:Lovis_Fail_GenReg2, bool) if{
-                            155
-                        } els{
-                            (L:Lovis_Fail_GenReg1, bool) l4 and if{
-                                62
-                            } els{
-                                l4 if{
-                                    0.5 (L:Lovis_Wear_Gen2_Health, number) (L:Lovis_Wear_Gen1_Health, number) - 0.004 * + 0.85 min 0.15 max
-                                } els{ 1.0 } s6
-                                (A:ELECTRICAL GENALT BUS AMPS:1, amps) abs (A:ELECTRICAL GENALT BUS AMPS:2, amps) abs +
-                                (A:PITOT HEAT, bool) if{ 12 + }
-                                (A:LIGHT LANDING, bool) if{ 16 + }
-                                l7 if{ 65 + }
-                                l6 * 80 + 155 min
-                            }
-                        }
-                    } els{
-                        (A:ELECTRICAL MASTER BATTERY:1, bool) if{
-                            80 (A:ELECTRICAL TOTAL LOAD AMPS, amps) abs 4 / 5 max
-                            (A:PITOT HEAT, bool) if{ 6 + }
-                            (A:LIGHT LANDING, bool) if{ 8 + }
-                            l7 if{ 32 + }
-                            - 10 max
-                        } els{ 80 }
-                    }
+                    80 (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Model_Gen2_Amps, number) } els{ (A:ELECTRICAL GENALT BUS AMPS:2, amps) } + 0 max 160 min
                 </ANIM_CODE>
                 <ANIM_LENGTH>160</ANIM_LENGTH>
                 <ANIM_LAG>15</ANIM_LAG>
@@ -3335,26 +3023,7 @@
         <!-- ## LoVis Dual-Engine Hydraulic Redundancy, Standpipe Reserve, Relief Bypass & Cold Viscosity -->
         <Component ID="Lovis_Hydraulic_Overrides" Node="GAUGE_ndl_total_HydPress">
             <!-- Relief-Valve Bypass Overheating Monitor ("Splitting the Valves" Neutral Discipline) -->
-            <Update Frequency="10">
-                    (E:SIMULATION TIME, seconds) (L:Lovis_Hyd_LastTime, number) - 0 max 0.5 min sp10
-                    (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Hyd_LastTime, number)
-
-                    <!-- Check if engine pumps are running while Flap Selector or Gear Latch is left engaged with actuators stationary -->
-                    (A:GENERAL ENG RPM:1, rpm) 600 &gt; (A:GENERAL ENG RPM:2, rpm) 600 &gt; or
-                    (L:Lovis_Hyd_Fluid_Pct, number) 30 &gt; and
-                    (L:FlapSelector, bool) (L:DC3_Gear_latch, bool) or and
-                    (A:GEAR LEFT POSITION, percent) 1 &lt; (A:GEAR LEFT POSITION, percent) 99 &gt; or and
-                    (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) (A:FLAPS HANDLE PERCENT, percent) - abs 1 &lt;= and if{
-                        (L:Lovis_Hyd_BypassTimer, number) l10 + (&gt;L:Lovis_Hyd_BypassTimer, number)
-                        (L:Lovis_Hyd_BypassTimer, number) 15.0 &gt; if{
-                            (L:Lovis_Wear_Hyd_Health, number) 0.03 l10 * - 10.0 max (&gt;L:Lovis_Wear_Hyd_Health, number)
-                            (L:Lovis_Hyd_Fluid_Pct, number) 0.02 l10 * - 10.0 max (&gt;L:Lovis_Hyd_Fluid_Pct, number)
-                            (L:Lovis_Fault_Sys, number) 4 | (&gt;L:Lovis_Fault_Sys, number)
-                        }
-                    } els{
-                        0 (&gt;L:Lovis_Hyd_BypassTimer, number)
-                    }
-                </Update>
+            <Update Frequency="10"> 0 </Update>
 
             <!-- Front Panel: Sperry Automatic Pilot Oil Pressure (60 PSI Setup / 80-100 PSI Engaged on 0-150-300 Dial) -->
             <UseTemplate Name="AH_GT_Part_Anim">
@@ -3385,7 +3054,6 @@
                 <ANIM_CODE>
                     (L:Lovis_Hyd_Fluid_Pct, number) 30 &gt; if{
                         (A:ENG HYDRAULIC PRESSURE:1, psi) (A:ENG HYDRAULIC PRESSURE:2, psi) max 30 /
-                        <!-- Cold-Soaked MIL-H-5606 Viscosity Rise (+15 PSI max when OAT < 0C & Eng Oil < 40C, capped at 87.5 / 875 PSI relief) -->
                         (A:ENG OIL TEMPERATURE:1, Celsius) 40 &lt; (A:AMBIENT TEMPERATURE, Celsius) 0 &lt; and if{
                             0 (A:AMBIENT TEMPERATURE, Celsius) - 0.6 * 15 min + 87.5 min
                         }
@@ -3424,7 +3092,7 @@
          <UseTemplate Name="ASOBO_GT_Anim_Code">
              <ANIM_NAME>GAUGE_ndl_carbtemp</ANIM_NAME>
              <ANIM_CODE>
-                 (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; if{
+                 (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) } 18 &gt; if{
                      (A:RECIP CARBURETOR TEMPERATURE:1, celsius)
                      (A:GENERAL ENG ANTI ICE POSITION:1, percent) 0.32 * +
                      50 +
@@ -3438,7 +3106,7 @@
          <UseTemplate Name="ASOBO_GT_Anim_Code">
              <ANIM_NAME>GAUGE_ndl_carbtemp2</ANIM_NAME>
              <ANIM_CODE>
-                 (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; if{
+                 (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) } 18 &gt; if{
                      (A:RECIP CARBURETOR TEMPERATURE:2, celsius)
                      (A:GENERAL ENG ANTI ICE POSITION:2, percent) 0.32 * +
                      50 +
@@ -3452,7 +3120,7 @@
             <UseTemplate Name="AH_GT_Part_Anim">
                 <ANIM_NAME>GAUGE_ndl_cyltemp</ANIM_NAME>
                 <ANIM_CODE>
-                    (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; if{
+                    (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) } 18 &gt; if{
                         (L:Lovis_Fire_Eng1, bool) if{
                             (E:SIMULATION TIME, seconds) 0.25 % 0.125 &lt; if{ 400 } els{ 365 }
                         } els{
@@ -3473,7 +3141,7 @@
             <UseTemplate Name="AH_GT_Part_Anim">
                 <ANIM_NAME>GAUGE_ndl_cyltemp2</ANIM_NAME>
                 <ANIM_CODE>
-                    (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; if{
+                    (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) } 18 &gt; if{
                         (L:Lovis_Fire_Eng2, bool) if{
                             (E:SIMULATION TIME, seconds) 0.25 % 0.125 &lt; if{ 400 } els{ 365 }
                         } els{
@@ -3499,12 +3167,12 @@
                 <ANIM_CODE>
                     (L:Lovis_Fail_EngFPump1, bool) if{
                         (A:GENERAL ENG FUEL PUMP ON:1, bool) (L:Duckworks_Switch_Fuel_Pump_1, bool) or
-                        (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; and
+                        (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) } 16 &gt; and 1 (A:1:CIRCUIT CONNECTION ON:5, bool) and
                         (A:FUEL TANK SELECTOR:1, enum) 0 != and if{ 12.5 } els{ 0 }
                     } els{
                         (L:DUCKWORKS_FUEL1_PRESSURE_ANIM)
                         (A:GENERAL ENG FUEL PUMP ON:1, bool) (L:Duckworks_Switch_Fuel_Pump_1, bool) or
-                        (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; and
+                        (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) } 16 &gt; and 1 (A:1:CIRCUIT CONNECTION ON:5, bool) and
                         (A:FUEL TANK SELECTOR:1, enum) 0 != and if{
                             (A:GENERAL ENG COMBUSTION:1, bool) if{ 3.5 + } els{ 14.5 max }
                         } els{
@@ -3528,12 +3196,12 @@
                 <ANIM_CODE>
                     (L:Lovis_Fail_EngFPump2, bool) if{
                         (A:GENERAL ENG FUEL PUMP ON:2, bool) (L:Duckworks_Switch_Fuel_Pump_2, bool) or
-                        (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; and
+                        (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) } 16 &gt; and 1 (A:1:CIRCUIT CONNECTION ON:6, bool) and
                         (A:FUEL TANK SELECTOR:2, enum) 0 != and if{ 12.5 } els{ 0 }
                     } els{
                         (L:DUCKWORKS_FUEL2_PRESSURE_ANIM)
                         (A:GENERAL ENG FUEL PUMP ON:2, bool) (L:Duckworks_Switch_Fuel_Pump_2, bool) or
-                        (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; and
+                        (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) } 16 &gt; and 1 (A:1:CIRCUIT CONNECTION ON:6, bool) and
                         (A:FUEL TANK SELECTOR:2, enum) 0 != and if{
                             (A:GENERAL ENG COMBUSTION:2, bool) if{ 3.5 + } els{ 14.5 max }
                         } els{
@@ -3683,66 +3351,25 @@
         <Component ID="Lovis_Wear_And_Servicing" Node="GAUGE_ndl_eng1_oilpress">
             <UseTemplate Name="Lovis_Engine_Failure_Integration">
                 <ID>1</ID>
+                <BOOST_BUS_VOLTAGE>(L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) }</BOOST_BUS_VOLTAGE>
+                <BOOST_THRESHOLD>16</BOOST_THRESHOLD>
+                <BOOST_EXTRA>1 (A:1:CIRCUIT CONNECTION ON:5, bool)</BOOST_EXTRA>
             </UseTemplate>
             <UseTemplate Name="Lovis_Engine_Failure_Integration">
                 <ID>2</ID>
+                <BOOST_BUS_VOLTAGE>(L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) }</BOOST_BUS_VOLTAGE>
+                <BOOST_THRESHOLD>16</BOOST_THRESHOLD>
+                <BOOST_EXTRA>1 (A:1:CIRCUIT CONNECTION ON:6, bool)</BOOST_EXTRA>
             </UseTemplate>
-            <Update Frequency="10">
-                    (E:SIMULATION TIME, seconds) (L:Lovis_Last_SimTime, number) - 0 max 0.5 min sp0
-                    (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Last_SimTime, number)
-
-                    (L:Lovis_Persistence_Ready, bool) (E:SIMULATION TIME, seconds) 5 &gt; or if{
-                        (L:Lovis_Eng1_Oil_Gal, number) 0.1 &lt; if{ 29.0 (&gt;L:Lovis_Eng1_Oil_Gal, number) }
-                        (L:Lovis_Eng2_Oil_Gal, number) 0.1 &lt; if{ 29.0 (&gt;L:Lovis_Eng2_Oil_Gal, number) }
-                        (L:Lovis_Hyd_Fluid_Pct, number) 0.1 &lt; if{ 100.0 (&gt;L:Lovis_Hyd_Fluid_Pct, number) }
-                        (L:Lovis_Battery_Charge_Pct, number) 0.1 &lt; if{ 100.0 (&gt;L:Lovis_Battery_Charge_Pct, number) }
-                        (L:Lovis_Wear_Eng1_Health, number) 1 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Eng1_Health, number) }
-                        (L:Lovis_Wear_Eng2_Health, number) 1 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Eng2_Health, number) }
-                        (L:Lovis_Wear_Prop1_Health, number) 1 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Prop1_Health, number) }
-                        (L:Lovis_Wear_Prop2_Health, number) 1 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Prop2_Health, number) }
-                        (L:Lovis_Wear_Gen1_Health, number) 1 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Gen1_Health, number) }
-                        (L:Lovis_Wear_Gen2_Health, number) 1 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Gen2_Health, number) }
-                        (L:Lovis_Wear_Flap_Health, number) 1 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Flap_Health, number) }
-                        (L:Lovis_Wear_Gear_Health, number) 1 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Gear_Health, number) }
-                        (L:Lovis_Wear_Hyd_Health, number) 1 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Hyd_Health, number) }
-                        (L:Lovis_Wear_Brakes_Health, number) 1 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Brakes_Health, number) }
-                        (L:Lovis_Wear_Vac_Health, number) 1 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Vac_Health, number) }
-
-                        <!-- Hydraulic seepage (accelerates if Hyd Health < 75%) & Flap overspeed jam (< 40%) -->
-                        (A:GEAR LEFT POSITION, percent) 1 &gt; (A:GEAR LEFT POSITION, percent) 99 &lt; and
-                        (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) (A:FLAPS HANDLE PERCENT, percent) - abs 1 &gt; or if{
-                            (L:Lovis_Hyd_Fluid_Pct, number)
-                            0.015 (L:Lovis_Wear_Hyd_Health, number) 75 &lt; if{ 2.5 * } l0 * -
-                            10.0 max (&gt;L:Lovis_Hyd_Fluid_Pct, number)
-                        }
-                        (L:Lovis_Wear_Flap_Health, number) 40 &lt; (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) 5 &gt; and if{
-                            0 (&gt;K:FLAPS_SET)
-                        }
-
-                        <!-- Native MSFS Failure Sync -->
-                        (L:Lovis_Fail_Gen1, bool) (L:Lovis_Fail_Gen1_Applied, bool) ! and if{ 1 (&gt;K:TOGGLE_ALTERNATOR1_FAILURE) 1 (&gt;L:Lovis_Fail_Gen1_Applied, bool) }
-                        (L:Lovis_Fail_Gen1, bool) ! (L:Lovis_Fail_Gen1_Applied, bool) and if{ 1 (&gt;K:TOGGLE_ALTERNATOR1_FAILURE) 0 (&gt;L:Lovis_Fail_Gen1_Applied, bool) }
-                        (L:Lovis_Fail_Gen2, bool) (L:Lovis_Fail_Gen2_Applied, bool) ! and if{ 1 (&gt;K:TOGGLE_ALTERNATOR2_FAILURE) 1 (&gt;L:Lovis_Fail_Gen2_Applied, bool) }
-                        (L:Lovis_Fail_Gen2, bool) ! (L:Lovis_Fail_Gen2_Applied, bool) and if{ 1 (&gt;K:TOGGLE_ALTERNATOR2_FAILURE) 0 (&gt;L:Lovis_Fail_Gen2_Applied, bool) }
-                        (L:Lovis_Fail_Vac, bool) (L:Lovis_Fail_Vac_Applied, bool) ! and if{ 1 (&gt;K:TOGGLE_VACUUM_FAILURE) 1 (&gt;L:Lovis_Fail_Vac_Applied, bool) }
-                        (L:Lovis_Fail_Vac, bool) ! (L:Lovis_Fail_Vac_Applied, bool) and if{ 1 (&gt;K:TOGGLE_VACUUM_FAILURE) 0 (&gt;L:Lovis_Fail_Vac_Applied, bool) }
-                        (L:Lovis_Fail_BrakeL, bool) (L:Lovis_Fail_BrakeL_Applied, bool) ! and if{ 1 (&gt;K:TOGGLE_LEFT_BRAKE_FAILURE) 1 (&gt;L:Lovis_Fail_BrakeL_Applied, bool) }
-                        (L:Lovis_Fail_BrakeL, bool) ! (L:Lovis_Fail_BrakeL_Applied, bool) and if{ 1 (&gt;K:TOGGLE_LEFT_BRAKE_FAILURE) 0 (&gt;L:Lovis_Fail_BrakeL_Applied, bool) }
-                        (L:Lovis_Fail_BrakeR, bool) (L:Lovis_Fail_BrakeR_Applied, bool) ! and if{ 1 (&gt;K:TOGGLE_RIGHT_BRAKE_FAILURE) 1 (&gt;L:Lovis_Fail_BrakeR_Applied, bool) }
-                        (L:Lovis_Fail_BrakeR, bool) ! (L:Lovis_Fail_BrakeR_Applied, bool) and if{ 1 (&gt;K:TOGGLE_RIGHT_BRAKE_FAILURE) 0 (&gt;L:Lovis_Fail_BrakeR_Applied, bool) }
-
-                        <!-- Battery Net Charge / Discharge -->
-                        1150 100 (L:Lovis_Wear_Gen1_Health, number) (L:Lovis_Wear_Gen2_Health, number) min - 3 * + sp1
-                        (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (A:GENERAL ENG RPM:1, rpm) l1 &gt; and
-                        (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (A:GENERAL ENG RPM:2, rpm) l1 &gt; and or if{
-                            (L:Lovis_Battery_Charge_Pct, number) 0.02 l0 * + 100.0 min (&gt;L:Lovis_Battery_Charge_Pct, number)
-                        } els{
-                            (A:ELECTRICAL MASTER BATTERY:1, bool) (L:DUCKWORKS_SWITCH_BATCART_Position, number) 0 != and if{
-                                (L:Lovis_Battery_Charge_Pct, number) 0.015 l0 * - 15.0 max (&gt;L:Lovis_Battery_Charge_Pct, number)
-                            }
-                        }
-                    }
-                </Update>
+            <UseTemplate Name="Lovis_Generator_Isolation">
+                <ID>1</ID>
+                <BUS>5</BUS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Generator_Isolation">
+                <ID>2</ID>
+                <BUS>6</BUS>
+            </UseTemplate>
+            <Update Frequency="10"> 0 </Update>
         </Component>
 
 <!-- ## LoVis Overhead Flood, Pedestal & Instrument Light Voltage Dimming -->
@@ -3750,22 +3377,13 @@
     <UseTemplate Name="ASOBO_GT_Update">
         <FREQUENCY>10</FREQUENCY>
         <UPDATE_CODE>
-            (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (A:GENERAL ENG RPM:1, rpm) 1150 &gt; and
-            (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (A:GENERAL ENG RPM:2, rpm) 1150 &gt; and or if{
-                1.0 s0
+            (L:Lovis_Bus_Brightness_Factor, number) 0.96 &gt; if{
+                1 sp0
             } els{
-                (A:ELECTRICAL MASTER BATTERY:2, bool) (A:EXTERNAL POWER ON:1, bool) or if{
-                    1.0 s0
+                (L:Lovis_Bus_Brightness_Factor, number) 0.6 &gt; if{
+                    0.8 sp0
                 } els{
-                    (A:ELECTRICAL MASTER BATTERY:1, bool) if{
-                        (L:mesh_Starter, number) 1 != (A:GENERAL ENG STARTER:1, bool) or (A:GENERAL ENG STARTER:2, bool) or if{
-                            0.35 s0
-                        } els{
-                            (L:SWITCH_Starter, number) 1 != if{ 0.65 s0 } els{ 0.80 s0 }
-                        }
-                    } els{
-                        0.0 s0
-                    }
+                    (L:Lovis_Bus_Brightness_Factor, number) 0 &gt; if{ 0.35 sp0 } els{ 0 sp0 }
                 }
             }
 
@@ -3776,10 +3394,18 @@
                     (A:LIGHT POTENTIOMETER:21, Percent) (L:Lovis_Last_Dim_Factor, number) / 100 min 0 max (&gt;L:Lovis_Base_Pot21, number)
                     (A:LIGHT POTENTIOMETER:22, Percent) (L:Lovis_Last_Dim_Factor, number) / 100 min 0 max (&gt;L:Lovis_Base_Pot22, number)
                 } els{
-                    (A:LIGHT POTENTIOMETER:3, Percent) (&gt;L:Lovis_Base_Pot3, number)
-                    (A:LIGHT POTENTIOMETER:5, Percent) (&gt;L:Lovis_Base_Pot5, number)
-                    (A:LIGHT POTENTIOMETER:21, Percent) (&gt;L:Lovis_Base_Pot21, number)
-                    (A:LIGHT POTENTIOMETER:22, Percent) (&gt;L:Lovis_Base_Pot22, number)
+                    (L:1:Lovis_Dim_Power_Off_Snapshot, bool) ! (A:LIGHT POTENTIOMETER:3, Percent) (L:1:Lovis_Dim_Off_Pot3, number) != or if{
+                        (A:LIGHT POTENTIOMETER:3, Percent) (&gt;L:Lovis_Base_Pot3, number)
+                    }
+                    (L:1:Lovis_Dim_Power_Off_Snapshot, bool) ! (A:LIGHT POTENTIOMETER:5, Percent) (L:1:Lovis_Dim_Off_Pot5, number) != or if{
+                        (A:LIGHT POTENTIOMETER:5, Percent) (&gt;L:Lovis_Base_Pot5, number)
+                    }
+                    (L:1:Lovis_Dim_Power_Off_Snapshot, bool) ! (A:LIGHT POTENTIOMETER:21, Percent) (L:1:Lovis_Dim_Off_Pot21, number) != or if{
+                        (A:LIGHT POTENTIOMETER:21, Percent) (&gt;L:Lovis_Base_Pot21, number)
+                    }
+                    (L:1:Lovis_Dim_Power_Off_Snapshot, bool) ! (A:LIGHT POTENTIOMETER:22, Percent) (L:1:Lovis_Dim_Off_Pot22, number) != or if{
+                        (A:LIGHT POTENTIOMETER:22, Percent) (&gt;L:Lovis_Base_Pot22, number)
+                    }
                 }
 
                 l0 0 &gt; if{
@@ -3787,6 +3413,13 @@
                     (L:Lovis_Base_Pot5, number) l0 * (&gt;K:LIGHT_POTENTIOMETER_5_SET)
                     (L:Lovis_Base_Pot21, number) l0 * (&gt;K:LIGHT_POTENTIOMETER_21_SET)
                     (L:Lovis_Base_Pot22, number) l0 * (&gt;K:LIGHT_POTENTIOMETER_22_SET)
+                    0 (&gt;L:1:Lovis_Dim_Power_Off_Snapshot, bool)
+                } els{
+                    (A:LIGHT POTENTIOMETER:3, Percent) (&gt;L:1:Lovis_Dim_Off_Pot3, number)
+                    (A:LIGHT POTENTIOMETER:5, Percent) (&gt;L:1:Lovis_Dim_Off_Pot5, number)
+                    (A:LIGHT POTENTIOMETER:21, Percent) (&gt;L:1:Lovis_Dim_Off_Pot21, number)
+                    (A:LIGHT POTENTIOMETER:22, Percent) (&gt;L:1:Lovis_Dim_Off_Pot22, number)
+                    1 (&gt;L:1:Lovis_Dim_Power_Off_Snapshot, bool)
                 }
 
                 l0 (&gt;L:Lovis_Last_Dim_Factor, number)

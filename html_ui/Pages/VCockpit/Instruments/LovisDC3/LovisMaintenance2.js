@@ -22,9 +22,27 @@ class LovisMaintenance2 extends BaseInstrument {
     get templateID() { return "LovisMaintenance2"; }
 
     colorForPct(pct) {
+        if (pct === null) return "#ffffff";
         if (pct <= 45) return "#ff5252";
         if (pct <= 75) return "#ffd740";
         return "#69f0ae";
+    }
+
+    readHealth(name) {
+        const value = SimVar.GetSimVarValue(name, "number");
+        return Number.isFinite(value) ? value : null;
+    }
+
+    formatHealth(value) {
+        return value === null ? "N/A" : value.toFixed(0) + "%";
+    }
+
+    worstHealthColor(...values) {
+        const known = values.filter(value => value !== null);
+        if (known.length !== values.length && (!known.length || Math.min(...known) > 75)) {
+            return this.colorForPct(null);
+        }
+        return this.colorForPct(known.length ? Math.min(...known) : null);
     }
 
     cycleLabel(mask, bitList) {
@@ -64,51 +82,51 @@ class LovisMaintenance2 extends BaseInstrument {
             n2.style.fontSize = "11px";
 
             if (sel === 2) {
-                let eg1 = SimVar.GetSimVarValue("L:Lovis_Wear_Eng1_Health", "number") || 100.0;
-                let pr1 = SimVar.GetSimVarValue("L:Lovis_Wear_Prop1_Health", "number") || 100.0;
-                let gn1 = SimVar.GetSimVarValue("L:Lovis_Wear_Gen1_Health", "number") || 100.0;
+                let eg1 = this.readHealth("L:Lovis_Wear_Eng1_Health");
+                let pr1 = this.readHealth("L:Lovis_Wear_Prop1_Health");
+                let gn1 = this.readHealth("L:Lovis_Wear_Gen1_Health");
                 let bt1 = Math.round(SimVar.GetSimVarValue("L:Lovis_Fault_Eng1", "number") || 0);
 
-                let eg2 = SimVar.GetSimVarValue("L:Lovis_Wear_Eng2_Health", "number") || 100.0;
-                let pr2 = SimVar.GetSimVarValue("L:Lovis_Wear_Prop2_Health", "number") || 100.0;
-                let gn2 = SimVar.GetSimVarValue("L:Lovis_Wear_Gen2_Health", "number") || 100.0;
+                let eg2 = this.readHealth("L:Lovis_Wear_Eng2_Health");
+                let pr2 = this.readHealth("L:Lovis_Wear_Prop2_Health");
+                let gn2 = this.readHealth("L:Lovis_Wear_Gen2_Health");
                 let bt2 = Math.round(SimVar.GetSimVarValue("L:Lovis_Fault_Eng2", "number") || 0);
 
-                c1.innerHTML = "EG1:" + eg1.toFixed(0) + "%<br>GN1:" + gn1.toFixed(0) + "%";
-                c1.style.color = this.colorForPct(Math.min(eg1, gn1));
+                c1.innerHTML = "EG1:" + this.formatHealth(eg1) + "<br>GN1:" + this.formatHealth(gn1);
+                c1.style.color = this.worstHealthColor(eg1, gn1);
 
                 let lbl1 = this.cycleLabel(bt1, this.engBits);
                 let col1 = (bt1 > 0) ? "#ff5252" : "#69f0ae";
                 c2.style.color = this.colorForPct(pr1);
-                c2.innerHTML = "PR1:" + pr1.toFixed(0) + "%<br><span style='color:" + col1 + ";'>" + lbl1 + "</span>";
+                c2.innerHTML = "PR1:" + this.formatHealth(pr1) + "<br><span style='color:" + col1 + ";'>" + lbl1 + "</span>";
 
-                n1.innerHTML = "EG2:" + eg2.toFixed(0) + "%<br>GN2:" + gn2.toFixed(0) + "%";
-                n1.style.color = this.colorForPct(Math.min(eg2, gn2));
+                n1.innerHTML = "EG2:" + this.formatHealth(eg2) + "<br>GN2:" + this.formatHealth(gn2);
+                n1.style.color = this.worstHealthColor(eg2, gn2);
 
                 let lbl2 = this.cycleLabel(bt2, this.engBits);
                 let col2 = (bt2 > 0) ? "#ff5252" : "#69f0ae";
                 n2.style.color = this.colorForPct(pr2);
-                n2.innerHTML = "PR2:" + pr2.toFixed(0) + "%<br><span style='color:" + col2 + ";'>" + lbl2 + "</span>";
+                n2.innerHTML = "PR2:" + this.formatHealth(pr2) + "<br><span style='color:" + col2 + ";'>" + lbl2 + "</span>";
             } else if (sel === 1) {
-                let flp = SimVar.GetSimVarValue("L:Lovis_Wear_Flap_Health", "number") || 100.0;
-                let ger = SimVar.GetSimVarValue("L:Lovis_Wear_Gear_Health", "number") || 100.0;
-                let hyd = SimVar.GetSimVarValue("L:Lovis_Wear_Hyd_Health", "number") || 100.0;
-                let vac = SimVar.GetSimVarValue("L:Lovis_Wear_Vac_Health", "number") || 100.0;
-                let brk = SimVar.GetSimVarValue("L:Lovis_Wear_Brakes_Health", "number") || 100.0;
+                let flp = this.readHealth("L:Lovis_Wear_Flap_Health");
+                let ger = this.readHealth("L:Lovis_Wear_Gear_Health");
+                let hyd = this.readHealth("L:Lovis_Wear_Hyd_Health");
+                let vac = this.readHealth("L:Lovis_Wear_Vac_Health");
+                let brk = this.readHealth("L:Lovis_Wear_Brakes_Health");
                 let co2 = SimVar.GetSimVarValue("L:Lovis_CO2_Bottle_Used", "bool");
                 let btS = Math.round(SimVar.GetSimVarValue("L:Lovis_Fault_Sys", "number") || 0);
                 let cyc = Math.round(SimVar.GetSimVarValue("L:Lovis_Landing_Cycles", "number") || 0);
 
-                c1.innerHTML = "FLP:" + flp.toFixed(0) + "%<br>HYD:" + hyd.toFixed(0) + "%";
-                c1.style.color = this.colorForPct(Math.min(flp, hyd));
+                c1.innerHTML = "FLP:" + this.formatHealth(flp) + "<br>HYD:" + this.formatHealth(hyd);
+                c1.style.color = this.worstHealthColor(flp, hyd);
 
-                c2.innerHTML = "GER:" + ger.toFixed(0) + "%<br>VAC:" + vac.toFixed(0) + "%";
-                c2.style.color = this.colorForPct(Math.min(ger, vac));
+                c2.innerHTML = "GER:" + this.formatHealth(ger) + "<br>VAC:" + this.formatHealth(vac);
+                c2.style.color = this.worstHealthColor(ger, vac);
 
                 let lblS = this.cycleLabel(btS, this.sysBits);
                 let colS = (btS > 0) ? "#ff5252" : "#69f0ae";
                 n1.style.color = this.colorForPct(brk);
-                n1.innerHTML = "BRK:" + brk.toFixed(0) + "%<br><span style='color:" + colS + ";'>" + lblS + "</span>";
+                n1.innerHTML = "BRK:" + this.formatHealth(brk) + "<br><span style='color:" + colS + ";'>" + lblS + "</span>";
 
                 n2.style.color = co2 ? "#ff5252" : "#69f0ae";
                 n2.innerHTML = (co2 ? "CO2:MT" : "CO2:OK") + "<br><span style='color:#69f0ae;'>CYC:" + cyc.toString().padStart(3, "0") + "</span>";

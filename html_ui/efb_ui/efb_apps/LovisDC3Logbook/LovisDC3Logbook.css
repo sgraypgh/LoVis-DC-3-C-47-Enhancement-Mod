@@ -18,12 +18,27 @@
     background-color: #e4d5b7; padding: 6px 10px; border: 1px solid #8c7353; margin-bottom: 10px;
 }
 .lovis-tabs { display: flex; margin-bottom: 10px; }
-.lovis-tab-btn {
+.lovis-tab-btn, .lovis-system-btn {
     flex: 1; padding: 7px 6px; margin-right: 4px; font-family: inherit; font-size: 12px; font-weight: bold;
     background-color: #dfd0b2; color: #2b2116; border: 1px solid #7d6548; cursor: pointer;
 }
 .lovis-tab-btn:last-child { margin-right: 0; }
-.lovis-tab-btn.active { background-color: #2b2116; color: #f4ebd4; }
+.lovis-tab-btn.active, .lovis-system-btn.active { background-color: #2b2116; color: #f4ebd4; }
+.lovis-system-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
+.lovis-system-btn { margin-right: 0; padding: 6px 3px; font-size: 11px; }
+.lovis-system-btn:focus-visible { outline: 2px solid #16324a; outline-offset: 1px; }
+.lovis-diagnostic-limits { font-size: 11px; color: #4a3826; margin-bottom: 8px; }
+.lovis-diagnostic-limits summary { cursor: pointer; font-weight: bold; }
+.lovis-diagnostic-limits .lovis-note { margin: 6px 0 0; }
+#generator-preparation-snapshot { max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+#tab-diagnostics { min-height: 0; overflow-y: auto; }
+#diagnostics-scroll { min-height: 140px; }
+@media (max-width: 600px) {
+    .lovis-system-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-height: 700px) {
+    .lovis-efb-cover.lovis-diagnostics-open { padding-top: 14px; padding-bottom: 14px; }
+}
 .lovis-pane { display: none; flex: 1; flex-direction: column; overflow: hidden; }
 .lovis-pane.active { display: flex; }
 .lovis-sec-hdr {
@@ -60,6 +75,11 @@
 .lovis-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
 .lovis-tbl th { background-color: #dfd0b2; text-align: left; padding: 5px 8px; border-bottom: 1px solid #5c4630; }
 .lovis-tbl td { padding: 5px 8px; border-bottom: 1px solid #c9b99a; font-weight: bold; }
-.lovis-diagnostics th:not(:first-child), .lovis-diagnostics td:not(:first-child) {
-    text-align: right; width: 23%;
+.lovis-diagnostics { table-layout: fixed; }
+.lovis-diagnostics th:nth-child(2), .lovis-diagnostics th:nth-child(3) { width: 15%; }
+.lovis-diagnostics th:last-child { width: 35%; }
+.lovis-diagnostics td { overflow-wrap: anywhere; }
+.lovis-diagnostics td:nth-child(2), .lovis-diagnostics td:nth-child(3) { text-align: right; }
+.lovis-diagnostics td.lovis-diag-source {
+    text-align: left; font-size: 10px; color: #4a3826; font-weight: normal;
 }
