@@ -9,7 +9,7 @@
         this.env=env;this.meta=metadata;this.phase="disabled";this.reason="";
         this.state=null;this.sequence=0;this.elapsed=0;this.pending=false;
         this.title="";this.incarnation="";this.lastTime=null;
-        this.gauge=null;this.batch=null;this.outputs=[];this.classicElectricalReady=false;
+        this.gauge=null;this.batch=null;this.outputs=[];
     }
     Owner.prototype.check=function() {
         if(this.phase==="fenced"||this.phase==="stopped")fail("owner_fenced_or_stopped");
@@ -48,7 +48,8 @@
             this.check();this.validate(receipt.state);
             if(receipt.sequence!==0)fail("unexpected_initial_sequence");
             var state=clone(receipt.state);
-            if(state.log.some(function(entry){return entry.indexOf("LOVIS_FUEL_RESTORE:")===0;}))
+            if(this.meta.fuelSelectorRestoreEnabled!==false&&
+                state.log.some(function(entry){return entry.indexOf("LOVIS_FUEL_RESTORE:")===0;}))
                 fail("fuel_selector_restore_previous_unknown");
             await this.env.project(state,this.title,this.incarnation);
             this.check();
@@ -102,11 +103,9 @@
             var advancing=dt>0&&time!==this.lastTime,controlsReady=false;
             if(advancing) {
                 this.env.xml(this,dt);
-                if(this.gauge.aircraftVariant==="classic") {
-                    if(this.outputs.some(function(output){return output.name==="L:Lovis_Model_Battery_Current";}))
-                        this.classicElectricalReady=true;
-                    if(this.classicElectricalReady)this.gauge.updateClassicBattery(dt);
-                }
+                if(this.gauge.aircraftVariant==="classic"||this.gauge.aircraftVariant==="retrofit")
+                    this.gauge.updateNativeBattery();
+                else fail("maintenance_aircraft_variant_unavailable");
                 controlsReady=this.env.controls?this.env.controls(this,dt):true;
             }
             if(typeof controlsReady!=="boolean")fail("invalid_control_readiness");
@@ -170,11 +169,13 @@
         var priorLog=this.gauge.eventLog.slice(),refused=false,self=this;
         function refuse(reason){refused=true;fail("generator_test_refused:"+reason);}
         function requireHealthyPower() {
-            if(self.get("ELECTRICAL MASTER BATTERY:1","bool")!==1||
-                self.get("ELECTRICAL MASTER BATTERY:2","bool")!==0||
-                self.get("EXTERNAL POWER ON:1","bool")!==0||
-                self.get("ELECTRICAL MAIN BUS VOLTAGE","volts")<=0)refuse("ship_power_required");
+            if(self.get("ELECTRICAL MASTER BATTERY:Main_Battery","bool")!==1||
+                self.get("ELECTRICAL MASTER BATTERY:Battery_Cart","bool")!==0||
+                self.get("EXTERNAL POWER ON:External_Power","bool")!==0||
+                self.get("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS","volts")<=0)refuse("ship_power_required");
             for(var engine=1;engine<=2;++engine) {
+                var generatorName=engine===1?"LH_Alternator":"RH_Alternator";
+                var lineName=engine===1?"LH_Alternator_Line":"RH_Alternator_Line";
                 if(self.get("L:Lovis_Fail_Gen"+engine,"bool")!==0||
                     self.get("L:Lovis_Fail_GenReg"+engine,"bool")!==0||
                     self.get("L:Lovis_Gen"+engine+"_Relay_Tripped","bool")!==0)
@@ -185,10 +186,11 @@
                     self.get("L:Lovis_Fail_Eng"+engine,"bool")!==0||
                     self.get("L:Lovis_Fire_Eng"+engine,"bool")!==0||
                     self.get("GENERAL ENG MASTER ALTERNATOR:"+engine,"bool")!==1||
-                    self.get("ELECTRICAL GENALT BUS VOLTAGE:"+engine,"volts")<=0||
-                    self.get("ELECTRICAL GENALT LOAD:"+engine,"percent")<=0||
-                    self.get("ALTERNATOR CONNECTION ON:"+engine+":"+(engine+4),"bool")!==1||
-                    self.get("ALTERNATOR BREAKER PULLED:"+engine+":"+(engine+4),"bool")!==0||
+                    self.get("ELECTRICAL GENERATOR SWITCH:"+generatorName,"bool")!==1||
+                    self.get("ELECTRICAL GENERATOR ACTIVE:"+generatorName,"bool")!==1||
+                    self.get("ELECTRICAL GENERATOR VOLTAGE:"+generatorName,"volts")<=0||
+                    self.get("ELECTRICAL GENERATOR AMPS:"+generatorName,"amperes")<=0||
+                    self.get("LINE CONNECTION ON:"+lineName,"bool")!==1||
                     self.get("L:1:Lovis_Gen"+engine+"_Isolation_Enabled","number")!==1||
                     self.get("L:1:Lovis_Gen"+engine+"_Isolation_State","number")!==0)
                     refuse("healthy_powered_generators_required");
@@ -239,10 +241,13 @@
                     savedRevision:saved.savedRevision,savedChecksum:saved.savedChecksum,
                     source:{
                         ground:this.get("SIM ON GROUND","bool"),brake:this.get("BRAKE PARKING INDICATOR","bool"),
-                        ship:this.get("ELECTRICAL MASTER BATTERY:1","bool"),cart:this.get("ELECTRICAL MASTER BATTERY:2","bool"),
-                        external:this.get("EXTERNAL POWER ON:1","bool"),bus:this.get("ELECTRICAL MAIN BUS VOLTAGE","volts"),
-                        batteryCurrent:this.get("ELECTRICAL BATTERY LOAD:1","amperes")
+                        ship:this.get("ELECTRICAL MASTER BATTERY:Main_Battery","bool"),
+                        cart:this.get("ELECTRICAL MASTER BATTERY:Battery_Cart","bool"),
+                        external:this.get("EXTERNAL POWER ON:External_Power","bool"),
+                        bus:this.get("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS","volts"),
+                        batteryCurrent:this.get("ELECTRICAL BATTERY LOAD:Main_Battery","amperes")
                     },generators:[1,2].map(function(engine){return {
+                        name:engine===1?"LH_Alternator":"RH_Alternator",
                         rpm:self.get("GENERAL ENG RPM:"+engine,"rpm"),
                         combustion:self.get("GENERAL ENG COMBUSTION:"+engine,"bool"),
                         engineFailure:self.get("ENG FAILED:"+engine,"bool"),
@@ -250,12 +255,12 @@
                         fire:self.get("L:Lovis_Fire_Eng"+engine,"bool"),
                         master:self.get("GENERAL ENG MASTER ALTERNATOR:"+engine,"bool"),
                         switchPosition:self.get("L:DUCKWORKS_SWITCH_DC_GEN"+engine+"_Position","number"),
-                        load:self.get("ELECTRICAL GENALT LOAD:"+engine,"percent"),
-                        voltage:self.get("ELECTRICAL GENALT BUS VOLTAGE:"+engine,"volts"),
-                        busAmps:self.get("ELECTRICAL GENALT BUS AMPS:"+engine,"amperes"),
+                        generatorSwitch:self.get("ELECTRICAL GENERATOR SWITCH:"+(engine===1?"LH_Alternator":"RH_Alternator"),"bool"),
+                        active:self.get("ELECTRICAL GENERATOR ACTIVE:"+(engine===1?"LH_Alternator":"RH_Alternator"),"bool"),
+                        amps:self.get("ELECTRICAL GENERATOR AMPS:"+(engine===1?"LH_Alternator":"RH_Alternator"),"amperes"),
+                        voltage:self.get("ELECTRICAL GENERATOR VOLTAGE:"+(engine===1?"LH_Alternator":"RH_Alternator"),"volts"),
                         online:self.get("L:Lovis_Gen"+engine+"_Online","bool"),
-                        connection:self.get("ALTERNATOR CONNECTION ON:"+engine+":"+(engine+4),"bool"),
-                        breaker:self.get("ALTERNATOR BREAKER PULLED:"+engine+":"+(engine+4),"bool"),
+                        lineConnected:self.get("LINE CONNECTION ON:"+(engine===1?"LH_Alternator_Line":"RH_Alternator_Line"),"bool"),
                         failure:self.get("L:Lovis_Fail_Gen"+engine,"bool"),
                         regulator:self.get("L:Lovis_Fail_GenReg"+engine,"bool"),
                         relay:self.get("L:Lovis_Gen"+engine+"_Relay_Tripped","bool"),

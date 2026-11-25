@@ -41,7 +41,7 @@ function fixture(t, options = {}) {
         let variableSerial = 2000;
         for (const name of extra) if (!vars.has(name)) vars.set(name, { id: variableSerial++, value: 0 });
         const avars = new Map([["SIM ON GROUND", 1], ["BRAKE PARKING INDICATOR", 1]]);
-        const avarIds = new Map(), avarReads = [], unitIds = new Map(["number", "bool", "rpm", "psi", "inHg", "knots",
+        const avarIds = new Map(), avarReads = [], avarWrites = [], unitIds = new Map(["number", "bool", "rpm", "psi", "inHg", "knots",
             "feet per minute", "percent", "Celsius", "feet", "mask", "enum", "seconds", "volts", "amps"].map((name, i) => [name, i + 1]));
         const byId = id => [...vars.entries()].find(([, v]) => v.id === id);
         const memory = () => new Uint8Array(instance.exports.memory.buffer);
@@ -133,6 +133,23 @@ function fixture(t, options = {}) {
                 if (options.failRead === name) return 1;
                 view.setFloat64(out, options.nonfinite === name ? NaN : avars.get(name) ?? 0, true);
                 hook("onAvarRead", name); return 0;
+            },
+            fsVarsAVarSet(id, unit, params, value, object) {
+                assert.equal(object, 0);
+                const view=new DataView(memory().buffer),count=view.getUint32(params,true),ptr=view.getUint32(params+4,true);
+                let name=[...avarIds.entries()].find(([, entry])=>entry===id)?.[0];
+                assert.equal(name,"ELECTRICAL BATTERY LEVEL");
+                assert.equal([...unitIds].find(([, entry])=>entry===unit)[0],"percent");
+                assert.equal(count,1);assert.equal(view.getUint8(ptr),0);
+                const index=view.getUint32(ptr+layout.sdkIntegerOffset,true);assert.equal(index,1);
+                name+=":"+index;
+                if(options.failWrite===name)return 1;
+                avarWrites.push({name,value});
+                if(!options.ignoreBatteryWrite) {
+                    avars.set(name,value);
+                    avars.set("ELECTRICAL BATTERY ESTIMATED CAPACITY PCT:"+index,value);
+                }
+                hook("onAvarWrite",name);return 0;
             },
             fsVarsGetEVarId: () => 19,
             fsVarsEVarGet: (_id, _unit, out) => { new DataView(memory().buffer).setFloat64(out, options.time ?? 0, true); return 0; },
@@ -233,7 +250,7 @@ function fixture(t, options = {}) {
             return response;
         }
         const api = {
-            request, efbRequest, efbRaw: r => sendRaw(r, efbPtr), sendRaw, replies, writes, paths, reads, vars, avars, avarReads, instance, traffic, keyEvents,
+            request, efbRequest, efbRaw: r => sendRaw(r, efbPtr), sendRaw, replies, writes, paths, reads, vars, avars, avarReads, avarWrites, instance, traffic, keyEvents,
             title: value => { currentTitle = value; },
             reset: (op = 2, object = 0) => { assert.ok(statusPtr); invoke(statusPtr, 0xffffffff, op, object, 0); },
             init: () => { instance.exports.module_init(); running = true; },

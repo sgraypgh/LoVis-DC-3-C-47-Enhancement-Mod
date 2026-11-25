@@ -14,25 +14,181 @@
                 <UPDATE_CODE>
                     (A:SIM ON GROUND, bool) ! if{
                         1 (&gt;L:DUCKWORKS_SWITCH_BATCART_Position, number)
-                        (A:ELECTRICAL MASTER BATTERY:2, bool) if{ 0 (&gt;K:BATTERY2_SET) }
+                        (A:ELECTRICAL MASTER BATTERY:'Battery_Cart'_n, bool) if{ 0 (&gt;K:BATTERY2_SET) }
                     } els{
                         (L:DUCKWORKS_SWITCH_BATCART_Position) 0 == (L:DUCKWORKS_SWITCH_BAT_Position) 1 == and
-                        (A:ELECTRICAL MASTER BATTERY:2, bool) 0 == and (A:GPS GROUND SPEED, knots) 0.1 &lt; and if{
+                        (A:ELECTRICAL MASTER BATTERY:'Battery_Cart'_n, bool) 0 == and (A:GPS GROUND SPEED, knots) 0.1 &lt; and if{
                             1 (&gt;K:BATTERY2_SET)
                         }
-                        (L:DUCKWORKS_SWITCH_BATCART_Position) 1 == (A:ELECTRICAL MASTER BATTERY:2, bool) 1 == and if{
+                        (L:DUCKWORKS_SWITCH_BATCART_Position) 1 == (A:ELECTRICAL MASTER BATTERY:'Battery_Cart'_n, bool) 1 == and if{
                             0 (&gt;K:BATTERY2_SET)
                         }
                         (L:DUCKWORKS_SWITCH_BATCART_Position) 0 == (L:DUCKWORKS_SWITCH_BAT_Position) 0 == and
-                        (A:ELECTRICAL MASTER BATTERY:2, bool) 1 == and if{
+                        (A:ELECTRICAL MASTER BATTERY:'Battery_Cart'_n, bool) 1 == and if{
                             0 (&gt;K:BATTERY2_SET)
                         }
                     }
-                    (A:ELECTRICAL MAIN BUS VOLTAGE, volts) 22 &gt;= (L:DUCKWORKS_IS_POWERED) 0 == and if{
+                    (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 22 &gt;= (L:DUCKWORKS_IS_POWERED) 0 == and if{
                         1 (&gt;L:DUCKWORKS_IS_POWERED)
                     }
-                    (A:ELECTRICAL MAIN BUS VOLTAGE, volts) 22 &lt; (L:DUCKWORKS_IS_POWERED) 1 == and if{
+                    (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 22 &lt; (L:DUCKWORKS_IS_POWERED) 1 == and if{
                         0 (&gt;L:DUCKWORKS_IS_POWERED)
+                    }
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+
+    <Template Name="Lovis_Starter_Load_V2">
+        <Component ID="Lovis_Starter_Load_V2">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (L:1:Lovis_Starter_Load_Armed, bool) ! if{
+                        0 (&gt;L:Lovis_Starter_Energizer_On, bool)
+                        0 (&gt;L:Lovis_Starter_Energizer_Mode, number)
+                        0 (&gt;L:Lovis_Starter_Mesh_Load, bool)
+                        (L:SWITCH_Starter, number) 1 == (L:mesh_Starter, number) 1 == and if{
+                            1 (&gt;L:1:Lovis_Starter_Load_Armed, bool)
+                        }
+                    } els{
+                        (L:SWITCH_Starter, number) 0 ==
+                        (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and
+                        (L:SWITCH_Starter, number) 2 ==
+                        (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and or
+                        (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 6 &gt; and if{
+                            (L:Lovis_Starter_Energizer_On, bool) !
+                            (L:SWITCH_Starter, number) (L:Lovis_Starter_Energizer_Selection, number) != or if{
+                                (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Starter_Energizer_Start, seconds)
+                            }
+                            1 (&gt;L:Lovis_Starter_Energizer_On, bool)
+                            (L:SWITCH_Starter, number) (&gt;L:Lovis_Starter_Energizer_Selection, number)
+                            (E:SIMULATION TIME, seconds) (L:Lovis_Starter_Energizer_Start, seconds) - 0 &lt; if{
+                                (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Starter_Energizer_Start, seconds)
+                            }
+                            (E:SIMULATION TIME, seconds) (L:Lovis_Starter_Energizer_Start, seconds) - 1 &lt; if{
+                                1 (&gt;L:Lovis_Starter_Energizer_Mode, number)
+                            } els{
+                                2 (&gt;L:Lovis_Starter_Energizer_Mode, number)
+                            }
+                        } els{
+                            0 (&gt;L:Lovis_Starter_Energizer_On, bool)
+                            0 (&gt;L:Lovis_Starter_Energizer_Mode, number)
+                        }
+                        (L:mesh_Starter, number) 0 ==
+                        (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and
+                        (L:mesh_Starter, number) 2 ==
+                        (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and or
+                        (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 6 &gt; and
+                        (&gt;L:Lovis_Starter_Mesh_Load, bool)
+                    }
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+
+    <Template Name="Lovis_Starter_V2_Bridge">
+        <Component ID="Lovis_Starter_V2_Bridge">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (L:SWITCH_Starter, number) 0 ==
+                    (L:mesh_Starter, number) 0 == and
+                    (L:prop0anim, number) 70 &gt; and
+                    (A:GENERAL ENG COMBUSTION:1, bool) ! and
+                    (A:GENERAL ENG STARTER:1, bool) ! and
+                    (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and
+                    (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 22 &gt; and if{
+                        1 (&gt;K:TOGGLE_STARTER1)
+                    }
+                    (L:SWITCH_Starter, number) 2 ==
+                    (L:mesh_Starter, number) 2 == and
+                    (L:prop1anim, number) 70 &gt; and
+                    (A:GENERAL ENG COMBUSTION:2, bool) ! and
+                    (A:GENERAL ENG STARTER:2, bool) ! and
+                    (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and
+                    (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 22 &gt; and if{
+                        1 (&gt;K:TOGGLE_STARTER2)
+                    }
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+
+    <!-- Duckworks rough-start logic retained; only the primer voltage source uses V2. -->
+    <Template Name="Lovis_Ruff_Start_V2">
+        <UseTemplate Name="ASOBO_GT_Update">
+            <FREQUENCY>10</FREQUENCY>
+            <UPDATE_CODE>
+                (A:RECIP ENG PRIMER:#ID#, bool) 0 &gt; (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 22 &gt; and if{
+                    (A:TOTAL AIR TEMPERATURE, celsius) 15 &gt;= if{
+                        (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) 0.0250 + (&gt;L:DUCKWORKS_PRIMER_COUNT_ENG#ID#)
+                    }
+                    (A:TOTAL AIR TEMPERATURE, celsius) 5 &gt;= (A:TOTAL AIR TEMPERATURE, celsius) 15 &lt; and if{
+                        (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) 0.0125 + (&gt;L:DUCKWORKS_PRIMER_COUNT_ENG#ID#)
+                    }
+                    (A:TOTAL AIR TEMPERATURE, celsius) -10 &gt;= (A:TOTAL AIR TEMPERATURE, celsius) 5 &lt; and if{
+                        (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) 0.0075 + (&gt;L:DUCKWORKS_PRIMER_COUNT_ENG#ID#)
+                    }
+                    (A:TOTAL AIR TEMPERATURE, celsius) -10 &lt;= if{
+                        (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) 0.0050 + (&gt;L:DUCKWORKS_PRIMER_COUNT_ENG#ID#)
+                    }
+                }
+                (A:GENERAL ENG OIL TEMPERATURE:#ID#, celsius) 45 &gt;= (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) 0 &gt; and if{
+                    0.5 (&gt;L:DUCKWORKS_PRIMER_COUNT_ENG#ID#)
+                }
+                (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) 0.50 &gt; if{
+                    (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) 0.001 - (&gt;L:DUCKWORKS_PRIMER_COUNT_ENG#ID#)
+                }
+
+                (L:DUCKWORKS_RUFF_ENGINE#ID#_START) 1 == (L:DUCKWORKS_MIXTURE#ID#_SET) 0 &gt; and if{
+                    (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) (L:DUCKWORKS_OIL_TEMP_FACTOR#ID#) * (L:DUCKWORKS_OIL_TEMP_FACTOR#ID#) min (L:DUCKWORKS_START_MIXTURE_FACTOR#ID#) + (&gt;K:MIXTURE#ID#_SET)
+                }
+
+                (A:GENERAL ENG OIL TEMPERATURE:#ID#, celsius) 55 + 55 * @RandomNumber500 + (&gt;L:DUCKWORKS_OIL_TEMP_FACTOR#ID#)
+
+                (A:GENERAL ENG COMBUSTION:#ID#, bool) 1 == (L:DUCKWORKS_MIXTURE#ID#_SET, number) 0.75 &gt;= and if{
+                    1000 (&gt;L:DUCKWORKS_START_MIXTURE_FACTOR#ID#)
+                }
+                (A:GENERAL ENG COMBUSTION:#ID#, bool) 0 == (L:DUCKWORKS_MIXTURE#ID#_SET, number) 0.75 &gt;= and if{
+                    -500 (&gt;L:DUCKWORKS_START_MIXTURE_FACTOR#ID#)
+                }
+                (A:GENERAL ENG COMBUSTION:#ID#, bool) 0 == (L:DUCKWORKS_MIXTURE#ID#_SET, number) 0.75 &lt; and if{
+                    0 (&gt;L:DUCKWORKS_START_MIXTURE_FACTOR#ID#)
+                }
+            </UPDATE_CODE>
+        </UseTemplate>
+    </Template>
+
+    <!-- Duckworks pressure updates retained without its duplicate needle animation. -->
+    <Template Name="Lovis_Fuel_Press_Update">
+        <Component ID="GAUGE_ndl_eng#ID#_fuelpress" Node="GAUGE_ndl_eng#ID#_fuelpress">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>20</FREQUENCY>
+                <UPDATE_CODE>
+                    (L:DUCKWORKS_RUFF_ENGINE#ID#_START) 1 == (A:GENERAL ENG COMBUSTION:#ID#, bool) 0 == and if{
+                        (L:DUCKWORKS_MIXTURE#ID#_SET) 0.10 &gt;= (L:DUCKWORKS_MIXTURE#ID#_SET) 0.75 &lt;= and (L:DUCKWORKS_FUEL#ID#_AVAILABLE) 1 == and if{
+                            7 (&gt;L:DUCKWORKS_FUEL#ID#_PRESSURE_ANIM)
+                        }
+                        (L:DUCKWORKS_MIXTURE#ID#_SET) 0.75 &gt; (L:DUCKWORKS_MIXTURE#ID#_SET) 0.95 &lt;= and (L:DUCKWORKS_FUEL#ID#_AVAILABLE) 1 == and if{
+                            15 (&gt;L:DUCKWORKS_FUEL#ID#_PRESSURE_ANIM)
+                        }
+                        (L:DUCKWORKS_MIXTURE#ID#_SET) 0.95 &gt; (L:DUCKWORKS_FUEL#ID#_AVAILABLE) 1 == and if{
+                            17 (&gt;L:DUCKWORKS_FUEL#ID#_PRESSURE_ANIM)
+                        }
+                        (L:DUCKWORKS_FUEL#ID#_AVAILABLE) 0 == (L:DUCKWORKS_MIXTURE#ID#_SET) 0.10 &lt; or if{
+                            0 (&gt;L:DUCKWORKS_FUEL#ID#_PRESSURE_ANIM)
+                        }
+                    }
+
+                    (L:DUCKWORKS_RUFF_ENGINE#ID#_START) 0 == (A:GENERAL ENG COMBUSTION:#ID#, bool) 1 == or if{
+                        (A:GENERAL ENG FUEL PRESSURE:#ID#, PSI) (&gt;L:DUCKWORKS_FUEL#ID#_PRESSURE_ANIM)
+                    }
+
+                    (A:GENERAL ENG FUEL PUMP ON:#ID#, bool) 1 == (A:FUEL SELECTED QUANTITY:#ID#, gallon) 0 != and (A:GENERAL ENG COMBUSTION:#ID#, bool) 1 == or if{
+                        1 (&gt;L:DUCKWORKS_FUEL#ID#_AVAILABLE)
+                    } els{
+                        0 (&gt;L:DUCKWORKS_FUEL#ID#_AVAILABLE)
                     }
                 </UPDATE_CODE>
             </UseTemplate>
@@ -49,35 +205,35 @@
                 <UPDATE_CODE>
                     (E:SIMULATION TIME, seconds) (L:Lovis_Electrical_Update_Time, number) - sp0
                     (L:Lovis_Persistence_Ready, number) 2 == l0 0 &gt;= and l0 2 &lt;= and sp1
-                    l1 (A:ELECTRICAL MASTER BATTERY:1, bool) and
+                    l1 (A:ELECTRICAL MASTER BATTERY:'Main_Battery'_n, bool) and
                     #GROUND_ONLY# ! (A:SIM ON GROUND, bool) or and sp2
-                    l2 (A:ELECTRICAL MAIN BUS VOLTAGE, volts) 0 &gt; and
+                    l2 (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 0 &gt; and
                     (L:Lovis_Electrical_Sampled_Ship, bool) and
                     (L:Lovis_Electrical_Sampled_Bus_Powered, bool) and
                     (L:Lovis_Calc_Bus_Volts, number) #DROP_VOLTS# &lt;= and sp3
                     (L:1:Lovis_LowVolt_#ID#_State, number) 0 == if{
-                        l3 #BUS# (A:1:CIRCUIT CONNECTION ON:#ID#, bool) and if{
+                        l3 (A:LINE CONNECTION ON:#LINE#, bool) and if{
                             1 (&gt;L:1:Lovis_LowVolt_#ID#_State, number)
-                            #ID# #BUS# (&gt;K:2:ELECTRICAL_BUS_TO_CIRCUIT_CONNECTION_TOGGLE)
+                            #LINE# (&gt;K:ELECTRICAL_LINE_CONNECTION_TOGGLE)
                         }
                     } els{
                         (L:1:Lovis_LowVolt_#ID#_State, number) 1 == if{
-                            #BUS# (A:1:CIRCUIT CONNECTION ON:#ID#, bool) ! if{
+                            (A:LINE CONNECTION ON:#LINE#, bool) ! if{
                                 2 (&gt;L:1:Lovis_LowVolt_#ID#_State, number)
                             }
                         } els{
                             (L:1:Lovis_LowVolt_#ID#_State, number) 2 == if{
-                                #BUS# (A:1:CIRCUIT CONNECTION ON:#ID#, bool) if{
+                                (A:LINE CONNECTION ON:#LINE#, bool) if{
                                     4 (&gt;L:1:Lovis_LowVolt_#ID#_State, number)
                                 } els{
                                     l2 ! (L:Lovis_Calc_Bus_Volts, number) 26 &gt; or if{
                                         3 (&gt;L:1:Lovis_LowVolt_#ID#_State, number)
-                                        #ID# #BUS# (&gt;K:2:ELECTRICAL_BUS_TO_CIRCUIT_CONNECTION_TOGGLE)
+                                        #LINE# (&gt;K:ELECTRICAL_LINE_CONNECTION_TOGGLE)
                                     }
                                 }
                             } els{
                                 (L:1:Lovis_LowVolt_#ID#_State, number) 3 == if{
-                                    #BUS# (A:1:CIRCUIT CONNECTION ON:#ID#, bool) if{
+                                    (A:LINE CONNECTION ON:#LINE#, bool) if{
                                         0 (&gt;L:1:Lovis_LowVolt_#ID#_State, number)
                                     }
                                 }
@@ -132,8 +288,8 @@
 
     <Template Name="Lovis_Engine_Failure_Integration">
         <DefaultTemplateParameters>
-            <BOOST_BUS_VOLTAGE>(A:ELECTRICAL MAIN BUS VOLTAGE, Volts)</BOOST_BUS_VOLTAGE>
-            <BOOST_THRESHOLD>18</BOOST_THRESHOLD>
+            <BOOST_BUS_VOLTAGE>(A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts)</BOOST_BUS_VOLTAGE>
+            <BOOST_THRESHOLD>14.5</BOOST_THRESHOLD>
             <BOOST_EXTRA>1</BOOST_EXTRA>
         </DefaultTemplateParameters>
         <Component ID="Lovis_Engine_#ID#_Failure">
@@ -160,8 +316,14 @@
         </Component>
     </Template>
     <Template Name="Lovis_Generator_Isolation">
+        <DefaultTemplateParameters>
+            <GENERATOR>'LH_Alternator'_n</GENERATOR>
+            <GENERATOR_INDEX>1</GENERATOR_INDEX>
+            <LINE>'LH_Alternator_Line'_n</LINE>
+            <CUT_IN_RPM>1200</CUT_IN_RPM>
+            <DROP_RPM>1150</DROP_RPM>
+        </DefaultTemplateParameters>
         <Component ID="Lovis_Generator_#ID#_Isolation">
-            <!-- Scoped, nonpersistent states: 0 observe, 1 opening, 2 owned, 3 closing, 4 stopped. -->
             <UseTemplate Name="ASOBO_GT_Update">
                 <FREQUENCY>10</FREQUENCY>
                 <UPDATE_CODE>
@@ -170,33 +332,37 @@
                         (A:GENERAL ENG MASTER ALTERNATOR:#ID#, bool) ! if{
                             0 (&gt;L:1:Lovis_Gen#ID#_CutIn_Latched, bool)
                         } els{
-                            (A:GENERAL ENG RPM:#ID#, rpm) 1200 &gt;= if{
+                            (A:GENERAL ENG RPM:#ID#, rpm) #CUT_IN_RPM# &gt;= if{
                                 1 (&gt;L:1:Lovis_Gen#ID#_CutIn_Latched, bool)
                             } els{
-                                (A:GENERAL ENG RPM:#ID#, rpm) 1150 &lt;= if{
+                                (A:GENERAL ENG RPM:#ID#, rpm) #DROP_RPM# &lt;= if{
                                     0 (&gt;L:1:Lovis_Gen#ID#_CutIn_Latched, bool)
                                 }
                             }
                         }
-                        (L:Lovis_Fail_Gen#ID#, bool) (L:Lovis_Gen#ID#_Relay_Tripped, bool) or
+                        (A:GENERAL ENG MASTER ALTERNATOR:#ID#, bool)
+                        (A:ELECTRICAL GENERATOR SWITCH:#GENERATOR#, bool) != if{
+                            (A:GENERAL ENG MASTER ALTERNATOR:#ID#, bool) #GENERATOR_INDEX# (&gt;K:2:ALTERNATOR_SET)
+                        }
+                        (L:Lovis_Fail_Gen#ID#, bool) (L:Lovis_Fail_GenReg#ID#, bool) or
+                        (L:Lovis_Gen#ID#_Relay_Tripped, bool) or
                         (A:GENERAL ENG MASTER ALTERNATOR:#ID#, bool)
                         (L:1:Lovis_Gen#ID#_CutIn_Latched, bool) ! and or sp0
                         (L:1:Lovis_Gen#ID#_Isolation_State, number) 0 == if{
-                            l0 (A:ALTERNATOR BREAKER PULLED:#ID#:#BUS#, bool) ! and if{
+                            l0 (A:LINE CONNECTION ON:#LINE#, bool) and if{
                                 (E:SIMULATION TIME, seconds) (&gt;L:1:Lovis_Gen#ID#_Isolation_LastTime, number)
                                 1 (&gt;L:1:Lovis_Gen#ID#_Isolation_State, number)
-                                #ID# #BUS# (&gt;K:2:ELECTRICAL_ALTERNATOR_BREAKER_TOGGLE)
+                                #LINE# (&gt;K:ELECTRICAL_LINE_CONNECTION_TOGGLE)
                             }
                         } els{
                             (L:1:Lovis_Gen#ID#_Isolation_State, number) 1 ==
                             (L:1:Lovis_Gen#ID#_Isolation_State, number) 3 == or if{
                                 (E:SIMULATION TIME, seconds) (L:1:Lovis_Gen#ID#_Isolation_LastTime, number) -
-                                0 &lt;
-                                (E:SIMULATION TIME, seconds) (L:1:Lovis_Gen#ID#_Isolation_LastTime, number) -
+                                0 &lt; (E:SIMULATION TIME, seconds) (L:1:Lovis_Gen#ID#_Isolation_LastTime, number) -
                                 8 &gt; or if{
                                     4 (&gt;L:1:Lovis_Gen#ID#_Isolation_State, number)
                                 } els{
-                                    (A:ALTERNATOR BREAKER PULLED:#ID#:#BUS#, bool)
+                                    (A:LINE CONNECTION ON:#LINE#, bool) !
                                     (L:1:Lovis_Gen#ID#_Isolation_State, number) 1 == == if{
                                         (L:1:Lovis_Gen#ID#_Isolation_State, number) 1 == if{
                                             2 (&gt;L:1:Lovis_Gen#ID#_Isolation_State, number)
@@ -208,13 +374,13 @@
                             } els{
                                 (L:1:Lovis_Gen#ID#_Isolation_State, number) 2 == if{
                                     (E:SIMULATION TIME, seconds) (L:1:Lovis_Gen#ID#_Isolation_LastTime, number) -
-                                    0 &lt; (A:ALTERNATOR BREAKER PULLED:#ID#:#BUS#, bool) ! or if{
+                                    0 &lt; (A:LINE CONNECTION ON:#LINE#, bool) or if{
                                         4 (&gt;L:1:Lovis_Gen#ID#_Isolation_State, number)
                                     } els{
                                         l0 ! if{
                                             (E:SIMULATION TIME, seconds) (&gt;L:1:Lovis_Gen#ID#_Isolation_LastTime, number)
                                             3 (&gt;L:1:Lovis_Gen#ID#_Isolation_State, number)
-                                            #ID# #BUS# (&gt;K:2:ELECTRICAL_ALTERNATOR_BREAKER_TOGGLE)
+                                            #LINE# (&gt;K:ELECTRICAL_LINE_CONNECTION_TOGGLE)
                                         }
                                     }
                                 } els{

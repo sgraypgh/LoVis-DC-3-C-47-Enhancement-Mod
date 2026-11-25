@@ -24,20 +24,35 @@ for(const variant of ["classic","retrofit"]) {
         outputHash:original.outputHash,programs,relocated:original.relocated};
 }
 const electrical=fs.readFileSync(path.join(root,"SimObjects","Airplanes","douglas-dc3","systems.cfg"),"utf8");
-const battery=electrical.match(/^battery\.1\s*=\s*([^;\r\n]+)/m);
+const electricalComponentIndexes={};
+for(const category of ["bus","battery","externalpower","generator","line","circuit"]) {
+    const components={};
+    const pattern=new RegExp("^"+category+"\\.(\\d+)\\s*=\\s*Name:([^#\\r\\n]+)","gim");
+    for(const match of electrical.matchAll(pattern)) {
+        const name=match[2].trim().toUpperCase();
+        assert.ok(!Object.prototype.hasOwnProperty.call(components,name),
+            "Duplicate "+category+" component name: "+name);
+        components[name]=Number(match[1]);
+    }
+    electricalComponentIndexes[category]=components;
+}
+const battery=electrical.match(/^consumer\.1\s*=\s*([^;\r\n]+)/m)||
+    electrical.match(/^battery\.1\s*=\s*([^;\r\n]+)/m);
 assert.ok(battery,"Missing configured SHIP battery");
 const capacity=battery[1].match(/(?:^|#)\s*Capacity\s*:\s*([^\s#]+)\s*(?:#|$)/i);
 assert.ok(capacity,"Missing configured SHIP battery capacity");
 const classicShipBatteryCapacityAh=Number(capacity[1]);
 assert.ok(Number.isFinite(classicShipBatteryCapacityAh)&&classicShipBatteryCapacityAh>0,
     "Invalid configured SHIP battery capacity");
-const programs={metadata:{...template.metadata,classicShipBatteryCapacityAh},variants};
+const programs={metadata:{...template.metadata,classicShipBatteryCapacityAh,electricalComponentIndexes,
+    fuelSelectorRestoreEnabled:false},variants};
 const runtime=[".js","-rpn.js"].map(suffix=>fs.readFileSync(path.join(source,prefix+suffix),"utf8")).join("\n")+
     "\nwindow.LovisAutomaticOwnerPrograms20261122="+JSON.stringify(programs)+";\n"+
     fs.readFileSync(path.join(source,prefix+"-browser.js"),"utf8");
 const gauge=fs.readFileSync(path.join(source,prefix+"-gauge.js"));
 const efb="window.LovisAutomaticOwnerMetadata20261122="+JSON.stringify({
-    fields:template.metadata.fields,controls:template.metadata.controls,mappings:template.metadata.mappings
+    fields:template.metadata.fields,controls:template.metadata.controls,mappings:template.metadata.mappings,
+    electricalComponentIndexes
 })+";\n"+fs.readFileSync(path.join(source,prefix+"-browser.js"),"utf8")+"\n"+
     fs.readFileSync(path.join(source,"efb-page.js"),"utf8");
 fs.mkdirSync(generated,{recursive:true});

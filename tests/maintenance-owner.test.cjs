@@ -11,6 +11,8 @@ const meta=require(path.join(sourceDirectory,"LovisGroundPilot20261121-meta.json
 const shim={exports:require("./fixtures/msfs-wasm.cjs")};
 let serial=0;
 const id=()=>String(++serial).padStart(32,"0");
+const generatorName=engine=>engine===1?"LH_Alternator":"RH_Alternator";
+const generatorLine=engine=>engine===1?"LH_Alternator_Line":"RH_Alternator_Line";
 function setup(t,options={},shared) {
     const f=shared||shim.exports.fixture(t,options),a=f.open();a.init();
     a.avars.set("MOTION SIMULATION",1);
@@ -43,13 +45,18 @@ function setup(t,options={},shared) {
     const env={
         title:()=>title,incarnation:()=>incarnation,simulationTime:()=>options.time===undefined?0:options.time,
         get:(n,u)=>{
-            if(options.invalid===n)return NaN;
-            if(n==="E:SIMULATION TIME")return options.time===undefined?0:options.time;
-            const name=n.startsWith("A:")?n.slice(2):n;
+            const normalized=n.replace(/'([^']+)'_n/g,"$1");
+            if(options.invalid===normalized)return NaN;
+            if(normalized==="E:SIMULATION TIME")return options.time===undefined?0:options.time;
+            const name=normalized.startsWith("A:")?normalized.slice(2):normalized;
+            if(name==="ELECTRICAL BATTERY LEVEL:Main_Battery")
+                return a.avars.get("ELECTRICAL BATTERY LEVEL:1")??0;
+            if(name==="L:Lovis_Service_Aircraft")
+                a.vars.get("Lovis_Service_Aircraft").value=native.get(name)||0;
             return native.get(name)||0;
         },
         xml:owner=>{
-            if(native.get("ELECTRICAL MASTER BATTERY:1"))
+            if(native.get("ELECTRICAL MASTER BATTERY:Main_Battery"))
                 owner.set("L:Lovis_Model_Battery_Current","number",
                     owner.get("L:Lovis_Model_Battery_Current","number"));
         },
@@ -68,7 +75,13 @@ function setup(t,options={},shared) {
             for(const [i,n]of meta.fields.entries())native.set(n,state.values[i]);
         },
         async publish(writes,title,incarnation,proof) {
-            if(options.failProjection)f.options.onNumericWrite=instance=>instance.reset();
+            if(options.failProjection) {
+                const interrupt=(instance,name)=>{
+                    if("L:"+name===options.failProjection)instance.reset();
+                    else f.options.onNumericWrite=interrupt;
+                };
+                f.options.onNumericWrite=interrupt;
+            }
             published.push(...writes);
             const operation=proof?(proof.action==="recover"?"generator_recovery_publish":"generator_test_publish"):"publish";
             const body={sequence:owner.sequence+1,outputs:writes};
@@ -109,23 +122,31 @@ function setup(t,options={},shared) {
 }
 function poweredGeneratorTest(t,options={},shared) {
     const e=setup(t,options,shared);
-    e.native.set("ELECTRICAL MASTER BATTERY:1",1);
-    e.native.set("ELECTRICAL MAIN BUS VOLTAGE",28);
+    e.native.set("ELECTRICAL MASTER BATTERY:Main_Battery",1);
+    e.native.set("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",28);
     e.a.avars.set("ELECTRICAL MASTER BATTERY:1",1);
-    e.a.avars.set("ELECTRICAL MAIN BUS VOLTAGE",28);
+    e.a.avars.set("ELECTRICAL BUS VOLTAGE:1",28);
     for(const engine of [1,2]) {
         e.a.vars.get("Lovis_Fail_Gen"+engine).value=0;
         e.a.vars.set("Lovis_Fire_Eng"+engine,{id:5100+engine,value:0});
         for(const [name,value]of [
             ["GENERAL ENG RPM:"+engine,1100],["GENERAL ENG COMBUSTION:"+engine,1],
             ["GENERAL ENG MASTER ALTERNATOR:"+engine,1],
-            ["ELECTRICAL GENALT BUS VOLTAGE:"+engine,28],["ELECTRICAL GENALT LOAD:"+engine,30],
-            ["ALTERNATOR CONNECTION ON:"+engine+":"+(engine+4),1],
+            ["ELECTRICAL GENERATOR SWITCH:"+generatorName(engine),1],
+            ["ELECTRICAL GENERATOR ACTIVE:"+generatorName(engine),1],
+            ["ELECTRICAL GENERATOR VOLTAGE:"+generatorName(engine),28],
+            ["ELECTRICAL GENERATOR AMPS:"+generatorName(engine),30],
+            ["LINE CONNECTION ON:"+generatorLine(engine),1],
             ["L:1:Lovis_Gen"+engine+"_Isolation_Enabled",1]
         ]){
             e.native.set(name,value);
             if(!name.startsWith("L:"))e.a.avars.set(name,value);
         }
+        e.a.avars.set("ELECTRICAL GENERATOR SWITCH:"+engine,1);
+        e.a.avars.set("ELECTRICAL GENERATOR ACTIVE:"+engine,1);
+        e.a.avars.set("ELECTRICAL GENERATOR VOLTAGE:"+engine,28);
+        e.a.avars.set("ELECTRICAL GENERATOR AMPS:"+engine,30);
+        e.a.avars.set("LINE CONNECTION ON:"+(engine===1?4:6),1);
     }
     return e;
 }
@@ -263,7 +284,7 @@ test("generator test saves its intent before projecting a fault demand",async t=
         assert.equal(baseline.source.ship,1);
         assert.equal(baseline.source.bus,28);
         assert.equal(baseline.generators[0].rpm,1100);
-        assert.equal(baseline.generators[1].connection,1);
+        assert.equal(baseline.generators[1].lineConnected,1);
         throw Error("publication_not_attempted");
     };
     await assert.rejects(e.owner.generatorIsolationTest(request),/publication_not_attempted/);
@@ -326,7 +347,7 @@ test("native journal refuses paused motion, altered state and invalid baseline b
     }
 });
 test("changed power or parking conditions after journal preparation prevent fault publication",async t=>{
-    for(const [name,value] of [["ELECTRICAL MASTER BATTERY:1",0],["BRAKE PARKING INDICATOR",0]]) {
+    for(const [name,value] of [["ELECTRICAL MASTER BATTERY:Main_Battery",0],["BRAKE PARKING INDICATOR",0]]) {
         const e=poweredGeneratorTest(t);await e.start("create");
         const prepare=e.env.prepareGeneratorJournal,writes=e.a.writes.length;
         e.env.prepareGeneratorJournal=async packet=>{
@@ -339,10 +360,14 @@ test("changed power or parking conditions after journal preparation prevent faul
     }
 });
 test("native publication refuses a power or engine change after the owner preflight",async t=>{
-    for(const name of ["ELECTRICAL MASTER BATTERY:1","GENERAL ENG COMBUSTION:2"]) {
+    for(const name of ["ELECTRICAL MASTER BATTERY:Main_Battery","GENERAL ENG COMBUSTION:2"]) {
         const e=poweredGeneratorTest(t);await e.start("create");
         const publish=e.env.publish,writes=e.a.writes.length;
-        e.env.publish=async (...args)=>{e.a.avars.set(name,0);return publish(...args);};
+        e.env.publish=async (...args)=>{
+            const indexedName=name==="ELECTRICAL MASTER BATTERY:Main_Battery"?
+                "ELECTRICAL MASTER BATTERY:1":name;
+            e.a.avars.set(indexedName,0);return publish(...args);
+        };
         await assert.rejects(e.owner.generatorIsolationTest(generatorTestRequest(e)),/generator_power_preflight_failed/);
         assert.equal(e.a.writes.length,writes);
         assert.equal(e.native.get("L:Lovis_Fail_Gen1")||0,0);
@@ -359,9 +384,9 @@ test("native journal independently rejects saved generator faults even if workin
     const saved=e.request("checkpoint_read"),files=e.f.files();
     next.log.push("LOVIS_GENERATOR_TEST:"+"a".repeat(32)+":1:ACTIVE");
     const source={ground:1,brake:1,ship:1,cart:0,external:0,bus:28,batteryCurrent:0};
-    const generator={rpm:1100,combustion:1,engineFailure:0,customFailure:0,fire:0,master:1,switchPosition:0,
-        load:30,voltage:28,busAmps:0,online:1,connection:1,
-        breaker:0,failure:0,regulator:0,relay:0,isolationEnabled:1,isolationState:0};
+    const generator={name:"LH_Alternator",rpm:1100,combustion:1,engineFailure:0,customFailure:0,fire:0,master:1,
+        switchPosition:0,generatorSwitch:1,active:1,amps:30,voltage:28,online:1,lineConnected:1,
+        failure:0,regulator:0,relay:0,isolationEnabled:1,isolationState:0};
     next.log.push("LOVIS_GENERATOR_TEST:"+"a".repeat(32)+":1:BASELINE:"+JSON.stringify({
         version:1,owner:e.owner.incarnation,simulationTime:0,
         savedRevision:saved.savedRevision,savedChecksum:saved.savedChecksum,source,
@@ -383,15 +408,23 @@ test("saved generator test demand drives the matching isolation controller and r
         const e=poweredGeneratorTest(t);await e.start("create");
         const request=generatorTestRequest(e,generator);
         const field="L:Lovis_Fail_Gen"+generator,other="L:Lovis_Fail_Gen"+(3-generator);
-        const breaker="A:ALTERNATOR BREAKER PULLED:"+generator+":"+(generator+4);
+        const line="A:LINE CONNECTION ON:"+generatorLine(generator);
         const phase="L:1:Lovis_Gen"+generator+"_Isolation_State";
-        const code=parse(source[1].replace(/#ID#/g,generator).replace(/#BUS#/g,generator+4));
+        const code=parse(source[1].replace(/#ID#/g,generator)
+            .replace(/#GENERATOR#/g,`'${generatorName(generator)}'_n`)
+            .replace(/#GENERATOR_INDEX#/g,generator)
+            .replace(/#LINE#/g,`'${generatorLine(generator)}'_n`)
+            .replace(/#CUT_IN_RPM#/g,"1200").replace(/#DROP_RPM#/g,"1150"));
         const machine=new Machine({"L:Lovis_Persistence_Ready":2,"E:SIMULATION TIME":10});
+        machine.set("A:GENERAL ENG MASTER ALTERNATOR:"+generator,1);
+        machine.set("A:ELECTRICAL GENERATOR SWITCH:"+generatorName(generator),1);
+        machine.set("A:GENERAL ENG RPM:"+generator,1100);
+        machine.set(line,1);
         function step(expectToggle) {
             machine.events=[];machine.stack=[];machine.execute(code);
             if(expectToggle) {
-                assert.deepEqual(machine.events,[["K:2:ELECTRICAL_ALTERNATOR_BREAKER_TOGGLE",generator+4]]);
-                assert.deepEqual(machine.stack,[generator]);
+                assert.deepEqual(machine.events,[["K:ELECTRICAL_LINE_CONNECTION_TOGGLE",generatorLine(generator)]]);
+                assert.deepEqual(machine.stack,[]);
             } else {
                 assert.deepEqual(machine.events,[]);
                 assert.deepEqual(machine.stack,[]);
@@ -402,19 +435,20 @@ test("saved generator test demand drives the matching isolation controller and r
         assert.equal(e.native.get(other),0);
         machine.set(field,e.native.get(field));
         step(true);assert.equal(machine.get(phase),1);
-        machine.set(breaker,1);step(false);assert.equal(machine.get(phase),2);
+        machine.set(line,0);step(false);assert.equal(machine.get(phase),2);
         await e.owner.generatorIsolationTest({...request,action:"recover"});
         const saved=e.request("checkpoint_read");
         assert.equal(saved.state.values[meta.fields.indexOf(field)],0);
         assert.match(saved.state.log[0],/:RECOVERED$/);
         assert.equal(e.native.get(other),0);
         machine.set(field,e.native.get(field));
+        machine.set("A:GENERAL ENG RPM:"+generator,1300);
         step(true);assert.equal(machine.get(phase),3);
-        machine.set(breaker,0);step(false);assert.equal(machine.get(phase),0);
+        machine.set(line,1);step(false);assert.equal(machine.get(phase),0);
     }
 });
 test("generator test rejects missing consent, unsafe sources and existing faults without mutation",async t=>{
-    for(const unsafe of ["consent","identity","id","brake","cart","breaker","fault","retrofit","full_log","pause"]) {
+    for(const unsafe of ["consent","identity","id","brake","cart","line","fault","retrofit","full_log","pause"]) {
         const e=poweredGeneratorTest(t);
         if(unsafe==="fault")e.initial.values[meta.fields.indexOf("L:Lovis_Fail_Gen1")]=1;
         if(unsafe==="full_log")e.initial.log=Array.from({length:250},(_,i)=>"saved log "+i);
@@ -425,8 +459,8 @@ test("generator test rejects missing consent, unsafe sources and existing faults
         if(unsafe==="id")request.testId="0".repeat(32);
         if(unsafe==="brake")e.native.set("BRAKE PARKING INDICATOR",0);
         if(unsafe==="pause")e.native.set("MOTION SIMULATION",0);
-        if(unsafe==="cart")e.native.set("ELECTRICAL MASTER BATTERY:2",1);
-        if(unsafe==="breaker")e.native.set("ALTERNATOR BREAKER PULLED:1:5",1);
+        if(unsafe==="cart")e.native.set("ELECTRICAL MASTER BATTERY:Battery_Cart",1);
+        if(unsafe==="line")e.native.set("LINE CONNECTION ON:LH_Alternator_Line",0);
         if(unsafe==="retrofit")e.gauge.aircraftVariant="retrofit";
         await assert.rejects(e.owner.generatorIsolationTest(request),/authorization_required|generator_test_refused/);
         assert.equal(e.owner.phase,"ready");
@@ -671,14 +705,124 @@ test("generator recovery acknowledges a previously cleared test without recreati
 });
 test("actual maintenance algorithms automatically checkpoint service and reopen all values and logs",async t=>{
     const e=setup(t);await e.start("create");
+    assert.equal(e.a.avars.get("ELECTRICAL BATTERY LEVEL:1"),40);
     e.native.set("L:Lovis_Service_Aircraft",1);
     for(let i=0;i<32;++i)await e.owner.frame(0.2);
     assert.equal(e.owner.state.values[0],29);assert.equal(e.owner.state.values[2],100);
+    assert.equal(e.a.avars.get("ELECTRICAL BATTERY LEVEL:1"),100);
+    assert.equal(e.owner.state.values[3],100);
     assert.match(e.owner.state.log[0],/LINE SVC/);
     const state=JSON.parse(JSON.stringify(e.owner.state));
     await e.owner.stop();
     const fresh=setup(t,{},e.f);await fresh.start("open");
     assert.deepEqual(JSON.parse(JSON.stringify(fresh.owner.state)),state);await fresh.owner.stop();
+});
+test("Classic projection restores each livery's native SHIP charge, including zero, without touching CART",async t=>{
+    for(const [index,mapping]of meta.mappings.filter(item=>item.variant.toLowerCase()==="classic").entries()) {
+        const e=setup(t),charge=[0,51.88,100][index];
+        e.title(mapping.title);e.initial.values[3]=charge;
+        e.a.avars.set("ELECTRICAL BATTERY LEVEL:1",95);
+        e.a.avars.set("ELECTRICAL BATTERY LEVEL:2",100);
+        await e.start("create");
+        assert.equal(e.a.avars.get("ELECTRICAL BATTERY LEVEL:1"),charge);
+        assert.equal(e.a.avars.get("ELECTRICAL BATTERY ESTIMATED CAPACITY PCT:1"),charge);
+        assert.equal(e.a.avars.get("ELECTRICAL BATTERY LEVEL:2"),100);
+        assert.deepEqual(e.a.avarWrites,[{name:"ELECTRICAL BATTERY LEVEL:1",value:charge}]);
+        await e.owner.frame(0.2);await e.owner.stop();
+    }
+});
+test("Retrofit restores its saved battery charge and subsequently tracks native charge",async t=>{
+    const mappings=meta.mappings.filter(item=>item.variant.toLowerCase()==="retrofit");
+    for(const [index,charge] of [0,40,100].entries()) {
+        const e=setup(t);e.title(mappings[index % mappings.length].title);
+        e.initial.values[3]=charge;
+        e.a.avars.set("ELECTRICAL BATTERY LEVEL:1",95);
+        e.a.avars.set("ELECTRICAL BATTERY LEVEL:2",100);
+        await e.start("create");
+        assert.equal(e.a.avars.get("ELECTRICAL BATTERY LEVEL:1"),charge);
+        assert.equal(e.a.avars.get("ELECTRICAL BATTERY ESTIMATED CAPACITY PCT:1"),charge);
+        assert.equal(e.a.avars.get("ELECTRICAL BATTERY LEVEL:2"),100);
+        e.a.avars.set("ELECTRICAL BATTERY LEVEL:1",38.5);
+        await e.owner.frame(0.2);
+        assert.equal(e.owner.state.values[3],38.5);
+        assert.equal(e.a.avarWrites.length,1);
+        await e.owner.stop();
+    }
+});
+test("Retrofit battery restore and service retain Classic safety guards",async t=>{
+    for(const options of [{failWrite:"ELECTRICAL BATTERY LEVEL:1"},{ignoreBatteryWrite:true}]) {
+        const e=setup(t,options);e.title(meta.titles[1]);
+        await assert.rejects(e.start("create"),/battery_restore_failed/);
+        assert.notEqual(e.a.vars.get("Lovis_Persistence_Ready")?.value,2);
+        assert.ok(e.a.avarWrites.length<=1);
+    }
+    const e=setup(t);e.title(meta.titles[1]);await e.start("create");
+    e.native.set("L:Lovis_Service_Aircraft",1);
+    await e.owner.frame(0.2);
+    assert.equal(e.owner.state.values[3],43);
+    assert.equal(e.a.avars.get("ELECTRICAL BATTERY LEVEL:1"),43);
+    e.native.set("GENERAL ENG STARTER ACTIVE:2",1);
+    e.a.avars.set("GENERAL ENG STARTER ACTIVE:2",1);
+    await e.owner.frame(0.2);
+    assert.equal(e.a.avars.get("ELECTRICAL BATTERY LEVEL:1"),43);
+    await e.owner.stop();
+});
+test("Classic saves native discharge with SHIP off and does not repeatedly reset the battery",async t=>{
+    const e=setup(t);await e.start("create");
+    e.native.set("ELECTRICAL MASTER BATTERY:Main_Battery",0);
+    e.a.avars.set("ELECTRICAL BATTERY LEVEL:1",38.5);
+    for(let i=0;i<16;++i)await e.owner.frame(0.2);
+    await e.owner.stop();e.a.close();
+    assert.equal(e.owner.state.values[3],38.5);
+    assert.equal(e.a.avarWrites.length,1);
+    const reopened=setup(t,{},e.f);await reopened.start("open");
+    assert.equal(reopened.owner.state.values[3],38.5);
+    assert.equal(reopened.a.avars.get("ELECTRICAL BATTERY LEVEL:1"),38.5);
+    await reopened.owner.stop();
+});
+test("failed, ignored or lifecycle-interrupted native battery restoration cannot publish ready",async t=>{
+    for(const options of [
+        {failWrite:"ELECTRICAL BATTERY LEVEL:1"},
+        {ignoreBatteryWrite:true},
+        {onAvarWrite:instance=>instance.reset()}
+    ]) {
+        const e=setup(t,options);
+        await assert.rejects(e.start("create"),/battery_restore_failed/);
+        assert.equal(e.owner.phase,"fenced");
+        assert.notEqual(e.a.vars.get("Lovis_Persistence_Ready")?.value,2);
+        assert.ok(e.a.avarWrites.length<=1,"No automatic retry of an uncertain write");
+        await assert.rejects(e.owner.frame(0.2),/owner_not_ready/);
+    }
+});
+test("native battery service refuses unpaired writes and unsafe or unrequested service",async t=>{
+    for(const mode of ["unpaired","mismatch","duplicate","wrong-battery","not-requested","starter","paused"]) {
+        const e=setup(t);await e.start("create");
+        e.a.vars.get("Lovis_Service_Aircraft").value=1;
+        const local={name:"L:Lovis_Battery_Charge_Pct",unit:"number",value:43};
+        const battery={name:"A:ELECTRICAL BATTERY LEVEL:Main_Battery",unit:"percent",value:43};
+        let outputs=[local,battery];
+        if(mode==="unpaired")outputs=[battery];
+        if(mode==="mismatch")battery.value=44;
+        if(mode==="duplicate")outputs.push({...battery});
+        if(mode==="wrong-battery")battery.name="A:ELECTRICAL BATTERY LEVEL:Battery_Cart";
+        if(mode==="not-requested")e.a.vars.get("Lovis_Service_Aircraft").value=0;
+        if(mode==="starter")e.a.avars.set("GENERAL ENG STARTER:2",1);
+        if(mode==="paused")e.a.avars.set("MOTION SIMULATION",0);
+        assert.throws(()=>e.request("publish",{sequence:1,outputs}),
+            /battery_service_preflight_failed|unsupported_output_no_projection/,mode);
+        assert.equal(e.a.avars.get("ELECTRICAL BATTERY LEVEL:1"),40,mode);
+        assert.equal(e.a.avarWrites.length,1,mode);
+    }
+});
+test("native service rechecks stopped-engine conditions immediately before the battery write",async t=>{
+    const e=setup(t);await e.start("create");
+    e.native.set("L:Lovis_Service_Aircraft",1);
+    e.f.options.onNumericWrite=instance=>instance.avars.set("GENERAL ENG STARTER:2",1);
+    await assert.rejects(e.owner.frame(0.2),/projection_unknown/);
+    assert.equal(e.a.avars.get("ELECTRICAL BATTERY LEVEL:1"),40);
+    assert.equal(e.a.avarWrites.length,1);
+    assert.equal(e.owner.state.values[3],40);
+    assert.equal(e.owner.phase,"fenced");
 });
 test("native persistent-LVar reset cannot become an automatic zero snapshot",async t=>{
     const e=setup(t);await e.start("create");
@@ -734,31 +878,31 @@ test("invalid inputs and overlapping frames stop rather than silently using defa
     await assert.rejects(e.owner.frame(0.2),/invalid_native_input/);
     assert.ok(e.failures.length>0);
 });
-test("an unreadable Classic modeled current fences without saving a guessed charge change",async t=>{
+test("an unreadable Classic native charge fences without saving a guessed charge",async t=>{
     const options={},e=setup(t,options);
     await e.start("create");
-    e.native.set("ELECTRICAL MASTER BATTERY:1",1);
+    e.native.set("ELECTRICAL MASTER BATTERY:Main_Battery",1);
     await e.owner.frame(2);
     const sequence=e.owner.sequence,battery=e.owner.state.values[3];
-    options.invalid="L:Lovis_Model_Battery_Current";
-    await assert.rejects(e.owner.frame(1),/invalid_native_input:L:Lovis_Model_Battery_Current/);
+    options.invalid="ELECTRICAL BATTERY LEVEL:Main_Battery";
+    await assert.rejects(e.owner.frame(1),/invalid_native_input:ELECTRICAL BATTERY LEVEL:Main_Battery/);
     assert.equal(e.owner.phase,"fenced");
     assert.equal(e.owner.sequence,sequence);
     assert.equal(e.owner.state.values[3],battery);
-    assert.ok(e.failures.some(reason=>reason.includes("L:Lovis_Model_Battery_Current")));
+    assert.ok(e.failures.some(reason=>reason.includes("ELECTRICAL BATTERY LEVEL:Main_Battery")));
 });
-test("invalid Classic battery capacity fences without checkpointing a guessed reserve",async t=>{
+test("out-of-range Classic native charge fences without checkpointing it",async t=>{
     const e=setup(t);await e.start("create");
-    e.native.set("ELECTRICAL MASTER BATTERY:1",1);
-    e.native.set("ELECTRICAL BATTERY LOAD:1",35.4);
+    e.native.set("ELECTRICAL MASTER BATTERY:Main_Battery",1);
+    e.native.set("ELECTRICAL BATTERY LOAD:Main_Battery",35.4);
     await e.owner.frame(2);
     const sequence=e.owner.sequence,battery=e.owner.state.values[3];
-    e.owner.meta={...e.owner.meta,classicShipBatteryCapacityAh:0};
-    await assert.rejects(e.owner.frame(1),/invalid_classic_ship_battery_capacity/);
+    e.a.avars.set("ELECTRICAL BATTERY LEVEL:1",101);
+    await assert.rejects(e.owner.frame(1),/invalid_native_battery_charge/);
     assert.equal(e.owner.phase,"fenced");
     assert.equal(e.owner.sequence,sequence);
     assert.equal(e.owner.state.values[3],battery);
-    assert.ok(e.failures.some(reason=>reason.includes("invalid_classic_ship_battery_capacity")));
+    assert.ok(e.failures.some(reason=>reason.includes("invalid_native_battery_charge")));
 });
 test("actual XML engine failure threshold is retained by the shared owner bank, not dropped",async t=>{
     const programs=require(path.join(generatedDirectory,"LovisAutomaticOwner20261122-programs.json"));
@@ -777,8 +921,8 @@ test("actual XML engine failure threshold is retained by the shared owner bank, 
 test("unreadable Classic generator status inputs stop the electrical callback without committing guesses",async t=>{
     const programs=require(path.join(generatedDirectory,"LovisAutomaticOwner20261122-programs.json"));
     for(const name of [1,2].flatMap(engine=>[
-        "A:ELECTRICAL GENALT LOAD:"+engine,
-        "A:ELECTRICAL GENALT BUS VOLTAGE:"+engine,
+        "A:ELECTRICAL GENERATOR AMPS:"+generatorName(engine),
+        "A:ELECTRICAL GENERATOR VOLTAGE:"+generatorName(engine),
         "A:GENERAL ENG RPM:"+engine
     ])) {
         const options={},e=setup(t,options);await e.start("create");
@@ -786,10 +930,11 @@ test("unreadable Classic generator status inputs stop the electrical callback wi
         e.env.xml=owner=>execute(electrical.code,owner);
         const sequence=e.owner.sequence;
         options.invalid=name;
-        await assert.rejects(e.owner.frame(0.2),new RegExp("invalid_native_input:"+name));
+        await assert.rejects(e.owner.frame(0.2),error=>
+            error.message.replace(/'([^']+)'_n/g,"$1").includes("invalid_native_input:"+name));
         assert.equal(e.owner.phase,"fenced");
         assert.equal(e.owner.sequence,sequence);
-        assert.ok(e.failures.some(reason=>reason.includes(options.invalid)));
+        assert.ok(e.failures.some(reason=>reason.replace(/'([^']+)'_n/g,"$1").includes(options.invalid)));
     }
 });
 test("all original XML producers run through the owner without residual persistent XML setters",async t=>{
@@ -893,9 +1038,47 @@ function browserSetup(t,options={},existingFixture) {
     options.onReply=relay;
     let currentTitle=meta.titles[0],Instrument;
     const native=new Map([["SIM ON GROUND",1],["BRAKE PARKING INDICATOR",1],["MOTION SIMULATION",1]]);
+    const nativeReads=[];
+    const programs=require(path.join(generatedDirectory,"LovisAutomaticOwner20261122-programs.json"));
+    const componentCategories={
+        "ELECTRICAL BUS VOLTAGE":"bus",
+        "ELECTRICAL MASTER BATTERY":"battery",
+        "ELECTRICAL BATTERY LOAD":"battery",
+        "ELECTRICAL BATTERY ESTIMATED CAPACITY PCT":"battery",
+        "ELECTRICAL BATTERY LEVEL":"battery",
+        "ELECTRICAL GENERATOR SWITCH":"generator",
+        "ELECTRICAL GENERATOR ACTIVE":"generator",
+        "ELECTRICAL GENERATOR AMPS":"generator",
+        "ELECTRICAL GENERATOR VOLTAGE":"generator",
+        "EXTERNAL POWER AVAILABLE":"externalpower",
+        "EXTERNAL POWER ON":"externalpower",
+        "LINE CONNECTION ON":"line",
+        "ELECTRICAL CIRCUIT AMPS":"circuit",
+        "CIRCUIT ON":"circuit"
+    };
+    function nativeValue(name) {
+        nativeReads.push(name);
+        if(name==="TITLE")return currentTitle;
+        if(name.startsWith("L:"))return a.vars.get(name.slice(2))?.value??0;
+        if(name==="ELECTRICAL BATTERY LEVEL:1")return a.avars.get(name)??0;
+        if(native.has(name))return native.get(name);
+        const separator=name.lastIndexOf(":");
+        const category=componentCategories[name.slice(0,separator).toUpperCase()];
+        const index=Number(name.slice(separator+1));
+        if(category&&Number.isInteger(index)) {
+            const components=programs.metadata.electricalComponentIndexes[category]||{};
+            const component=Object.keys(components).find(key=>components[key]===index);
+            if(component) {
+                const alias=(name.slice(0,separator+1)+component).toUpperCase();
+                const match=[...native.entries()].find(([nativeName])=>nativeName.toUpperCase()===alias);
+                if(match)return match[1];
+            }
+        }
+        return 0;
+    }
     function view() {
         const context=vm.createContext({
-            console:{error:(...args)=>diagnostics.push(args)},
+            console:{error:(...args)=>diagnostics.push(args),warn:(...args)=>diagnostics.push(args)},
             BaseInstrument:class {Update(){}},
             registerInstrument:(name,type)=>{Instrument=type;},
             crypto:{getRandomValues:array=>require("node:crypto").randomFillSync(array)},
@@ -913,8 +1096,7 @@ function browserSetup(t,options={},existingFixture) {
             },
             GetStoredData:key=>stores.get(key),SetStoredData:(key,value)=>stores.set(key,value),
             SimVar:{
-                GetSimVarValue:(name,unit)=>name==="TITLE"?currentTitle:
-                    name.startsWith("L:")?(a.vars.get(name.slice(2))?.value??0):(native.get(name)??0),
+                GetSimVarValue:(name,unit)=>nativeValue(name),
                 SetSimVarValue:(name,unit,value)=>{
                     if(a.vars.has(name.slice(2)))a.vars.get(name.slice(2)).value=value;
                     return Promise.resolve();
@@ -934,13 +1116,14 @@ function browserSetup(t,options={},existingFixture) {
         context.window=context;
         for(const file of ["LovisAutomaticOwner20261122-runtime.js"])
             vm.runInContext(fs.readFileSync(path.join(generatedDirectory,file),"utf8"),context);
-        context.LovisAutomaticOwnerPrograms20261122=require(path.join(generatedDirectory,"LovisAutomaticOwner20261122-programs.json"));
+        programs.metadata.fuelSelectorRestoreEnabled=options.fuelSelectorRestoreEnabled!==false;
+        context.LovisAutomaticOwnerPrograms20261122=programs;
         return context;
     }
     const context=view();
     vm.runInContext(fs.readFileSync(path.join(generatedDirectory,"LovisAutomaticOwner20261122-gauge.js"),"utf8"),context);
     const gauge=new Instrument(),flush=()=>new Promise(resolve=>setImmediate(resolve));
-    return {f,a,context,gauge,native,requests,diagnostics,stores,view,flush,
+    return {f,a,context,gauge,native,nativeReads,requests,diagnostics,stores,view,flush,
         broadcast:receipt=>listeners.forEach(callback=>callback(JSON.stringify(receipt))),
         pulseDeadlines(count) {
             for(let i=0;i<count;++i) {
@@ -956,7 +1139,93 @@ function browserSetup(t,options={},existingFixture) {
         title:value=>{currentTitle=value;a.title(value);}
     };
 }
-test("browser admission applies native battery direction only to Classic",async t=>{
+test("browser v2 SimVar reads resolve named components to configured numeric indexes",t=>{
+    const e=browserSetup(t);
+    e.native.set("ELECTRICAL BUS VOLTAGE:1",25.078);
+    e.native.set("ELECTRICAL BATTERY LOAD:1",23.054);
+    e.native.set("LINE CONNECTION ON:4",1);
+    e.native.set("ELECTRICAL MASTER BATTERY:2",0);
+    e.native.set("ELECTRICAL GENERATOR SWITCH:2",1);
+    e.native.set("EXTERNAL POWER ON:1",0);
+    e.native.set("CIRCUIT ON:28",1);
+    e.native.set("ELECTRICAL CIRCUIT AMPS:57",78.78);
+    e.native.set("ELECTRICAL CIRCUIT AMPS:58",17.52);
+    e.native.set("ELECTRICAL CIRCUIT AMPS:3",148.21);
+    e.native.set("ELECTRICAL CIRCUIT AMPS:4",149.18);
+    const reader=e.context.LovisAutomaticOwnerBrowser20261122;
+    assert.equal(reader.readSimVar("A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n","volts"),25.078);
+    assert.equal(reader.readSimVar("A:ELECTRICAL BATTERY LOAD:'Main_Battery'_n","amperes"),23.054);
+    assert.equal(reader.readSimVar("A:LINE CONNECTION ON:'LH_Alternator_Line'_n","bool"),1);
+    assert.equal(reader.readSimVar("A:ELECTRICAL MASTER BATTERY:'Battery_Cart'_n","bool"),0);
+    assert.equal(reader.readSimVar("A:ELECTRICAL GENERATOR SWITCH:'RH_Alternator'_n","bool"),1);
+    assert.equal(reader.readSimVar("A:EXTERNAL POWER ON:'External_Power'_n","bool"),0);
+    assert.equal(reader.readSimVar("A:CIRCUIT ON:'Avionics_1'_n","bool"),1);
+    assert.equal(reader.readSimVar("A:ELECTRICAL CIRCUIT AMPS:'Starter_Energizer'_n","amperes"),78.78);
+    assert.equal(reader.readSimVar("A:ELECTRICAL CIRCUIT AMPS:'Starter_Mesh'_n","amperes"),17.52);
+    assert.equal(reader.readSimVar("A:ELECTRICAL CIRCUIT AMPS:'Starter_1'_n","amperes"),148.21);
+    assert.equal(reader.readSimVar("A:ELECTRICAL CIRCUIT AMPS:'Starter_2'_n","amperes"),149.18);
+    assert.ok(e.nativeReads.includes("ELECTRICAL BUS VOLTAGE:1"));
+    assert.ok(e.nativeReads.includes("ELECTRICAL BATTERY LOAD:1"));
+    assert.ok(e.nativeReads.includes("LINE CONNECTION ON:4"));
+    assert.ok(e.nativeReads.includes("ELECTRICAL MASTER BATTERY:2"));
+    assert.ok(e.nativeReads.includes("ELECTRICAL GENERATOR SWITCH:2"));
+    assert.ok(e.nativeReads.includes("EXTERNAL POWER ON:1"));
+    assert.ok(e.nativeReads.includes("CIRCUIT ON:28"));
+    assert.ok(e.nativeReads.includes("ELECTRICAL CIRCUIT AMPS:57"));
+    assert.ok(e.nativeReads.includes("ELECTRICAL CIRCUIT AMPS:58"));
+    assert.ok(e.nativeReads.includes("ELECTRICAL CIRCUIT AMPS:3"));
+    assert.ok(e.nativeReads.includes("ELECTRICAL CIRCUIT AMPS:4"));
+});
+test("browser electrical callback publishes indexed native bus voltage and battery current",async t=>{
+    const e=browserSetup(t);await e.tick();
+    const driver=e.driver();driver.makeOwner();
+    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        controls:meta.controls.map(()=>0),log:[]};
+    initial.values.splice(0,4,20,21,70,60);
+    await driver.start("create",initial);
+    await e.tick(0.2);
+    e.native.set("ELECTRICAL MASTER BATTERY:1",1);
+    e.native.set("ELECTRICAL BUS VOLTAGE:1",25.078);
+    e.native.set("ELECTRICAL BATTERY LOAD:1",23.054);
+    await e.tick(0.2);
+    const outputs=e.requests.filter(packet=>packet.operation==="publish").flatMap(packet=>packet.body.outputs);
+    assert.equal(outputs.find(output=>output.name==="L:Lovis_Calc_Bus_Volts").value,25.078);
+    assert.equal(outputs.find(output=>output.name==="L:Lovis_Model_Battery_Current").value,23.054);
+    assert.equal(outputs.find(output=>output.name==="L:Lovis_Electrical_Sampled_Ship").value,1);
+    assert.equal(outputs.find(output=>output.name==="L:Lovis_Electrical_Sampled_Bus_Powered").value,1);
+    e.a.vars.set("Lovis_Starter_Energizer_On",{id:-1,value:1});
+    e.native.set("ELECTRICAL CIRCUIT AMPS:57",78.78);
+    e.native.set("ELECTRICAL BATTERY LOAD:1",101.31);
+    e.native.set("ELECTRICAL BUS VOLTAGE:1",24.509);
+    const start=e.requests.length;
+    await e.tick(0.2);
+    const starterOutputs=e.requests.slice(start).filter(packet=>packet.operation==="publish").flatMap(packet=>packet.body.outputs);
+    assert.ok(Math.abs(starterOutputs.find(output=>output.name==="L:Lovis_Calc_Bus_Volts").value -
+        (24.509 - 78.78 * 0.0254))<1e-8);
+});
+test("Retrofit browser callback publishes starter sag from indexed circuit current",async t=>{
+    const e=browserSetup(t);
+    e.title(meta.mappings.find(entry=>entry.variant.toLowerCase()==="retrofit").title);
+    await e.tick();
+    const driver=e.driver();driver.makeOwner();
+    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        controls:meta.controls.map(()=>0),log:[]};
+    initial.values.splice(0,4,20,21,70,60);
+    await driver.start("create",initial);
+    await e.tick(0.2);
+    e.native.set("ELECTRICAL MASTER BATTERY:1",1);
+    e.native.set("ELECTRICAL BATTERY LOAD:1",101.31);
+    e.native.set("ELECTRICAL BUS VOLTAGE:1",24.509);
+    e.native.set("ELECTRICAL CIRCUIT AMPS:57",78.78);
+    e.a.vars.set("Lovis_Starter_Energizer_On",{id:-1,value:1});
+    await e.tick(0.2);
+    const outputs=e.requests.filter(packet=>packet.operation==="publish").flatMap(packet=>packet.body.outputs);
+    assert.ok(Math.abs(outputs.find(output=>output.name==="L:Lovis_Calc_Bus_Volts").value -
+        (24.509 - 78.78 * 0.0254))<1e-8);
+    assert.equal(outputs.find(output=>output.name==="L:Lovis_Model_Battery_Current").value,101.31);
+    assert.ok(e.nativeReads.includes("ELECTRICAL CIRCUIT AMPS:57"));
+});
+test("browser admission follows native battery charge in both cockpit variants",async t=>{
     for(const variant of ["classic","retrofit"]){
         const e=browserSetup(t);
         e.title(meta.mappings.find(entry=>entry.variant.toLowerCase()===variant).title);
@@ -967,35 +1236,36 @@ test("browser admission applies native battery direction only to Classic",async 
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
-        e.native.set("ELECTRICAL MASTER BATTERY:1",1);
+        e.native.set("ELECTRICAL MASTER BATTERY:Main_Battery",1);
         e.native.set("GENERAL ENG MASTER ALTERNATOR:1",1);
-        e.native.set("ALTERNATOR CONNECTION ON:1:5",1);
+        e.native.set("ELECTRICAL GENERATOR SWITCH:LH_Alternator",1);
+        e.native.set("ELECTRICAL GENERATOR AMPS:LH_Alternator",30);
+        e.native.set("LINE CONNECTION ON:LH_Alternator_Line",1);
         e.native.set("GENERAL ENG RPM:1",2000);
-        e.native.set("ELECTRICAL BATTERY LOAD:1",37.6);
+        e.native.set("ELECTRICAL BATTERY LOAD:Main_Battery",37.6);
         for(let i=0;i<35;i++)await e.tick();
         const owner=e.driver().owner;
         assert.equal(owner.phase,"ready",variant+": "+owner.reason+" "+JSON.stringify(e.diagnostics));
-        if(variant==="classic")assert.ok(owner.state.values[3]<60,"Native discharge must reduce the Classic reserve");
-        else assert.ok(owner.state.values[3]>60,"Retrofit retains its existing generator/RPM charging rule");
+        assert.equal(owner.state.values[3],60,"A current proxy cannot change unchanged native charge");
     }
 });
-test("browser owner applies the Classic modeled charging current to its reserve",async t=>{
+test("browser owner follows native Classic charging without inventing charge from its proxy",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
     const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
-    e.native.set("ELECTRICAL MASTER BATTERY:1",1);
-    e.native.set("ELECTRICAL BATTERY LOAD:1",-105);
-    e.native.set("ELECTRICAL MAIN BUS VOLTAGE",28.5);
-    e.native.set("EXTERNAL POWER ON:1",1);
+    e.native.set("ELECTRICAL MASTER BATTERY:Main_Battery",1);
+    e.native.set("ELECTRICAL BATTERY LOAD:Main_Battery",-105);
+    e.native.set("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",28.5);
+    e.native.set("EXTERNAL POWER ON:External_Power",1);
+    e.a.avars.set("ELECTRICAL BATTERY LEVEL:1",60.04);
     for(let i=0;i<35;i++)await e.tick();
     assert.equal(driver.owner.phase,"ready",driver.owner.reason);
-    const increase=driver.owner.state.values[3]-60;
-    assert.ok(increase>0.03&&increase<0.06,"Unexpected modeled reserve increase: "+increase);
+    assert.equal(driver.owner.state.values[3],60.04);
 });
-test("browser owner integrates a short starter load without waiting for the wear interval",async t=>{
+test("browser owner saves a native starter discharge without a second current integration",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
     const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
@@ -1003,18 +1273,20 @@ test("browser owner integrates a short starter load without waiting for the wear
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
     await e.tick(0.2);
-    e.native.set("ELECTRICAL MASTER BATTERY:1",1);
-    e.native.set("ELECTRICAL MAIN BUS VOLTAGE",25.4);
-    e.native.set("ELECTRICAL BATTERY LOAD:1",300);
+    e.native.set("ELECTRICAL MASTER BATTERY:Main_Battery",1);
+    e.native.set("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",25.4);
+    e.native.set("ELECTRICAL BATTERY LOAD:Main_Battery",300);
+    const expected=60-300*0.2*100/(3600*88.8);
+    e.a.avars.set("ELECTRICAL BATTERY LEVEL:1",expected);
     await e.tick(0.2);
     const after=driver.owner.state.values[3];
     assert.ok(Math.abs(after-(60-300*0.2*100/(3600*88.8)))<1e-8,
         `reserve=${after}, phase=${driver.owner.phase}, reason=${driver.owner.reason}`);
-    e.native.set("ELECTRICAL BATTERY LOAD:1",0);
+    e.native.set("ELECTRICAL BATTERY LOAD:Main_Battery",0);
     await e.tick(0.2);
     assert.equal(driver.owner.state.values[3],after);
 });
-test("browser owner does not integrate a stale electrical output before its first callback",async t=>{
+test("browser native charge tracking does not depend on a stale electrical callback output",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
     const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
@@ -1022,14 +1294,12 @@ test("browser owner does not integrate a stale electrical output before its firs
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
     await e.tick(0.2);
-    e.native.set("ELECTRICAL MASTER BATTERY:1",1);
+    e.native.set("ELECTRICAL MASTER BATTERY:Main_Battery",1);
     e.a.vars.set("Lovis_Model_Battery_Current",{id:-1,value:300});
     await e.tick(0.02);
     assert.equal(driver.owner.state.values[3],60);
-    assert.equal(driver.owner.classicElectricalReady,false);
     await e.tick(0.1);
     assert.equal(driver.owner.state.values[3],60);
-    assert.equal(driver.owner.classicElectricalReady,true);
 });
 test("browser electrical callback rejects a nonfinite native battery current",async t=>{
     const e=browserSetup(t);await e.tick();
@@ -1039,11 +1309,11 @@ test("browser electrical callback rejects a nonfinite native battery current",as
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
     await e.tick(0.2);
-    e.native.set("ELECTRICAL MASTER BATTERY:1",1);
-    e.native.set("ELECTRICAL BATTERY LOAD:1",NaN);
+    e.native.set("ELECTRICAL MASTER BATTERY:Main_Battery",1);
+    e.native.set("ELECTRICAL BATTERY LOAD:Main_Battery",NaN);
     await e.tick(0.2);
     assert.equal(driver.owner.phase,"fenced");
-    assert.match(driver.owner.reason,/invalid_native_read:ELECTRICAL BATTERY LOAD:1/);
+    assert.match(driver.owner.reason,/invalid_native_read:ELECTRICAL BATTERY LOAD:Main_Battery/);
     assert.equal(driver.owner.state.values[3],60);
 });
 test("browser generator-test preparation is read-only and execution requires explicit confirmation",async t=>{
@@ -1119,21 +1389,29 @@ async function poweredBrowserGeneratorTest(t,options={}) {
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
-    e.native.set("ELECTRICAL MASTER BATTERY:1",1);
-    e.native.set("ELECTRICAL MAIN BUS VOLTAGE",28);
+    e.native.set("ELECTRICAL MASTER BATTERY:Main_Battery",1);
+    e.native.set("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",28);
     e.a.avars.set("ELECTRICAL MASTER BATTERY:1",1);
-    e.a.avars.set("ELECTRICAL MAIN BUS VOLTAGE",28);
+    e.a.avars.set("ELECTRICAL BUS VOLTAGE:1",28);
     for(const engine of [1,2]) {
         e.a.vars.set("Lovis_Fire_Eng"+engine,{id:5100+engine,value:0});
         for(const [name,value] of [
             ["GENERAL ENG RPM:"+engine,1100],["GENERAL ENG COMBUSTION:"+engine,1],
             ["GENERAL ENG MASTER ALTERNATOR:"+engine,1],
-            ["ELECTRICAL GENALT BUS VOLTAGE:"+engine,28],["ELECTRICAL GENALT LOAD:"+engine,30],
-            ["ALTERNATOR CONNECTION ON:"+engine+":"+(engine+4),1]
+            ["ELECTRICAL GENERATOR SWITCH:"+generatorName(engine),1],
+            ["ELECTRICAL GENERATOR ACTIVE:"+generatorName(engine),1],
+            ["ELECTRICAL GENERATOR VOLTAGE:"+generatorName(engine),28],
+            ["ELECTRICAL GENERATOR AMPS:"+generatorName(engine),30],
+            ["LINE CONNECTION ON:"+generatorLine(engine),1]
         ]){
             e.native.set(name,value);
             e.a.avars.set(name,value);
         }
+        e.a.avars.set("ELECTRICAL GENERATOR SWITCH:"+engine,1);
+        e.a.avars.set("ELECTRICAL GENERATOR ACTIVE:"+engine,1);
+        e.a.avars.set("ELECTRICAL GENERATOR VOLTAGE:"+engine,28);
+        e.a.avars.set("ELECTRICAL GENERATOR AMPS:"+engine,30);
+        e.a.avars.set("LINE CONNECTION ON:"+(engine===1?4:6),1);
         e.a.vars.set("1:Lovis_Gen"+engine+"_Isolation_Enabled",{id:5000+engine,value:1});
     }
     return {e,driver};
@@ -1717,6 +1995,29 @@ test("log clearing cannot erase an active fuel restoration marker",async t=>{
     assert.equal(response.status,"clear_fuel_restore_active");
     assert.ok(driver.owner.state.log.includes(marker));
 });
+test("electrical package preserves owner readiness without replaying saved fuel selectors",async t=>{
+    const options={fuelSelectorRestoreEnabled:false},e=browserSetup(t,options);
+    e.stores.set("LOVIS_DC3_FUEL_L","2");e.stores.set("LOVIS_DC3_FUEL_R","3");
+    e.native.set("FUEL TANK SELECTOR:1",0);e.native.set("FUEL TANK SELECTOR:2",0);
+    await e.tick();const driver=e.driver();driver.makeOwner();
+    const marker="LOVIS_FUEL_RESTORE:prior-attempt:ACTIVE";
+    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        controls:meta.controls.map(()=>0),log:[marker]};
+    initial.values.splice(0,4,28,28,99,99);
+    await driver.start("create",initial);
+    for(let i=0;i<15;++i)await e.tick(0.2);
+    assert.equal(driver.owner.phase,"ready",driver.owner.reason);
+    assert.equal(e.gauge.cockpitRestored,true);
+    assert.equal(e.a.vars.get("LeftFuelSelector").value,2);
+    assert.equal(e.a.vars.get("RightFuelSelector").value,3);
+    assert.equal(e.native.get("FUEL TANK SELECTOR:1"),0);
+    assert.equal(e.native.get("FUEL TANK SELECTOR:2"),0);
+    assert.equal(driver.owner.state.log.length,1);
+    assert.equal(driver.owner.state.log[0],marker);
+    assert.equal(e.requests.filter(request=>request.operation==="publish")
+        .flatMap(request=>request.body.outputs)
+        .some(output=>output.name==="K:FUEL_SELECTOR_SET"||output.name==="K:FUEL_SELECTOR_2_SET"),false);
+});
 test("native fuel event requires a saved journal before dispatch",async t=>{
     const options={},e=browserSetup(t,options);
     options.beforeRequest=packet=>{
@@ -1939,7 +2240,7 @@ test("both relocated XML variants preserve a genuinely empty battery with the ma
     for(const variant of ["classic","retrofit"]) {
         const e=setup(t);if(variant==="retrofit")e.title(meta.titles[1]);
         e.initial.values[3]=0;
-        e.native.set("ELECTRICAL MASTER BATTERY:1",1);
+        e.native.set("ELECTRICAL MASTER BATTERY:Main_Battery",1);
         e.native.set("L:DUCKWORKS_SWITCH_BATCART_Position",1);
         e.native.set("L:Lovis_Persistence_Ready",2);
         await e.start("create");

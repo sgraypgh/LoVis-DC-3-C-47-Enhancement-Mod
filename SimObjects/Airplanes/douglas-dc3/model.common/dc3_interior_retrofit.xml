@@ -140,7 +140,7 @@
 	<!-- ## sperry_lights  -->
 	<Component ID="SPERRY_APLIGHT" Node="SPERRY_AP_on">
 		<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-			<EMISSIVE_CODE>(A:ELECTRICAL MASTER BATTERY, bool) (A:AUTOPILOT MASTER, Bool) and</EMISSIVE_CODE>
+			<EMISSIVE_CODE>(A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 0 &gt; (A:AUTOPILOT MASTER, Bool) and</EMISSIVE_CODE>
 		</UseTemplate>
 	</Component>
 
@@ -551,9 +551,7 @@
 <Component ID="lowaltvis" Node="lowaltvis">
     <UseTemplate Name="ASOBO_GT_Visibility_Code">
         <VISIBILITY_CODE>
-            (A:ELECTRICAL MASTER BATTERY:1, bool) (A:ELECTRICAL MASTER BATTERY:2, bool) or
-            (A:EXTERNAL POWER ON:1, bool) or
-            (A:CIRCUIT AVIONICS ON, bool) and
+            (A:CIRCUIT ON:'Avionics_1'_n, Bool)
             (A:Radio Height, feet) (A:DECISION HEIGHT, feet) &lt; and
             if{ 1 } els{ 0 }
         </VISIBILITY_CODE>
@@ -563,7 +561,7 @@
 <Component ID="oil_low_eng1" Node="lowpress_eng1">
     <UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
         <EMISSIVE_CODE>
-            (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; if{
+            (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 6 &gt; if{
                 (L:Lovis_Fire_Eng1, bool) if{
                     (E:SIMULATION TIME, seconds) 0.5 % 0.25 &lt;
                 } els{
@@ -577,7 +575,7 @@
 <Component ID="oil_low_eng2" Node="lowpress_eng2">
     <UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
         <EMISSIVE_CODE>
-            (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; if{
+            (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 6 &gt; if{
                 (L:Lovis_Fire_Eng2, bool) if{
                     (E:SIMULATION TIME, seconds) 0.5 % 0.25 &lt;
                 } els{
@@ -591,7 +589,7 @@
 <UseTemplate Name="ASOBO_GT_Anim_Code">
     <ANIM_NAME>light_annunciator_oil_pressure0</ANIM_NAME>
     <ANIM_CODE>
-        (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; if{
+        (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 6 &gt; if{
             (L:Lovis_Fire_Eng1, bool) if{
                 (E:SIMULATION TIME, seconds) 0.5 % 0.25 &lt;
             } els{
@@ -605,7 +603,7 @@
 <UseTemplate Name="ASOBO_GT_Anim_Code">
     <ANIM_NAME>light_annunciator_oil_pressure1</ANIM_NAME>
     <ANIM_CODE>
-        (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; if{
+        (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 6 &gt; if{
             (L:Lovis_Fire_Eng2, bool) if{
                 (E:SIMULATION TIME, seconds) 0.5 % 0.25 &lt;
             } els{
@@ -1043,7 +1041,7 @@
 
 			<UseTemplate Name="AH_GT_Part_Anim">
 				<ANIM_NAME>DC3_fuel_needle</ANIM_NAME>
-				<ANIM_CODE>(A:ELECTRICAL MASTER BATTERY, bool) (A:EXTERNAL POWER ON:1,bool) or if{ 
+				<ANIM_CODE>(A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 0 &gt; (A:EXTERNAL POWER ON:'External_Power'_n, bool) or if{
 			(L:DC3_fuelquantgauge, enum) 0 == if{ (A:FUEL TANK CENTER LEVEL, percent) }
 			(L:DC3_fuelquantgauge, enum) 1 == if{ (A:FUEL TANK LEFT MAIN LEVEL, percent) }
 			(L:DC3_fuelquantgauge, enum) 2 == if{ (A:FUEL TANK RIGHT MAIN LEVEL, percent) }
@@ -1855,24 +1853,9 @@
 <Component ID="emissive_rearlights" Node="cocktorch">
     <UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
         <EMISSIVE_CODE>
-            (L:Lovis_Gen1_Online, bool) (L:Lovis_Gen2_Online, bool) or if{
-                1.0
-            } els{
-                (A:ELECTRICAL MASTER BATTERY:2, bool) (A:EXTERNAL POWER ON:1, bool) or if{
-                    1.0
-                } els{
-                    (A:ELECTRICAL MASTER BATTERY:1, bool) if{
-                        (L:mesh_Starter, number) 1 != (A:GENERAL ENG STARTER:1, bool) or (A:GENERAL ENG STARTER:2, bool) or if{
-                            0.35
-                        } els{
-                            (L:SWITCH_Starter, number) 1 != if{ 0.65 } els{ 0.80 }
-                        }
-                    } els{
-                        0
-                    }
-                }
-            }
-            (A:LIGHT POTENTIOMETER:21, Percent over 100) *
+            (L:Lovis_Bus_Brightness_Factor, number) 0 &gt; if{
+                (A:LIGHT POTENTIOMETER:21, Percent over 100)
+            } els{ 0 }
         </EMISSIVE_CODE>
     </UseTemplate>
 </Component>
@@ -1918,11 +1901,11 @@
             </UseTemplate>
             <!-- TACAN GPS -->
             <Update Frequency="1">                    
-                    (A:CIRCUIT ON:28, Bool) 0 == (A:CIRCUIT ON:29, Bool) 1 == and if{
+                    (A:CIRCUIT ON:'Avionics_1'_n, Bool) 0 == (A:CIRCUIT ON:29, Bool) 1 == and if{
                         29 (&gt;K:ELECTRICAL_CIRCUIT_TOGGLE)
                         30 (&gt;K:ELECTRICAL_CIRCUIT_TOGGLE)
                     }
-                    (A:CIRCUIT ON:28, Bool) 1 == (A:CIRCUIT ON:29, Bool) 0 == and if{
+                    (A:CIRCUIT ON:'Avionics_1'_n, Bool) 1 == (A:CIRCUIT ON:29, Bool) 0 == and if{
                         29 (&gt;K:ELECTRICAL_CIRCUIT_TOGGLE)
                         30 (&gt;K:ELECTRICAL_CIRCUIT_TOGGLE)
                     }
@@ -1976,6 +1959,53 @@
             </UseTemplate>
             <!-- Engine start-up --> 
             <UseTemplate Name="Duckworks_Startup_Code_Template">
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Starter_V2_Bridge"/>
+            <UseTemplate Name="Lovis_Starter_Load_V2"/>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>3</ID><LINE>'Starter_1_Line'_n</LINE><DROP_VOLTS>15.5</DROP_VOLTS><GROUND_ONLY>1</GROUND_ONLY>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>4</ID><LINE>'Starter_2_Line'_n</LINE><DROP_VOLTS>15.5</DROP_VOLTS><GROUND_ONLY>1</GROUND_ONLY>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>5</ID><LINE>'Fuel_Pump_5_Line'_n</LINE><DROP_VOLTS>14.5</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>6</ID><LINE>'Fuel_Pump_6_Line'_n</LINE><DROP_VOLTS>14.5</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>28</ID><LINE>'Avionics_1_Line'_n</LINE><DROP_VOLTS>18.5</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>31</ID><LINE>'XPNDR_Line'_n</LINE><DROP_VOLTS>18.5</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>32</ID><LINE>'Marker_Position_Line'_n</LINE><DROP_VOLTS>18.5</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>33</ID><LINE>'NAV1_Line'_n</LINE><DROP_VOLTS>18.5</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>34</ID><LINE>'COM1_Line'_n</LINE><DROP_VOLTS>18.5</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>35</ID><LINE>'NAV2_Line'_n</LINE><DROP_VOLTS>18.5</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>36</ID><LINE>'COM2_Line'_n</LINE><DROP_VOLTS>18.5</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>37</ID><LINE>'NAV3_Line'_n</LINE><DROP_VOLTS>18.5</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>38</ID><LINE>'COM3_Line'_n</LINE><DROP_VOLTS>18.5</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>41</ID><LINE>'ADF_DME_Line'_n</LINE><DROP_VOLTS>18.5</DROP_VOLTS>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Low_Voltage_Circuit">
+                <ID>42</ID><LINE>'Audio_Line'_n</LINE><DROP_VOLTS>18.5</DROP_VOLTS>
             </UseTemplate>
             <!-- Engine prime switches -->
             <UseTemplate Name="Duckworks_Switch_Primer_Mesh_Template">
@@ -2257,11 +2287,11 @@
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS140_Screen_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) (L:Lovis_Bus_Brightness_Factor, number) *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) (L:Lovis_Bus_Brightness_Factor, number) *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AUTOPILOT_Frame_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <!-- AS430 -->
             <UseTemplate Name="ASOBO_AS430_Template">
@@ -2269,156 +2299,156 @@
                 <POTENTIOMETER>1</POTENTIOMETER>
                 <NAV_INDEX>2</NAV_INDEX>
                 <COM_INDEX>2</COM_INDEX>
-                <FAILURE>(A:CIRCUIT ON:28, Bool)</FAILURE>
+                <FAILURE>(A:CIRCUIT ON:'Avionics_1'_n, Bool)</FAILURE>
                 <CIRCUIT_ID>28</CIRCUIT_ID>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_Push_CRSR_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_L_push_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_fascia</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_Switch_Range_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_Push_DirectTo_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_Push_Menu_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_Push_Clear_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_Push_Enter_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_Push_CDI_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_Push_OBS_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_Push_Message_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_Push_FlightPlan_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_Push_Procedure_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_Knob_COM_Volume_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_Push_COM_Swap_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_Knob_NAV_Volume_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS430_Push_NAV_Swap_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <!-- AS530 -->
             <UseTemplate Name="ASOBO_AS530_Template">
                 <AS430>AS530</AS430>
                 <ID>1</ID>
                 <POTENTIOMETER>38</POTENTIOMETER>
-                <FAILURE>(A:CIRCUIT ON:28, Bool)</FAILURE>
+                <FAILURE>(A:CIRCUIT ON:'Avionics_1'_n, Bool)</FAILURE>
                 <CIRCUIT_ID>28</CIRCUIT_ID>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_fascia</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_L_push_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_R_push_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_Switch_Range_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_Push_DirectTo_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_Push_Menu_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_Push_Clear_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_Push_Enter_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_Push_Procedure_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_Push_VerticalNavigation_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_Push_FlightPlan_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_Push_Message_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_Push_OBS_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_Push_CDI_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_Push_COM_Swap_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_Knob_COM_Volume_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_Push_NAV_Swap_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS530_Knob_NAV_Volume_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:28, Bool) 0.1 *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) 0.1 *</EMISSIVE_CODE>
             </UseTemplate>
 
             <!-- Instrument Lights Switch -->
@@ -2694,10 +2724,10 @@
             </UseTemplate>
 
             <!-- Rough Start -->
-            <UseTemplate Name="Duckworks_Ruff_Start">
+            <UseTemplate Name="Lovis_Ruff_Start_V2">
                 <ID>1</ID>
             </UseTemplate>
-            <UseTemplate Name="Duckworks_Ruff_Start">
+            <UseTemplate Name="Lovis_Ruff_Start_V2">
                 <ID>2</ID>
             </UseTemplate>
 
@@ -2709,10 +2739,10 @@
             </UseTemplate>
 
             <!-- Fuel Pressure Gauge -->
-            <UseTemplate Name="Duckworks_Fuel_Press_Template">
+            <UseTemplate Name="Lovis_Fuel_Press_Update">
                 <ID>1</ID>
             </UseTemplate>            
-            <UseTemplate Name="Duckworks_Fuel_Press_Template">
+            <UseTemplate Name="Lovis_Fuel_Press_Update">
                 <ID>2</ID>
             </UseTemplate>
 
@@ -2762,21 +2792,21 @@
             <!-- RADNAV GAUGES -->
             <UseTemplate Name="DUCKWORKS_RADNAV_GAUGES_Template">
                 <ANIM_NAME>GAUGE_ndl_CDI</ANIM_NAME>
-                <ANIM_CODE>(A:CIRCUIT ON:28, Bool) if{ (A:NAV CDI:1, number) 127 + } els{ 127 }</ANIM_CODE>
+                <ANIM_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) if{ (A:NAV CDI:1, number) 127 + } els{ 127 }</ANIM_CODE>
                 <ANIM_LENGTH>254</ANIM_LENGTH>
                 <ANIM_WRAP>0</ANIM_WRAP>
             </UseTemplate>
             <UseTemplate Name="DUCKWORKS_RADNAV_GAUGES_Template">
                 <ANIM_NAME>GAUGE_ndl_ADF</ANIM_NAME>
-                <ANIM_CODE>(A:CIRCUIT ON:28, Bool) if{ (A:ADF RADIAL:1, degrees) dnor } els{ 90 }</ANIM_CODE>
+                <ANIM_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) if{ (A:ADF RADIAL:1, degrees) dnor } els{ 90 }</ANIM_CODE>
             </UseTemplate>
             <UseTemplate Name="DUCKWORKS_RADNAV_GAUGES_Template">
                 <ANIM_NAME>GAUGE_ndl_NAV1</ANIM_NAME>
-                <ANIM_CODE>(A:CIRCUIT ON:28, Bool) if{ (A:NAV RELATIVE BEARING TO STATION:1, degrees) 180 + dnor } els{ 270 }</ANIM_CODE>
+                <ANIM_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) if{ (A:NAV RELATIVE BEARING TO STATION:1, degrees) 180 + dnor } els{ 270 }</ANIM_CODE>
             </UseTemplate>
             <UseTemplate Name="DUCKWORKS_RADNAV_GAUGES_Template">
                 <ANIM_NAME>GAUGE_ndl_NAV2</ANIM_NAME>
-                <ANIM_CODE>(A:CIRCUIT ON:28, Bool) if{ (A:NAV RELATIVE BEARING TO STATION:2, degrees) 180 + dnor } els{ 270 }</ANIM_CODE>
+                <ANIM_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) if{ (A:NAV RELATIVE BEARING TO STATION:2, degrees) 180 + dnor } els{ 270 }</ANIM_CODE>
             </UseTemplate>
 
             <!-- COMPASS WOBBLE -->
@@ -2975,28 +3005,13 @@
             </UseTemplate>
         </Component>
 
-        <!-- ## LoVis Complete DC-3 Electrical Bus, GPU Interlock, Feather Pump, Cold Cranking & Pitot Thermal -->
+        <!-- ## LoVis Electrical Bus Indications -->
 		<!-- Voltage needle -->
 <Component ID="GAUGE_ndl_volt" Node="GAUGE_ndl_volt">
     <UseTemplate Name="ASOBO_GT_Anim_Code">
         <ANIM_NAME>GAUGE_ndl_volt</ANIM_NAME>
         <ANIM_CODE>
-            (L:Lovis_Gen1_Online, bool) (L:Lovis_Gen2_Online, bool) or if{
-                28.0
-            } els{
-                (A:ELECTRICAL MASTER BATTERY:2, bool) (A:EXTERNAL POWER ON:1, bool) or if{
-                    28.5
-                } els{
-                    (A:ELECTRICAL MASTER BATTERY:1, bool) if{
-                        24.5 (A:ELECTRICAL TOTAL LOAD AMPS, amps) abs 40 / -
-                        (L:SWITCH_Starter, number) 1 != if{ 1.8 - }
-                        (L:mesh_Starter, number) 1 != (A:GENERAL ENG STARTER:1, bool) or (A:GENERAL ENG STARTER:2, bool) or if{ 6.0 - }
-                        15.5 max
-                    } els{
-                        0
-                    }
-                }
-            }
+            (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) } 0 max 30 min
         </ANIM_CODE>
         <ANIM_LENGTH>30</ANIM_LENGTH>
         <ANIM_LAG>20</ANIM_LAG>
@@ -3005,81 +3020,20 @@
 
         <Component ID="Lovis_Electrical_Overrides">
             <!-- Master Electrical Bus & Protection Calculation Loop -->
-            <!-- Left Ammeter (ENG 1): -80 to +80 scale (80 = 0A top-center) -->
+            <!-- Both ammeters mirror SHIP battery current: -80 to +80 A. -->
             <UseTemplate Name="ASOBO_GT_Anim_Code">
                 <ANIM_NAME>GAUGE_ndl_ampsB</ANIM_NAME>
                 <ANIM_CODE>
-                    (L:Lovis_Gen1_Online, bool) s4
-                    (L:Lovis_Gen2_Online, bool) s5
-                    (L:Lovis_Feather1_Timer, number) 0 &gt; (L:Lovis_Feather1_Timer, number) 8.0 &lt; and
-                    (L:Lovis_Feather2_Timer, number) 0 &gt; (L:Lovis_Feather2_Timer, number) 8.0 &lt; and or s7
-
-                    l4 if{
-                        (L:Lovis_Fail_GenReg1, bool) if{
-                            155
-                        } els{
-                            (L:Lovis_Fail_GenReg2, bool) l5 and if{
-                                62
-                            } els{
-                                l5 if{
-                                    0.5 (L:Lovis_Wear_Gen1_Health, number) (L:Lovis_Wear_Gen2_Health, number) - 0.004 * + 0.85 min 0.15 max
-                                } els{ 1.0 } s6
-                                (A:ELECTRICAL GENALT BUS AMPS:1, amps) abs (A:ELECTRICAL GENALT BUS AMPS:2, amps) abs +
-                                (A:PITOT HEAT, bool) if{ 12 + }
-                                (A:LIGHT LANDING, bool) if{ 16 + }
-                                l7 if{ 65 + }
-                                l6 * 80 + 155 min
-                            }
-                        }
-                    } els{
-                        (A:ELECTRICAL MASTER BATTERY:1, bool) if{
-                            80 (A:ELECTRICAL TOTAL LOAD AMPS, amps) abs 4 / 5 max
-                            (A:PITOT HEAT, bool) if{ 6 + }
-                            (A:LIGHT LANDING, bool) if{ 8 + }
-                            l7 if{ 32 + }
-                            - 10 max
-                        } els{ 80 }
-                    }
+                    80 (A:ELECTRICAL MASTER BATTERY:'Main_Battery'_n, bool) if{ (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Model_Battery_Current, number) } els{ (A:ELECTRICAL BATTERY LOAD:'Main_Battery'_n, amperes) } } els{ 0 } - 0 max 160 min
                 </ANIM_CODE>
                 <ANIM_LENGTH>160</ANIM_LENGTH>
                 <ANIM_LAG>15</ANIM_LAG>
             </UseTemplate>
 
-            <!-- Right Ammeter (ENG 2): -80 to +80 scale (80 = 0A top-center) -->
             <UseTemplate Name="ASOBO_GT_Anim_Code">
                 <ANIM_NAME>GAUGE_ndl_ampsA</ANIM_NAME>
                 <ANIM_CODE>
-                    (L:Lovis_Gen1_Online, bool) s4
-                    (L:Lovis_Gen2_Online, bool) s5
-                    (L:Lovis_Feather1_Timer, number) 0 &gt; (L:Lovis_Feather1_Timer, number) 8.0 &lt; and
-                    (L:Lovis_Feather2_Timer, number) 0 &gt; (L:Lovis_Feather2_Timer, number) 8.0 &lt; and or s7
-
-                    l5 if{
-                        (L:Lovis_Fail_GenReg2, bool) if{
-                            155
-                        } els{
-                            (L:Lovis_Fail_GenReg1, bool) l4 and if{
-                                62
-                            } els{
-                                l4 if{
-                                    0.5 (L:Lovis_Wear_Gen2_Health, number) (L:Lovis_Wear_Gen1_Health, number) - 0.004 * + 0.85 min 0.15 max
-                                } els{ 1.0 } s6
-                                (A:ELECTRICAL GENALT BUS AMPS:1, amps) abs (A:ELECTRICAL GENALT BUS AMPS:2, amps) abs +
-                                (A:PITOT HEAT, bool) if{ 12 + }
-                                (A:LIGHT LANDING, bool) if{ 16 + }
-                                l7 if{ 65 + }
-                                l6 * 80 + 155 min
-                            }
-                        }
-                    } els{
-                        (A:ELECTRICAL MASTER BATTERY:1, bool) if{
-                            80 (A:ELECTRICAL TOTAL LOAD AMPS, amps) abs 4 / 5 max
-                            (A:PITOT HEAT, bool) if{ 6 + }
-                            (A:LIGHT LANDING, bool) if{ 8 + }
-                            l7 if{ 32 + }
-                            - 10 max
-                        } els{ 80 }
-                    }
+                    80 (A:ELECTRICAL MASTER BATTERY:'Main_Battery'_n, bool) if{ (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Model_Battery_Current, number) } els{ (A:ELECTRICAL BATTERY LOAD:'Main_Battery'_n, amperes) } } els{ 0 } - 0 max 160 min
                 </ANIM_CODE>
                 <ANIM_LENGTH>160</ANIM_LENGTH>
                 <ANIM_LAG>15</ANIM_LAG>
@@ -3154,11 +3108,11 @@
 
         <!-- ## LoVis Electrical Resistance-Bulb Temperature Gauge Power Overrides -->
         <Component ID="Lovis_Temp_Gauge_Power_Overrides">
-         <!-- Left Carburetor Air Temperature (CAT 1): Requires >18V DC bus power + Carb Heat rise -->
+         <!-- Left Carburetor Air Temperature (CAT 1): Requires >15.5V DC bus power + Carb Heat rise -->
          <UseTemplate Name="ASOBO_GT_Anim_Code">
              <ANIM_NAME>GAUGE_ndl_carbtemp</ANIM_NAME>
              <ANIM_CODE>
-                 (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; if{
+                 (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 15.5 &gt; if{
                      (A:RECIP CARBURETOR TEMPERATURE:1, celsius)
                      (A:GENERAL ENG ANTI ICE POSITION:1, percent) 0.32 * +
                      50 +
@@ -3168,11 +3122,11 @@
              <ANIM_LAG>25</ANIM_LAG>
          </UseTemplate>
 
-         <!-- Right Carburetor Air Temperature (CAT 2): Requires >18V DC bus power + Carb Heat rise -->
+         <!-- Right Carburetor Air Temperature (CAT 2): Requires >15.5V DC bus power + Carb Heat rise -->
          <UseTemplate Name="ASOBO_GT_Anim_Code">
              <ANIM_NAME>GAUGE_ndl_carbtemp2</ANIM_NAME>
              <ANIM_CODE>
-                 (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; if{
+                 (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 15.5 &gt; if{
                      (A:RECIP CARBURETOR TEMPERATURE:2, celsius)
                      (A:GENERAL ENG ANTI ICE POSITION:2, percent) 0.32 * +
                      50 +
@@ -3182,11 +3136,11 @@
              <ANIM_LAG>25</ANIM_LAG>
          </UseTemplate>
 
-            <!-- Left Cylinder Head Temperature (CHT 1): >18V DC bus + wear + cowl flap + blower + carb heat detonation + 4Hz fire -->
+            <!-- Left Cylinder Head Temperature (CHT 1): >15.5V DC bus + wear + cowl flap + blower + carb heat detonation + 4Hz fire -->
             <UseTemplate Name="AH_GT_Part_Anim">
                 <ANIM_NAME>GAUGE_ndl_cyltemp</ANIM_NAME>
                 <ANIM_CODE>
-                    (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; if{
+                    (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 15.5 &gt; if{
                         (L:Lovis_Fire_Eng1, bool) if{
                             (E:SIMULATION TIME, seconds) 0.25 % 0.125 &lt; if{ 400 } els{ 365 }
                         } els{
@@ -3203,11 +3157,11 @@
                 <ANIM_LAG>150</ANIM_LAG>
             </UseTemplate>
 
-            <!-- Right Cylinder Head Temperature (CHT 2): >18V DC bus + wear + cowl flap + blower + carb heat detonation + 4Hz fire -->
+            <!-- Right Cylinder Head Temperature (CHT 2): >15.5V DC bus + wear + cowl flap + blower + carb heat detonation + 4Hz fire -->
             <UseTemplate Name="AH_GT_Part_Anim">
                 <ANIM_NAME>GAUGE_ndl_cyltemp2</ANIM_NAME>
                 <ANIM_CODE>
-                    (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; if{
+                    (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 15.5 &gt; if{
                         (L:Lovis_Fire_Eng2, bool) if{
                             (E:SIMULATION TIME, seconds) 0.25 % 0.125 &lt; if{ 400 } els{ 365 }
                         } els{
@@ -3233,12 +3187,12 @@
                 <ANIM_CODE>
                     (L:Lovis_Fail_EngFPump1, bool) if{
                         (A:GENERAL ENG FUEL PUMP ON:1, bool) (L:Duckworks_Switch_Fuel_Pump_1, bool) or
-                        (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; and
+                        (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 14.5 &gt; and 1 (A:LINE CONNECTION ON:'Fuel_Pump_5_Line'_n, bool) and and
                         (A:FUEL TANK SELECTOR:1, enum) 0 != and if{ 12.5 } els{ 0 }
                     } els{
                         (L:DUCKWORKS_FUEL1_PRESSURE_ANIM)
                         (A:GENERAL ENG FUEL PUMP ON:1, bool) (L:Duckworks_Switch_Fuel_Pump_1, bool) or
-                        (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; and
+                        (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 14.5 &gt; and 1 (A:LINE CONNECTION ON:'Fuel_Pump_5_Line'_n, bool) and and
                         (A:FUEL TANK SELECTOR:1, enum) 0 != and if{
                             (A:GENERAL ENG COMBUSTION:1, bool) if{ 3.5 + } els{ 14.5 max }
                         } els{
@@ -3262,12 +3216,12 @@
                 <ANIM_CODE>
                     (L:Lovis_Fail_EngFPump2, bool) if{
                         (A:GENERAL ENG FUEL PUMP ON:2, bool) (L:Duckworks_Switch_Fuel_Pump_2, bool) or
-                        (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; and
+                        (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 14.5 &gt; and 1 (A:LINE CONNECTION ON:'Fuel_Pump_6_Line'_n, bool) and and
                         (A:FUEL TANK SELECTOR:2, enum) 0 != and if{ 12.5 } els{ 0 }
                     } els{
                         (L:DUCKWORKS_FUEL2_PRESSURE_ANIM)
                         (A:GENERAL ENG FUEL PUMP ON:2, bool) (L:Duckworks_Switch_Fuel_Pump_2, bool) or
-                        (A:ELECTRICAL MAIN BUS VOLTAGE, Volts) 18 &gt; and
+                        (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 14.5 &gt; and 1 (A:LINE CONNECTION ON:'Fuel_Pump_6_Line'_n, bool) and and
                         (A:FUEL TANK SELECTOR:2, enum) 0 != and if{
                             (A:GENERAL ENG COMBUSTION:2, bool) if{ 3.5 + } els{ 14.5 max }
                         } els{
@@ -3417,9 +3371,27 @@
         <Component ID="Lovis_Wear_And_Servicing" Node="GAUGE_ndl_eng1_oilpress">
             <UseTemplate Name="Lovis_Engine_Failure_Integration">
                 <ID>1</ID>
+                <BOOST_BUS_VOLTAGE>(L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) }</BOOST_BUS_VOLTAGE>
+                <BOOST_THRESHOLD>14.5</BOOST_THRESHOLD>
+                <BOOST_EXTRA>(A:LINE CONNECTION ON:'Fuel_Pump_5_Line'_n, bool)</BOOST_EXTRA>
             </UseTemplate>
             <UseTemplate Name="Lovis_Engine_Failure_Integration">
                 <ID>2</ID>
+                <BOOST_BUS_VOLTAGE>(L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) }</BOOST_BUS_VOLTAGE>
+                <BOOST_THRESHOLD>14.5</BOOST_THRESHOLD>
+                <BOOST_EXTRA>(A:LINE CONNECTION ON:'Fuel_Pump_6_Line'_n, bool)</BOOST_EXTRA>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Generator_Isolation">
+                <ID>1</ID>
+                <GENERATOR>'LH_Alternator'_n</GENERATOR>
+                <GENERATOR_INDEX>1</GENERATOR_INDEX>
+                <LINE>'LH_Alternator_Line'_n</LINE>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Generator_Isolation">
+                <ID>2</ID>
+                <GENERATOR>'RH_Alternator'_n</GENERATOR>
+                <GENERATOR_INDEX>2</GENERATOR_INDEX>
+                <LINE>'RH_Alternator_Line'_n</LINE>
             </UseTemplate>
             <Update Frequency="10"> 0 </Update>
         </Component>
@@ -3429,21 +3401,13 @@
     <UseTemplate Name="ASOBO_GT_Update">
         <FREQUENCY>10</FREQUENCY>
         <UPDATE_CODE>
-            (L:Lovis_Gen1_Online, bool) (L:Lovis_Gen2_Online, bool) or if{
-                1.0 s0
+            (L:Lovis_Bus_Brightness_Factor, number) 0.96 &gt; if{
+                1 sp0
             } els{
-                (A:ELECTRICAL MASTER BATTERY:2, bool) (A:EXTERNAL POWER ON:1, bool) or if{
-                    1.0 s0
+                (L:Lovis_Bus_Brightness_Factor, number) 0.6 &gt; if{
+                    0.8 sp0
                 } els{
-                    (A:ELECTRICAL MASTER BATTERY:1, bool) if{
-                        (L:mesh_Starter, number) 1 != (A:GENERAL ENG STARTER:1, bool) or (A:GENERAL ENG STARTER:2, bool) or if{
-                            0.35 s0
-                        } els{
-                            (L:SWITCH_Starter, number) 1 != if{ 0.65 s0 } els{ 0.80 s0 }
-                        }
-                    } els{
-                        0.0 s0
-                    }
+                    (L:Lovis_Bus_Brightness_Factor, number) 0 &gt; if{ 0.35 sp0 } els{ 0 sp0 }
                 }
             }
 
@@ -3454,10 +3418,18 @@
                     (A:LIGHT POTENTIOMETER:21, Percent) (L:Lovis_Last_Dim_Factor, number) / 100 min 0 max (&gt;L:Lovis_Base_Pot21, number)
                     (A:LIGHT POTENTIOMETER:22, Percent) (L:Lovis_Last_Dim_Factor, number) / 100 min 0 max (&gt;L:Lovis_Base_Pot22, number)
                 } els{
-                    (A:LIGHT POTENTIOMETER:3, Percent) (&gt;L:Lovis_Base_Pot3, number)
-                    (A:LIGHT POTENTIOMETER:5, Percent) (&gt;L:Lovis_Base_Pot5, number)
-                    (A:LIGHT POTENTIOMETER:21, Percent) (&gt;L:Lovis_Base_Pot21, number)
-                    (A:LIGHT POTENTIOMETER:22, Percent) (&gt;L:Lovis_Base_Pot22, number)
+                    (L:1:Lovis_Dim_Power_Off_Snapshot, bool) ! (A:LIGHT POTENTIOMETER:3, Percent) (L:1:Lovis_Dim_Off_Pot3, number) != or if{
+                        (A:LIGHT POTENTIOMETER:3, Percent) (&gt;L:Lovis_Base_Pot3, number)
+                    }
+                    (L:1:Lovis_Dim_Power_Off_Snapshot, bool) ! (A:LIGHT POTENTIOMETER:5, Percent) (L:1:Lovis_Dim_Off_Pot5, number) != or if{
+                        (A:LIGHT POTENTIOMETER:5, Percent) (&gt;L:Lovis_Base_Pot5, number)
+                    }
+                    (L:1:Lovis_Dim_Power_Off_Snapshot, bool) ! (A:LIGHT POTENTIOMETER:21, Percent) (L:1:Lovis_Dim_Off_Pot21, number) != or if{
+                        (A:LIGHT POTENTIOMETER:21, Percent) (&gt;L:Lovis_Base_Pot21, number)
+                    }
+                    (L:1:Lovis_Dim_Power_Off_Snapshot, bool) ! (A:LIGHT POTENTIOMETER:22, Percent) (L:1:Lovis_Dim_Off_Pot22, number) != or if{
+                        (A:LIGHT POTENTIOMETER:22, Percent) (&gt;L:Lovis_Base_Pot22, number)
+                    }
                 }
 
                 l0 0 &gt; if{
@@ -3465,6 +3437,13 @@
                     (L:Lovis_Base_Pot5, number) l0 * (&gt;K:LIGHT_POTENTIOMETER_5_SET)
                     (L:Lovis_Base_Pot21, number) l0 * (&gt;K:LIGHT_POTENTIOMETER_21_SET)
                     (L:Lovis_Base_Pot22, number) l0 * (&gt;K:LIGHT_POTENTIOMETER_22_SET)
+                    0 (&gt;L:1:Lovis_Dim_Power_Off_Snapshot, bool)
+                } els{
+                    (A:LIGHT POTENTIOMETER:3, Percent) (&gt;L:1:Lovis_Dim_Off_Pot3, number)
+                    (A:LIGHT POTENTIOMETER:5, Percent) (&gt;L:1:Lovis_Dim_Off_Pot5, number)
+                    (A:LIGHT POTENTIOMETER:21, Percent) (&gt;L:1:Lovis_Dim_Off_Pot21, number)
+                    (A:LIGHT POTENTIOMETER:22, Percent) (&gt;L:1:Lovis_Dim_Off_Pot22, number)
+                    1 (&gt;L:1:Lovis_Dim_Power_Off_Snapshot, bool)
                 }
 
                 l0 (&gt;L:Lovis_Last_Dim_Factor, number)

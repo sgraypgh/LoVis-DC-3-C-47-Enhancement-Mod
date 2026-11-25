@@ -24,15 +24,17 @@ $script = Join-Path $PSScriptRoot '..\tools\Read-MsfsTelemetry.ps1'
 $snapshot = & $script -SimConnectDllPath $script | ConvertFrom-Json
 if (-not $snapshot.readOnly) { throw 'Snapshot must be marked read-only.' }
 $electrical = @(
+    @('main_bus_volts', 'ELECTRICAL BUS VOLTAGE:1', 'volts'),
     @('ship_battery_master', 'ELECTRICAL MASTER BATTERY:1', 'bool'),
     @('cart_battery_master', 'ELECTRICAL MASTER BATTERY:2', 'bool'),
     @('external_power_on', 'EXTERNAL POWER ON:1', 'bool'),
-    @('avionics_power_available', 'CIRCUIT AVIONICS ON', 'bool'),
+    @('avionics_power_available', 'CIRCUIT ON:28', 'bool'),
     @('nav_lights_on', 'LIGHT NAV ON', 'bool'),
     @('beacon_lights_on', 'LIGHT BEACON ON', 'bool'),
     @('landing_lights_on', 'LIGHT LANDING ON', 'bool'),
     @('pitot_heat_on', 'PITOT HEAT', 'bool'),
-    @('pitot_heat_power_available', 'CIRCUIT PITOT HEAT ON', 'bool'),
+    @('pitot_heat_power_available', 'CIRCUIT ON:11', 'bool'),
+    @('ship_battery_load_amps', 'ELECTRICAL BATTERY LOAD:1', 'amperes'),
     @('radio_height_feet', 'RADIO HEIGHT', 'feet'),
     @('decision_height_feet', 'DECISION HEIGHT', 'feet')
 )
@@ -44,6 +46,7 @@ foreach ($field in $electrical) {
     }
 }
 foreach ($engine in 1,2) {
+    $line = if ($engine -eq 1) { 4 } else { 6 }
     $expected = @(
         @('prop_lever_pct', "GENERAL ENG PROPELLER LEVER POSITION:$engine", 'percent'),
         @('prop_beta_radians', "PROP BETA:$engine", 'radians'),
@@ -51,12 +54,13 @@ foreach ($engine in 1,2) {
         @('prop_feathered', "PROP FEATHERED:$engine", 'bool'),
         @('custom_feather_button', "L:DC3_propfeather$engine", 'bool'),
         @('generator_master', "GENERAL ENG MASTER ALTERNATOR:$engine", 'bool'),
-        @('generator_connected', "ALTERNATOR CONNECTION ON:${engine}:$($engine + 4)", 'bool'),
-        @('generator_bus_amps', "ELECTRICAL GENALT BUS AMPS:$engine", 'amperes'),
-        @('generator_load_pct', "ELECTRICAL GENALT LOAD:$engine", 'percent'),
+        @('generator_switch', "ELECTRICAL GENERATOR SWITCH:$engine", 'bool'),
+        @('generator_active', "ELECTRICAL GENERATOR ACTIVE:$engine", 'bool'),
+        @('generator_connected', "LINE CONNECTION ON:$line", 'bool'),
+        @('generator_bus_amps', "ELECTRICAL GENERATOR AMPS:$engine", 'amperes'),
+        @('generator_bus_volts', "ELECTRICAL GENERATOR VOLTAGE:$engine", 'volts'),
         @('generator_online', "L:Lovis_Gen${engine}_Online", 'bool'),
         @('generator_failure_applied', "L:Lovis_Fail_Gen${engine}_Applied", 'bool'),
-        @('generator_breaker_pulled', "ALTERNATOR BREAKER PULLED:${engine}:$($engine + 4)", 'bool'),
         @('generator_isolation_state', "L:1:Lovis_Gen${engine}_Isolation_State", 'number'),
         @('generator_isolation_enabled', "L:1:Lovis_Gen${engine}_Isolation_Enabled", 'number')
     )

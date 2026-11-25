@@ -74,6 +74,7 @@ foreach($relative in @(
     'SimObjects\Airplanes\douglas-dc3\model.common\dc3_interior.xml',
     'SimObjects\Airplanes\douglas-dc3\model.common\dc3_interior_retrofit.xml',
     'SimObjects\Airplanes\douglas-dc3\systems.cfg',
+    'SimObjects\Airplanes\douglas-dc3\sound\sound.xml',
     'modules\LovisAutomaticOwner20261122-9dae01ad.wasm'
 )) {
     $item=Get-Item -LiteralPath (Join-Path $root $relative)

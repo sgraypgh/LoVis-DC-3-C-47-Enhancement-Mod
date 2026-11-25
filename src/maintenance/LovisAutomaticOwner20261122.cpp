@@ -35,7 +35,7 @@ std::vector<std::pair<std::string,std::string>> generatorRequests;
 std::vector<std::string> pendingClearLog;
 double simulationTime=0;
 double lastTime=-1;
-struct Output { std::string name;FsUnitId unit;int id;double value;bool event; };
+struct Output { std::string name;FsUnitId unit;int id;double value;bool event;bool battery=false; };
 int keyId(const std::string& name) {
     struct Key { const char* name;int id; };
     const Key keys[]={
@@ -114,6 +114,37 @@ bool readAVar(const char* name,const char* unitName,int first,int second,double&
     return fsVarsAVarGet(variable,unit,params,&value,FS_OBJECT_ID_USER_AIRCRAFT)==FS_VAR_ERROR_NONE&&
         std::isfinite(value);
 }
+bool writeShipCharge(Context& context,double value) {
+    if(!supported(context.title)||!current(&context)||!std::isfinite(value)||value<0||value>100)
+        return false;
+    const auto variable=fsVarsGetAVarId("ELECTRICAL BATTERY LEVEL"),unit=fsVarsGetUnitId("percent");
+    if(variable==FS_VAR_INVALID_ID||variable==FS_VAR_AVAR_NONE||unit==FS_INVALID_UNIT)return false;
+    FsVarParamVariant index{};index.type=FsVarParamTypeInteger;index.intValue=1;
+    FsVarParamArray parameters{};parameters.size=1;parameters.array=&index;
+    if(!current(&context)||fsVarsAVarSet(variable,unit,parameters,value,FS_OBJECT_ID_USER_AIRCRAFT)!=FS_VAR_ERROR_NONE||
+        !current(&context))return false;
+    double level,estimated;
+    return readAVar("ELECTRICAL BATTERY LEVEL","percent",1,-1,level)&&
+        readAVar("ELECTRICAL BATTERY ESTIMATED CAPACITY PCT","percent",1,-1,estimated)&&
+        std::abs(level-value)<=0.001&&std::abs(estimated-value)<=0.001&&current(&context);
+}
+bool batteryServiceConditions(Context& context) {
+    if(!supported(context.title)||!ownerReady(context))return false;
+    const auto variable=fsVarsGetLVarId("Lovis_Service_Aircraft"),unit=fsVarsGetUnitId("bool");
+    double value;
+    if(variable==FS_VAR_INVALID_ID||unit==FS_INVALID_UNIT||
+        fsVarsLVarGet(variable,unit,&value)!=FS_VAR_ERROR_NONE||value!=1)return false;
+    if(!readAVar("MOTION SIMULATION","bool",-1,-1,value)||value!=1||
+        !readAVar("SIM ON GROUND","bool",-1,-1,value)||value!=1||
+        !readAVar("BRAKE PARKING INDICATOR","bool",-1,-1,value)||value!=1)return false;
+    for(int engine=1;engine<=2;++engine) {
+        if(!readAVar("GENERAL ENG RPM","rpm",engine,-1,value)||value<0||value>=50||
+            !readAVar("GENERAL ENG COMBUSTION","bool",engine,-1,value)||value!=0||
+            !readAVar("GENERAL ENG STARTER","bool",engine,-1,value)||value!=0||
+            !readAVar("GENERAL ENG STARTER ACTIVE","bool",engine,-1,value)||value!=0)return false;
+    }
+    return current(&context);
+}
 bool fuelRestoreConditions(Context& context) {
     double value;
     if(!readAVar("MOTION SIMULATION","bool",-1,-1,value)||value!=1||
@@ -144,7 +175,7 @@ bool poweredGeneratorConditions(Context& context) {
         {"ELECTRICAL MASTER BATTERY","bool",1,-1,1,false},
         {"ELECTRICAL MASTER BATTERY","bool",2,-1,0,false},
         {"EXTERNAL POWER ON","bool",1,-1,0,false},
-        {"ELECTRICAL MAIN BUS VOLTAGE","volts",-1,-1,0,true}};
+        {"ELECTRICAL BUS VOLTAGE","volts",1,-1,0,true}};
     auto passes=[](const Condition& condition) {
         double value;
         return readAVar(condition.name,condition.unit,condition.first,condition.second,value)&&
@@ -152,15 +183,17 @@ bool poweredGeneratorConditions(Context& context) {
     };
     for(const auto& item:common)if(!passes(item))return false;
     for(int engine=1;engine<=2;++engine) {
+        const int lineIndex=engine==1?4:6;
         const Condition inputs[]={
             {"GENERAL ENG RPM","rpm",engine,-1,0,true},
             {"GENERAL ENG COMBUSTION","bool",engine,-1,1,false},
             {"ENG FAILED","bool",engine,-1,0,false},
             {"GENERAL ENG MASTER ALTERNATOR","bool",engine,-1,1,false},
-            {"ELECTRICAL GENALT BUS VOLTAGE","volts",engine,-1,0,true},
-            {"ELECTRICAL GENALT LOAD","percent",engine,-1,0,true},
-            {"ALTERNATOR CONNECTION ON","bool",engine,engine+4,1,false},
-            {"ALTERNATOR BREAKER PULLED","bool",engine,engine+4,0,false}};
+            {"ELECTRICAL GENERATOR SWITCH","bool",engine,-1,1,false},
+            {"ELECTRICAL GENERATOR ACTIVE","bool",engine,-1,1,false},
+            {"ELECTRICAL GENERATOR VOLTAGE","volts",engine,-1,0,true},
+            {"ELECTRICAL GENERATOR AMPS","amps",engine,-1,0,true},
+            {"LINE CONNECTION ON","bool",lineIndex,-1,1,false}};
         for(const auto& item:inputs)if(!passes(item))return false;
         const std::string number=std::to_string(engine);
         const std::string fields[]={"Lovis_Fail_Gen"+number,"Lovis_Fail_GenReg"+number,
@@ -222,18 +255,26 @@ bool validGeneratorBaseline(const std::string& entry,const std::string& prefix,
     if(source["ground"].GetDouble()!=1||source["brake"].GetDouble()!=1||
         source["ship"].GetDouble()!=1||source["cart"].GetDouble()!=0||
         source["external"].GetDouble()!=0||source["bus"].GetDouble()<=0)return false;
+    size_t index=0;
     for(const auto& item:baseline["generators"].GetArray()) {
-        if(!exact(item,{"rpm","combustion","engineFailure","customFailure","fire","master","switchPosition",
-                        "load","voltage","busAmps","online","connection","breaker",
+        if(!exact(item,{"name","rpm","combustion","engineFailure","customFailure","fire","master","switchPosition",
+                        "generatorSwitch","active","amps","voltage","online","lineConnected",
                         "failure","regulator","relay","isolationEnabled","isolationState"})||
-            !finiteMembers(item))return false;
+            !item["name"].IsString()||
+            text(item["name"])!=(index==0?"LH_Alternator":"RH_Alternator"))return false;
+        for(auto member=item.MemberBegin();member!=item.MemberEnd();++member) {
+            if(text(member->name)=="name")continue;
+            if(!member->value.IsNumber()||!std::isfinite(member->value.GetDouble()))return false;
+        }
         if(item["rpm"].GetDouble()<=0||item["combustion"].GetDouble()!=1||
             item["engineFailure"].GetDouble()!=0||item["customFailure"].GetDouble()!=0||
             item["fire"].GetDouble()!=0||item["master"].GetDouble()!=1||
-            item["load"].GetDouble()<=0||item["voltage"].GetDouble()<=0||
-            item["connection"].GetDouble()!=1||item["breaker"].GetDouble()!=0||
+            item["generatorSwitch"].GetDouble()!=1||item["active"].GetDouble()!=1||
+            item["amps"].GetDouble()<=0||item["voltage"].GetDouble()<=0||
+            item["lineConnected"].GetDouble()!=1||
             item["failure"].GetDouble()!=0||item["regulator"].GetDouble()!=0||item["relay"].GetDouble()!=0||
             item["isolationEnabled"].GetDouble()!=1||item["isolationState"].GetDouble()!=0)return false;
+        ++index;
     }
     return true;
 }
@@ -259,6 +300,10 @@ bool parseState(const rapidjson::Value& value,lovis::AircraftState& state) {
 bool output(Context& context,const std::string& name,const std::string& unit,double value,Output& result) {
     if(!current(&context)||!std::isfinite(value))return false;
     result={name,FS_INVALID_UNIT,-1,value,false};
+    if(name=="A:ELECTRICAL BATTERY LEVEL:Main_Battery") {
+        if(!supported(context.title)||unit!="percent"||value<0||value>100)return false;
+        result.battery=true;return true;
+    }
     if(name.substr(0,2)=="K:") {
         result.event=true;result.id=keyId(name);
         const bool legacy=name=="K:TOGGLE_ALTERNATOR1_FAILURE"||name=="K:TOGGLE_ALTERNATOR2_FAILURE";
@@ -274,7 +319,9 @@ bool output(Context& context,const std::string& name,const std::string& unit,dou
 bool publish(Context& context,const std::vector<Output>& outputs) {
     for(auto& item:outputs) {
         if(!current(&context))return false;
-        if(item.event) {
+        if(item.battery) {
+            if(!batteryServiceConditions(context)||!writeShipCharge(context,item.value))return false;
+        } else if(item.event) {
             if(item.id==FS_EVENT_INVALID_ID) {
                 std::string code=std::to_string(static_cast<unsigned>(item.value))+" (>"+item.name+")";
                 if(!execute_calculator_code(code.c_str(),nullptr,nullptr,nullptr))return false;
@@ -289,7 +336,7 @@ bool publish(Context& context,const std::vector<Output>& outputs) {
     }
     for(size_t i=0;i<outputs.size();++i) {
         auto& item=outputs[i];
-        if(item.event)continue;
+        if(item.event||item.battery)continue;
         bool superseded=false;
         for(size_t j=i+1;j<outputs.size();++j)if(outputs[j].name==item.name){superseded=true;break;}
         if(superseded)continue;
@@ -613,6 +660,14 @@ void receive(const char* raw,unsigned size,void*) {
             fenced=true;reply(id,t,token,op,"projection_preflight_failed");return;
         }
         outputs.push_back(count);outputs.push_back(ready);
+        if(supported(context.title)) {
+            const auto battery=std::find_if(outputs.begin(),outputs.end(),[](const Output& item) {
+                return item.name=="L:Lovis_Battery_Charge_Pct";
+            });
+            if(battery==outputs.end()||!writeShipCharge(context,battery->value)) {
+                fenced=true;reply(id,t,token,op,"battery_restore_failed");return;
+            }
+        }
         if(!publish(context,outputs)) {
             fenced=true;reply(id,t,token,op,"projection_unknown");return;
         }
@@ -669,6 +724,17 @@ void receive(const char* raw,unsigned size,void*) {
                 fenced=true;reply(id,t,token,op,"unsupported_output_no_projection");return;
             }
             outputs.push_back(item);
+        }
+        unsigned batteryWrites=0;
+        for(const auto& item:outputs)if(item.battery) {
+            bool paired=false;
+            for(auto other=outputs.rbegin();other!=outputs.rend();++other)
+                if(other->name=="L:Lovis_Battery_Charge_Pct") {
+                    paired=other->value==item.value&& &*other < &item;break;
+                }
+            if(++batteryWrites>1||!paired||!batteryServiceConditions(context)) {
+                fenced=true;reply(id,t,token,op,"battery_service_preflight_failed");return;
+            }
         }
         bool fuelRestore=false;
         for(int engine=1;engine<=2;++engine) {

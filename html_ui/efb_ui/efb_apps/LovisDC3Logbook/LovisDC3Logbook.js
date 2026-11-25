@@ -1,11 +1,42 @@
-window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:Lovis_Eng2_Oil_Gal","L:Lovis_Hyd_Fluid_Pct","L:Lovis_Battery_Charge_Pct","L:Lovis_Wear_Eng1_Health","L:Lovis_Wear_Eng2_Health","L:Lovis_Wear_Prop1_Health","L:Lovis_Wear_Prop2_Health","L:Lovis_Wear_Gen1_Health","L:Lovis_Wear_Gen2_Health","L:Lovis_Wear_Flap_Health","L:Lovis_Wear_Gear_Health","L:Lovis_Wear_Hyd_Health","L:Lovis_Wear_Vac_Health","L:Lovis_Wear_Brakes_Health","L:Lovis_Plug_Foul_1","L:Lovis_Plug_Foul_2","L:Lovis_Carb_Ice_1","L:Lovis_Carb_Ice_2","L:Lovis_Hours_Since_Insp","L:Lovis_Hobbs_Eng1","L:Lovis_Hobbs_Eng2","L:Lovis_Flight_Last","L:Lovis_Landing_Cycles","L:Lovis_Fault_Eng1","L:Lovis_Fault_Eng2","L:Lovis_Fault_Sys","L:Lovis_CO2_Bottle_Used","L:Lovis_Fail_Gen1","L:Lovis_Fail_Gen2","L:Lovis_Fail_Vac","L:Lovis_Fail_Eng1","L:Lovis_Fail_Eng2","L:Lovis_Fail_BrakeL","L:Lovis_Fail_BrakeR","L:Lovis_Fail_EngFPump1","L:Lovis_Fail_EngFPump2","L:Lovis_Fail_GenReg1","L:Lovis_Fail_GenReg2","L:Lovis_Gen1_Relay_Tripped","L:Lovis_Gen2_Relay_Tripped"],"controls":["L:LeftFuelSelector","L:RightFuelSelector","L:DC3_fuelquantgauge","L:CarbHeatLock","L:SWITCH_Doormain","L:SWITCH_DoorLuggage","L:Duckworks_Cabin_Door","L:Duckworks_Pilot_sliding_window","L:Duckworks_CoPilot_sliding_window","L:SWITCH_security","L:SEAT_arm"],"mappings":[{"title":"Douglas DC-3 Eastern N18124 - Pax Classic","variant":"Classic"},{"title":"Douglas DC-3 Eastern N18124 - Pax Retrofit","variant":"Retrofit"},{"title":"Douglas DC-3 Northwest Airlines 1945","variant":"Classic"},{"title":"Douglas DC-3 Northwest Airlines 1945 Retrofit","variant":"Retrofit"},{"title":"Douglas DC-3 Pennsylvania Central NC25693 - Pax Classic","variant":"Classic"},{"title":"Douglas DC-3 Pennsylvania Central NC25693 - Pax Retrofit","variant":"Retrofit"}]};
+window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:Lovis_Eng2_Oil_Gal","L:Lovis_Hyd_Fluid_Pct","L:Lovis_Battery_Charge_Pct","L:Lovis_Wear_Eng1_Health","L:Lovis_Wear_Eng2_Health","L:Lovis_Wear_Prop1_Health","L:Lovis_Wear_Prop2_Health","L:Lovis_Wear_Gen1_Health","L:Lovis_Wear_Gen2_Health","L:Lovis_Wear_Flap_Health","L:Lovis_Wear_Gear_Health","L:Lovis_Wear_Hyd_Health","L:Lovis_Wear_Vac_Health","L:Lovis_Wear_Brakes_Health","L:Lovis_Plug_Foul_1","L:Lovis_Plug_Foul_2","L:Lovis_Carb_Ice_1","L:Lovis_Carb_Ice_2","L:Lovis_Hours_Since_Insp","L:Lovis_Hobbs_Eng1","L:Lovis_Hobbs_Eng2","L:Lovis_Flight_Last","L:Lovis_Landing_Cycles","L:Lovis_Fault_Eng1","L:Lovis_Fault_Eng2","L:Lovis_Fault_Sys","L:Lovis_CO2_Bottle_Used","L:Lovis_Fail_Gen1","L:Lovis_Fail_Gen2","L:Lovis_Fail_Vac","L:Lovis_Fail_Eng1","L:Lovis_Fail_Eng2","L:Lovis_Fail_BrakeL","L:Lovis_Fail_BrakeR","L:Lovis_Fail_EngFPump1","L:Lovis_Fail_EngFPump2","L:Lovis_Fail_GenReg1","L:Lovis_Fail_GenReg2","L:Lovis_Gen1_Relay_Tripped","L:Lovis_Gen2_Relay_Tripped"],"controls":["L:LeftFuelSelector","L:RightFuelSelector","L:DC3_fuelquantgauge","L:CarbHeatLock","L:SWITCH_Doormain","L:SWITCH_DoorLuggage","L:Duckworks_Cabin_Door","L:Duckworks_Pilot_sliding_window","L:Duckworks_CoPilot_sliding_window","L:SWITCH_security","L:SEAT_arm"],"mappings":[{"title":"Douglas DC-3 Eastern N18124 - Pax Classic","variant":"Classic"},{"title":"Douglas DC-3 Eastern N18124 - Pax Retrofit","variant":"Retrofit"},{"title":"Douglas DC-3 Northwest Airlines 1945","variant":"Classic"},{"title":"Douglas DC-3 Northwest Airlines 1945 Retrofit","variant":"Retrofit"},{"title":"Douglas DC-3 Pennsylvania Central NC25693 - Pax Classic","variant":"Classic"},{"title":"Douglas DC-3 Pennsylvania Central NC25693 - Pax Retrofit","variant":"Retrofit"}],"electricalComponentIndexes":{"bus":{"MAIN_DC_BUS":1,"MAIN_AC_BUS":2,"BATTERY_BUS":3,"AVIONICS_BUS":4,"LH_ENG_BUS":5,"RH_ENG_BUS":6},"battery":{"MAIN_BATTERY":1,"BATTERY_CART":2},"externalpower":{"EXTERNAL_POWER":1},"generator":{"LH_ALTERNATOR":1,"RH_ALTERNATOR":2},"line":{"MAIN_BATTERY_LINE":1,"BATTERY_CART_LINE":2,"EXTERNAL_POWER_LINE":3,"LH_ALTERNATOR_LINE":4,"LH_ENGINE_BUS_LINE":5,"RH_ALTERNATOR_LINE":6,"RH_ENGINE_BUS_LINE":7,"MAIN_AC_BUS_LINE":8,"BATTERY_BUS_LINE":9,"AVIONICS_BUS_LINE":10,"GENERAL_PANEL_1_LINE":11,"GENERAL_PANEL_2_LINE":12,"STARTER_1_LINE":13,"STARTER_2_LINE":14,"FUEL_PUMP_5_LINE":15,"FUEL_PUMP_6_LINE":16,"STBY_VACUUM_LINE":17,"FLAPS_MOTOR_LINE":18,"AUX_FUEL_PUMP_A_LINE":19,"AUX_FUEL_PUMP_B_LINE":20,"PITOT_HEAT_LINE":21,"PROP_DEICE_LINE":22,"GEAR_MOTOR_LINE":23,"NAV_LIGHT_1_LINE":24,"BEACON_LIGHT_LINE":25,"LANDING_LIGHT_L_LINE":26,"TAXI_LIGHT_LINE":27,"STROBE_LIGHT_1_LINE":28,"INDICATOR_AIRSPEED_LINE":29,"GLARESHIELD_1_LINE":30,"GLARESHIELD_2_LINE":31,"WING_LIGHT_LINE":32,"LOGO_LIGHT_LINE":33,"CABIN_LIGHT_PILOT_LINE":34,"CABIN_LIGHT_COPILOT_LINE":35,"CABIN_LIGHT_PASSENGER_LINE":36,"PEDESTAL_LIGHT_LINE":37,"AVIONICS_1_LINE":38,"PFD_LINE":39,"MFD_LINE":40,"XPNDR_LINE":41,"MARKER_POSITION_LINE":42,"NAV1_LINE":43,"COM1_LINE":44,"NAV2_LINE":45,"COM2_LINE":46,"NAV3_LINE":47,"COM3_LINE":48,"ADC_AHRS_LINE":49,"FIS_LINE":50,"ADF_DME_LINE":51,"AUDIO_LINE":52,"AUTOPILOT_LINE":53,"DIRECTIONAL_GYRO_LINE":54,"ENG_INSTRUMENTS_LINE":55,"GEAR_WRN_LINE":56,"STATIC_HEAT_LINE":57,"ATTITUDE_BACKUP_LINE":58,"SPEED_BACKUP_LINE":59,"LIGHT_RECOGNITION_LINE":60,"LANDING_LIGHT_R_LINE":61,"CABIN_LIGHT_PEDESTAL_LINE":62,"NAV_LIGHT_2_LINE":63,"CABIN_LIGHTS_54_LINE":64,"CABIN_LIGHTS_55_LINE":65,"CABIN_LIGHTS_56_LINE":66,"STARTER_ENERGIZER_LINE":67,"STARTER_MESH_LINE":68},"circuit":{"GENERAL_PANEL_1":1,"GENERAL_PANEL_2":2,"STARTER_1":3,"STARTER_2":4,"FUEL_PUMP_5":5,"FUEL_PUMP_6":6,"STBY_VACUUM":7,"FLAPS_MOTOR":8,"AUX_FUEL_PUMP_A":9,"AUX_FUEL_PUMP_B":10,"PITOT_HEAT":11,"PROP_DEICE":12,"GEAR_MOTOR":13,"NAV_LIGHT_1":14,"BEACON_LIGHT":15,"LANDING_LIGHT_L":16,"TAXI_LIGHT":17,"STROBE_LIGHT_1":18,"INDICATOR_AIRSPEED":19,"GLARESHIELD_1":20,"GLARESHIELD_2":21,"WING_LIGHT":22,"LOGO_LIGHT":23,"CABIN_LIGHT_PILOT":24,"CABIN_LIGHT_COPILOT":25,"CABIN_LIGHT_PASSENGER":26,"PEDESTAL_LIGHT":27,"AVIONICS_1":28,"PFD":29,"MFD":30,"XPNDR":31,"MARKER_POSITION":32,"NAV1":33,"COM1":34,"NAV2":35,"COM2":36,"NAV3":37,"COM3":38,"ADC_AHRS":39,"FIS":40,"ADF_DME":41,"AUDIO":42,"AUTOPILOT":43,"DIRECTIONAL_GYRO":44,"ENG_INSTRUMENTS":45,"GEAR_WRN":46,"STATIC_HEAT":47,"ATTITUDE_BACKUP":48,"SPEED_BACKUP":49,"LIGHT_RECOGNITION":50,"LANDING_LIGHT_R":51,"CABIN_LIGHT_PEDESTAL":52,"NAV_LIGHT_2":53,"CABIN_LIGHTS_54":54,"CABIN_LIGHTS_55":55,"CABIN_LIGHTS_56":56,"STARTER_ENERGIZER":57,"STARTER_MESH":58}}};
 (function(root) {
     "use strict";
     var requestEvent="LOVIS_AUTOMATIC_OWNER_20261122_REQUEST_V1";
     var responseEvent="LOVIS_AUTOMATIC_OWNER_20261122_RESPONSE_V1";
     var api={current:null};
     var generatorAuthorizationLifetime=60000;
+    var electricalComponentCategories={
+        "ELECTRICAL BUS VOLTAGE":"bus",
+        "ELECTRICAL MASTER BATTERY":"battery",
+        "ELECTRICAL BATTERY LOAD":"battery",
+        "ELECTRICAL BATTERY ESTIMATED CAPACITY PCT":"battery",
+        "ELECTRICAL BATTERY LEVEL":"battery",
+        "ELECTRICAL GENERATOR SWITCH":"generator",
+        "ELECTRICAL GENERATOR ACTIVE":"generator",
+        "ELECTRICAL GENERATOR AMPS":"generator",
+        "ELECTRICAL GENERATOR VOLTAGE":"generator",
+        "EXTERNAL POWER AVAILABLE":"externalpower",
+        "EXTERNAL POWER ON":"externalpower",
+        "LINE CONNECTION ON":"line",
+        "ELECTRICAL CIRCUIT AMPS":"circuit",
+        "CIRCUIT ON":"circuit"
+    };
     function error(message){throw new Error(message);}
+    function nativeRead(name,unit,metadata) {
+        if(name.slice(0,2)==="A:")name=name.slice(2);
+        name=name.replace(/'([^']+)'_n/g,"$1");
+        var separator=name.lastIndexOf(":"),category=electricalComponentCategories[name.slice(0,separator).toUpperCase()];
+        if(category) {
+            var component=name.slice(separator+1);
+            if(!/^\d+$/.test(component)) {
+                var indexes=metadata&&metadata.electricalComponentIndexes&&metadata.electricalComponentIndexes[category];
+                var index=indexes&&indexes[component.toUpperCase()];
+                if(!Number.isInteger(index)||index<1)error("unmapped_electrical_component:"+name);
+                name=name.slice(0,separator+1)+index;
+            }
+        }
+        return root.SimVar.GetSimVarValue(name,unit);
+    }
     function secureId() {
         if(!root.crypto||typeof root.crypto.getRandomValues!=="function")error("secure_browser_ids_unavailable");
         var bytes=new Uint8Array(16);root.crypto.getRandomValues(bytes);
@@ -49,7 +80,8 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
     Driver.prototype.read=function(name,unit) {
         if(name==="E:SIMULATION TIME")return this.time;
         if(name.slice(0,2)==="A:")name=name.slice(2);
-        var value=root.SimVar.GetSimVarValue(name,unit);
+        name=name.replace(/'([^']+)'_n/g,"$1");
+        var value=nativeRead(name,unit,this.meta);
         if(typeof value==="boolean")value=value?1:0;
         if(typeof value!=="number"||!Number.isFinite(value))error("invalid_native_read:"+name);
         return value;
@@ -174,7 +206,8 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             fuel_selector_restore_interrupted:9,fuel_selector_restore_unconfirmed:10,
             invalid_fuel_selector_restore:12,fuel_selector_restore_preflight_failed:13,
             projection_unknown:14,unsupported_output_no_projection:15,
-            fuel_selector_restore_previous_unknown:16};
+            fuel_selector_restore_previous_unknown:16,battery_restore_failed:17,
+            battery_service_preflight_failed:18,invalid_native_battery_charge:19};
         var code=Object.prototype.hasOwnProperty.call(codes,this.firstFailure)?codes[this.firstFailure]:
             this.firstFailure.indexOf("invalid_legacy_fuel_selector:")===0?11:99;
         try {
@@ -269,6 +302,11 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                             if((typeof saved==="string"&&saved.trim()==="")||
                                 !Number.isInteger(value)||value<0||value>=routing.length)
                                 error("invalid_legacy_fuel_selector:"+control.key);
+                            if(this.meta.fuelSelectorRestoreEnabled===false) {
+                                owner.set(control.name,"number",value);
+                                console.error("LoVis restored cockpit fuel selector only; native routing was not changed: "+control.key);
+                                return;
+                            }
                             var selector="FUEL TANK SELECTOR:"+engine,route=routing[value];
                             if(route.native.indexOf(owner.get(selector,"number"))===-1) {
                                 pending.push({local:control.name,position:value,selector:selector,native:route.native,
@@ -529,6 +567,14 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
         var driver=new Driver(gauge,root.LovisAutomaticOwnerPrograms20261122);
         api.current=driver;return driver;
     };
+    api.readSimVar=function(name,unit) {
+        var metadata=api.current&&api.current.meta;
+        if(!metadata) {
+            var programs=root.LovisAutomaticOwnerPrograms20261122;
+            metadata=programs&&programs.metadata||root.LovisAutomaticOwnerMetadata20261122;
+        }
+        return nativeRead(name,unit,metadata);
+    };
     api.Driver=Driver;
     function LogClient() {
         this.token=secureId();
@@ -693,12 +739,19 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
     const sdk = window.msfssdk;
     const diagnosticSystems = [
         ["engine", "ENGINE / PROP", "Feather commands are separate from native feathered state and blade angle. Colors use existing model/EFB boundaries, not operating-limit certification."],
-        ["electrical", "ELECTRICAL", "Legacy GENALT LOAD is percent consumed, not output; stopped/zero-capacity readings may be 100%. GENALT BUS AMPS may include battery-backed load, not measured generator output. Backfed voltage alone does not prove supply. Classic cut-in requests breaker closure at 1200 RPM and drop-out at 1150 RPM; a latched request is not proof of power. Classic Online requires selection, rotation, positive generator-bus voltage/load, connection and no failure/relay demand; Retrofit retains its RPM rule. Negative native battery load means charging. Classic reserve integrates native discharge and an assumed SOC-dependent charging taper; it is not native state of charge and does not change native current. Classic cockpit voltage and generator amps are modeled indications. Retrofit retains fixed rates."],
+        ["electrical", "ELECTRICAL", "Native v2 generator amps and volts are source readings; line connection, generator switch, and LoVis fault/cut-in states are shown separately. Classic and Retrofit cockpit ammeters mirror SHIP battery current, not separate generator loads: discharge is negative and charging is a modeled approximation. Native battery load reports discharge, not calibrated charging current. Each variant restores its saved SHIP charge into the native battery, then displays and saves native charge; battery service also updates native charge. V2 circuits model native cranking and provisional energizer and mesh loads. Modeled bus voltage adds an assumed SHIP starter sag; native voltage and the starter interlock are unchanged. Retrofit has not been live-tested. These assumptions require further validation. Generator overcurrent cutout follows the existing RPM/current curve and requires aircraft validation."],
         ["hydraulic", "HYDRAULICS", "Hand-pump count and total pressure are model proxies, not PSI. Native engine pressure is shown separately. Manual flap caches and cowl targets are not proof of native actuation."],
         ["fuel", "FUEL", "Compare pilot selectors/mixture and boost commands with native selector and pump readback. Selector codes are raw values; this view does not change fuel routing."],
         ["avionics", "AVIONICS", "Circuit power does not certify individual radio operation or warning-lamp rendering. Radio and decision heights are native inputs, not a corrected instrument calibration."],
         ["icing", "ICING", "Carb ice is the LoVis model percentage. Pitot switch and circuit power are separate readings; neither certifies a calibrated thermal or icing model."]
     ];
+
+    function readNativeSimVar(name, unit) {
+        const reader = window.LovisAutomaticOwnerBrowser20261122;
+        if (!reader || typeof reader.readSimVar !== "function")
+            throw new Error("owner_simvar_reader_unavailable");
+        return reader.readSimVar(name, unit);
+    }
 
     function generatorTestBaselines(log) {
         return log.filter(entry => entry.startsWith("LOVIS_GENERATOR_TEST:") && entry.includes(":BASELINE:"))
@@ -1095,7 +1148,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 const request = Object.assign({}, prepared.request, { confirm: true });
                 const result = await this.logClient.executeGeneratorTest(request, prepared.identity);
                 status.textContent = "OWNER ACKNOWLEDGED " + result.toUpperCase() +
-                    ". VERIFY CONTROLLER, BREAKER, CONNECTION, BUS AND SAVED MARKERS; THIS IS NOT A PHYSICAL PASS.";
+                    ". VERIFY SWITCH, LINE CONNECTION, BUS AND SAVED MARKERS; THIS IS NOT A PHYSICAL PASS.";
             } catch (error) {
                 console.error("LoVis generator test outcome unknown or refused", error);
                 status.textContent = "OUTCOME UNKNOWN OR REFUSED; DO NOT RETRY. REVIEW SAVED RECORD AND LIVE STATE. " +
@@ -1108,23 +1161,26 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
         generatorSnapshotReadings(title) {
             const definitions = [
                 ["SIM ON GROUND", "bool"], ["BRAKE PARKING INDICATOR", "bool"],
-                ["MOTION SIMULATION", "bool"], ["ELECTRICAL MASTER BATTERY:1", "bool"],
-                ["ELECTRICAL MASTER BATTERY:2", "bool"], ["EXTERNAL POWER ON:1", "bool"],
-                ["ELECTRICAL MAIN BUS VOLTAGE", "volts"], ["L:Lovis_Battery_Charge_Pct", "number"],
-                ["ELECTRICAL BATTERY LOAD:1", "amperes"],
+                ["MOTION SIMULATION", "bool"], ["ELECTRICAL MASTER BATTERY:Main_Battery", "bool"],
+                ["ELECTRICAL MASTER BATTERY:Battery_Cart", "bool"], ["EXTERNAL POWER ON:External_Power", "bool"],
+                ["ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", "volts"], ["L:Lovis_Battery_Charge_Pct", "number"],
+                ["ELECTRICAL BATTERY LOAD:Main_Battery", "amperes"],
                 ["L:Lovis_Persistence_Ready", "number"]
             ];
             for (const i of [1, 2]) {
+                const generator = i === 1 ? "LH_Alternator" : "RH_Alternator";
+                const line = i === 1 ? "LH_Alternator_Line" : "RH_Alternator_Line";
                 definitions.push(
                     ["GENERAL ENG RPM:" + i, "rpm"], ["GENERAL ENG COMBUSTION:" + i, "bool"],
                     ["ENG FAILED:" + i, "bool"], ["L:Lovis_Fail_Eng" + i, "bool"],
                     ["L:Lovis_Fire_Eng" + i, "bool"], ["GENERAL ENG MASTER ALTERNATOR:" + i, "bool"],
                     ["L:DUCKWORKS_SWITCH_DC_GEN" + i + "_Position", "number"],
-                    ["ELECTRICAL GENALT LOAD:" + i, "percent"], ["ELECTRICAL GENALT BUS VOLTAGE:" + i, "volts"],
-                    ["ELECTRICAL GENALT BUS AMPS:" + i, "amperes"],
+                    ["ELECTRICAL GENERATOR SWITCH:" + generator, "bool"],
+                    ["ELECTRICAL GENERATOR ACTIVE:" + generator, "bool"],
+                    ["ELECTRICAL GENERATOR VOLTAGE:" + generator, "volts"],
+                    ["ELECTRICAL GENERATOR AMPS:" + generator, "amperes"],
                     ["L:Lovis_Gen" + i + "_Online", "bool"],
-                    ["ALTERNATOR CONNECTION ON:" + i + ":" + (i + 4), "bool"],
-                    ["ALTERNATOR BREAKER PULLED:" + i + ":" + (i + 4), "bool"],
+                    ["LINE CONNECTION ON:" + line, "bool"],
                     ["L:Lovis_Fail_Gen" + i, "bool"], ["L:Lovis_Fail_Gen" + i + "_Applied", "bool"],
                     ["L:Lovis_Fail_GenReg" + i, "bool"],
                     ["L:Lovis_Gen" + i + "_Relay_Tripped", "bool"],
@@ -1157,7 +1213,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
         readSnapshotValues(title, definitions, prefix) {
             if (SimVar.GetSimVarValue("TITLE", "string") !== title) throw new Error(prefix + "_aircraft_changed");
             return definitions.map(([name, unit]) => {
-                let value = SimVar.GetSimVarValue(name, unit);
+                let value = readNativeSimVar(name, unit);
                 if (unit === "bool" && typeof value === "boolean") value = value ? 1 : 0;
                 if (!Number.isFinite(value) || (unit === "bool" && value !== 0 && value !== 1))
                     throw new Error(prefix + "_invalid_read:" + name);
@@ -1243,7 +1299,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             if (enabled !== 1) return "N/A";
             const state = this.readServiceNumber(prefix + "State");
             return Number.isInteger(state) && state >= 0 && state <= 4
-                ? ["OBSERVING", "OPEN REQUESTED", "ISOLATED BY LOVIS", "CLOSE REQUESTED", "STOPPED - REVIEW BREAKER"][state]
+                ? ["OBSERVING", "OPEN REQUESTED", "ISOLATED BY LOVIS", "CLOSE REQUESTED", "STOPPED - REVIEW LINE"][state]
                 : "N/A";
         }
         refresh() {
@@ -1323,7 +1379,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             });
             for (const index of [1, 2]) {
                 const isolation = this.generatorIsolation(index);
-                if (isolation === "STOPPED - REVIEW BREAKER" || isolation === "N/A")
+                if (isolation === "STOPPED - REVIEW LINE" || isolation === "N/A")
                     sqk.push("GEN " + index + " CONTROL: " + isolation);
             }
             const maintenance = this.maintenanceStatus();
@@ -1369,7 +1425,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             const read = (name, unit) => {
                 if (!available) return null;
                 try {
-                    const value = SimVar.GetSimVarValue(name, unit);
+                    const value = readNativeSimVar(name, unit);
                     if (unit === "bool" && typeof value === "boolean") {
                         this.diagnosticErrors.delete(name);
                         return value ? 1 : 0;
@@ -1475,26 +1531,26 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 ["Overheat counter", engine(i => "L:eng" + i + "failcount", "number", v => number(v, 0), counter)]
                 ],
                 electrical: () => [
-                    ["SHIP master", shared("ELECTRICAL MASTER BATTERY:1", "bool", flag, active)],
-                    ["CART master", shared("ELECTRICAL MASTER BATTERY:2", "bool", flag, active)],
-                    ["External power available", shared("EXTERNAL POWER AVAILABLE:1", "bool", flag, active)],
-                    ["External power ON", shared("EXTERNAL POWER ON:1", "bool", flag, active)],
-                    ["Native main bus", shared("ELECTRICAL MAIN BUS VOLTAGE", "volts", v => number(v, 2, " V"))],
+                    ["SHIP master", shared("ELECTRICAL MASTER BATTERY:Main_Battery", "bool", flag, active)],
+                    ["CART master", shared("ELECTRICAL MASTER BATTERY:Battery_Cart", "bool", flag, active)],
+                    ["External power available", shared("EXTERNAL POWER AVAILABLE:External_Power", "bool", flag, active)],
+                    ["External power ON", shared("EXTERNAL POWER ON:External_Power", "bool", flag, active)],
+                    ["Native main bus", shared("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", "volts", v => number(v, 2, " V"))],
                     ["LoVis bus voltage", shared("L:Lovis_Calc_Bus_Volts", "number", v => number(v, 2, " V"))],
                     ["Brightness factor", shared("L:Lovis_Bus_Brightness_Factor", "number", v => number(v, 3))],
-                    ["Native SHIP battery load", shared("ELECTRICAL BATTERY LOAD:1", "amperes", v => number(v, 2, " A"))],
-                    ["LoVis battery reserve", shared("L:Lovis_Battery_Charge_Pct", "number", v => number(v, 2, "%"))],
+                    ["Native SHIP battery load", shared("ELECTRICAL BATTERY LOAD:Main_Battery", "amperes", v => number(v, 2, " A"))],
+                    ["LoVis SHIP battery charge (native)", shared("L:Lovis_Battery_Charge_Pct", "number", v => number(v, 2, "%"))],
                     ["Generator master", engine(i => "GENERAL ENG MASTER ALTERNATOR:" + i, "bool", flag, active)],
                     ["Generator switch position", engine(i => "L:DUCKWORKS_SWITCH_DC_GEN" + i + "_Position", "number", v => number(v, 0))],
                     ["Generator RPM", engine(i => "GENERAL ENG RPM:" + i, "rpm", v => number(v, 0))],
-                    ["Native generator load consumed", engine(i => "ELECTRICAL GENALT LOAD:" + i, "percent", v => number(v, 2, "%"))],
-                    ["Generator-bus load", engine(i => "ELECTRICAL GENALT BUS AMPS:" + i, "amperes", v => number(v, 2, " A"))],
-                    ["Generator-bus voltage", engine(i => "ELECTRICAL GENALT BUS VOLTAGE:" + i, "volts", v => number(v, 2, " V"))],
-                    ["Generator connection", engine(i => "ALTERNATOR CONNECTION ON:" + i + ":" + (i + 4), "bool", flag)],
-                    ["Generator breaker pulled", engine(i => "ALTERNATOR BREAKER PULLED:" + i + ":" + (i + 4), "bool", flag, v => v === 1 ? "ink-warn" : "")],
+                    ["Generator switch", engine(i => "ELECTRICAL GENERATOR SWITCH:" + (i === 1 ? "LH_Alternator" : "RH_Alternator"), "bool", flag, active)],
+                    ["Generator active", engine(i => "ELECTRICAL GENERATOR ACTIVE:" + (i === 1 ? "LH_Alternator" : "RH_Alternator"), "bool", flag, active)],
+                    ["Generator output current", engine(i => "ELECTRICAL GENERATOR AMPS:" + (i === 1 ? "LH_Alternator" : "RH_Alternator"), "amperes", v => number(v, 2, " A"))],
+                    ["Generator output voltage", engine(i => "ELECTRICAL GENERATOR VOLTAGE:" + (i === 1 ? "LH_Alternator" : "RH_Alternator"), "volts", v => number(v, 2, " V"))],
+                    ["Generator line connected", engine(i => "LINE CONNECTION ON:" + (i === 1 ? "LH_Alternator_Line" : "RH_Alternator_Line"), "bool", flag)],
                     ["LoVis Online diagnostic", engine(i => "L:Lovis_Gen" + i + "_Online", "bool", flag)],
                     ["Generator isolation", isolation()],
-                    ["Cut-in latch (Classic)", cutIn()],
+                    ["Cut-in latch", cutIn()],
                     ["Generator health", engine(i => "L:Lovis_Wear_Gen" + i + "_Health", "number", v => number(v, 2, "%"), health)],
                     ["Generator failure", engine(i => "L:Lovis_Fail_Gen" + i, "bool", flag, failure)],
                     ["Regulator fault flag", engine(i => "L:Lovis_Fail_GenReg" + i, "bool", flag, failure)],
@@ -1503,9 +1559,9 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                     ["Beacon lights", shared("LIGHT BEACON ON", "bool", flag, active)],
                     ["Landing lights", shared("LIGHT LANDING ON", "bool", flag, active)],
                     ["Avionics master", shared("AVIONICS MASTER SWITCH", "bool", flag, active)],
-                    ["Avionics circuit power", shared("CIRCUIT AVIONICS ON", "bool", flag, active)],
+                    ["Avionics circuit power", shared("CIRCUIT ON:Avionics_1", "bool", flag, active)],
                     ["Pitot heat switch", shared("PITOT HEAT", "bool", flag, active)],
-                    ["Pitot circuit power", shared("CIRCUIT PITOT HEAT ON", "bool", flag, active)]
+                    ["Pitot circuit power", shared("CIRCUIT ON:Pitot_Heat", "bool", flag, active)]
                 ],
                 hydraulic: () => [
                     ["Native engine pressure", engine(i => "ENG HYDRAULIC PRESSURE:" + i, "psi", v => number(v, 1, " PSI"))],
@@ -1537,8 +1593,8 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 ],
                 avionics: () => [
                     ["Avionics master", shared("AVIONICS MASTER SWITCH", "bool", flag, active)],
-                    ["Avionics circuit power", shared("CIRCUIT AVIONICS ON", "bool", flag, active)],
-                    ["Native main bus", shared("ELECTRICAL MAIN BUS VOLTAGE", "volts", v => number(v, 2, " V"))],
+                    ["Avionics circuit power", shared("CIRCUIT ON:Avionics_1", "bool", flag, active)],
+                    ["Native main bus", shared("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", "volts", v => number(v, 2, " V"))],
                     ["Radio height", shared("RADIO HEIGHT", "feet", v => number(v, 1, " ft"))],
                     ["Decision height", shared("DECISION HEIGHT", "feet", v => number(v, 1, " ft"))],
                     ["Altitude above ground", shared("PLANE ALT ABOVE GROUND", "feet", v => number(v, 1, " ft"))]
@@ -1547,7 +1603,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                     ["Ambient temperature", shared("AMBIENT TEMPERATURE", "Celsius", v => number(v, 1, " C"))],
                     ["LoVis carb ice", engine(i => "L:Lovis_Carb_Ice_" + i, "number", v => number(v, 2, "%"), carbIce)],
                     ["Pitot heat switch", shared("PITOT HEAT", "bool", flag, active)],
-                    ["Pitot circuit power", shared("CIRCUIT PITOT HEAT ON", "bool", flag, active)],
+                    ["Pitot circuit power", shared("CIRCUIT ON:Pitot_Heat", "bool", flag, active)],
                     ["On ground", shared("SIM ON GROUND", "bool", flag)]
                 ]
             };
@@ -1562,10 +1618,10 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 ? "READ ONLY | OWNER: " + owner + " | 0.5 s UPDATES. PAUSE MAY HOLD VALUES; NON-ACTIVE OWNER: MODEL/LOVIS MAY BE STALE."
                 : "READ ONLY — SIMVAR API UNAVAILABLE; READINGS CANNOT BE VERIFIED.";
             root.querySelector("#diagnostics-power").innerHTML =
-                "BATTERY: " + colored(read("ELECTRICAL MASTER BATTERY", "bool"), flag, active, "span") +
+                "BATTERY: " + colored(read("ELECTRICAL MASTER BATTERY:Main_Battery", "bool"), flag, active, "span") +
                 "  |  CHARGE: " + colored(read("L:Lovis_Battery_Charge_Pct", "number"), v => number(v, 1, "%"),
                     v => percent(v) ? this.cls(v, 60, 35) : "", "span") +
-                "  |  MAIN BUS: " + number(read("ELECTRICAL MAIN BUS VOLTAGE", "volts"), 1, " V");
+                "  |  MAIN BUS: " + number(read("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", "volts"), 1, " V");
             root.querySelector("#diagnostics-body").innerHTML = rows.map(([label, reading]) =>
                 `<tr><td>${label}</td>${reading.values.join("")}<td class="lovis-diag-source">${reading.source}</td></tr>`
             ).join("");

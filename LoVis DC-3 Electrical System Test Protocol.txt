@@ -1,12 +1,490 @@
 LOVIS DC-3 ELECTRICAL SYSTEM - PROPOSED SIMULATOR TEST PROTOCOL
 =============================================================
-This is a test plan, not an aircraft manual or historical authority.
-Selected Classic power checks passed live on November 22, 2026; remaining
-electrical behavior still requires validation. Test Classic only;
-Retrofit-specific work and testing are deferred. Do not clear existing
-squawks, service components, inject failures or change health for these tests.
+This is a test plan, not an aircraft manual or historical authority. The
+historical live observations below document the earlier v1 candidate; the
+initial v2 observation and its limitation are recorded in the status below.
 
-PILOT-FACING CLASSIC CANDIDATE - INSTALLED, PARTIALLY LIVE-TESTED
+CURRENT SOURCE STATUS - V2 MIGRATION CANDIDATE
+The Retrofit electrical parity candidate is installed but not yet live-tested.
+It applies the Classic native SHIP charge restore and
+tracking, source and distribution behavior, ammeters, modeled starter sag,
+dimming and low-voltage isolation to Retrofit. On first admission it restores
+the existing Retrofit record's approximate reserve into native SHIP charge;
+the record stays separate from Classic. Verify this migration, all Retrofit
+controls and source transitions when simulator testing is resumed.
+
+The experimental starter auxiliary-load candidate is installed and has had
+limited Classic live checks. At 28 V its assumed energizer current is 200 A for
+one second, then 90 A; mesh adds 20 A before native starter engagement. These
+are provisional estimates, not verified DC-3 ratings. A low-current isolated
+bench confirmed V2 global-variable binding and nearly zero off-state current,
+but not the DC-3's heavy loads or starter transition. The bench's exterior-model
+update stopped in cockpit view; an existing Eastern N18124 Classic cockpit
+update continued in cockpit and external views. Verify the new controller
+across views and the other variants live. The controller clears stale commands
+and waits for
+both selectors to be neutral before arming. The existing >22 V starter bridge
+remains unchanged; auxiliary loads may prevent engagement on a partially
+discharged SHIP battery. CART is the normal starting source. Do not alter
+SHIP charge or perform a SHIP crank
+without separate authorization.
+
+Classic starter-load checks (2026-11-25): CART held 29.62 V. Right energize
+alone drew about 212 A initially, then 95 A; right mesh alone drew 21 A. Both
+loads returned essentially to zero when released. Left and right combined
+controls each engaged the native starter, with no auxiliary/native overlap
+in the sampled trace. A normal right-engine CART start succeeded. In separately
+approved SHIP-only tests near 96% charge, energize alone produced about 178 A
+inrush, then 79 A spin-up; voltage fell from 24.990 V to a sampled 24.564 V
+minimum. Mesh alone drew about 17.8 A and voltage fell from 24.974 to 24.900 V.
+The user saw no voltmeter movement in either test. Neither test cranked.
+Afterward SHIP and CART were off and native/saved charge matched at 95.269%.
+These are simulator observations, not documented aircraft ratings; Retrofit,
+partially discharged SHIP starts and transient gauge response remain unverified.
+
+Additional user-approved Classic SHIP starter characterization (2026-11-25):
+at approximately 94% charge, the pre-load bus was 24.934 V and SHIP load
+22.92 A. Energizer alone reached a sampled minimum of 24.509 V; both controls
+before cranking reached 24.528 V; with native starter active the sampled
+minimum was 24.406 V. Peak SHIP current during cranking was 381.58 A at
+24.520 V, not at the minimum-voltage sample. Ignition and magnetos were off,
+combustion remained off, and the user saw no voltmeter movement. The recorder
+stopped when the selectors returned neutral and did not capture the complete
+starter coast-down. The later stopped snapshot confirmed both starters and
+sources off, and native and LoVis charge matched near 92.92%. This is the
+unchanged native-voltage baseline, not the proposed additional sag model.
+
+Classic and Retrofit starter-sag candidate: with SHIP discharging and neither CART nor a
+generator supplying, the LoVis modeled voltage subtracts a bounded correction
+proportional to energizer and mesh circuit current. Provisional coefficients
+target 2-3 V total energizer sag plus 1-2 V more for mesh near full charge.
+When native cranking replaces auxiliary loads, the native starter circuit
+current scales the correction instead. These separately tuned effects are
+simulator assumptions, not measured battery resistance or historical ratings.
+The native bus voltage and >22 V starter bridge are unchanged, so their values
+can differ from the modeled voltmeter and LoVis-dependent effects. CART is
+unchanged; Retrofit is not yet live-tested.
+
+Classic SHIP starter-sag candidate live check (2026-11-25): the user observed
+voltmeter sag for energize and mesh. In the final authorized right-starter test,
+modeled voltage was 24.849 V at rest, 22.452 V before mesh (2.397 V drop),
+21.153 V before native cranking (another 1.299 V drop), and reached 21.016 V
+during native cranking. At that minimum native voltage was 24.312 V and native
+starter circuit current was 151.95 A. The correction recovered as native
+starter current decreased. Ignition and magnetos remained off and combustion
+did not occur. Both earlier attempts released mesh before the native starter
+engaged; visible prop animation is not proof of native starter engagement.
+After the final test both engines, starters, SHIP and CART were off; native
+and LoVis charge matched near 89.78%. This verifies one Classic SHIP case, not
+exact gauge calibration, source transfer, lower-charge behavior, or Retrofit.
+
+Generator ammeter reference: the DC-3 Ground Training Manual, PDF page 15
+(GTM 2.3), describes one ammeter per generator indicating its supplied load.
+The Canadian Pacific DC-3 Flight Manual, PDF page 11 (3-3), likewise describes
+the meters as indicating generator load. With both generators off, ordinary
+SHIP discharge therefore does not call for a negative generator-ammeter reading.
+The C-47B maintenance manual, PDF page 535 (printed 446A), describes a brief
+reverse-current indication during a relay release check; that is generator
+reverse current before the relay opens, not normal battery-load indication.
+The exact wiring of the simulated installation is not independently documented.
+
+Classic and Retrofit ammeter candidate: at the user's request both needles
+mirror signed SHIP battery current (-80/+80 A), negative for discharge and
+positive for modeled charging. The single simulated 24 V battery represents
+the series pair; copying its current to both needles is an explicit display
+assumption, not verified shunt wiring. SHIP off centers both needles. The EFB
+retains separate generator readings. Neither a zero nor a negative battery
+indication alone identifies which generator is off or failed. Retrofit remains
+unverified in the simulator.
+
+Classic live check (2026-11-25): with SHIP on and generators off, the user
+reported both needles near -28 A; a subsequent snapshot read 22.95 A discharge.
+The user reported both near -50 A with landing lights on. After the lights
+had been switched off and on again, a snapshot with both on read 49.72 A;
+the readings were not simultaneous. Both returned to zero with SHIP off.
+After a user-approved CART start, GEN 2 online and SHIP on, modeled battery
+current was -4.57 A (charging) and the user saw both needles slightly positive.
+Switching GEN 2 off moved both negative; a subsequent off-state snapshot read
+25.65 A SHIP discharge. GEN 2 was restored and the aircraft shut down normally.
+Both engines, ignition, SHIP, CART and lights were off afterward; native and
+LoVis charge matched near 93.98%. This validates direction and response at
+these points, not exact scale calibration, individual-failure identification,
+or Retrofit behavior.
+
+Classic native-charge synchronization candidate (2026-11-24):
+An approved, single SimConnect ELECTRICAL BATTERY LEVEL:1 write in percent
+restored native SHIP from about 95.49% to the saved 51.88177%; LEVEL and
+estimated-capacity readbacks matched. Sources and engines stayed off, and
+the saved record was unchanged. Estimated capacity itself is read-only.
+SHIP-only voltage subsequently measured about 23.66 V. A right-start trace
+near 49.88% native charge measured 23.516 V before cranking, 20.118 V minimum
+while starter-active (3.40 V sag), and 20.061 V just after release. Peak
+current was 275.42 A at a different instant. The pilot reported two tries;
+native active intervals must not be treated as separate pilot attempts.
+The successful running engine was verified after the trace ended. Ambient
+and cylinders were near -14.8 C, not a verified oil/battery cold soak.
+The approximately 23 V steady-state needle agreed with the debugger.
+On 2026-11-25 the user confirmed the needle rose and returned to zero as
+SHIP was switched on and off with engines stopped. Visible movement during
+starter sag itself remains unverified.
+
+The source candidate now restores each Classic livery's saved charge using
+the native WASM setter before Ready=2, then reads and saves native LEVEL,
+including zero and SHIP-off operation. Classic service writes native charge
+only while service is requested, motion simulation is advancing, the
+aircraft is on ground with parking brake set, and engines/starters are
+stopped. Each write requires matching saved-charge output and verified
+LEVEL/estimated-capacity readback; failure fences without retry.
+Native solver Major=2/Minor=0, voltmeter animation and working start/fuel
+fixes are unchanged. Retrofit reserve accounting is unchanged and live
+Retrofit testing is deferred. Earlier separate-reserve entries are history.
+After deployment/reload, verify the current Classic livery, Ready=2, saved
+charge/native LEVEL agreement and native voltage; then verify ordinary
+native discharge is saved without repeated resets. Only explicitly approved
+parked service may increase the saved charge during live service validation.
+Live Classic result (2026-11-25): Eastern N18124 loaded Ready=2 with native
+LEVEL, estimated capacity and LoVis charge at 36.35284%. With SHIP alone,
+native charge declined from 36.26439% to 36.16208% over 15 seconds; LoVis
+followed within 0.0012 percentage points, bus voltage was about 23.13 V and
+discharge current about 21.26 A. With SHIP off, charge stabilized at
+36.03499%; after End Flight and reloading the same Classic, all three
+charge readings were 36.03498%, Ready=2 and stop reason 0. User-approved
+line service replenished battery to 100%, both oil tanks to 29 gallons and
+hydraulics to 100%. A second reload retained these values, Ready=2 and stop
+reason 0. The earlier approximately 48% reading was from the previous
+session; when or why it declined to 36.35% is unknown. Other Classic
+liveries, zero charge and Retrofit have not been verified live here.
+
+Classic V2 normal generator and distribution checks (2026-11-25):
+Eastern N18124, parked with brake set, started both engines on CART. At
+approximately 1,240-1,267 RPM each enabled generator produced 28 V. While
+CART held the bus at 29.62 V the connected generators showed zero current;
+selecting SHIP disconnected CART and transferred the bus to the generators.
+Each generator alone maintained 28 V and showed about 27.69 A before pitot
+heat and 32.94 A with pitot heat. The user confirmed both ammeters responded.
+With both generators on, pitot off gave about 13.88 A each; pitot on gave
+about 16.50 A each. Switching either generator off under pitot load left
+the other supplying about 32.98-32.99 A with the bus at 28 V.
+At approximately 1,038 RPM right and 1,028 RPM left, the respective
+generator disconnected without a trip and SHIP supplied about 25.05 V;
+each reconnected at about 1,242-1,260 RPM and restored 28 V and charging.
+These are observed points, not precisely measured cut-in/cut-out thresholds.
+With both landing lights on, one generator showed about 58.42 A; both
+generators showed about 29.20 A each. Individual light channels gave
+about 21.61 A per generator. The user confirmed ammeter response.
+Avionics remained powered at 28 V on generators and about 25.01 V on SHIP
+after both generators were switched off; both returned to 28 V and native
+charge rose after generators were switched on. With SHIP off both generators
+still held 28 V and the radios on; the EFB showed 16.37 A and 28 V for each,
+matching native telemetry. Battery current reports discharge only.
+After normal shutdown, both engines and sources were off, bus 0 V, native
+and LoVis charge 97.85962%, Ready=2 and stop reason 0. These are normal
+operating checks, not fault injection or validation of absolute ratings.
+
+SHIP landing-light sag check (2026-11-25): with engines and other sources
+off at approximately 97-98% charge, voltage/current measured 25.026 V and
+23.007 A with lights off, 24.909 V and 49.869 A with both lights on, then
+25.009 V and 22.991 A with lights off. The approximately 0.12 V initial
+drop includes intervening discharge; the observed recovery was about 0.10 V.
+The user saw no needle movement during the light switch-on. The small
+native-voltage change and 30 V gauge range are relevant; this observation
+alone does not establish a frozen needle or its response to starter sag.
+SHIP and both lights were returned off; native and LoVis charge matched
+at 96.9094% with Ready=2.
+
+With explicit approval, native SHIP charge was temporarily set from
+96.9094% to 55% and both native readbacks and LoVis charge verified. At
+about 54.90% the lights-off baseline was 23.761 V/21.844 A; with both
+landing lights it was 23.125 V/46.296 A at 54.51%; after switching lights
+off it was 23.739 V/21.824 A at 54.24%. The user reported the needle
+barely moved. The roughly 0.61 V recovery is a closer comparison than the
+0.64 V pre/post difference because charge fell between readings; neither
+is a simultaneous transient measurement.
+The user requested a SHIP-powered starter-sag characterization and operated
+the right starter with ignition and magnetos off, so no combustion was
+intended. Immediately before starter activity the bus was 23.698 V at
+53.03%; the minimum sampled while active was 20.829 V at 52.73%, about
+2.87 V lower, with the LoVis input at 20.873 V. Peak sampled current was
+275.69 A at a different instant. Seven active samples below 22 V extended
+over approximately 1.78 seconds. The user reported no visible needle
+movement. The recorder captured the attempt but stopped later because a
+concurrent analysis read locked its output file; it is not a continuous
+complete trace. The approved original 96.9094% was restored and both native
+and LoVis readbacks matched. A later source comparison consumed some charge:
+the user saw the voltmeter move from about 30 to 25 as CART was replaced by
+SHIP; measured voltage was 29.620 to about 25.001 V. Both sources were
+returned off with charge at 96.5100%, Ready=2 and stop reason 0.
+The gauge responds to the sustained source change; this does not establish
+why its shorter starter-sag movement was not observed. No animation
+modification or energizer-load calibration was made.
+
+For a user-approved visual repeat, SHIP charge was temporarily set to 55%
+from 96.5100%. The user reported the needle barely moved, but telemetry
+showed no starter-active samples, engine RPM, or significant battery-load
+increase: the right energizer counter peaked at 62 while the starter bridge
+requires it above 70. This was not a valid crank-sag observation. SHIP was switched
+off and the original 96.5100% restored and verified in both native readbacks
+and LoVis. The earlier approximately 2.87 V crank result remains valid.
+A second approved repeat also did not crank, with the counter peaking at 60.
+Telemetry and the Duckworks starter code show that this counter increases
+only while both the right energizer and mesh are held; holding energizer
+alone does not advance it. The instructions incorrectly emphasized extra
+energizer-only time rather than holding both long enough. SHIP was switched
+off and 96.5100% restored and verified again.
+On the next user-approved repeat at 55%, SHIP-only energizer selection
+showed approximately 23.76 V and 21.84 A, with no meaningful change from
+baseline. Holding both right switches likewise showed about 23.76 V and
+21.84 A until native starter-active appeared approximately 7.1 seconds
+after mesh selection. During starter-active, the sampled bus minimum was
+21.214 V, versus 23.758 V just before activation; peak current was 275.8 A
+at a different instant. Ignition and magnetos were off and combustion
+remained off. The user saw no immediate drop when energizing or meshing,
+but did see a later drop. Native and LoVis charge were restored to 96.5100%
+with Ready=2 and stop reason 0. This confirms the current implementation
+does not separately represent the energizer electrical load; it does not
+establish a specific actual aircraft energizer or mesh-current rating.
+
+Energizer/mesh audio compatibility: a CART-only check on 2026-11-24 returned
+29.620 V on the V2 main bus and 0 for the legacy voltage in volts and boolean
+units. Both engines, ignition, pumps, energizer and mesh remained off.
+The inherited four starter sound gates still required legacy voltage >=21.
+LoVis sound.xml now preserves the installed Castering/Icing sound configuration
+with only these four gates changed to ELECTRICAL BUS VOLTAGE in VOLTS, index 1
+(MAIN_DC_BUS), retaining the 21 V threshold. Third-party files and banks remain
+unchanged. After reloading, check energizer audio with CART only and mesh OFF.
+Do not attempt a combustion start until the separate fuel investigation is
+ready. Any separately agreed brief mesh audio check uses ignition and magnetos
+off, mixture cutoff and boost off.
+Live sound result after reload: the user confirmed right mesh audio returned
+in a brief CART-powered check with ignition and magnetos off, mixture cutoff,
+and boost off. Energizer was tentatively heard, not separately confirmed; the
+left-side sounds remain untested. A post-test snapshot showed both engines
+stopped and owner Ready=2. No fuel-pressure or starting fix is claimed.
+
+Parked fuel/mixture checks in Eastern N18124 Classic: CART/right boost and
+RIGHT MAIN gave 29.620 V, 101 gallons selected, and both native and Duckworks
+fuel availability ON. Cutoff: Duckworks raw pressure 0, needle about 7.5.
+Mixture 75.66%: raw pressure 15, needle 15. Auto-Lean 52.30%: raw pressure 7,
+needle about 11. LoVis's formula gives 14.5 for the cutoff/Auto-Lean inputs;
+the observations strongly support the two existing gauge drivers blending.
+Neither the indicated nor raw animation value proves native fuel pressure.
+No gauge change is part of the priming compatibility fix.
+
+The inherited Duckworks rough-start primer update required legacy bus voltage
+>22 V, but the live legacy read was 0 with V2 bus at 29.620 V. Primer count
+and native mixture stayed 0 in the parked snapshots; native primer was OFF
+when sampled, so no live primer pulse was captured. Both cockpit variants now
+use Lovis_Ruff_Start_V2, preserving the installed Duckworks rough-start logic
+except for its voltage read, which uses the V2 MAIN_DC_BUS. The original >22 V
+threshold, temperature-dependent rates, 10 Hz update, decay and mixture logic
+are unchanged. Verify primer accumulation with ignition/magnetos, energizer
+and mesh OFF before considering another combustion start.
+Live verification on 2026-11-25 UTC after reload: with CART 29.620 V, legacy
+voltage 0 and ignition/starter OFF, right priming increased the Duckworks
+counter from 0 to about 0.94 and native mixture from 0% to about 28%. Native
+primer was OFF in the subsequent readings. The user then reported a normal
+CART-powered Engine 2 start. Three snapshots confirmed combustion ON, about
+1,135-1,138 RPM, native pressure about 15.27 PSI, starter OFF, rough-start flag
+0 and owner Ready=2; Engine 1 remained stopped at that point.
+The subsequent left-engine CART test succeeded after selecting LEFT MAIN;
+the user reported forgetting that selector on the first attempt. Three
+snapshots confirmed selector 19, about 100.91 gallons selected, native fuel
+availability ON, combustion ON, about 1,082 RPM and native pressure 15.25 PSI.
+Both engines were running, both starters OFF, left primer OFF and owner
+Ready=2. Both Classic CART starts are verified.
+After normal shutdown, SHIP-only baseline voltage was about 25.077 V, native
+battery capacity 99.84% and separate LoVis reserve 58.88%; neither was reset.
+The user subsequently reported restarting both engines on SHIP. Three
+post-start snapshots confirmed both combustion states ON, left speed about
+1,060-1,061 RPM, right about 1,055 RPM, both pressures about 15.25 PSI and
+both starters OFF. SHIP was ON, CART/external power/generators OFF, bus voltage
+about 25.045 V and owner Ready=2. These are warm restarts, not verification of
+SHIP cold-start priming; no cranking-voltage minimum was captured. Retrofit
+starts remain untested.
+All 65 engine-integration tests pass. The inherited rough-start template
+comparison shows only its voltage source changes. Full cockpit XML parsing
+reports an unchanged pre-existing error at line 1710; the new template parses,
+and comparison with the installed cockpits isolates changes to the two
+rough-start bindings for the priming fix.
+
+Separate fuel-gauge correction: both variants now call Lovis_Fuel_Press_Update
+instead of Duckworks_Fuel_Press_Template. The inherited 20 Hz pressure and
+fuel-availability update is retained verbatim, without its needle animation.
+LoVis's existing formula/length/lag now provide the sole needle driver.
+No pressure target, priming, startup or native engine configuration changes
+are included in this correction. Verify parked with selected fuel, CART and
+boost ON, ignition/magnetos/energizer/mesh OFF: expect about 14.5 at cutoff
+and Auto-Lean, and 15 when Duckworks raw pressure is 15. Compare raw values
+with the earlier 0/7/15 readings; no combustion start is needed for this check.
+Single-driver gauge live verification after reload in Eastern N18124 Classic
+on 2026-11-25 UTC: at cutoff both needles read 14.5 while both raw Duckworks
+values were 0, with CART 29.620 V, both main tanks selected and both boosts ON.
+At Auto-Lean (left 47.41%, right 49.07%), both raw values became 7 but both
+needles remained 14.5, replacing the earlier roughly 11 blended indication.
+After mixtures cutoff and pumps/CART/SHIP/generators OFF, the user reported
+both needles 0; two snapshots confirmed bus 0 V, raw values 0, both engines,
+starters and primers OFF, and owner Ready=2. No combustion start was needed.
+All 67 engine-integration tests pass; inherited update/frequency/node binding
+parity is verified. Live gauge results apply to Classic, not yet Retrofit.
+
+CLASSIC SHIP COLD-CYLINDER START - 2026-11-25 UTC
+The -15 C preset produced air/cylinder temperatures near -14.8 C. Native oil
+leveled near -4.9 C rather than satisfying the proposed within-2-C oil soak
+criterion. The user approved proceeding with these actual temperatures.
+No engine settings were changed. Battery temperature was not measured; this
+does not validate an oil/battery soak at -15 C.
+Fresh-load native battery capacity was 100%, separate LoVis reserve 56.70%.
+SHIP-only baseline was 25.076 V/23.053 A, native capacity 99.81% and separate
+reserve 56.50%; neither was manually reset.
+
+A 675-snapshot read-only trace captured two right-engine starter intervals
+with SHIP ON, CART/generators OFF and the left engine stopped throughout.
+The user reported a short primer hold before the first attempt. Its initial
+primer count/native mixture were about 0.21/0%; brief combustion did not
+persist. The second started at about 0.93/17.43% and achieved sustained
+starter-released combustion. This is a second-attempt success, not a verified
+first-attempt start.
+Bus voltage fell from 25.039 V pre-crank to 24.555 V with starter active;
+the sequence minimum was 24.541 V just after release, about 0.50 V sag.
+Peak SHIP load was 293.78 A. Native/LoVis voltage differed by at most 0.034 V;
+the LoVis minimum was 24.541 V. The user saw no voltmeter movement; visual
+needle travel was not independently measured. These readings do not certify
+the real-aircraft sag magnitude or behavior of a depleted/cold-soaked battery.
+The reported 19 fuel-pressure indication is consistent with the existing
+boost-ON running formula (native pressure plus 3.5). Later with boost OFF,
+telemetry confirmed about 1,047 RPM, combustion ON, native/raw pressure
+15.244 PSI, primer/starter OFF, rough-start flag 0 and owner Ready=2.
+After shutdown, the user reported needle 0; final telemetry confirmed both
+engines stopped, SHIP/CART OFF and bus 0 V. No Retrofit live test was performed.
+
+The repository systems.cfg is now MSFS 2024 modular electrical Version 2.
+The six-bus layout and circuit indices 1-56 are preserved, and the maintenance
+package was rebuilt from the repository. Offline engine-integration checks
+pass 62/62. Native v2 loads and the native lead-acid model own electrical
+loads and bus sag; no custom v1 sag formula or manual generator charge-share
+calculation is used. Classic and Retrofit share this network.
+
+The previous v2 package was loaded in Eastern N18124 Classic, parked with SHIP
+on and CART, external power, generators and engines off. Native buses read
+25.078 V and SHIP battery load was about 23.054 A, but the cockpit LoVis
+voltmeter and LoVis electrical sample/current outputs stayed at zero while the
+owner remained Ready=2 and its callback time advanced. The cause was named v2
+component identifiers being passed as strings. The source now resolves them
+through numeric indexes derived from systems.cfg in the cockpit owner, EFB,
+native generator preflight and telemetry reader.
+
+The correction is rebuilt and offline-validated: 117 owner, 29 EFB diagnostics
+and 62 engine-integration tests pass, along with the telemetry mapping test.
+The indexed-read correction is deployed and live-verified in Eastern N18124
+Classic. Parked with SHIP on, CART/external power/generators/engines off, owner
+readiness was 2 and stop reason 0. Native bus voltage was 25.0756 V and the
+LoVis input was 25.0756 V; native battery load was 23.052 A and LoVis modeled
+current was 23.049 A. The user confirmed the cockpit voltmeter showed about
+25 V. The EFB showed native and LoVis bus voltage at 25.06 V, brightness 1.000,
+native SHIP battery load 23.03 A and reserve 82.01%.
+
+Parked load checks confirmed the readback path: avionics ON produced 25.019 V
+and 29.254 A, versus 25.038 V and 23.018 A after switching avionics OFF. NAV
+lights ON powered circuits 14 and 53 and produced 25.012 V and 25.079 A;
+switching them OFF returned 25.016 V and 22.998 A. LoVis current matched native
+battery load to within 0.00002 A in these snapshots. CART-only produced
+29.620 V; native CART battery load reported 27.230 A while LoVis SHIP current
+was zero and SHIP reserve held at about 80.03%. This is an observation, not a
+validated cart-voltage/current target.
+
+A normal right-engine start attempt did not crank. In a read-only live
+snapshot, the v2 bus was 24.846 V while legacy `ELECTRICAL MAIN BUS VOLTAGE`
+read 0 V. The installed Duckworks startup template uses that legacy value for
+its >22 V starter gate. A narrow `Lovis_Starter_V2_Bridge` now checks the v2
+main bus while retaining the existing selector positions and prop-animation
+threshold; both Classic and Retrofit reference it. The bridge passes the
+62 engine-integration tests. It was briefly installed with MSFS closed, after
+backing up the replaced XML and layout files. MSFS then remained on the
+loading globe with a spinner and no visible error. The process was responsive;
+the local BuilderLogError.txt predates this attempt and contains no current
+diagnostic. With MSFS closed, the exact pre-bridge behavior and cockpit XML
+files were restored. The installed v2 systems.cfg and owner JS/WASM were not
+changed. All 39 layout entries validate and both installed-only probes remain.
+The cause of the first loading failure is unconfirmed; at that stage, the
+candidate was back in the workspace for investigation. The later simplified
+bridge installation and live load verification are recorded below.
+
+After rollback, the user restarted MSFS and loaded Eastern N18124 Classic.
+Parked with brakes set, three read-only snapshots showed owner Ready=2/stop=0,
+both engines stopped, and all sources off with both native and LoVis buses at
+0 V. With SHIP on only, the three readings were stable at 25.0794/25.0794 V,
+25.0792/25.0792 V, and 25.0790/25.0791 V (native/LoVis). Native SHIP battery
+load was 23.0555, 23.0554, and 23.0552 A. CART and external power remained off.
+LoVis reserve was 69.7772% before SHIP was switched on and 69.7024% at the end
+of the snapshots; it was not reset.
+
+The source bridge was simplified to one static update component for both
+engines, avoiding per-engine template-parameter expansion. It passes the 62
+engine-integration tests, including strict RPN parsing. It was subsequently
+installed with MSFS closed; Eastern N18124 Classic loaded with the bridge.
+All 39 installed layout entries validated, both installed-only probes remained,
+and hashes of all five deployed files matched the workspace.
+
+With SHIP only on after that load, three read-only samples showed
+25.0794/25.0794 V, 25.0791/25.0791 V and 25.0788/25.0788 V (native/LoVis);
+native SHIP load was 23.0555, 23.0552 and 23.0549 A. Owner remained
+Ready=2/stop=0 and both engines remained stopped. A later 360-sample SHIP trace
+contained no selector transitions, starter-active signal or RPM (bus
+25.047-25.064 V; SHIP load 23.026-23.042 A). It did not capture the reported
+prop movement, so it cannot establish a SHIP-start result. SHIP was switched
+off afterward; the reserve was not reset.
+
+A CART-powered right-engine trace then showed the right starter selector move
+to position 2, native starter-active transition 0->1, and engine 2 RPM peak
+at 1,085.26 while the v2 bus stayed at 29.620 V. Combustion remained 0. SHIP
+current was 0 A; owner stayed Ready=2/stop=0 and engine 2 fault bits stayed 0.
+The post-test native battery capacity was 94.11% and the separate LoVis reserve
+was 61.54%; neither was reset. The missing aircraft audio does not alter these
+telemetry results.
+
+The user suspected the Engine Start Mod may affect the changed start behavior.
+With MSFS closed, that mod was temporarily disabled without deleting its source
+folder; the LoVis and Duckworks enhancement packages remained linked. After
+restart, the right-engine CART test with the mod disabled repeated the same
+result as the prior CART test: starter-active went
+0->1, engine 2 peaked at 1,093.53 RPM, the bus stayed at 29.620 V, and
+combustion remained 0. This does not support the mod as the cause of the
+observed cranking/no-fire behavior; it does not assess sound.
+
+A SHIP-only trace with the mod disabled recorded two right-engine
+starter-active windows. Native SHIP current reached 293.97 A, bus voltage
+reached a sampled minimum of 24.453 V, and engine 2 reached 1,089.64 RPM;
+combustion stayed 0. Native battery capacity fell from 99.85% to 98.11% during
+the trace, while the separate LoVis reserve fell from about 61.16% to 59.28%.
+The right boost-pump switch and native boost state were on during the trace.
+The user observed low fuel pressure, but this telemetry did not include a
+fuel-pressure reading, so that observation remains unverified. No further
+start attempts should be made until a single parked, read-only snapshot of the
+fuel-pressure gauge readings and pump-line connections is reviewed; do not
+change controls for that measurement. SHIP, CART and
+external power were subsequently confirmed off; the owner remained Ready=2/
+stop=0, starter selectors were neutral, and engine 2 was stopped. Reserve was
+not reset.
+
+The starter bridge therefore passes the live SHIP-powered crank test on the
+V2 bus; the engine did not fire. The user restored the Engine Start Mod after
+the comparison, and its Community link was verified active. The separate
+energizer phase still has no modeled electrical consumer.
+
+The earlier pre-bridge attempt reported moving starter levers but no crank; its
+90-second trace captured no starter-active signal or engine RPM. Do not clear
+existing squawks, service components, inject failures or change health for
+these tests.
+
+The 100 A generator ratings, 400 A external-power capacity, starter demand taper
+(300 A initial to 175 A sustained), and component voltage floors are
+provisional. In particular, the starter model does not separately represent
+the energizer phase. Live aircraft tests must verify battery/bus sag, starter
+and energizer demand, generator output and charging, and cutoff behavior in
+both cockpit variants. Do not clear existing squawks, service components,
+inject failures or change health for these tests.
+
+HISTORICAL V1 CLASSIC CANDIDATE - INSTALLED, PARTIALLY LIVE-TESTED
 ================================================================
 The candidate retains the native electrical network and generator controller.
 The Classic voltmeter and brightness use a modeled SHIP-only voltage and
@@ -1345,6 +1823,16 @@ independently of generator readings. It is read-only and non-atomic: it does
 not prove whether the earlier event was sent, reconcile the marker, or replace
 the two fresh preflight samples required before any proposed start.
 
+A V2 ELECTRICAL PACKAGE BUILD DISABLES AUTOMATIC FUEL SELECTOR EVENTS
+The package builder sets fuelSelectorRestoreEnabled=false. Saved cockpit
+selector values may still be projected while parked, but the packaged browser
+does not emit native selector events; historical journal markers are retained
+for review, and the native preflight still guards any selector-event request.
+This package guard exists only to keep the separate selector candidate from
+blocking electrical testing. It does not repair or validate fuel routing. The
+verified V2 package is now installed; restart MSFS before collecting live
+electrical readings. No live V2 readings have been taken yet.
+
 A SAFE RECONCILIATION REQUIRES FURTHER IMPLEMENTATION AND APPROVAL
 The following is a design constraint, not an available recovery command:
 - Preserve the exact aircraft title, reviewed saved revision and checksum,
@@ -1359,11 +1847,11 @@ The following is a design constraint, not an available recovery command:
   confirmations. Treat an uncertain write or receipt as unknown, not as
   success or permission to retry.
 - The earlier live attempt had no fuel marker. A future deployment must also
-  suppress automatic selector restoration for that incident until a separate,
-  explicitly approved reconciliation has been completed. The current
-  workspace candidate does not provide that incident-specific safeguard.
-No live recovery, package deployment, selector operation or start is
-authorized by these constraints.
+  keep automatic selector events disabled until a separate, explicitly
+  approved reconciliation has been completed. The generated V2 package now
+  disables those events; the source candidate remains offline-only.
+These constraints do not authorize a fuel recovery, selector operation or
+engine start.
 
 An independent read-only native fuel-guard probe was separately approved and
 installed without changing the rollback owner, original 38 package entries or

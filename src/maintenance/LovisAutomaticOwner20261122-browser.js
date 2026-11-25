@@ -4,7 +4,38 @@
     var responseEvent="LOVIS_AUTOMATIC_OWNER_20261122_RESPONSE_V1";
     var api={current:null};
     var generatorAuthorizationLifetime=60000;
+    var electricalComponentCategories={
+        "ELECTRICAL BUS VOLTAGE":"bus",
+        "ELECTRICAL MASTER BATTERY":"battery",
+        "ELECTRICAL BATTERY LOAD":"battery",
+        "ELECTRICAL BATTERY ESTIMATED CAPACITY PCT":"battery",
+        "ELECTRICAL BATTERY LEVEL":"battery",
+        "ELECTRICAL GENERATOR SWITCH":"generator",
+        "ELECTRICAL GENERATOR ACTIVE":"generator",
+        "ELECTRICAL GENERATOR AMPS":"generator",
+        "ELECTRICAL GENERATOR VOLTAGE":"generator",
+        "EXTERNAL POWER AVAILABLE":"externalpower",
+        "EXTERNAL POWER ON":"externalpower",
+        "LINE CONNECTION ON":"line",
+        "ELECTRICAL CIRCUIT AMPS":"circuit",
+        "CIRCUIT ON":"circuit"
+    };
     function error(message){throw new Error(message);}
+    function nativeRead(name,unit,metadata) {
+        if(name.slice(0,2)==="A:")name=name.slice(2);
+        name=name.replace(/'([^']+)'_n/g,"$1");
+        var separator=name.lastIndexOf(":"),category=electricalComponentCategories[name.slice(0,separator).toUpperCase()];
+        if(category) {
+            var component=name.slice(separator+1);
+            if(!/^\d+$/.test(component)) {
+                var indexes=metadata&&metadata.electricalComponentIndexes&&metadata.electricalComponentIndexes[category];
+                var index=indexes&&indexes[component.toUpperCase()];
+                if(!Number.isInteger(index)||index<1)error("unmapped_electrical_component:"+name);
+                name=name.slice(0,separator+1)+index;
+            }
+        }
+        return root.SimVar.GetSimVarValue(name,unit);
+    }
     function secureId() {
         if(!root.crypto||typeof root.crypto.getRandomValues!=="function")error("secure_browser_ids_unavailable");
         var bytes=new Uint8Array(16);root.crypto.getRandomValues(bytes);
@@ -48,7 +79,8 @@
     Driver.prototype.read=function(name,unit) {
         if(name==="E:SIMULATION TIME")return this.time;
         if(name.slice(0,2)==="A:")name=name.slice(2);
-        var value=root.SimVar.GetSimVarValue(name,unit);
+        name=name.replace(/'([^']+)'_n/g,"$1");
+        var value=nativeRead(name,unit,this.meta);
         if(typeof value==="boolean")value=value?1:0;
         if(typeof value!=="number"||!Number.isFinite(value))error("invalid_native_read:"+name);
         return value;
@@ -173,7 +205,8 @@
             fuel_selector_restore_interrupted:9,fuel_selector_restore_unconfirmed:10,
             invalid_fuel_selector_restore:12,fuel_selector_restore_preflight_failed:13,
             projection_unknown:14,unsupported_output_no_projection:15,
-            fuel_selector_restore_previous_unknown:16};
+            fuel_selector_restore_previous_unknown:16,battery_restore_failed:17,
+            battery_service_preflight_failed:18,invalid_native_battery_charge:19};
         var code=Object.prototype.hasOwnProperty.call(codes,this.firstFailure)?codes[this.firstFailure]:
             this.firstFailure.indexOf("invalid_legacy_fuel_selector:")===0?11:99;
         try {
@@ -268,6 +301,11 @@
                             if((typeof saved==="string"&&saved.trim()==="")||
                                 !Number.isInteger(value)||value<0||value>=routing.length)
                                 error("invalid_legacy_fuel_selector:"+control.key);
+                            if(this.meta.fuelSelectorRestoreEnabled===false) {
+                                owner.set(control.name,"number",value);
+                                console.error("LoVis restored cockpit fuel selector only; native routing was not changed: "+control.key);
+                                return;
+                            }
                             var selector="FUEL TANK SELECTOR:"+engine,route=routing[value];
                             if(route.native.indexOf(owner.get(selector,"number"))===-1) {
                                 pending.push({local:control.name,position:value,selector:selector,native:route.native,
@@ -527,6 +565,14 @@
             api.current.owner.fence(new Error("gauge_instance_replaced"));
         var driver=new Driver(gauge,root.LovisAutomaticOwnerPrograms20261122);
         api.current=driver;return driver;
+    };
+    api.readSimVar=function(name,unit) {
+        var metadata=api.current&&api.current.meta;
+        if(!metadata) {
+            var programs=root.LovisAutomaticOwnerPrograms20261122;
+            metadata=programs&&programs.metadata||root.LovisAutomaticOwnerMetadata20261122;
+        }
+        return nativeRead(name,unit,metadata);
     };
     api.Driver=Driver;
     function LogClient() {

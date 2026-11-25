@@ -10,10 +10,36 @@ const root = path.join(__dirname, "..");
 const templates = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Engines.xml"), "utf8");
 const persistence = fs.readFileSync(path.join(root, "src", "maintenance", "LovisAutomaticOwner20261122-gauge.js"), "utf8");
 const shipBatteryCapacityAh = Number(fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "systems.cfg"), "utf8")
-    .match(/^battery\.1\s*=.*?#Capacity:([\d.]+)/m)[1]);
+    .match(/^consumer\.1\s*=.*?#Capacity:([\d.]+)/m)[1]);
 const cockpits = ["dc3_interior.xml"].map(name =>
     fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "model.common", name), "utf8"));
 const decode = text => text.replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/&amp;/g, "&");
+const generatorName = engine => engine === 1 ? "LH_Alternator" : "RH_Alternator";
+const generatorLine = engine => engine === 1 ? "LH_Alternator_Line" : "RH_Alternator_Line";
+
+test("energizer and mesh sound gates use powered V2 bus voltage instead of the zero legacy reading", () => {
+    const sound = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "sound", "sound.xml"), "utf8");
+    const cfg = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "systems.cfg"), "utf8");
+    const busIndex = Number(cfg.match(/^bus\.(\d+)=Name:MAIN_DC_BUS\r?$/m)[1]);
+    for (const event of ["eng1_starter_energizer_motor", "eng2_starter_energizer_motor", "eng1_starter_mesh", "eng2_starter_mesh"]) {
+        const blocks = [...sound.matchAll(new RegExp(`<Sound\\b[^>]*WwiseEvent="${event}"[^>]*>([\\s\\S]*?)<\\/Sound>`, "g"))];
+        assert.equal(blocks.length, 1, event);
+        const gate = blocks[0][1].match(/<Requires SimVar="([^"]+)" Units="([^"]+)" Index="(\d+)">\s*<Range LowerBound="([^"]+)"\/>\s*<\/Requires>/);
+        assert.ok(gate, `Missing voltage gate: ${event}`);
+        assert.equal(gate[1], "ELECTRICAL BUS VOLTAGE", event);
+        assert.equal(gate[2], "VOLTS", event);
+        assert.equal(Number(gate[3]), busIndex, event);
+        for (const [volts, expected] of [[0, false], [20.99, false], [21, true], [29.619949340820313, true]]) {
+            const readings = new Map([
+                ["ELECTRICAL MAIN BUS VOLTAGE:0", 0],
+                [`ELECTRICAL BUS VOLTAGE:${busIndex}`, volts]
+            ]);
+            const value = readings.get(`${gate[1]}:${gate[3]}`);
+            assert.ok(Number.isFinite(value), `Unknown sound voltage input: ${event}`);
+            assert.equal(value >= Number(gate[4]), expected, `${event} at ${volts} V`);
+        }
+    }
+});
 
 function readCockpitRpn(name) {
     const variant = name.includes("retrofit") ? "retrofit" : "classic";
@@ -33,6 +59,11 @@ function readCockpitRpn(name) {
 const rpnCockpits = ["dc3_interior.xml"].map(readCockpitRpn);
 
 function templateCode(name, engine, substitutions = {}) {
+    if (name === "Lovis_Generator_Isolation") {
+        substitutions.GENERATOR = `'${generatorName(engine)}'_n`;
+        substitutions.GENERATOR_INDEX = String(engine);
+        substitutions.LINE = `'${generatorLine(engine)}'_n`;
+    }
     const body = templates.match(new RegExp(`<Template Name="${name}">([\\s\\S]*?)</Template>`));
     assert.ok(body, `Missing template ${name}`);
     const defaults = body[1].match(/<DefaultTemplateParameters>([\s\S]*?)<\/DefaultTemplateParameters>/);
@@ -59,7 +90,7 @@ test("battery cart is ground-only, disconnects in flight and requires reselectio
     function update(values) {
         const events = runRpn(code, values);
         for (const event of events) {
-            if (event.name === "K:BATTERY2_SET") values.set("A:ELECTRICAL MASTER BATTERY:2", event.value);
+            if (event.name === "K:BATTERY2_SET") values.set("A:ELECTRICAL MASTER BATTERY:Battery_Cart", event.value);
         }
         return events.filter(event => event.name === "K:BATTERY2_SET").map(event => event.value);
     }
@@ -86,17 +117,256 @@ test("battery cart is ground-only, disconnects in flight and requires reselectio
     assert.deepEqual(update(values), [0]);
     values.set("L:DUCKWORKS_SWITCH_BAT_Position", 1);
     values.set("L:DUCKWORKS_SWITCH_BATCART_Position", 1);
-    values.set("A:ELECTRICAL MASTER BATTERY:2", 1);
+    values.set("A:ELECTRICAL MASTER BATTERY:Battery_Cart", 1);
     assert.deepEqual(update(values), [0]);
-    values.set("A:ELECTRICAL MAIN BUS VOLTAGE", 22);
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 22);
     update(values);
     assert.equal(values.get("L:DUCKWORKS_IS_POWERED"), 1);
-    values.set("A:ELECTRICAL MAIN BUS VOLTAGE", 21.99);
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 21.99);
     update(values);
     assert.equal(values.get("L:DUCKWORKS_IS_POWERED"), 0);
     for (const ground of [0, 1]) {
         const machine = new StrictRpnMachine({"A:SIM ON GROUND": ground}).execute(parseStrictRpn(code));
         assert.deepEqual(machine.stack, []);
+    }
+});
+
+test("v2 starter bridge uses the indexed bus and correct selector for each engine", () => {
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const cockpit = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "model.common", name), "utf8");
+        assert.equal((cockpit.match(/<UseTemplate Name="Lovis_Starter_V2_Bridge"\/>/g) || []).length, 1);
+    }
+
+    const code = templateCode("Lovis_Starter_V2_Bridge", 1);
+    const strictCode = parseStrictRpn(code);
+    for (const [engine, position] of [[1, 0], [2, 2]]) {
+        assert.match(code, /A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n/);
+        assert.doesNotMatch(code, /ELECTRICAL MAIN BUS VOLTAGE/);
+
+        const values = new Map([
+            ["L:SWITCH_Starter", position], ["L:mesh_Starter", position],
+            ["L:prop0anim", engine === 1 ? 71 : 0],
+            ["L:prop1anim", engine === 2 ? 71 : 0],
+            ["A:GENERAL ENG COMBUSTION:1", 0], ["A:GENERAL ENG COMBUSTION:2", 0],
+            ["A:GENERAL ENG STARTER:1", 0], ["A:GENERAL ENG STARTER:2", 0],
+            ["A:GENERAL ENG STARTER ACTIVE:1", 0], ["A:GENERAL ENG STARTER ACTIVE:2", 0],
+            ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 24.8],
+            ["A:ELECTRICAL MAIN BUS VOLTAGE", 0]
+        ]);
+        assert.deepEqual(runRpn(code, values), [{name:`K:TOGGLE_STARTER${engine}`, value:1}]);
+        values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 21.99);
+        assert.deepEqual(runRpn(code, values), []);
+        values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 22);
+        assert.deepEqual(runRpn(code, values), []);
+        values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 24.8);
+        values.set("L:mesh_Starter", 1);
+        assert.deepEqual(runRpn(code, values), []);
+        values.set("L:mesh_Starter", position);
+        values.set(`A:GENERAL ENG STARTER ACTIVE:${engine}`, 1);
+        assert.deepEqual(runRpn(code, values), []);
+        values.set(`A:GENERAL ENG STARTER ACTIVE:${engine}`, 0);
+        values.set(`A:GENERAL ENG STARTER:${engine}`, 1);
+        assert.deepEqual(runRpn(code, values), []);
+        values.set(`A:GENERAL ENG STARTER:${engine}`, 0);
+        values.set(`A:GENERAL ENG COMBUSTION:${engine}`, 1);
+        assert.deepEqual(runRpn(code, values), []);
+        const strictMachine = new StrictRpnMachine(Object.fromEntries(values)).execute(strictCode);
+        assert.deepEqual(strictMachine.stack, []);
+    }
+});
+
+test("starter auxiliary load follows selectors and stops at native cranking", () => {
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const cockpit = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "model.common", name), "utf8");
+        assert.equal((cockpit.match(/<UseTemplate Name="Lovis_Starter_Load_V2"\/>/g) || []).length, 1);
+    }
+    const code = parseStrictRpn(templateCode("Lovis_Starter_Load_V2", 1));
+    for (const [engine, position] of [[1, 0], [2, 2]]) {
+        const startup = new StrictRpnMachine({
+            "L:SWITCH_Starter": position, "L:mesh_Starter": position,
+            "A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS": 28,
+            "L:Lovis_Starter_Energizer_Mode": 2, "L:Lovis_Starter_Mesh_Load": 1
+        });
+        startup.execute(code);
+        assert.equal(startup.get("L:Lovis_Starter_Energizer_Mode"), 0, "clear stale state on initialization");
+        assert.equal(startup.get("L:Lovis_Starter_Mesh_Load"), 0);
+        startup.execute(code);
+        assert.equal(startup.get("L:Lovis_Starter_Energizer_Mode"), 0, "wait for neutral selectors");
+        startup.set("L:SWITCH_Starter", 1);
+        startup.set("L:mesh_Starter", 1);
+        startup.execute(code);
+        startup.set("L:SWITCH_Starter", position);
+        startup.execute(code);
+        assert.equal(startup.get("L:Lovis_Starter_Energizer_Mode"), 1, "arm after both selectors are neutral");
+        const m = new StrictRpnMachine({
+            "L:SWITCH_Starter": 1, "L:mesh_Starter": 1,
+            "E:SIMULATION TIME": 100, "A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS": 0
+        });
+        const tick = () => { m.execute(code); assert.deepEqual(m.stack, []); };
+        const mode = () => m.get("L:Lovis_Starter_Energizer_Mode");
+        const mesh = () => m.get("L:Lovis_Starter_Mesh_Load");
+        tick();
+        m.set("L:SWITCH_Starter", position);
+        m.set("L:mesh_Starter", position);
+        tick();
+        assert.equal(mode(), 0, "no power, no load");
+        assert.equal(mesh(), 0);
+        m.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 28);
+        tick();
+        assert.equal(mode(), 1, "initial energizer inrush");
+        assert.equal(mesh(), 1);
+        m.set("E:SIMULATION TIME", 100.9);
+        tick();
+        assert.equal(mode(), 1);
+        m.set("E:SIMULATION TIME", 101);
+        tick();
+        assert.equal(mode(), 2, "sustained energizing");
+        m.set(`A:GENERAL ENG STARTER ACTIVE:${engine}`, 1);
+        tick();
+        assert.equal(mode(), 0, "native starter replaces auxiliary loads");
+        assert.equal(mesh(), 0);
+        m.set(`A:GENERAL ENG STARTER ACTIVE:${engine}`, 0);
+        m.set("L:SWITCH_Starter", 1);
+        tick();
+        assert.equal(mode(), 0);
+        assert.equal(mesh(), 1, "mesh-only load");
+        m.set("L:mesh_Starter", 1);
+        tick();
+        assert.equal(mesh(), 0);
+        m.set("L:SWITCH_Starter", position);
+        tick();
+        assert.equal(mode(), 1, "reselection restarts inrush");
+        m.set("E:SIMULATION TIME", 50);
+        tick();
+        assert.equal(mode(), 1, "clock reset restarts inrush");
+        m.set("L:mesh_Starter", 2 - position);
+        m.set(`A:GENERAL ENG STARTER ACTIVE:${engine}`, 1);
+        tick();
+        assert.equal(mode(), 0);
+        assert.equal(mesh(), 1, "the other engine's mesh selector remains independent");
+        m.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 0);
+        tick();
+        assert.equal(mesh(), 0, "source loss clears mesh load");
+    }
+});
+
+test("starter auxiliary consumers are connected to the main bus with provisional resistance curves", () => {
+    const cfg = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "systems.cfg"), "utf8");
+    for (const [curve, variable, expected] of [
+        ["Starter_Energizer_Resistance", "Lovis_Starter_Energizer_Mode", [0, 200, 90]],
+        ["Starter_Mesh_Resistance", "Lovis_Starter_Mesh_Load", [0, 20]]
+    ]) {
+        const points = cfg.match(new RegExp(`^curve\\.\\d+=Name:${curve}#Points:([^\\r\\n]+)`, "m"))[1]
+            .split(",").map(point => point.split(":").map(Number));
+        assert.equal(points.length, expected.length);
+        for (const [index, [mode, resistance]] of points.entries()) {
+            assert.equal(mode, index);
+            assert.ok(Math.abs(28 / resistance - expected[index]) < 0.001);
+        }
+        assert.match(cfg, new RegExp(`#Resistance:\\[curve\\.${curve}\\(\\[data\\.globalvar\\(${variable}, (?:number|bool)\\)\\]\\)\\]`));
+    }
+    for (const name of ["Starter_Energizer", "Starter_Mesh"]) {
+        assert.match(cfg, new RegExp(`^circuit\\.\\d+=Name:${name}#Type:CIRCUIT_XML#ConsumerCfg:${name}_Consumer$`, "m"));
+        assert.match(cfg, new RegExp(`^line\\.\\d+=Name:${name}_Line#Connection:${name},MAIN_DC_BUS$`, "m"));
+    }
+});
+
+test("V2 cold-start priming uses bus power despite zero legacy voltage and feeds the matching native mixture", () => {
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const cockpit = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "model.common", name), "utf8");
+        assert.doesNotMatch(cockpit, /<UseTemplate Name="Duckworks_Ruff_Start">/);
+        assert.deepEqual([...cockpit.matchAll(/<UseTemplate Name="Lovis_Ruff_Start_V2">\s*<ID>([12])<\/ID>/g)]
+            .map(match => Number(match[1])), [1, 2]);
+    }
+    for (const engine of [1, 2]) {
+        const code = templateCode("Lovis_Ruff_Start_V2", engine).replace("@RandomNumber500", "0");
+        const values = new Map([
+            ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 29.619949340820313],
+            ["A:ELECTRICAL MAIN BUS VOLTAGE", 0],
+            [`A:RECIP ENG PRIMER:${engine}`, 1], ["A:TOTAL AIR TEMPERATURE", 18],
+            [`A:GENERAL ENG OIL TEMPERATURE:${engine}`, 29],
+            [`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`, 0],
+            [`L:DUCKWORKS_RUFF_ENGINE${engine}_START`, 1],
+            [`L:DUCKWORKS_MIXTURE${engine}_SET`, 0.522971630096436],
+            [`L:DUCKWORKS_OIL_TEMP_FACTOR${engine}`, 4800],
+            [`L:DUCKWORKS_START_MIXTURE_FACTOR${engine}`, 0]
+        ]);
+        assert.deepEqual(runRpn(code, values), [{name: `K:MIXTURE${engine}_SET`, value: 120}]);
+        assert.equal(values.get(`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`), 0.025);
+        assert.equal(values.has(`L:DUCKWORKS_PRIMER_COUNT_ENG${3 - engine}`), false);
+        assert.doesNotMatch(code, /ELECTRICAL MAIN BUS VOLTAGE/);
+    }
+});
+
+test("V2 priming retains the strict 22 V gate, primer-off behavior and cold temperature rates", () => {
+    for (const engine of [1, 2]) {
+        const code = templateCode("Lovis_Ruff_Start_V2", engine).replace("@RandomNumber500", "0");
+        for (const [volts, primer, temp, expected] of [
+            [0, 1, 18, 0], [22, 1, 18, 0], [22.01, 1, 18, 0.025],
+            [29.62, 0, 18, 0], [29.62, 1, 10, 0.0125],
+            [29.62, 1, 0, 0.0075], [29.62, 1, -20, 0.005]
+        ]) {
+            const values = new Map([
+                ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", volts],
+                ["A:ELECTRICAL MAIN BUS VOLTAGE", 29.62],
+                [`A:RECIP ENG PRIMER:${engine}`, primer],
+                ["A:TOTAL AIR TEMPERATURE", temp],
+                [`A:GENERAL ENG OIL TEMPERATURE:${engine}`, 29],
+                [`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`, 0],
+                [`L:DUCKWORKS_MIXTURE${engine}_SET`, 0]
+            ]);
+            assert.deepEqual(runRpn(code, values), []);
+            assert.equal(values.get(`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`), expected);
+        }
+    }
+});
+
+test("fuel pressure has a single needle driver while both cockpit variants retain Duckworks updates", () => {
+    const update = templates.match(/<Template Name="Lovis_Fuel_Press_Update">([\s\S]*?)<\/Template>/);
+    assert.ok(update);
+    assert.doesNotMatch(update[1], /<ANIM_(?:NAME|CODE)>|Name="AH_GT_Part_Anim"/);
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const cockpit = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "model.common", name), "utf8");
+        assert.doesNotMatch(cockpit, /<UseTemplate Name="Duckworks_Fuel_Press_Template">/);
+        assert.deepEqual([...cockpit.matchAll(/<UseTemplate Name="Lovis_Fuel_Press_Update">\s*<ID>([12])<\/ID>/g)]
+            .map(match => Number(match[1])), [1, 2]);
+        for (const engine of [1, 2]) {
+            assert.equal((cockpit.match(new RegExp(`<ANIM_NAME>GAUGE_ndl_eng${engine}_fuelpress<\\/ANIM_NAME>`, "g")) || []).length, 1);
+        }
+    }
+});
+
+test("single fuel needle uses the existing boost formula without changing Duckworks raw pressure", () => {
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const cockpit = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "model.common", name), "utf8");
+        for (const engine of [1, 2]) {
+            const animation = cockpit.match(new RegExp(
+                `<ANIM_NAME>GAUGE_ndl_eng${engine}_fuelpress<\\/ANIM_NAME>\\s*<ANIM_CODE>([\\s\\S]*?)<\\/ANIM_CODE>`));
+            assert.ok(animation);
+            const update = parseStrictRpn(templateCode("Lovis_Fuel_Press_Update", engine));
+            const needle = parseStrictRpn(animation[1].replace(/<!--[\s\S]*?-->/g, ""));
+            for (const [mixture, raw, indicated] of [[0, 0, 14.5], [0.5, 7, 14.5], [0.85, 15, 15]]) {
+                const machine = new StrictRpnMachine({
+                    [`L:DUCKWORKS_MIXTURE${engine}_SET`]: mixture,
+                    [`L:DUCKWORKS_RUFF_ENGINE${engine}_START`]: 1,
+                    [`L:DUCKWORKS_FUEL${engine}_AVAILABLE`]: 0,
+                    [`A:GENERAL ENG FUEL PUMP ON:${engine}`]: 1,
+                    [`A:FUEL SELECTED QUANTITY:${engine}`]: 101,
+                    [`A:FUEL TANK SELECTOR:${engine}`]: engine === 1 ? 19 : 20,
+                    [`A:LINE CONNECTION ON:Fuel_Pump_${engine + 4}_Line`]: 1,
+                    ["L:Lovis_Persistence_Ready"]: 2,
+                    ["L:Lovis_Calc_Bus_Volts"]: 29.619949340820313,
+                    ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS"]: 29.619949340820313
+                }).execute(update).execute(update);
+                assert.deepEqual(machine.stack, []);
+                assert.equal(machine.get(`L:DUCKWORKS_FUEL${engine}_AVAILABLE`), 1);
+                assert.equal(machine.get(`L:DUCKWORKS_FUEL${engine}_PRESSURE_ANIM`), raw);
+                machine.execute(needle);
+                assert.deepEqual(machine.stack, [indicated]);
+                assert.equal(machine.get(`L:DUCKWORKS_FUEL${engine}_PRESSURE_ANIM`), raw);
+                assert.deepEqual(machine.events, []);
+            }
+        }
     }
 });
 
@@ -106,23 +376,33 @@ test("Classic low-voltage circuit isolation owns and safely restores only its ow
     const update = decode(body[1].match(/<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/)[1]);
     const classic = cockpits[0];
     const retrofit = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "model.common", "dc3_interior_retrofit.xml"), "utf8");
-    const cases = [[3, 1, 16, 1], [4, 1, 16, 1], [5, 1, 16, 0], [6, 1, 16, 0],
-        [28, 4, 18, 0], [31, 4, 18, 0], [32, 1, 18, 0],
-        ...[33, 34, 35, 36, 37, 38, 41, 42].map(id => [id, 4, 18, 0])];
+    const cases = [
+        [3, "Starter_1_Line", 15.5, 1], [4, "Starter_2_Line", 15.5, 1],
+        [5, "Fuel_Pump_5_Line", 14.5, 0], [6, "Fuel_Pump_6_Line", 14.5, 0],
+        [28, "Avionics_1_Line", 18.5, 0], [31, "XPNDR_Line", 18.5, 0],
+        [32, "Marker_Position_Line", 18.5, 0], [33, "NAV1_Line", 18.5, 0],
+        [34, "COM1_Line", 18.5, 0], [35, "NAV2_Line", 18.5, 0],
+        [36, "COM2_Line", 18.5, 0], [37, "NAV3_Line", 18.5, 0],
+        [38, "COM3_Line", 18.5, 0], [41, "ADF_DME_Line", 18.5, 0],
+        [42, "Audio_Line", 18.5, 0]
+    ];
     assert.equal((classic.match(/<UseTemplate Name="Lovis_Low_Voltage_Circuit">/g) || []).length, cases.length);
-    assert.doesNotMatch(retrofit, /<UseTemplate Name="Lovis_Low_Voltage_Circuit">/);
-    for (const [id, bus, threshold, groundOnly] of cases) {
+    assert.equal((retrofit.match(/<UseTemplate Name="Lovis_Low_Voltage_Circuit">/g) || []).length, cases.length);
+    for (const [id, line, threshold, groundOnly] of cases) {
         assert.match(classic, new RegExp(
-            `<ID>${id}</ID><BUS>${bus}</BUS><DROP_VOLTS>${threshold}</DROP_VOLTS>` +
+            `<ID>${id}</ID><LINE>'${line}'_n</LINE><DROP_VOLTS>${threshold}</DROP_VOLTS>` +
             (groundOnly ? `<GROUND_ONLY>1</GROUND_ONLY>` : "")));
-        const code = update.replaceAll("#ID#", String(id)).replaceAll("#BUS#", String(bus))
+        assert.match(retrofit, new RegExp(
+            `<ID>${id}</ID><LINE>'${line}'_n</LINE><DROP_VOLTS>${threshold}</DROP_VOLTS>` +
+            (groundOnly ? `<GROUND_ONLY>1</GROUND_ONLY>` : "")));
+        const code = update.replaceAll("#ID#", String(id)).replaceAll("#LINE#", `'${line}'_n`)
             .replaceAll("#DROP_VOLTS#", String(threshold)).replaceAll("#GROUND_ONLY#", String(groundOnly));
-        const connection = `A:CIRCUIT CONNECTION ON:${id}:${bus}`;
+        const connection = `A:LINE CONNECTION ON:${line}`;
         const state = `L:1:Lovis_LowVolt_${id}_State`;
         const values = new Map([
             ["E:SIMULATION TIME", 100], ["L:Lovis_Electrical_Update_Time", 100],
-            ["L:Lovis_Persistence_Ready", 2], ["A:ELECTRICAL MAIN BUS VOLTAGE", 24],
-            ["A:ELECTRICAL MASTER BATTERY:1", 1], ["A:SIM ON GROUND", 1],
+            ["L:Lovis_Persistence_Ready", 2], ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 24],
+            ["A:ELECTRICAL MASTER BATTERY:Main_Battery", 1], ["A:SIM ON GROUND", 1],
             ["L:Lovis_Electrical_Sampled_Ship", 1], ["L:Lovis_Electrical_Sampled_Bus_Powered", 1],
             ["L:Lovis_Calc_Bus_Volts", threshold + .001], [connection, 1]
         ]);
@@ -135,23 +415,23 @@ test("Classic low-voltage circuit isolation owns and safely restores only its ow
         values.set("L:Lovis_Electrical_Sampled_Ship", 1);
         assert.deepEqual(tick(), [], "wait for a powered-bus voltage sample");
         values.set("L:Lovis_Electrical_Sampled_Bus_Powered", 1);
-        assert.deepEqual(tick(), [{name:"K:ELECTRICAL_BUS_TO_CIRCUIT_CONNECTION_TOGGLE", parameters:[bus, id]}],
+        assert.deepEqual(tick(), [{name:"K:ELECTRICAL_LINE_CONNECTION_TOGGLE", value:line}],
             "a genuine zero-voltage powered sample still trips");
         values.set(state, 0);
         values.set("L:Lovis_Calc_Bus_Volts", threshold + .001);
         values.set("L:Lovis_Calc_Bus_Volts", threshold);
-        assert.deepEqual(tick(), [{name:"K:ELECTRICAL_BUS_TO_CIRCUIT_CONNECTION_TOGGLE", parameters:[bus, id]}]);
+        assert.deepEqual(tick(), [{name:"K:ELECTRICAL_LINE_CONNECTION_TOGGLE", value:line}]);
         assert.equal(values.get(state), 1);
         assert.deepEqual(tick(), [], "never repeat an unacknowledged toggle");
         values.set(connection, 0);
         assert.deepEqual(tick(), []);
         assert.equal(values.get(state), 2);
         values.set("L:Lovis_Calc_Bus_Volts", 25.4);
-        values.set("A:ELECTRICAL MAIN BUS VOLTAGE", 0);
+        values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 0);
         assert.deepEqual(tick(), [], "open-circuit recovery must not cause oscillation");
-        values.set("A:ELECTRICAL MAIN BUS VOLTAGE", 28.5);
+        values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 28.5);
         values.set("L:Lovis_Calc_Bus_Volts", 28.5);
-        assert.deepEqual(tick(), [{name:"K:ELECTRICAL_BUS_TO_CIRCUIT_CONNECTION_TOGGLE", parameters:[bus, id]}]);
+        assert.deepEqual(tick(), [{name:"K:ELECTRICAL_LINE_CONNECTION_TOGGLE", value:line}]);
         assert.deepEqual(tick(), []);
         values.set(connection, 1);
         tick();
@@ -161,7 +441,7 @@ test("Classic low-voltage circuit isolation owns and safely restores only its ow
         values.set("L:Lovis_Persistence_Ready", 0);
         values.set(connection, 0);
         tick();
-        assert.deepEqual(tick(), [{name:"K:ELECTRICAL_BUS_TO_CIRCUIT_CONNECTION_TOGGLE", parameters:[bus, id]}]);
+        assert.deepEqual(tick(), [{name:"K:ELECTRICAL_LINE_CONNECTION_TOGGLE", value:line}]);
         values.set(connection, 1);
         tick();
         assert.equal(values.get(state), 0);
@@ -173,7 +453,7 @@ test("Classic low-voltage circuit isolation owns and safely restores only its ow
         values.set(connection, 0);
         tick();
         values.set("E:SIMULATION TIME", 106);
-        assert.deepEqual(tick(), [{name:"K:ELECTRICAL_BUS_TO_CIRCUIT_CONNECTION_TOGGLE", parameters:[bus, id]}]);
+        assert.deepEqual(tick(), [{name:"K:ELECTRICAL_LINE_CONNECTION_TOGGLE", value:line}]);
         values.set(connection, 1);
         tick();
         values.set("E:SIMULATION TIME", 103);
@@ -193,7 +473,7 @@ test("Classic low-voltage circuit isolation owns and safely restores only its ow
             assert.deepEqual(tick(), [], "airborne windmilling starts retain native behavior");
             values.set(state, 2);
             values.set(connection, 0);
-            assert.deepEqual(tick(), [{name:"K:ELECTRICAL_BUS_TO_CIRCUIT_CONNECTION_TOGGLE", parameters:[bus, id]}]);
+            assert.deepEqual(tick(), [{name:"K:ELECTRICAL_LINE_CONNECTION_TOGGLE", value:line}]);
         }
     }
 });
@@ -266,10 +546,13 @@ function runRpn(code, values) {
                     }
                 } else {
                     assert.match(variable, /^[ALE]:/);
-                    if (variable.startsWith("A:1:")) {
+                    const namedComponent = variable.match(/^(.*):'([^']+)'_n$/);
+                    const normalizedVariable = namedComponent
+                        ? `${namedComponent[1]}:${namedComponent[2]}` : variable;
+                    if (normalizedVariable.startsWith("A:1:")) {
                         stack.push(values.get(`A:${variable.slice(4)}:${pop()}`) || 0);
                     } else {
-                        stack.push(values.get(variable) || 0);
+                        stack.push(values.get(normalizedVariable) || 0);
                     }
                 }
             } else if (token === "!") {
@@ -286,6 +569,8 @@ function runRpn(code, values) {
             } else if (Object.hasOwn(binary, token)) {
                 const b = pop(), a = pop();
                 stack.push(binary[token](a, b));
+            } else if (/^'[^']+'_n$/.test(token)) {
+                stack.push(token.slice(1, -3));
             } else {
                 assert.ok(Number.isFinite(Number(token)), `Unsupported RPN token ${token}`);
                 stack.push(Number(token));
@@ -302,7 +587,7 @@ function fixture(random = () => 1) {
     let Instrument;
     const math = Object.create(Math);
     math.random = random;
-    const key = name => name.startsWith("L:") ? name : "A:" + name;
+    const key = name => name.startsWith("L:") || name.startsWith("A:") ? name : "A:" + name;
     vm.runInNewContext(persistence, {
         BaseInstrument: class { Update() {} },
         window: {},
@@ -383,7 +668,7 @@ test("hydraulic gauge has one uninterrupted animation with working pressure bran
     }
 });
 
-test("Classic generator control isolates and restores only an acknowledged owned breaker", () => {
+test("Classic generator control isolates and restores only an acknowledged owned line", () => {
     const maintenance = fs.readFileSync(path.join(root, "src", "maintenance", "classic-rpn.xml"), "utf8")
         .match(/<Update Id="maintenance"[^>]*>([\s\S]*?)<\/Update>/);
     assert.ok(maintenance);
@@ -397,34 +682,38 @@ test("Classic generator control isolates and restores only an acknowledged owned
     }
     for (const engine of [1, 2]) {
         const code = templateCode("Lovis_Generator_Isolation", engine);
-        const breaker = `A:ALTERNATOR BREAKER PULLED:${engine}:${engine + 4}`;
+        const line = `A:LINE CONNECTION ON:${generatorLine(engine)}`;
         const state = `L:1:Lovis_Gen${engine}_Isolation_State`;
         const failure = `L:Lovis_Fail_Gen${engine}`;
         const relay = `L:Lovis_Gen${engine}_Relay_Tripped`;
+        const event = { name: "K:ELECTRICAL_LINE_CONNECTION_TOGGLE", value: generatorLine(engine) };
         for (const trigger of [failure, relay]) {
             const values = new Map([["L:Lovis_Persistence_Ready", 2], ["E:SIMULATION TIME", 10],
-                [trigger, 1], [breaker, 0]]);
-            const event = { name: "K:ELECTRICAL_ALTERNATOR_BREAKER_TOGGLE", parameters: [engine + 4, engine] };
+                [trigger, 1], [line, 1], [`A:GENERAL ENG MASTER ALTERNATOR:${engine}`, 1],
+                [`A:ELECTRICAL GENERATOR SWITCH:${generatorName(engine)}`, 1],
+                [`A:GENERAL ENG RPM:${engine}`, 1300]]);
             assert.deepEqual(runRpn(code, values), [event]);
             assert.equal(values.get(trigger), 1, "Controller never changes the saved fault/relay flag");
             assert.equal(values.get(state), 1);
             assert.deepEqual(runRpn(code, values), [], "No repeated toggle while awaiting open readback");
-            values.set(breaker, 1);
+            values.set(line, 0);
+            values.set("E:SIMULATION TIME", 11);
             assert.deepEqual(runRpn(code, values), []);
             assert.equal(values.get(state), 2);
             values.set(trigger, 0);
             assert.deepEqual(runRpn(code, values), [event]);
             assert.equal(values.get(state), 3);
             assert.deepEqual(runRpn(code, values), [], "No repeated toggle while awaiting close readback");
-            values.set(breaker, 0);
+            values.set(line, 1);
+            values.set("E:SIMULATION TIME", 12);
             assert.deepEqual(runRpn(code, values), []);
             assert.equal(values.get(state), 0);
         }
-        const unowned = new Map([["L:Lovis_Persistence_Ready", 2], [failure, 1], [breaker, 1]]);
+        const unowned = new Map([["L:Lovis_Persistence_Ready", 2], [failure, 1], [line, 0]]);
         assert.deepEqual(runRpn(code, unowned), []);
         unowned.set(failure, 0);
         assert.deepEqual(runRpn(code, unowned), []);
-        assert.equal(unowned.get(breaker), 1, "Pre-existing breaker remains pulled");
+        assert.equal(unowned.get(line), 0, "Pre-existing disconnected line remains untouched");
         assert.equal(unowned.get(state) || 0, 0, "Pre-existing isolation is never claimed");
     }
 });
@@ -434,23 +723,21 @@ test("Classic generator control stops on unknown outcomes, lost ownership or los
         const code = templateCode("Lovis_Generator_Isolation", engine);
         const state = `L:1:Lovis_Gen${engine}_Isolation_State`;
         const time = `L:1:Lovis_Gen${engine}_Isolation_LastTime`;
-        const breaker = `A:ALTERNATOR BREAKER PULLED:${engine}:${engine + 4}`;
-        for (const [phase, pulled, now, ready] of [
-            [1, 0, 19, 2], [3, 1, 19, 2],
+        const line = `A:LINE CONNECTION ON:${generatorLine(engine)}`;
+        for (const [phase, connected, now, ready] of [
             [1, 1, 19, 2], [3, 0, 19, 2],
-            [1, 0, 9, 2], [2, 1, 9, 2], [2, 0, 11, 2],
-            [1, 0, 11, -2], [2, 1, 11, 0], [3, 1, 11, 0]
+            [2, 1, 11, 2], [2, 0, 9, 2],
+            [1, 1, 11, -2], [2, 0, 11, 0], [3, 0, 11, 0]
         ]) {
-            const values = new Map([[state, phase], [time, 10], [breaker, pulled],
+            const values = new Map([[state, phase], [time, 10], [line, connected],
                 ["E:SIMULATION TIME", now], ["L:Lovis_Persistence_Ready", ready],
                 [`L:Lovis_Fail_Gen${engine}`, 1]]);
             assert.deepEqual(runRpn(code, values), []);
             assert.equal(values.get(state), 4);
             values.set("L:Lovis_Persistence_Ready", 2);
-            values.set(breaker, 1);
             assert.deepEqual(runRpn(code, values), [], "Stopped controller never retries or reclaims");
         }
-        const waiting = new Map([[state, 1], [time, 10], [breaker, 0],
+        const waiting = new Map([[state, 1], [time, 10], [line, 1],
             ["E:SIMULATION TIME", 18], ["L:Lovis_Persistence_Ready", 2]]);
         assert.deepEqual(runRpn(code, waiting), []);
         assert.equal(waiting.get(state), 1, "Eight-second deadline is inclusive");
@@ -459,22 +746,24 @@ test("Classic generator control stops on unknown outcomes, lost ownership or los
     }
 });
 
-test("Classic generator cut-in and drop-out isolate native power without overriding faults or external breakers", () => {
+test("Classic generator cut-in and drop-out isolate native power without overriding faults or external line changes", () => {
     for (const engine of [1, 2]) {
         const code = templateCode("Lovis_Generator_Isolation", engine);
         const rpm = `A:GENERAL ENG RPM:${engine}`;
         const master = `A:GENERAL ENG MASTER ALTERNATOR:${engine}`;
-        const breaker = `A:ALTERNATOR BREAKER PULLED:${engine}:${engine + 4}`;
+        const switchName = `A:ELECTRICAL GENERATOR SWITCH:${generatorName(engine)}`;
+        const line = `A:LINE CONNECTION ON:${generatorLine(engine)}`;
         const state = `L:1:Lovis_Gen${engine}_Isolation_State`;
         const latch = `L:1:Lovis_Gen${engine}_CutIn_Latched`;
         const failure = `L:Lovis_Fail_Gen${engine}`;
-        const event = { name: "K:ELECTRICAL_ALTERNATOR_BREAKER_TOGGLE", parameters: [engine + 4, engine] };
+        const event = { name: "K:ELECTRICAL_LINE_CONNECTION_TOGGLE", value: generatorLine(engine) };
+        const syncEvent = { name: "K:ALTERNATOR_SET", parameters: [engine, 0] };
         const values = new Map([["L:Lovis_Persistence_Ready", 2], ["E:SIMULATION TIME", 10],
-            [rpm, 1100], [master, 1], [breaker, 0]]);
+            [rpm, 1100], [master, 1], [switchName, 1], [line, 1]]);
         assert.deepEqual(runRpn(code, values), [event]);
         assert.equal(values.get(state), 1);
         assert.deepEqual(runRpn(code, values), []);
-        values.set(breaker, 1);
+        values.set(line, 0);
         assert.deepEqual(runRpn(code, values), []);
         assert.equal(values.get(state), 2);
         values.set(rpm, 1199);
@@ -482,43 +771,48 @@ test("Classic generator cut-in and drop-out isolate native power without overrid
         values.set(rpm, 1200);
         assert.deepEqual(runRpn(code, values), [event]);
         assert.equal(values.get(latch), 1);
-        values.set(breaker, 0);
+        values.set(line, 1);
         assert.deepEqual(runRpn(code, values), []);
         values.set(rpm, 1151);
         assert.deepEqual(runRpn(code, values), []);
         values.set(rpm, 1150);
         assert.deepEqual(runRpn(code, values), [event]);
-        values.set(breaker, 1);
+        values.set(line, 0);
         assert.deepEqual(runRpn(code, values), []);
         values.set(failure, 1);
         values.set(rpm, 1200);
-        assert.deepEqual(runRpn(code, values), [], "A fault prevents cut-in");
+        assert.deepEqual(runRpn(code, values), [], "A fault retains isolation despite the cut-in RPM");
         values.set(failure, 0);
         assert.deepEqual(runRpn(code, values), [event]);
-        values.set(breaker, 0);
+        values.set(line, 1);
         assert.deepEqual(runRpn(code, values), []);
         values.set(master, 0);
-        assert.deepEqual(runRpn(code, values), []);
+        values.set(switchName, 1);
+        assert.deepEqual(runRpn(code, values), [syncEvent]);
         assert.equal(values.get(latch), 0);
 
         const switchedOff = new Map([["L:Lovis_Persistence_Ready", 2], ["E:SIMULATION TIME", 10],
-            [rpm, 1000], [master, 1], [breaker, 0]]);
+            [rpm, 1000], [master, 1], [switchName, 1], [line, 1]]);
         assert.deepEqual(runRpn(code, switchedOff), [event]);
-        switchedOff.set(breaker, 1);
+        switchedOff.set(line, 0);
         assert.deepEqual(runRpn(code, switchedOff), []);
         switchedOff.set(master, 0);
+        switchedOff.set(switchName, 0);
         switchedOff.set(failure, 1);
         assert.deepEqual(runRpn(code, switchedOff), [], "Switching off does not clear a fault isolation");
         switchedOff.set(failure, 0);
         assert.deepEqual(runRpn(code, switchedOff), [event], "Owned low-speed isolation is released with the master off");
+        switchedOff.set(line, 1);
+        assert.deepEqual(runRpn(code, switchedOff), []);
 
         const unowned = new Map([["L:Lovis_Persistence_Ready", 2],
-            [rpm, 1100], [master, 1], [breaker, 1]]);
+            [rpm, 1100], [master, 1], [switchName, 1], [line, 0]]);
         assert.deepEqual(runRpn(code, unowned), []);
         unowned.set(rpm, 1200);
         assert.deepEqual(runRpn(code, unowned), []);
-        assert.equal(unowned.get(breaker), 1, "Pre-existing pulled breaker is never claimed or closed");
-        const stopped = new Map([["L:Lovis_Persistence_Ready", 0], [rpm, 1000], [master, 1], [breaker, 0]]);
+        assert.equal(unowned.get(line), 0, "Pre-existing disconnected line is never claimed or reconnected");
+        const stopped = new Map([["L:Lovis_Persistence_Ready", 0], [rpm, 1000], [master, 1],
+            [switchName, 1], [line, 1]]);
         assert.deepEqual(runRpn(code, stopped), [], "Unavailable owner never sends a cut-in command");
     }
 });
@@ -755,10 +1049,10 @@ test("Classic radio-altimeter warning follows powered avionics rather than sourc
         [0, 0, 0, 1, 301, 0]
     ]) {
         const values = new Map([
-            ["A:ELECTRICAL MASTER BATTERY:1", ship],
-            ["A:ELECTRICAL MASTER BATTERY:2", cart],
-            ["A:EXTERNAL POWER ON:1", external],
-            ["A:CIRCUIT AVIONICS ON", powered],
+            ["A:ELECTRICAL MASTER BATTERY:Main_Battery", ship],
+            ["A:ELECTRICAL MASTER BATTERY:Battery_Cart", cart],
+            ["A:EXTERNAL POWER ON:External_Power", external],
+            ["A:CIRCUIT ON:Avionics_1", powered],
             ["A:Radio Height", height],
             ["A:DECISION HEIGHT", 300]
         ]);
@@ -770,28 +1064,46 @@ test("Classic radio-altimeter warning follows powered avionics rather than sourc
     }
 });
 
-test("native electrical circuits use provisional component load targets", () => {
+test("native v2 electrical circuits use provisional component load targets and voltage floors", () => {
     const cfg = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "systems.cfg"), "utf8");
-    for (const [id, type, amps] of [
-        [5, "CIRCUIT_FUEL_PUMP:1", 4.2],
-        [6, "CIRCUIT_FUEL_PUMP:2", 4.2],
-        [11, "CIRCUIT_PITOT_HEAT", 7],
-        [14, "CIRCUIT_LIGHT_NAV:1", 1.75],
-        [16, "CIRCUIT_LIGHT_LANDING:1", 18],
-        [51, "CIRCUIT_LIGHT_LANDING:2", 18],
-        [53, "CIRCUIT_LIGHT_NAV:2", 1.75]
+    assert.match(cfg, /^\[ELECTRICAL\]\r?\nMajor=2/m);
+    for (const [id, name, amps, cutoff] of [
+        [3, "Starter_1", null, 15.5],
+        [5, "Fuel_Pump_5", 4.2, 14.5],
+        [6, "Fuel_Pump_6", 4.2, 14.5],
+        [11, "Pitot_Heat", 7, 14.5],
+        [14, "Nav_Light_1", 1.75, 6],
+        [16, "Landing_Light_l", 18, 6],
+        [28, "Avionics_1", null, 18.5],
+        [51, "Landing_Light_r", 18, 6],
+        [53, "Nav_Light_2", 1.75, 6]
     ]) {
         const line = cfg.match(new RegExp(`^circuit\\.${id}\\s*=([^\\r\\n]+)`, "m"));
         assert.ok(line, `Missing circuit ${id}`);
-        assert.match(line[1], new RegExp(`Type:${type}\\s*#`), `Wrong circuit type: ${id}`);
-        const power = line[1].match(/Power:\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/);
-        assert.ok(power, `Missing power specification: ${id}`);
-        const [, minimumWatts, maximumWatts, minimumVoltage] = power.map(Number);
-        assert.ok(minimumWatts > 0 && minimumWatts <= maximumWatts);
-        assert.equal(minimumVoltage, 20);
-        const modeledAmps = 28 * maximumWatts / minimumVoltage ** 2;
-        assert.ok(Math.abs(modeledAmps - amps) < 0.001, `Circuit ${id}: ${modeledAmps} A`);
+        assert.match(line[1], new RegExp(`Name:${name}(?:#|$)`), `Wrong circuit name: ${id}`);
+        const consumerName = line[1].match(/ConsumerCfg:([^#\s]+)/);
+        assert.ok(consumerName, `Missing consumer: ${id}`);
+        const consumer = cfg.match(new RegExp(`^consumer\\.\\d+\\s*=Name:${consumerName[1]}#([^\\r\\n]+)`, "m"));
+        assert.ok(consumer, `Missing consumer configuration for circuit ${id}`);
+        const minimumVoltage = Number(consumer[1].match(/(?:^|#)MinVoltage:([\d.]+)/)[1]);
+        assert.equal(minimumVoltage, cutoff, `Circuit ${id} minimum voltage`);
+        if (amps !== null) {
+            const resistanceMin = Number(consumer[1].match(/(?:^|#)ResistanceMin:([\d.]+)/)[1]);
+            const modeledAmps = 28 / resistanceMin;
+            assert.ok(Math.abs(modeledAmps - amps) < 0.001, `Circuit ${id}: ${modeledAmps} A`);
+        }
     }
+    for (const [engine, curve] of [[1, "LH_Starter_Load"], [2, "RH_Starter_Load"]]) {
+        assert.match(cfg, new RegExp(
+            `^consumer\\.${engine + 4}=Name:Starter_${engine}_Consumer#CType:Custom#Voltage:28` +
+            `#Wattage:\\[curve\\.${curve}\\(\\[data\\.simvar\\(GENERAL ENG RPM:${engine}, rpm\\)\\]\\)\\]#MinVoltage:15\\.5`,
+            "m"));
+    }
+    assert.match(cfg, /^supplier\.3=.*#Amperage:400$/m);
+    assert.match(cfg, /^supplier\.4=.*#Amperage:100$/m);
+    assert.match(cfg, /^supplier\.5=.*#Amperage:100$/m);
+    assert.match(cfg, /^curve\.4=Name:LH_Starter_Load#Points:0:8400,100:8400,200:5600,300:4900,500:4900,800:0,3000:0$/m);
+    assert.match(cfg, /^curve\.5=Name:RH_Starter_Load#Points:0:8400,100:8400,200:5600,300:4900,500:4900,800:0,3000:0$/m);
 });
 
 test("Classic electrical voltage and brightness follow the supplying source", () => {
@@ -802,79 +1114,83 @@ test("Classic electrical voltage and brightness follow the supplying source", ()
         assert.ok(voltage, `${name}: voltage animation missing`);
         const rearLight = source.match(/<Component ID="emissive_rearlights"[\s\S]*?<EMISSIVE_CODE>([\s\S]*?)<\/EMISSIVE_CODE>/);
         assert.ok(rearLight, `${name}: rear light code missing`);
-        for (const [bus, ship, cart, external, charge, current, expected] of [
-            [0, 0, 0, 0, 100, 0, 0],
-            [25.4, 1, 0, 0, 100, 250, 22.4],
-            [25.4, 1, 0, 0, 30, 250, 23.6 + 1.8 * 0.3 - 250 * (0.012 + 0.048 * 0.7 ** 2)],
-            [25.4, 1, 0, 0, 100, 0, 25.4],
-            [28.5, 1, 1, 0, 30, 250, 28.5],
-            [28.5, 1, 0, 1, 30, 250, 28.5],
-            [0, 1, 0, 0, 100, 0, 0]
+        for (const [bus, ship, cart, external, charge, current] of [
+            [0, 0, 0, 0, 100, 0],
+            [25.4, 1, 0, 0, 100, 250],
+            [25.4, 1, 0, 0, 30, 250],
+            [25.4, 1, 0, 0, 100, 0],
+            [28.5, 1, 1, 0, 30, 250],
+            [28.5, 1, 0, 1, 30, 250],
+            [0, 1, 0, 0, 100, 0]
         ]) {
             const values = new Map([
                 ["L:Lovis_Wear_Gen1_Health", 100],
                 ["L:Lovis_Wear_Gen2_Health", 100],
                 ["L:Lovis_Persistence_Ready", 2],
-                ["A:ELECTRICAL MAIN BUS VOLTAGE", bus],
-                ["A:ELECTRICAL MASTER BATTERY:1", ship],
-                ["A:ELECTRICAL MASTER BATTERY:2", cart],
-                ["A:EXTERNAL POWER ON:1", external],
+                ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", bus],
+                ["A:ELECTRICAL MASTER BATTERY:Main_Battery", ship],
+                ["A:ELECTRICAL MASTER BATTERY:Battery_Cart", cart],
+                ["A:EXTERNAL POWER ON:External_Power", external],
                 ["L:Lovis_Battery_Charge_Pct", charge],
-                ["A:ELECTRICAL BATTERY LOAD:1", current],
+                ["A:ELECTRICAL BATTERY LOAD:Main_Battery", current],
                 ["A:LIGHT POTENTIOMETER:21", 0.6],
                 ["A:GENERAL ENG STARTER:1", 1],
                 ["L:Lovis_Fail_GenReg1", 1]
             ]);
             const events = runRpn(decode(update[1]), values);
-            const factor = Math.min(1, expected / 28) ** 2;
-            assert.ok(Math.abs(values.get("L:Lovis_Calc_Bus_Volts") - expected) < 1e-8, name);
+            const factor = Math.min(1, bus / ((cart || external || bus > 26) ? 28.5 : 24)) ** 2;
+            assert.ok(Math.abs(values.get("L:Lovis_Calc_Bus_Volts") - bus) < 1e-8, name);
             assert.ok(Math.abs(values.get("L:Lovis_Bus_Brightness_Factor") - factor) < 1e-8, name);
             assert.ok(Math.abs(events.find(e => e.name === "K:LIGHT_POTENTIOMETER_2_SET").value - factor * 100) < 1e-8, name);
             runRpn(decode(voltage[1]) + " (>L:Test_Voltage, number)", values);
-            assert.ok(Math.abs(values.get("L:Test_Voltage") - Math.min(30, expected)) < 1e-8, name);
+            assert.ok(Math.abs(values.get("L:Test_Voltage") - Math.min(30, bus)) < 1e-8, name);
             runRpn(decode(rearLight[1]) + " (>L:Test_RearLight, number)", values);
-            assert.equal(values.get("L:Test_RearLight"), expected > 0 ? 0.6 : 0, name);
+            assert.equal(values.get("L:Test_RearLight"), bus > 0 ? 0.6 : 0, name);
             assert.equal(values.get("L:Lovis_Fail_GenReg1"), 1, "Existing regulator flags are retained");
         }
     }
 });
 
-test("Classic generator load status follows native consumption without an invented cut-in threshold", () => {
+test("Classic generator online status follows v2 generator output and line connection", () => {
     const update = rpnCockpits[0].match(/<Component ID="Duckworks_Internal">\s*(?:<!--[\s\S]*?-->\s*)*<Update Frequency="10">([\s\S]*?)<\/Update>/);
     assert.ok(update, "Classic electrical callback missing");
-    for (const [masters, loads, expected] of [
-        [[1, 1], [30.1623, 30.3983], [1, 1]],
-        [[0, 1], [0, 60.7966], [0, 1]],
-        [[1, 0], [60.3277, 0], [1, 0]],
+    for (const [masters, amps, expected] of [
+        [[1, 1], [30, 30], [1, 1]],
+        [[0, 1], [30, 30], [0, 1]],
+        [[1, 0], [30, 0], [1, 0]],
         [[1, 1], [0, 0], [0, 0]]
     ]) {
-        const values = new Map([["A:ELECTRICAL MAIN BUS VOLTAGE", 28]]);
+        const values = new Map([["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 28]]);
         for (const engine of [1, 2]) {
             values.set(`A:GENERAL ENG MASTER ALTERNATOR:${engine}`, masters[engine - 1]);
-            values.set(`A:GENERAL ENG RPM:${engine}`, loads[engine - 1] ? 1112 : 1400);
+            values.set(`A:ELECTRICAL GENERATOR SWITCH:${generatorName(engine)}`, masters[engine - 1]);
+            values.set(`A:GENERAL ENG RPM:${engine}`, 1400);
+            values.set(`A:GENERAL ENG PCT MAX RPM:${engine}`, 50);
             values.set(`L:Lovis_Wear_Gen${engine}_Health`, 95);
-            values.set(`A:ALTERNATOR CONNECTION ON:${engine}:${engine + 4}`, 1);
-            values.set(`A:ELECTRICAL GENALT BUS VOLTAGE:${engine}`, 28);
-            values.set(`A:ELECTRICAL GENALT LOAD:${engine}`, loads[engine - 1]);
+            values.set(`A:LINE CONNECTION ON:${generatorLine(engine)}`, 1);
+            values.set(`A:ELECTRICAL GENERATOR VOLTAGE:${generatorName(engine)}`, 28);
+            values.set(`A:ELECTRICAL GENERATOR AMPS:${generatorName(engine)}`, amps[engine - 1]);
         }
         runRpn(decode(update[1]), values);
         for (const engine of [1, 2]) {
             assert.equal(values.get(`L:Lovis_Gen${engine}_Online`), expected[engine - 1],
-                `generator ${engine}: masters=${masters}, native load=${loads}`);
+                `generator ${engine}: masters=${masters}, output=${amps}`);
         }
     }
     for (const [field, value] of [
         ["A:GENERAL ENG MASTER ALTERNATOR:1", 0],
-        ["A:ALTERNATOR CONNECTION ON:1:5", 0],
+        ["A:LINE CONNECTION ON:LH_Alternator_Line", 0],
         ["L:Lovis_Fail_Gen1", 1],
         ["L:Lovis_Gen1_Relay_Tripped", 1]
     ]) {
         const values = new Map([
             ["A:GENERAL ENG MASTER ALTERNATOR:1", 1],
-            ["A:ALTERNATOR CONNECTION ON:1:5", 1],
-            ["A:ELECTRICAL GENALT LOAD:1", 30],
-            ["A:ELECTRICAL GENALT BUS VOLTAGE:1", 28],
+            ["A:ELECTRICAL GENERATOR SWITCH:LH_Alternator", 1],
+            ["A:LINE CONNECTION ON:LH_Alternator_Line", 1],
+            ["A:ELECTRICAL GENERATOR AMPS:LH_Alternator", 30],
+            ["A:ELECTRICAL GENERATOR VOLTAGE:LH_Alternator", 28],
             ["A:GENERAL ENG RPM:1", 1400],
+            ["A:GENERAL ENG PCT MAX RPM:1", 50],
             ["L:Lovis_Wear_Gen1_Health", 100],
             [field, value]
         ]);
@@ -883,28 +1199,29 @@ test("Classic generator load status follows native consumption without an invent
     }
 });
 
-test("Classic generator status rejects stopped and zero-voltage sources despite load readings", () => {
+test("Classic generator status rejects stopped and zero-voltage sources despite output-current readings", () => {
     const update = rpnCockpits[0].match(/<Component ID="Duckworks_Internal">\s*(?:<!--[\s\S]*?-->\s*)*<Update Frequency="10">([\s\S]*?)<\/Update>/);
     assert.ok(update, "Classic electrical callback missing");
-    for (const [rpm, generatorVolts, mainVolts, busAmps] of [
-        [0, 0, 0, 0],
-        [0, 0, 25.394, 17.701],
-        [0, 28, 28, 17.701],
-        [150, 0, 25.394, 17.701]
+    for (const [rpm, generatorVolts, mainVolts] of [
+        [0, 0, 0],
+        [0, 0, 25.394],
+        [0, 28, 28],
+        [150, 0, 25.394]
     ]) {
-        const values = new Map([["A:ELECTRICAL MAIN BUS VOLTAGE", mainVolts]]);
+        const values = new Map([["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", mainVolts]]);
         for (const engine of [1, 2]) {
             values.set(`A:GENERAL ENG MASTER ALTERNATOR:${engine}`, 1);
+            values.set(`A:ELECTRICAL GENERATOR SWITCH:${generatorName(engine)}`, 1);
             values.set(`A:GENERAL ENG RPM:${engine}`, rpm);
-            values.set(`A:ALTERNATOR CONNECTION ON:${engine}:${engine + 4}`, 1);
-            values.set(`A:ELECTRICAL GENALT LOAD:${engine}`, 100);
-            values.set(`A:ELECTRICAL GENALT BUS VOLTAGE:${engine}`, generatorVolts);
-            values.set(`A:ELECTRICAL GENALT BUS AMPS:${engine}`, busAmps);
+            values.set(`A:GENERAL ENG PCT MAX RPM:${engine}`, 50);
+            values.set(`A:LINE CONNECTION ON:${generatorLine(engine)}`, 1);
+            values.set(`A:ELECTRICAL GENERATOR AMPS:${generatorName(engine)}`, 20);
+            values.set(`A:ELECTRICAL GENERATOR VOLTAGE:${generatorName(engine)}`, generatorVolts);
         }
         runRpn(decode(update[1]), values);
         for (const engine of [1, 2])
             assert.equal(values.get(`L:Lovis_Gen${engine}_Online`), 0,
-                `generator ${engine}: RPM=${rpm}, generator=${generatorVolts} V, main=${mainVolts} V, load=${busAmps} A`);
+                `generator ${engine}: RPM=${rpm}, generator=${generatorVolts} V, main=${mainVolts} V`);
     }
 });
 
@@ -1041,21 +1358,25 @@ test("takeoff-climb CHT does not trigger the former 245 C damage rule", () => {
     }
 });
 
-test("Classic generator ammeters show load plus the modeled charging share", () => {
+test("Classic ammeters mirror signed SHIP battery current and clamp to the dial range", () => {
     for (const name of ["dc3_interior.xml"]) {
         const source = readCockpitRpn(name);
         assert.doesNotMatch(source, /<UseTemplate Name="Duckworks_GEN_AMP_Template">/, name);
-        for (const [needle, engine] of [["GAUGE_ndl_ampsB", 1], ["GAUGE_ndl_ampsA", 2]]) {
+        for (const needle of ["GAUGE_ndl_ampsB", "GAUGE_ndl_ampsA"]) {
             const animations = [...source.matchAll(new RegExp(`<ANIM_NAME>${needle}</ANIM_NAME>\\s*<ANIM_CODE>([\\s\\S]*?)</ANIM_CODE>`, "g"))];
             assert.equal(animations.length, 1, `${name}: one ${needle} animation`);
-            for (const [amps, expected] of [[-90, 0], [-18, 62], [0, 80], [41, 121], [100, 160]]) {
+            for (const [amps, expected] of [[100, 0], [18, 62], [0, 80], [-41, 121], [-100, 160]]) {
                 const values = new Map([
-                        ["L:Lovis_Persistence_Ready", 2],
-                    [`L:Lovis_Model_Gen${engine}_Amps`, amps],
-                    [`L:Lovis_Model_Gen${engine === 1 ? 2 : 1}_Amps`, 35]
+                    ["L:Lovis_Persistence_Ready", 2],
+                    ["A:ELECTRICAL MASTER BATTERY:Main_Battery", 1],
+                    ["L:Lovis_Model_Battery_Current", amps],
+                    ["L:Lovis_Model_Gen1_Amps", 35]
                 ]);
                 runRpn(decode(animations[0][1]) + " (>L:Test_Ammeter, number)", values);
                 assert.equal(values.get("L:Test_Ammeter"), expected, `${name}: ${needle} at ${amps} A`);
+                values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", 0);
+                runRpn(decode(animations[0][1]) + " (>L:Test_Ammeter, number)", values);
+                assert.equal(values.get("L:Test_Ammeter"), 80, `${name}: ${needle} with SHIP off`);
             }
         }
     }
@@ -1069,23 +1390,57 @@ test("Classic indications fall back to native power when the electrical owner st
     const values = new Map([
         ["L:Lovis_Persistence_Ready", -2],
         ["L:Lovis_Calc_Bus_Volts", 10],
-        ["L:Lovis_Model_Gen1_Amps", 50],
-        ["A:ELECTRICAL MAIN BUS VOLTAGE", 28],
-        ["A:ELECTRICAL GENALT BUS AMPS:1", 10],
+        ["L:Lovis_Model_Battery_Current", 50],
+        ["A:ELECTRICAL MASTER BATTERY:Main_Battery", 1],
+        ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 28],
+        ["A:ELECTRICAL BATTERY LOAD:Main_Battery", 10],
         ["A:RECIP CARBURETOR TEMPERATURE:1", 20]
     ]);
     runRpn(decode(voltage) + " (>L:Test_Voltage, number)", values);
     runRpn(decode(current) + " (>L:Test_Current, number)", values);
     runRpn(decode(temperature) + " (>L:Test_Temperature, number)", values);
     assert.equal(values.get("L:Test_Voltage"), 28);
-    assert.equal(values.get("L:Test_Current"), 90);
+    assert.equal(values.get("L:Test_Current"), 70);
     assert.equal(values.get("L:Test_Temperature"), 70);
     values.set("L:Lovis_Persistence_Ready", 2);
     runRpn(decode(temperature) + " (>L:Test_Temperature, number)", values);
     assert.equal(values.get("L:Test_Temperature"), 0);
 });
 
-test("Classic oil annunciators use the 18 V boundary and native fallback", () => {
+test("Classic battery ammeters follow the electrical callback for discharge and charging", () => {
+    const source = rpnCockpits[0];
+    const update = decode(source.match(/<Component ID="Duckworks_Internal">\s*(?:<!--[\s\S]*?-->\s*)*<Update Frequency="10">([\s\S]*?)<\/Update>/)[1]);
+    const needles = ["GAUGE_ndl_ampsB", "GAUGE_ndl_ampsA"].map(name =>
+        decode(source.match(new RegExp(`<ANIM_NAME>${name}</ANIM_NAME>\\s*<ANIM_CODE>([\\s\\S]*?)</ANIM_CODE>`))[1]));
+    const values = new Map([
+        ["L:Lovis_Persistence_Ready", 2],
+        ["A:ELECTRICAL MASTER BATTERY:Main_Battery", 1],
+        ["L:Lovis_Battery_Charge_Pct", 50],
+        ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 25],
+        ["A:ELECTRICAL BATTERY LOAD:Main_Battery", 30]
+    ]);
+    function check(expected) {
+        runRpn(update, values);
+        for (const needle of needles) {
+            runRpn(needle + " (>L:Test_Ammeter, number)", values);
+            assert.ok(Math.abs(values.get("L:Test_Ammeter") - expected) < 1e-8);
+        }
+    }
+    check(50);
+    values.set("A:GENERAL ENG MASTER ALTERNATOR:1", 1);
+    values.set("L:1:Lovis_Gen1_CutIn_Latched", 1);
+    values.set("A:GENERAL ENG RPM:1", 1400);
+    values.set("A:LINE CONNECTION ON:LH_Alternator_Line", 1);
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 28);
+    values.set("A:ELECTRICAL BATTERY LOAD:Main_Battery", 0);
+    check(114.63);
+    values.set("L:Lovis_Battery_Charge_Pct", 100);
+    check(80);
+    values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", 0);
+    check(80);
+});
+
+test("Classic oil annunciators use the 6 V lamp floor and native fallback", () => {
     const source = cockpits[0];
     for (const engine of [1, 2]) {
         const lamp = source.match(new RegExp(
@@ -1093,10 +1448,10 @@ test("Classic oil annunciators use the 18 V boundary and native fallback", () =>
         assert.ok(lamp, `Missing engine ${engine} oil annunciator`);
         const values = new Map([
             ["L:Lovis_Persistence_Ready", 2],
-            ["A:ELECTRICAL MAIN BUS VOLTAGE", 28],
+            ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 28],
             [`A:ENG OIL PRESSURE:${engine}`, 0]
         ]);
-        for (const [modeledVolts, expected] of [[17.999, 0], [18, 0], [18.001, 1], [17.999, 0]]) {
+        for (const [modeledVolts, expected] of [[5.999, 0], [6, 0], [6.001, 1], [5.999, 0]]) {
             values.set("L:Lovis_Calc_Bus_Volts", modeledVolts);
             runRpn(decode(lamp[1]) + " (>L:Test_OilLamp, bool)", values);
             assert.equal(values.get("L:Test_OilLamp"), expected, `engine ${engine}, ${modeledVolts} V`);
@@ -1110,88 +1465,169 @@ test("Classic oil annunciators use the 18 V boundary and native fallback", () =>
     }
 });
 
-test("Classic weak-battery sag yields to CART and generator power and returns on source loss", () => {
+test("Classic bus voltage and brightness follow the native battery, CART, and generator sources", () => {
     const update = rpnCockpits[0].match(/<Component ID="Duckworks_Internal">\s*(?:<!--[\s\S]*?-->\s*)*<Update Frequency="10">([\s\S]*?)<\/Update>/);
     const code = decode(update[1]);
     const values = new Map([
-        ["A:ELECTRICAL MAIN BUS VOLTAGE", 25.4],
-        ["A:ELECTRICAL MASTER BATTERY:1", 1],
-        ["A:ELECTRICAL BATTERY LOAD:1", 250],
+        ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 25.4],
+        ["A:ELECTRICAL MASTER BATTERY:Main_Battery", 1],
+        ["A:ELECTRICAL BATTERY LOAD:Main_Battery", 250],
         ["L:Lovis_Battery_Charge_Pct", 30]
     ]);
-    const batteryVolts = 23.6 + 1.8 * 0.3 - 250 * (0.012 + 0.048 * 0.7 ** 2);
-    const check = expected => {
+    const check = (expected, nominalVoltage) => {
         runRpn(code, values);
         assert.ok(Math.abs(values.get("L:Lovis_Calc_Bus_Volts") - expected) < 1e-8);
-        assert.ok(Math.abs(values.get("L:Lovis_Bus_Brightness_Factor") - Math.min(1, expected / 28) ** 2) < 1e-8);
+        assert.ok(Math.abs(values.get("L:Lovis_Bus_Brightness_Factor") - Math.min(1, expected / nominalVoltage) ** 2) < 1e-8);
     };
-    check(batteryVolts);
-    values.set("A:ELECTRICAL MASTER BATTERY:1", 0);
-    values.set("A:ELECTRICAL MASTER BATTERY:2", 1);
-    values.set("A:ELECTRICAL MAIN BUS VOLTAGE", 28.5);
-    check(28.5);
-    values.set("A:ELECTRICAL MASTER BATTERY:2", 0);
-    values.set("A:ELECTRICAL MASTER BATTERY:1", 1);
-    values.set("A:ELECTRICAL MAIN BUS VOLTAGE", 25.4);
-    check(batteryVolts);
+    check(25.4, 24);
+    values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", 0);
+    values.set("A:ELECTRICAL MASTER BATTERY:Battery_Cart", 1);
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 28.5);
+    check(28.5, 28.5);
+    values.set("A:ELECTRICAL MASTER BATTERY:Battery_Cart", 0);
+    values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", 1);
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 25.4);
+    check(25.4, 24);
     values.set("A:GENERAL ENG MASTER ALTERNATOR:1", 1);
     values.set("L:1:Lovis_Gen1_CutIn_Latched", 1);
     values.set("A:GENERAL ENG RPM:1", 1400);
-    values.set("A:ALTERNATOR CONNECTION ON:1:5", 1);
-    values.set("A:ELECTRICAL MAIN BUS VOLTAGE", 28);
-    check(28);
-    values.set("A:ALTERNATOR BREAKER PULLED:1:5", 1);
-    values.set("A:ELECTRICAL MAIN BUS VOLTAGE", 25.4);
-    check(batteryVolts);
+    values.set("A:LINE CONNECTION ON:LH_Alternator_Line", 1);
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 28);
+    check(28, 28.5);
+    values.set("A:LINE CONNECTION ON:LH_Alternator_Line", 0);
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 25.4);
+    check(25.4, 24);
 });
 
-test("Classic charging taper, generator sharing and source transitions use one battery current", () => {
+test("Classic SHIP starter sag reaches the provisional targets without altering other sources", () => {
     const update = rpnCockpits[0].match(/<Component ID="Duckworks_Internal">\s*(?:<!--[\s\S]*?-->\s*)*<Update Frequency="10">([\s\S]*?)<\/Update>/);
     const code = decode(update[1]);
     const values = new Map([
-        ["A:ELECTRICAL MAIN BUS VOLTAGE", 28],
-        ["A:ELECTRICAL MASTER BATTERY:1", 1],
-        ["A:ELECTRICAL BATTERY LOAD:1", -100],
+        ["A:ELECTRICAL MASTER BATTERY:Main_Battery", 1],
+        ["A:ELECTRICAL BATTERY LOAD:Main_Battery", 101.31],
+        ["L:Lovis_Battery_Charge_Pct", 94],
+        ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 24.509],
+        ["L:Lovis_Starter_Energizer_On", 1],
+        ["A:ELECTRICAL CIRCUIT AMPS:Starter_Energizer", 78.78],
+        ["L:SWITCH_Starter", 2],
+        ["L:mesh_Starter", 1]
+    ]);
+    function modeled() {
+        runRpn(code, values);
+        return values.get("L:Lovis_Calc_Bus_Volts");
+    }
+    const baseline = 24.934;
+    const energizer = modeled();
+    assert.ok(baseline - energizer >= 2 && baseline - energizer <= 3);
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 24.528);
+    values.set("L:Lovis_Starter_Mesh_Load", 1);
+    values.set("A:ELECTRICAL CIRCUIT AMPS:Starter_Mesh", 17.52);
+    values.set("L:mesh_Starter", 2);
+    const both = modeled();
+    assert.ok(energizer - both >= 1 && energizer - both <= 2);
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 24.406);
+    values.set("L:Lovis_Starter_Energizer_On", 0);
+    values.set("L:Lovis_Starter_Mesh_Load", 0);
+    values.set("A:GENERAL ENG STARTER ACTIVE:2", 1);
+    values.set("A:ELECTRICAL CIRCUIT AMPS:Starter_2", 149.18);
+    const cranking = modeled();
+    assert.ok(baseline - cranking >= 3 && baseline - cranking <= 5);
+    assert.ok(energizer - cranking >= 1 && energizer - cranking <= 2);
+    values.set("L:SWITCH_Starter", 1);
+    values.set("L:mesh_Starter", 1);
+    assert.equal(modeled(), 24.406);
+    values.set("L:SWITCH_Starter", 2);
+    values.set("L:mesh_Starter", 2);
+    values.set("A:ELECTRICAL MASTER BATTERY:Battery_Cart", 1);
+    assert.equal(modeled(), 24.406);
+    values.set("A:ELECTRICAL MASTER BATTERY:Battery_Cart", 0);
+    values.set("A:EXTERNAL POWER ON:External_Power", 1);
+    assert.equal(modeled(), 24.406);
+    values.set("A:EXTERNAL POWER ON:External_Power", 0);
+    values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", 0);
+    assert.equal(modeled(), 24.406);
+    values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", 1);
+    values.set("A:ELECTRICAL BATTERY LOAD:Main_Battery", 0);
+    assert.equal(modeled(), 24.406);
+    values.set("A:ELECTRICAL BATTERY LOAD:Main_Battery", 101.31);
+    values.set("A:GENERAL ENG STARTER ACTIVE:2", 0);
+    values.set("L:Lovis_Starter_Energizer_On", 1);
+    values.set("L:Lovis_Starter_Mesh_Load", 1);
+    values.set("A:ELECTRICAL CIRCUIT AMPS:Starter_Energizer", 40);
+    values.set("A:ELECTRICAL CIRCUIT AMPS:Starter_Mesh", 10);
+    assert.ok(Math.abs(modeled() - (24.406 - 40 * 0.0254 - 10 * 0.074)) < 1e-8);
+    values.set("A:ELECTRICAL CIRCUIT AMPS:Starter_Energizer", 0);
+    values.set("A:ELECTRICAL CIRCUIT AMPS:Starter_Mesh", 0);
+    assert.equal(modeled(), 24.406);
+    values.set("A:ELECTRICAL CIRCUIT AMPS:Starter_Energizer", 400);
+    values.set("A:ELECTRICAL CIRCUIT AMPS:Starter_Mesh", 40);
+    assert.ok(Math.abs(modeled() - (24.406 - 2.5 - 1.6)) < 1e-8);
+    values.set("A:GENERAL ENG MASTER ALTERNATOR:1", 1);
+    values.set("L:1:Lovis_Gen1_CutIn_Latched", 1);
+    values.set("A:GENERAL ENG RPM:1", 1400);
+    values.set("A:LINE CONNECTION ON:LH_Alternator_Line", 1);
+    assert.equal(modeled(), 24.406);
+    values.set("A:GENERAL ENG MASTER ALTERNATOR:1", 0);
+    values.set("L:Lovis_Starter_Energizer_On", 0);
+    values.set("L:Lovis_Starter_Mesh_Load", 0);
+    values.set("L:SWITCH_Starter", 0);
+    values.set("L:mesh_Starter", 0);
+    values.set("A:GENERAL ENG STARTER ACTIVE:1", 1);
+    values.set("A:ELECTRICAL CIRCUIT AMPS:Starter_1", 75);
+    assert.ok(Math.abs(modeled() - (24.406 - 1 - 0.65)) < 1e-8);
+});
+
+test("Classic charging reserve stays separate from native generator output readings", () => {
+    const update = rpnCockpits[0].match(/<Component ID="Duckworks_Internal">\s*(?:<!--[\s\S]*?-->\s*)*<Update Frequency="10">([\s\S]*?)<\/Update>/);
+    const code = decode(update[1]);
+    const values = new Map([
+        ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 28],
+        ["A:ELECTRICAL MASTER BATTERY:Main_Battery", 1],
+        ["A:ELECTRICAL BATTERY LOAD:Main_Battery", -100],
         ["L:Lovis_Battery_Charge_Pct", 50]
     ]);
     for (const engine of [1, 2]) {
         values.set(`A:GENERAL ENG MASTER ALTERNATOR:${engine}`, 1);
+        values.set(`A:ELECTRICAL GENERATOR SWITCH:${generatorName(engine)}`, 1);
         values.set(`A:GENERAL ENG RPM:${engine}`, 1400);
+        values.set(`A:ELECTRICAL GENERATOR VOLTAGE:${generatorName(engine)}`, 28);
         values.set(`L:1:Lovis_Gen${engine}_CutIn_Latched`, 1);
-        values.set(`A:ALTERNATOR CONNECTION ON:${engine}:${engine + 4}`, 1);
-        values.set(`A:ELECTRICAL GENALT BUS AMPS:${engine}`, 20);
+        values.set(`A:LINE CONNECTION ON:${generatorLine(engine)}`, 1);
+        values.set(`A:ELECTRICAL GENERATOR AMPS:${generatorName(engine)}`, 20);
     }
-    for (const [soc, charging] of [[0, 50.5], [30, 35.5], [50, 25.5], [80, 10.5], [95, 3], [99, 1], [100, 0]]) {
+    for (const [soc, charging] of [[0, 49.73], [30, 49.73], [50, 34.63], [80, 15.10], [95, 4], [99, 1.95], [100, 0]]) {
         values.set("L:Lovis_Battery_Charge_Pct", soc);
         runRpn(code, values);
         assert.ok(Math.abs(values.get("L:Lovis_Model_Battery_Current") + charging) < 1e-8, `SOC ${soc}`);
-        assert.ok(Math.abs(values.get("L:Lovis_Model_Gen1_Amps") - (20 + charging / 2)) < 1e-8);
-        assert.ok(Math.abs(values.get("L:Lovis_Model_Gen2_Amps") - (20 + charging / 2)) < 1e-8);
+        assert.equal(values.get("L:Lovis_Model_Gen1_Amps"), 20);
+        assert.equal(values.get("L:Lovis_Model_Gen2_Amps"), 20);
     }
     values.set("L:Lovis_Battery_Charge_Pct", 50);
-    values.set("A:ELECTRICAL BATTERY LOAD:1", -4);
+    values.set("A:ELECTRICAL BATTERY LOAD:Main_Battery", -4);
     values.set("L:1:Lovis_Gen2_CutIn_Latched", 0);
+    values.set("A:ELECTRICAL GENERATOR AMPS:RH_Alternator", 0);
     runRpn(code, values);
     assert.equal(values.get("L:Lovis_Model_Battery_Current"), -4);
-    assert.equal(values.get("L:Lovis_Model_Gen1_Amps"), 24);
+    assert.equal(values.get("L:Lovis_Model_Gen1_Amps"), 20);
     assert.equal(values.get("L:Lovis_Model_Gen2_Amps"), 0);
-    values.set("A:ELECTRICAL BATTERY LOAD:1", 0);
+    values.set("A:ELECTRICAL BATTERY LOAD:Main_Battery", 0);
     runRpn(code, values);
-    assert.equal(values.get("L:Lovis_Model_Battery_Current"), -25.5);
-    values.set("A:ALTERNATOR BREAKER PULLED:1:5", 1);
-    values.set("A:ELECTRICAL MAIN BUS VOLTAGE", 25.4);
-    values.set("A:ELECTRICAL BATTERY LOAD:1", 30);
+    assert.equal(values.get("L:Lovis_Model_Battery_Current"), -34.63);
+    values.set("A:LINE CONNECTION ON:LH_Alternator_Line", 0);
+    values.set("A:ELECTRICAL GENERATOR AMPS:LH_Alternator", 0);
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 25.4);
+    values.set("A:ELECTRICAL BATTERY LOAD:Main_Battery", 30);
     runRpn(code, values);
     assert.equal(values.get("L:Lovis_Model_Battery_Current"), 30);
     assert.equal(values.get("L:Lovis_Model_Gen1_Amps"), 0);
-    assert.ok(values.get("L:Lovis_Calc_Bus_Volts") < 25.4);
-    values.set("A:ELECTRICAL MASTER BATTERY:2", 1);
-    values.set("A:ELECTRICAL MAIN BUS VOLTAGE", 28.5);
-    values.set("A:ELECTRICAL BATTERY LOAD:1", -100);
+    assert.equal(values.get("L:Lovis_Calc_Bus_Volts"), 25.4);
+    values.set("A:ELECTRICAL MASTER BATTERY:Battery_Cart", 1);
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 28.5);
+    values.set("A:ELECTRICAL BATTERY LOAD:Main_Battery", -100);
     runRpn(code, values);
-    assert.equal(values.get("L:Lovis_Model_Battery_Current"), -25.5);
+    assert.equal(values.get("L:Lovis_Model_Battery_Current"), -34.63);
     assert.equal(values.get("L:Lovis_Calc_Bus_Volts"), 28.5);
-    values.set("A:ELECTRICAL MASTER BATTERY:1", 0);
+    values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", 0);
     runRpn(code, values);
     assert.equal(values.get("L:Lovis_Model_Battery_Current"), 0);
 });
@@ -1200,23 +1636,23 @@ test("Classic charging starts above the source threshold and respects reserve bo
     const update = rpnCockpits[0].match(/<Component ID="Duckworks_Internal">\s*(?:<!--[\s\S]*?-->\s*)*<Update Frequency="10">([\s\S]*?)<\/Update>/);
     const code = decode(update[1]);
     const values = new Map([
-        ["A:ELECTRICAL MASTER BATTERY:1", 1],
-        ["A:ELECTRICAL BATTERY LOAD:1", 0],
-        ["A:ELECTRICAL MASTER BATTERY:2", 1],
+        ["A:ELECTRICAL MASTER BATTERY:Main_Battery", 1],
+        ["A:ELECTRICAL BATTERY LOAD:Main_Battery", 0],
+        ["A:ELECTRICAL MASTER BATTERY:Battery_Cart", 1],
         ["L:Lovis_Battery_Charge_Pct", 0]
     ]);
-    for (const [volts, charge] of [[25.999, 0], [26, 0], [26.001, -50.5]]) {
-        values.set("A:ELECTRICAL MAIN BUS VOLTAGE", volts);
+    for (const [volts, charge] of [[25.999, 0], [26, 0], [26.001, -49.73]]) {
+        values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", volts);
         runRpn(code, values);
         assert.equal(values.get("L:Lovis_Model_Battery_Current"), charge, `${volts} V`);
     }
-    for (const [reserve, charge] of [[-1, -50.5], [0, -50.5], [99, -1], [100, 0], [101, 0]]) {
+    for (const [reserve, charge] of [[-1, -49.73], [0, -49.73], [99, -1.95], [100, 0], [101, 0]]) {
         values.set("L:Lovis_Battery_Charge_Pct", reserve);
         runRpn(code, values);
         assert.ok(Math.abs(values.get("L:Lovis_Model_Battery_Current") - charge) < 1e-8, `${reserve}%`);
     }
     values.set("L:Lovis_Battery_Charge_Pct", 0);
-    values.set("A:ELECTRICAL MASTER BATTERY:1", 0);
+    values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", 0);
     runRpn(code, values);
     assert.equal(values.get("L:Lovis_Model_Battery_Current"), 0);
 });
@@ -1224,10 +1660,10 @@ test("Classic charging starts above the source threshold and respects reserve bo
 test("Classic electrical callback leaves the actual RPN stack balanced", () => {
     const update = rpnCockpits[0].match(/<Component ID="Duckworks_Internal">\s*(?:<!--[\s\S]*?-->\s*)*<Update Frequency="10">([\s\S]*?)<\/Update>/);
     for (const inputs of [
-        {"A:ELECTRICAL MASTER BATTERY:1": 1, "A:ELECTRICAL BATTERY LOAD:1": 250,
-            "A:ELECTRICAL MAIN BUS VOLTAGE": 25.4, "L:Lovis_Battery_Charge_Pct": 30},
-        {"A:ELECTRICAL MASTER BATTERY:1": 1, "A:ELECTRICAL BATTERY LOAD:1": -100,
-            "A:ELECTRICAL MAIN BUS VOLTAGE": 28.5, "A:EXTERNAL POWER ON:1": 1,
+        {"A:ELECTRICAL MASTER BATTERY:Main_Battery": 1, "A:ELECTRICAL BATTERY LOAD:Main_Battery": 250,
+            "A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS": 25.4, "L:Lovis_Battery_Charge_Pct": 30},
+        {"A:ELECTRICAL MASTER BATTERY:Main_Battery": 1, "A:ELECTRICAL BATTERY LOAD:Main_Battery": -100,
+            "A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS": 28.5, "A:EXTERNAL POWER ON:External_Power": 1,
             "L:Lovis_Battery_Charge_Pct": 50},
         {}
     ]) {
@@ -1241,8 +1677,8 @@ test("Classic electrical samples identify SHIP and powered-bus transitions", () 
     const code = decode(update[1]);
     const values = new Map([["E:SIMULATION TIME", 100], ["L:Lovis_Battery_Charge_Pct", 94]]);
     for (const [ship, bus, expectedBus] of [[0, 0, 0], [1, 0, 0], [1, 25.4, 1], [0, 28.5, 1]]) {
-        values.set("A:ELECTRICAL MASTER BATTERY:1", ship);
-        values.set("A:ELECTRICAL MAIN BUS VOLTAGE", bus);
+        values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", ship);
+        values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", bus);
         runRpn(code, values);
         assert.equal(values.get("L:Lovis_Electrical_Sampled_Ship"), ship);
         assert.equal(values.get("L:Lovis_Electrical_Sampled_Bus_Powered"), expectedBus);
@@ -1264,8 +1700,8 @@ test("single-generator operation does not apply the unvalidated overload wear ru
                     [`L:Lovis_Fault_Eng${engine}`, fault],
                     [`A:GENERAL ENG MASTER ALTERNATOR:${engine}`, 1],
                     [`A:GENERAL ENG RPM:${engine}`, 1250],
-                    [`A:ALTERNATOR CONNECTION ON:${engine}:${engine === 1 ? 5 : 6}`, 1],
-                    [`A:ELECTRICAL GENALT BUS AMPS:${engine}`, 47.8],
+                    [`A:LINE CONNECTION ON:${generatorLine(engine)}`, 1],
+                    [`A:ELECTRICAL GENERATOR AMPS:${generatorName(engine)}`, 47.8],
                     ["A:LIGHT LANDING", 1],
                     ["L:Lovis_Battery_Charge_Pct", 50]
                 ]);
@@ -1302,17 +1738,21 @@ test("Classic ground pitot heat does not create an unsupported thermal trip or v
 test("pump bypass clears only an owned pump failure, never an engine/fire or pre-existing failure", () => {
     for (const engine of [1, 2]) {
         const code = templateCode("Lovis_Engine_Failure_Integration", engine, {
-            BOOST_BUS_VOLTAGE: "(A:ELECTRICAL MAIN BUS VOLTAGE, Volts)"
+            BOOST_BUS_VOLTAGE: "(A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts)"
         });
         const values = new Map([[`L:Lovis_Fail_EngFPump${engine}`, 1]]);
         assert.equal(runRpn(code, values).length, 1);
         assert.equal(runRpn(code, values).length, 0);
         values.set(`A:GENERAL ENG FUEL PUMP ON:${engine}`, 1);
-        values.set("A:ELECTRICAL MAIN BUS VOLTAGE", 18);
+        values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 14.5);
         assert.equal(runRpn(code, values).length, 0);
-        values.set("A:ELECTRICAL MAIN BUS VOLTAGE", 24);
+        values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 14.501);
+        assert.equal(runRpn(code, values).length, 1);
+        assert.equal(values.get(`A:ENG FAILED:${engine}`), 0);
+        values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 24);
         values.set(`L:Lovis_Fire_Eng${engine}`, 1);
-        assert.equal(runRpn(code, values).length, 0);
+        assert.equal(runRpn(code, values).length, 1);
+        assert.equal(values.get(`A:ENG FAILED:${engine}`), 1);
         values.set(`L:Lovis_Fire_Eng${engine}`, 0);
         assert.equal(runRpn(code, values).length, 1);
         assert.equal(values.get(`A:ENG FAILED:${engine}`), 0);
@@ -1341,23 +1781,23 @@ test("Classic boost-pressure indications and failure bypass use modeled voltage 
         assert.ok(supply, `Missing Classic engine ${engine} boost supply`);
         const failure = templateCode("Lovis_Engine_Failure_Integration", engine, {
             BOOST_BUS_VOLTAGE: supply[1],
-            BOOST_THRESHOLD: "16",
-            BOOST_EXTRA: `1 (A:1:CIRCUIT CONNECTION ON:${engine + 4}, bool)`
+            BOOST_THRESHOLD: "14.5",
+            BOOST_EXTRA: `(A:LINE CONNECTION ON:'Fuel_Pump_${engine + 4}_Line'_n, bool)`
         });
         const pressure = source.match(new RegExp(
             `<ANIM_NAME>GAUGE_ndl_eng${engine}_fuelpress<\\/ANIM_NAME>\\s*<ANIM_CODE>([\\s\\S]*?)<\\/ANIM_CODE>`));
         assert.ok(pressure);
         for (const [ready, modeled, native, expected] of [
-            [2, 16, 28, false], [2, 16.001, 28, true], [2, 28, 0, true],
-            [0, 0, 28, true], [-2, 28, 16, false]
+            [2, 14.5, 28, false], [2, 14.501, 28, true], [2, 28, 0, true],
+            [0, 0, 28, true], [-2, 28, 14.5, false]
         ]) {
             const values = new Map([
                 ["L:Lovis_Persistence_Ready", ready],
                 ["L:Lovis_Calc_Bus_Volts", modeled],
-                ["A:ELECTRICAL MAIN BUS VOLTAGE", native],
+                ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", native],
                 [`L:Lovis_Fail_EngFPump${engine}`, 1],
                 [`A:GENERAL ENG FUEL PUMP ON:${engine}`, 1],
-                [`A:CIRCUIT CONNECTION ON:${engine + 4}:1`, 1],
+                [`A:LINE CONNECTION ON:Fuel_Pump_${engine + 4}_Line`, 1],
                 [`A:FUEL TANK SELECTOR:${engine}`, 1]
             ]);
             runRpn(decode(pressure[1]) + " (>L:Test_FuelPressure, number)", values);
@@ -1368,7 +1808,7 @@ test("Classic boost-pressure indications and failure bypass use modeled voltage 
         const disconnected = new Map([
             ["L:Lovis_Persistence_Ready", 2], ["L:Lovis_Calc_Bus_Volts", 24],
             [`L:Lovis_Fail_EngFPump${engine}`, 1], [`L:Duckworks_Switch_Fuel_Pump_${engine}`, 1],
-            [`A:FUEL TANK SELECTOR:${engine}`, 1], [`A:CIRCUIT CONNECTION ON:${engine + 4}:1`, 0]
+            [`A:FUEL TANK SELECTOR:${engine}`, 1], [`A:LINE CONNECTION ON:Fuel_Pump_${engine + 4}_Line`, 0]
         ]);
         runRpn(decode(pressure[1]) + " (>L:Test_FuelPressure, number)", disconnected);
         assert.equal(disconnected.get("L:Test_FuelPressure"), 0);
@@ -1433,7 +1873,7 @@ test("overhaul retains and logs an unowned native failure on either engine", () 
     }
 });
 
-test("cart and external power do not discharge the aircraft battery", () => {
+test("Classic tracks actual native charge with any source selected, without proxy drain", () => {
     for (const [battery, cart, external, load, expected] of [
         [0, 0, 0, 0, 60],
         [1, 0, 0, 37.6, 60 - 37.6 * 30 * 100 / (3600 * shipBatteryCapacityAh)],
@@ -1443,24 +1883,27 @@ test("cart and external power do not discharge the aircraft battery", () => {
     ]) {
         const { values, instrument } = fixture();
         values.set("L:Lovis_Battery_Charge_Pct", 60);
-        values.set("A:ELECTRICAL MASTER BATTERY:1", battery);
-        values.set("A:ELECTRICAL MASTER BATTERY:2", cart);
+        values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", battery);
+        values.set("A:ELECTRICAL MASTER BATTERY:Battery_Cart", cart);
         values.set("A:EXTERNAL POWER ON", external);
         values.set("L:Lovis_Model_Battery_Current", load);
-        instrument.updateClassicBattery(30);
+        values.set("A:ELECTRICAL BATTERY LEVEL:Main_Battery", expected);
+        instrument.updateNativeBattery(30);
         assert.ok(Math.abs(values.get("L:Lovis_Battery_Charge_Pct") - expected) < 1e-8,
             `battery=${battery}, cart=${cart}, external=${external}`);
     }
     const { values, instrument } = fixture();
     values.set("L:Lovis_Battery_Charge_Pct", 60);
+    values.set("A:ELECTRICAL BATTERY LEVEL:Main_Battery", 60);
     values.set("A:GENERAL ENG MASTER ALTERNATOR:1", 1);
-    values.set("A:ALTERNATOR CONNECTION ON:1:5", 1);
+    values.set("A:LINE CONNECTION ON:LH_Alternator_Line", 1);
     instrument.evaluateWearAndBathtub(30);
     assert.ok(Math.abs(values.get("L:Lovis_Battery_Charge_Pct") - 60) < 1e-8);
-    values.set("A:ELECTRICAL MASTER BATTERY:1", 1);
+    values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", 1);
     values.set("L:Lovis_Model_Battery_Current", -20.5);
-    instrument.updateClassicBattery(30);
-    assert.ok(Math.abs(values.get("L:Lovis_Battery_Charge_Pct") - (60 + 20.5 * 30 * 100 / (3600 * shipBatteryCapacityAh))) < 1e-8);
+    values.set("A:ELECTRICAL BATTERY LEVEL:Main_Battery", 60.25);
+    instrument.updateNativeBattery(30);
+    assert.equal(values.get("L:Lovis_Battery_Charge_Pct"), 60.25);
 });
 
 test("zero engine and hydraulic health retain their degraded wear rates", () => {
@@ -1525,21 +1968,32 @@ test("hydraulic XML wear cannot refill depleted fluid or repair zero health", ()
     }
 });
 
-test("Retrofit battery discharge cannot recharge a depleted battery", () => {
-    const xml = readCockpitRpn("dc3_interior_retrofit.xml");
-    for (const [rate, register] of [[0.08, 10], [0.015, 0]]) {
-        const ratePattern = rate.toString().replace(".", "\\.");
-        const expression = xml.match(new RegExp(
-            `\\(L:Lovis_Battery_Charge_Pct, number\\) ${ratePattern} l${register} \\* -[^\\r\\n]*\\(&gt;L:Lovis_Battery_Charge_Pct, number\\)`));
-        assert.ok(expression, `Missing Retrofit battery discharge at rate ${rate}`);
-        for (const current of [0, 5, 15, 15.01, 60]) {
-            const values = new Map([["L:Lovis_Battery_Charge_Pct", current]]);
-            runRpn(`0.5 sp${register} ` + decode(expression[0]), values);
-            assert.ok(Math.abs(values.get("L:Lovis_Battery_Charge_Pct") -
-                Math.max(Math.min(current, 15), current - rate * 0.5)) < 1e-8,
-                `rate=${rate}, charge=${current}`);
-        }
+test("Retrofit uses the Classic electrical callback and cockpit indications", () => {
+    const classic = readCockpitRpn("dc3_interior.xml");
+    const retrofit = readCockpitRpn("dc3_interior_retrofit.xml");
+    const update = xml => xml.match(/<Component ID="Duckworks_Internal">\s*(?:<!--[\s\S]*?-->\s*)*<Update Frequency="10">([\s\S]*?)<\/Update>/)[1];
+    assert.equal(update(retrofit), update(classic));
+    for (const needle of ["GAUGE_ndl_volt", "GAUGE_ndl_ampsA", "GAUGE_ndl_ampsB"]) {
+        const pattern = new RegExp(`<ANIM_NAME>${needle}</ANIM_NAME>\\s*<ANIM_CODE>([\\s\\S]*?)</ANIM_CODE>`);
+        assert.equal(retrofit.match(pattern)[1], classic.match(pattern)[1], needle);
     }
+    const dimmer = xml => xml.match(/<Component ID="Lovis_Cockpit_Light_Dimming"[\s\S]*?<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/)[1];
+    assert.equal(dimmer(retrofit), dimmer(classic));
+    const rearLight = xml => xml.match(/<Component ID="emissive_rearlights"[\s\S]*?<EMISSIVE_CODE>([\s\S]*?)<\/EMISSIVE_CODE>/)[1];
+    assert.equal(rearLight(retrofit), rearLight(classic));
+    for (const engine of [1, 2]) {
+        const generator = retrofit.match(new RegExp(`<UseTemplate Name="Lovis_Generator_Isolation">\\s*<ID>${engine}</ID>([\\s\\S]*?)</UseTemplate>`));
+        assert.ok(generator);
+        assert.doesNotMatch(generator[1], /CUT_IN_RPM|DROP_RPM/);
+        assert.match(retrofit, new RegExp(`<BOOST_EXTRA>\\(A:LINE CONNECTION ON:'Fuel_Pump_${engine + 4}_Line'_n, bool\\)</BOOST_EXTRA>`));
+    }
+});
+
+test("Retrofit maintenance does not overwrite native battery charge or toggle generator failures", () => {
+    const xml = readCockpitRpn("dc3_interior_retrofit.xml");
+    const maintenance = xml.match(/<Component ID="Lovis_Wear_And_Servicing"[\s\S]*?<Update Frequency="10">([\s\S]*?)<\/Update>/);
+    assert.ok(maintenance);
+    assert.doesNotMatch(maintenance[1], /&gt;L:Lovis_Battery_Charge_Pct|TOGGLE_ALTERNATOR[12]_FAILURE/);
 });
 
 test("cockpit maintenance indicates zero health and unavailable readings distinctly", () => {
@@ -1586,22 +2040,23 @@ test("Classic wear preserves an empty battery rather than refilling it", () => {
     const { values, instrument } = fixture();
     values.set("L:Lovis_Battery_Charge_Pct", 0);
     assert.doesNotMatch(cockpits[0], /\(&gt;L:Lovis_Battery_Charge_Pct, number\)/);
-    values.set("A:ELECTRICAL MASTER BATTERY:1", 1);
+    values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", 1);
     values.set("L:Lovis_Model_Battery_Current", 37.6);
-    instrument.updateClassicBattery(30);
+    instrument.updateNativeBattery(30);
     assert.equal(values.get("L:Lovis_Battery_Charge_Pct"), 0);
     values.set("A:GENERAL ENG MASTER ALTERNATOR:1", 1);
-    values.set("A:ALTERNATOR CONNECTION ON:1:5", 1);
+    values.set("A:LINE CONNECTION ON:LH_Alternator_Line", 1);
     values.set("L:Lovis_Model_Battery_Current", -23.75);
-    instrument.updateClassicBattery(30);
-    assert.ok(Math.abs(values.get("L:Lovis_Battery_Charge_Pct") - 23.75 * 30 * 100 / (3600 * shipBatteryCapacityAh)) < 1e-8);
+    instrument.updateNativeBattery(30);
+    assert.equal(values.get("L:Lovis_Battery_Charge_Pct"), 0);
     values.set("L:Lovis_Battery_Charge_Pct", 0.05);
-    values.set("A:ELECTRICAL MASTER BATTERY:1", 0);
-    instrument.updateClassicBattery(30);
+    values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", 0);
+    values.set("A:ELECTRICAL BATTERY LEVEL:Main_Battery", 0.05);
+    instrument.updateNativeBattery(30);
     assert.equal(values.get("L:Lovis_Battery_Charge_Pct"), 0.05);
 });
 
-test("Classic reserve follows modeled current rather than the RPM proxy", () => {
+test("Classic charge follows native state rather than modeled current or RPM", () => {
     for (const [battery, rpm, load, expected] of [
         [1, 1042.26, -20.5, 60 + 20.5 * 30 * 100 / (3600 * shipBatteryCapacityAh)],
         [1, 1248, 37.6294, 60 - 37.6294 * 30 * 100 / (3600 * shipBatteryCapacityAh)],
@@ -1610,18 +2065,19 @@ test("Classic reserve follows modeled current rather than the RPM proxy", () => 
     ]) {
         const { values, instrument } = fixture();
         values.set("L:Lovis_Battery_Charge_Pct", 60);
-        values.set("A:ELECTRICAL MASTER BATTERY:1", battery);
+        values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", battery);
         values.set("A:GENERAL ENG MASTER ALTERNATOR:1", 1);
-        values.set("A:ALTERNATOR CONNECTION ON:1:5", 1);
+        values.set("A:LINE CONNECTION ON:LH_Alternator_Line", 1);
         values.set("A:GENERAL ENG RPM:1", rpm);
         values.set("L:Lovis_Model_Battery_Current", load);
-        instrument.updateClassicBattery(30);
+        values.set("A:ELECTRICAL BATTERY LEVEL:Main_Battery", expected);
+        instrument.updateNativeBattery(30);
         assert.ok(Math.abs(values.get("L:Lovis_Battery_Charge_Pct") - expected) < 1e-8,
             `battery=${battery}, rpm=${rpm}, native load=${load}`);
     }
 });
 
-test("Classic battery reserve integrates modeled current against configured capacity", () => {
+test("Classic charge does not add a second integration step to native discharge or charging", () => {
     for (const [initial, load, seconds, capacity, expected] of [
         [60, 88.8, 360, 88.8, 50],
         [60, -20.5, 360, 88.8, 60 + 20.5 * 10 / 88.8],
@@ -1636,58 +2092,38 @@ test("Classic battery reserve integrates modeled current against configured capa
         const { values, instrument } = fixture();
         instrument._automaticOwner.meta.classicShipBatteryCapacityAh = capacity;
         values.set("L:Lovis_Battery_Charge_Pct", initial);
-        values.set("A:ELECTRICAL MASTER BATTERY:1", 1);
+        values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", 1);
         values.set("L:Lovis_Model_Battery_Current", load);
-        instrument.updateClassicBattery(seconds);
+        values.set("A:ELECTRICAL BATTERY LEVEL:Main_Battery", expected);
+        instrument.updateNativeBattery(seconds);
         assert.ok(Math.abs(values.get("L:Lovis_Battery_Charge_Pct") - expected) < 1e-8,
             `initial=${initial}, load=${load}, seconds=${seconds}, capacity=${capacity}`);
     }
 });
 
-test("Classic battery rejects invalid configured capacity rather than guessing a rate", () => {
-    for (const capacity of [0, -1, NaN, undefined]) {
+test("Classic battery rejects invalid native charge without overwriting its saved value", () => {
+    for (const charge of [-1, 100.01, NaN, undefined]) {
         const { values, instrument } = fixture();
-        instrument._automaticOwner.meta.classicShipBatteryCapacityAh = capacity;
-        values.set("A:ELECTRICAL MASTER BATTERY:1", 1);
-        values.set("A:ELECTRICAL BATTERY LOAD:1", 10);
-        assert.throws(() => instrument.updateClassicBattery(30), /invalid_classic_ship_battery_capacity/);
+        values.set("L:Lovis_Battery_Charge_Pct", 60);
+        const get = instrument._automaticOwner.get;
+        instrument._automaticOwner.get = name => name === "ELECTRICAL BATTERY LEVEL:Main_Battery" ? charge : get(name);
+        assert.throws(() => instrument.updateNativeBattery(), /invalid_native_battery_charge/);
+        assert.equal(values.get("L:Lovis_Battery_Charge_Pct"), 60);
     }
 });
 
-test("Retrofit retains charging only from a connected, available generator", () => {
-    for (const [engine, connected, relay, failed, rpm, health, expected] of [
-        [1, 0, 0, 0, 2000, 100, 59.55],
-        [2, 0, 0, 0, 2000, 100, 59.55],
-        [1, 1, 1, 0, 2000, 100, 59.55],
-        [2, 1, 0, 1, 2000, 100, 59.55],
-        [1, 1, 0, 0, 1200, 80, 59.55],
-        [1, 1, 0, 0, 2000, 100, 60.6],
-        [2, 1, 0, 0, 2000, 100, 60.6]
-    ]) {
-        const { values, instrument } = fixture();
-        instrument.aircraftVariant = "retrofit";
-        values.set("L:Lovis_Battery_Charge_Pct", 60);
-        values.set("A:ELECTRICAL MASTER BATTERY:1", 1);
-        values.set(`A:GENERAL ENG MASTER ALTERNATOR:${engine}`, 1);
-        values.set(`A:ALTERNATOR CONNECTION ON:${engine}:${engine === 1 ? 5 : 6}`, connected);
-        values.set(`L:Lovis_Gen${engine}_Relay_Tripped`, relay);
-        values.set(`L:Lovis_Fail_Gen${engine}`, failed);
-        values.set(`A:GENERAL ENG RPM:${engine}`, rpm);
-        values.set(`L:Lovis_Wear_Gen${engine}_Health`, health);
-        instrument.evaluateWearAndBathtub(30);
-        assert.ok(Math.abs(values.get("L:Lovis_Battery_Charge_Pct") - expected) < 1e-8,
-            `generator ${engine}: connected=${connected}, relay=${relay}, failed=${failed}, rpm=${rpm}, health=${health}`);
-    }
-
+test("Retrofit wear does not add a separate charge or discharge integration", () => {
     const { values, instrument } = fixture();
     instrument.aircraftVariant = "retrofit";
     values.set("L:Lovis_Battery_Charge_Pct", 60);
-    values.set("A:ELECTRICAL MASTER BATTERY:1", 1);
+    values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", 1);
     values.set("A:GENERAL ENG MASTER ALTERNATOR:1", 1);
-    values.set("A:GENERAL ENG MASTER ALTERNATOR:2", 1);
-    values.set("A:ALTERNATOR CONNECTION ON:2:6", 1);
+    values.set("A:GENERAL ENG RPM:1", 2000);
     instrument.evaluateWearAndBathtub(30);
-    assert.ok(Math.abs(values.get("L:Lovis_Battery_Charge_Pct") - 60.6) < 1e-8);
+    assert.equal(values.get("L:Lovis_Battery_Charge_Pct"), 60);
+    values.set("A:GENERAL ENG MASTER ALTERNATOR:1", 0);
+    instrument.evaluateWearAndBathtub(30);
+    assert.equal(values.get("L:Lovis_Battery_Charge_Pct"), 60);
 });
 
 test("single oil owner consumes 0.30 gal/hr healthy, doubles when worn, and stops with combustion", () => {

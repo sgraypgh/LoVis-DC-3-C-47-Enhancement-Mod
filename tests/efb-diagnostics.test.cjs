@@ -85,8 +85,22 @@ function fixture(withSimVar = true, options = {}) {
             },
             SetSimVarValue: (...args) => writes.push(args)
         };
+        context.window.SimVar = context.SimVar;
     }
     vm.runInNewContext((options.missingFlatMap ? "Array.prototype.flatMap = undefined;\n" : "") + source, context);
+    if (options.missingOwnerReader) {
+        context.window.LovisAutomaticOwnerBrowser20261122 = null;
+    } else if (withSimVar) {
+        context.window.LovisAutomaticOwnerBrowser20261122 = {
+            readSimVar: (name, unit) => {
+                if (options.readSimVar) return options.readSimVar(name, unit, values, reads);
+                reads.push(name);
+                const value = values.has(name) ? values.get(name) : 0;
+                if (value instanceof Error) throw value;
+                return value;
+            }
+        };
+    }
     const app = new appClass();
     const element = app.render();
     const page = new element.type(element.props);
@@ -125,8 +139,8 @@ test("generator preparation captures and copies a read-only non-atomic snapshot"
     const identity = { title: "Test Classic", variant: "classic", incarnation: "current", epoch: 1 };
     f.values.set("TITLE", identity.title);
     f.values.set("L:Lovis_Fail_Gen2", 1);
-    f.values.set("ALTERNATOR CONNECTION ON:1:5", true);
-    f.values.set("ELECTRICAL BATTERY LOAD:1", -24.5);
+    f.values.set("LINE CONNECTION ON:LH_Alternator_Line", true);
+    f.values.set("ELECTRICAL BATTERY LOAD:Main_Battery", -24.5);
     f.values.set("L:Lovis_Gen1_Online", true);
     f.values.set("L:Lovis_Gen2_Online", false);
     f.page.logClient = {
@@ -161,8 +175,8 @@ test("generator preparation captures and copies a read-only non-atomic snapshot"
     assert.ok(failureIndex >= 0);
     assert.equal(snapshot.ownerWorkingState.values[failureIndex], failureIndex);
     assert.equal(snapshot.readings.find(row => row.name === "L:Lovis_Fail_Gen2").value, 1);
-    assert.equal(snapshot.readings.find(row => row.name === "ALTERNATOR CONNECTION ON:1:5").value, 1);
-    assert.equal(snapshot.readings.find(row => row.name === "ELECTRICAL BATTERY LOAD:1").value, -24.5);
+    assert.equal(snapshot.readings.find(row => row.name === "LINE CONNECTION ON:LH_Alternator_Line").value, 1);
+    assert.equal(snapshot.readings.find(row => row.name === "ELECTRICAL BATTERY LOAD:Main_Battery").value, -24.5);
     assert.equal(snapshot.readings.find(row => row.name === "L:Lovis_Gen1_Online").value, 1);
     assert.equal(snapshot.readings.find(row => row.name === "L:Lovis_Gen2_Online").value, 0);
     assert.equal(f.root.querySelector("#btn-copy-generator-snapshot").disabled, false);
@@ -411,7 +425,7 @@ test("saved generator journal remains reviewable with no running owner", async (
     assert.match(f.root.querySelector("#generator-preparation-status").textContent, /NO RECOVERY EXECUTED/);
     await f.root.querySelector("#btn-copy-generator-snapshot").onclick();
     assert.equal(f.copies[0], JSON.stringify(snapshot, null, 2));
-    f.values.set("ELECTRICAL MAIN BUS VOLTAGE", new Error("unreadable_bus"));
+    f.values.set("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", new Error("unreadable_bus"));
     await f.root.querySelector("#btn-review-stopped-journal").onclick();
     const partial = JSON.parse(f.root.querySelector("#generator-preparation-snapshot").textContent);
     assert.deepEqual(partial.savedTestMarkers, [marker, baseline, malformed]);
@@ -419,7 +433,7 @@ test("saved generator journal remains reviewable with no running owner", async (
     assert.match(partial.readingsError, /unreadable_bus/);
     assert.ok(partial.fuelReadings);
     assert.match(f.root.querySelector("#generator-preparation-status").textContent, /LIVE READINGS UNAVAILABLE/);
-    f.values.set("ELECTRICAL MAIN BUS VOLTAGE", 0);
+    f.values.set("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 0);
     f.values.set("RECIP ENG FUEL AVAILABLE:1", new Error("unreadable_fuel"));
     await f.root.querySelector("#btn-review-stopped-journal").onclick();
     const partialFuel = JSON.parse(f.root.querySelector("#generator-preparation-snapshot").textContent);
@@ -559,19 +573,19 @@ test("stopped generator isolation is surfaced without writes or an airworthy fal
     f.values.set("L:1:Lovis_Gen1_Isolation_Enabled", 1);
     f.values.set("L:1:Lovis_Gen1_Isolation_State", 4);
     f.page.onAfterRender(null);
-    assert.match(f.root.querySelector("#squawk-list").textContent, /GEN 1 CONTROL: STOPPED - REVIEW BREAKER/);
+    assert.match(f.root.querySelector("#squawk-list").textContent, /GEN 1 CONTROL: STOPPED - REVIEW LINE/);
     assert.doesNotMatch(f.root.querySelector("#squawk-list").textContent, /AIRWORTHY/);
     f.tabs[3].onclick();
     f.systems[1].onclick();
     assert.match(f.root.querySelector("#diagnostics-body").innerHTML,
-        /Generator isolation<\/td><td class="ink-red">STOPPED - REVIEW BREAKER<\/td><td>NOT INSTALLED/);
+        /Generator isolation<\/td><td class="ink-red">STOPPED - REVIEW LINE<\/td><td>NOT INSTALLED/);
     f.values.set("L:1:Lovis_Gen1_Isolation_State", NaN);
     f.tick();
     assert.match(f.root.querySelector("#squawk-list").textContent, /GEN 1 CONTROL: N\/A/);
     assert.deepEqual(f.writes, []);
 });
 
-test("electrical diagnostics distinguish the Classic cut-in request from an unavailable controller", () => {
+test("electrical diagnostics distinguish the cut-in request from an unavailable controller", () => {
     const f = fixture();
     f.values.set("L:1:Lovis_Gen1_Isolation_Enabled", 1);
     f.values.set("L:1:Lovis_Gen1_CutIn_Latched", 1);
@@ -579,11 +593,11 @@ test("electrical diagnostics distinguish the Classic cut-in request from an unav
     f.tabs[3].onclick();
     f.systems[1].onclick();
     assert.match(f.root.querySelector("#diagnostics-body").innerHTML,
-        /Cut-in latch \(Classic\)<\/td><td>ON<\/td><td>NOT INSTALLED/);
+        /Cut-in latch<\/td><td>ON<\/td><td>NOT INSTALLED/);
     f.values.set("L:1:Lovis_Gen1_CutIn_Latched", NaN);
     f.tick();
     assert.match(f.root.querySelector("#diagnostics-body").innerHTML,
-        /Cut-in latch \(Classic\)<\/td><td>N\/A<\/td><td>NOT INSTALLED/);
+        /Cut-in latch<\/td><td>N\/A<\/td><td>NOT INSTALLED/);
     assert.deepEqual(f.writes, []);
 });
 
@@ -668,7 +682,7 @@ test("system subtabs retain selection, read only the displayed system and never 
         ["fuel", /50\.0%/],
         ["avionics", /120\.0 ft/],
         ["icing", /2\.50%/],
-        ["electrical", /Native generator load consumed/]
+        ["electrical", /Generator output current/]
     ]) {
         f.root.querySelector("#diagnostics-scroll").scrollTop = 90;
         f.systems.find(button => button.dataset.system === system).onclick();
@@ -677,7 +691,7 @@ test("system subtabs retain selection, read only the displayed system and never 
         assert.equal(f.root.querySelector("#diagnostics-scroll").scrollTop, 0);
         assert.match(f.root.querySelector("#diagnostics-body").innerHTML, expected);
         if (system === "electrical") {
-            for (const label of ["Generator health", "Generator breaker pulled", "Generator isolation"])
+            for (const label of ["Generator health", "Generator switch", "Generator isolation"])
                 assert.equal(f.root.querySelector("#diagnostics-body").innerHTML.split(`<td>${label}</td>`).length - 1, 1);
         }
         assert.equal(f.systems.filter(button => button.attributes["aria-pressed"] === "true").length, 1);
@@ -687,34 +701,56 @@ test("system subtabs retain selection, read only the displayed system and never 
     f.tick();
     assert.equal(f.reads.filter(name => name === "ENG HYDRAULIC PRESSURE:1").length, pressureReads);
     f.tabs[0].onclick();
-    const generatorReads = f.reads.filter(name => name === "ELECTRICAL GENALT LOAD:1").length;
+    const generatorReads = f.reads.filter(name => name === "ELECTRICAL GENERATOR AMPS:LH_Alternator").length;
     f.tick();
-    assert.equal(f.reads.filter(name => name === "ELECTRICAL GENALT LOAD:1").length, generatorReads);
+    assert.equal(f.reads.filter(name => name === "ELECTRICAL GENERATOR AMPS:LH_Alternator").length, generatorReads);
     f.tabs[3].onclick();
     assert.equal(f.page.diagnosticsSystem, "electrical");
-    assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Native generator load consumed/);
+    assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Generator output current/);
     assert.deepEqual(f.writes, []);
 });
 
-test("electrical diagnostics distinguish shared battery current, native load percent and backfed voltage", () => {
+test("electrical diagnostics route v2 component reads through the indexed owner reader", () => {
+    const routed = [];
+    const f = fixture(true, {
+        readSimVar: (name, unit, values) => {
+            routed.push(name);
+            return values.has(name) ? values.get(name) : 0;
+        }
+    });
+    f.page.onAfterRender(null);
+    f.tabs[3].onclick();
+    f.systems[1].onclick();
+    assert.ok(routed.includes("ELECTRICAL MASTER BATTERY:Main_Battery"));
+    assert.ok(routed.includes("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS"));
+    assert.ok(routed.includes("ELECTRICAL BATTERY LOAD:Main_Battery"));
+    assert.equal(f.reads.includes("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS"), false);
+});
+
+test("EFB snapshot refuses to fall back when the indexed owner reader is unavailable", () => {
+    const f = fixture(true, { missingOwnerReader: true });
+    assert.throws(() => f.page.generatorSnapshotReadings(0), /owner_simvar_reader_unavailable/);
+});
+
+test("electrical diagnostics distinguish battery current, generator output, line connections and backfed voltage", () => {
     const f = fixture();
-    f.values.set("ELECTRICAL BATTERY LOAD:1", -26.5249);
+    f.values.set("ELECTRICAL BATTERY LOAD:Main_Battery", -26.5249);
     f.values.set("LIGHT NAV ON", 1);
     f.values.set("LIGHT BEACON ON", 1);
-    f.values.set("ELECTRICAL GENALT LOAD:1", 0);
-    f.values.set("ELECTRICAL GENALT LOAD:2", 60.7966);
-    f.values.set("ELECTRICAL GENALT BUS VOLTAGE:1", 28);
-    f.values.set("ELECTRICAL GENALT BUS VOLTAGE:2", 28);
-    f.values.set("ALTERNATOR CONNECTION ON:1:5", 1);
+    f.values.set("ELECTRICAL GENERATOR AMPS:LH_Alternator", 0);
+    f.values.set("ELECTRICAL GENERATOR AMPS:RH_Alternator", 60.7966);
+    f.values.set("ELECTRICAL GENERATOR VOLTAGE:LH_Alternator", 28);
+    f.values.set("ELECTRICAL GENERATOR VOLTAGE:RH_Alternator", 28);
+    f.values.set("LINE CONNECTION ON:LH_Alternator_Line", 1);
     f.page.onAfterRender(null);
     f.tabs[3].onclick();
     f.systems[1].onclick();
     const body = f.root.querySelector("#diagnostics-body").innerHTML;
     assert.match(body, /Native SHIP battery load<\/td><td colspan="2">-26\.52 A/);
-    assert.match(body, /Native generator load consumed<\/td><td>0\.00%<\/td><td>60\.80%/);
-    assert.match(body, /Generator-bus voltage<\/td><td>28\.00 V<\/td><td>28\.00 V/);
-    assert.match(body, /NATIVE: ALTERNATOR CONNECTION ON:1:5/);
-    assert.match(body, /NATIVE: ELECTRICAL GENALT LOAD:2.*Read unit: percent/);
+    assert.match(body, /Generator output current<\/td><td>0\.00 A<\/td><td>60\.80 A/);
+    assert.match(body, /Generator output voltage<\/td><td>28\.00 V<\/td><td>28\.00 V/);
+    assert.match(body, /NATIVE: LINE CONNECTION ON:LH_Alternator_Line/);
+    assert.match(body, /NATIVE: ELECTRICAL GENERATOR AMPS:RH_Alternator.*Read unit: amperes/);
     assert.match(body, /Nav lights<\/td><td colspan="2" class="ink-ok"[^>]*>ON/);
     assert.match(body, /Beacon lights<\/td><td colspan="2" class="ink-ok"[^>]*>ON/);
     assert.match(body, /NATIVE: LIGHT BEACON ON.*Read unit: bool/);
@@ -724,14 +760,17 @@ test("electrical diagnostics distinguish shared battery current, native load per
     f.values.set("LIGHT BEACON ON", NaN);
     f.tick();
     assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Beacon lights<\/td><td colspan="2">N\/A/);
-    assert.match(f.root.querySelector("#diagnostics-notes").textContent, /Backfed voltage alone does not prove supply/);
+    assert.match(f.root.querySelector("#diagnostics-notes").textContent, /Native v2 generator amps and volts are source readings/);
+    assert.match(f.root.querySelector("#diagnostics-notes").textContent, /Classic and Retrofit cockpit ammeters mirror SHIP battery current/);
+    assert.match(f.root.querySelector("#diagnostics-notes").textContent, /provisional energizer and mesh loads/);
+    assert.match(f.root.querySelector("#diagnostics-notes").textContent, /native voltage and the starter interlock are unchanged/);
     assert.deepEqual(f.writes, []);
 });
 
 test("new system views show failed reads and stopped ownership without zero fallbacks", () => {
     const f = fixture();
-    f.values.set("ELECTRICAL GENALT LOAD:1", new Error("generator input unavailable"));
-    f.values.set("ELECTRICAL BATTERY LOAD:1", NaN);
+    f.values.set("ELECTRICAL GENERATOR AMPS:LH_Alternator", new Error("generator input unavailable"));
+    f.values.set("ELECTRICAL BATTERY LOAD:Main_Battery", NaN);
     f.values.set("L:Lovis_Persistence_Ready", -2);
     f.page.onAfterRender(null);
     f.tabs[3].onclick();
@@ -740,9 +779,9 @@ test("new system views show failed reads and stopped ownership without zero fall
     assert.match(f.root.querySelector("#diagnostics-status").textContent, /OWNER: STOPPED \(-2\)/);
     assert.match(f.root.querySelector("#diagnostics-status").textContent, /MAY BE STALE/);
     const body = f.root.querySelector("#diagnostics-body").innerHTML;
-    assert.match(body, /Native generator load consumed<\/td><td>N\/A<\/td><td>0\.00%/);
+    assert.match(body, /Generator output current<\/td><td>N\/A<\/td><td>0\.00 A/);
     assert.match(body, /Native SHIP battery load<\/td><td colspan="2">N\/A/);
-    assert.equal(f.errors.filter(args => args[0].includes("ELECTRICAL GENALT LOAD:1")).length, 1);
+    assert.equal(f.errors.filter(args => args[0].includes("ELECTRICAL GENERATOR AMPS:LH_Alternator")).length, 1);
     const missing = fixture(false);
     missing.page.onAfterRender(null);
     missing.tabs[3].onclick();
@@ -849,7 +888,7 @@ test("diagnostic colors follow active states and model or existing EFB boundarie
     f.values.set("L:eng2failcount", 181);
     f.values.set("L:Lovis_Eng1_Failure_Owned", 1);
     f.values.set("L:Lovis_Fault_Eng1", 64);
-    f.values.set("ELECTRICAL MASTER BATTERY", 1);
+    f.values.set("ELECTRICAL MASTER BATTERY:Main_Battery", 1);
     f.values.set("L:Lovis_Battery_Charge_Pct", 60);
     f.page.onAfterRender(null);
     f.tabs[3].onclick();

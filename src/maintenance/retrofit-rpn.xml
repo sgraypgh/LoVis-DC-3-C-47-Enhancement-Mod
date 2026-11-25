@@ -1,106 +1,100 @@
 <MaintenancePrograms>
 <Update Id="electrical" Frequency="10">
-                    (E:SIMULATION TIME, seconds) (L:Lovis_Elec_LastTime, number) - 0 max 0.5 min sp10
-                    (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Elec_LastTime, number)
-
                     (L:DUCKWORKS_SWITCH_DC_GEN1_Position, number) 2 == if{
-                        0 (&gt;L:Lovis_Fail_GenReg1, bool)
                         0 (&gt;L:Lovis_Gen1_Relay_Tripped, bool)
                     }
                     (L:DUCKWORKS_SWITCH_DC_GEN2_Position, number) 2 == if{
-                        0 (&gt;L:Lovis_Fail_GenReg2, bool)
                         0 (&gt;L:Lovis_Gen2_Relay_Tripped, bool)
                     }
 
-                    1150 100 (L:Lovis_Wear_Gen1_Health, number) - 0 max 3 * + s2
-                    1150 100 (L:Lovis_Wear_Gen2_Health, number) - 0 max 3 * + s3
+                    (A:GENERAL ENG PCT MAX RPM:1, percent) 100 / sp14
+                    l14 0.1 &lt; if{ 0 } els{
+                        l14 0.15 &lt; if{ l14 0.1 - 860 * } els{
+                            l14 0.3 &lt; if{ 43 l14 0.15 - 100 * + } els{
+                                l14 0.8 &lt; if{ 58 l14 0.3 - 84 * + } els{ 100 }
+                            }
+                        }
+                    } sp15
+                    (A:ELECTRICAL GENERATOR AMPS:'LH_Alternator'_n, amperes) 0 max l15 &gt; l15 0 &gt; and if{
+                        1 (&gt;L:Lovis_Gen1_Relay_Tripped, bool)
+                    }
+                    (A:GENERAL ENG PCT MAX RPM:2, percent) 100 / sp14
+                    l14 0.1 &lt; if{ 0 } els{
+                        l14 0.15 &lt; if{ l14 0.1 - 860 * } els{
+                            l14 0.3 &lt; if{ 43 l14 0.15 - 100 * + } els{
+                                l14 0.8 &lt; if{ 58 l14 0.3 - 84 * + } els{ 100 }
+                            }
+                        }
+                    } sp15
+                    (A:ELECTRICAL GENERATOR AMPS:'RH_Alternator'_n, amperes) 0 max l15 &gt; l15 0 &gt; and if{
+                        1 (&gt;L:Lovis_Gen2_Relay_Tripped, bool)
+                    }
 
-                    (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (A:GENERAL ENG RPM:1, rpm) l2 &gt; and (L:Lovis_Gen1_Relay_Tripped, bool) ! and (L:Lovis_Fail_Gen1, bool) ! and (A:ALTERNATOR CONNECTION ON:1:5, bool) and s4
-                    (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (A:GENERAL ENG RPM:2, rpm) l3 &gt; and (L:Lovis_Gen2_Relay_Tripped, bool) ! and (L:Lovis_Fail_Gen2, bool) ! and (A:ALTERNATOR CONNECTION ON:2:6, bool) and s5
+                    (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (A:ELECTRICAL GENERATOR SWITCH:'LH_Alternator'_n, bool) and (A:GENERAL ENG RPM:1, rpm) 0 &gt; and (A:ELECTRICAL GENERATOR VOLTAGE:'LH_Alternator'_n, volts) 0 &gt; and (A:ELECTRICAL GENERATOR AMPS:'LH_Alternator'_n, amperes) 0 &gt; and (L:Lovis_Gen1_Relay_Tripped, bool) ! and (L:Lovis_Fail_Gen1, bool) ! and (A:LINE CONNECTION ON:'LH_Alternator_Line'_n, bool) and sp4
+                    (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (A:ELECTRICAL GENERATOR SWITCH:'RH_Alternator'_n, bool) and (A:GENERAL ENG RPM:2, rpm) 0 &gt; and (A:ELECTRICAL GENERATOR VOLTAGE:'RH_Alternator'_n, volts) 0 &gt; and (A:ELECTRICAL GENERATOR AMPS:'RH_Alternator'_n, amperes) 0 &gt; and (L:Lovis_Gen2_Relay_Tripped, bool) ! and (L:Lovis_Fail_Gen2, bool) ! and (A:LINE CONNECTION ON:'RH_Alternator_Line'_n, bool) and sp5
                     l4 (&gt;L:Lovis_Gen1_Online, bool)
                     l5 (&gt;L:Lovis_Gen2_Online, bool)
 
-                    (L:DC3_propfeather1, bool) if{
-                        (L:Lovis_Feather1_Timer, number) l10 + 16 min (&gt;L:Lovis_Feather1_Timer, number)
-                    } els{
-                        0 (&gt;L:Lovis_Feather1_Timer, number)
-                    }
-                    (L:DC3_propfeather2, bool) if{
-                        (L:Lovis_Feather2_Timer, number) l10 + 16 min (&gt;L:Lovis_Feather2_Timer, number)
-                    } els{
-                        0 (&gt;L:Lovis_Feather2_Timer, number)
-                    }
-                    (A:ENG OIL TEMPERATURE:1, Celsius) 30 &lt; if{ 14.0 } els{ 8.0 } s8
-                    (A:ENG OIL TEMPERATURE:2, Celsius) 30 &lt; if{ 14.0 } els{ 8.0 } s9
-                    (L:Lovis_Feather1_Timer, number) 0 &gt; (L:Lovis_Feather1_Timer, number) l8 &lt; and
-                    (L:Lovis_Feather2_Timer, number) 0 &gt; (L:Lovis_Feather2_Timer, number) l9 &lt; and or s7
+                    (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (L:1:Lovis_Gen1_CutIn_Latched, bool) and (A:GENERAL ENG RPM:1, rpm) 0 &gt; and (A:LINE CONNECTION ON:'LH_Alternator_Line'_n, bool) and (L:Lovis_Fail_Gen1, bool) ! and (L:Lovis_Gen1_Relay_Tripped, bool) ! and sp2
+                    (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (L:1:Lovis_Gen2_CutIn_Latched, bool) and (A:GENERAL ENG RPM:2, rpm) 0 &gt; and (A:LINE CONNECTION ON:'RH_Alternator_Line'_n, bool) and (L:Lovis_Fail_Gen2, bool) ! and (L:Lovis_Gen2_Relay_Tripped, bool) ! and sp3
+                    (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 0 max sp0
+                    (A:ELECTRICAL BATTERY LOAD:'Main_Battery'_n, amperes) sp6
+                    (L:Lovis_Battery_Charge_Pct, number) 0 max 100 min 100 / sp7
+                    (A:ELECTRICAL MASTER BATTERY:'Battery_Cart'_n, bool) (A:EXTERNAL POWER ON:'External_Power'_n, bool) or sp8
+                    l2 l3 or l8 or l0 26 &gt; and sp9
 
-                    (A:SIM ON GROUND, bool) (A:PITOT HEAT, bool) and (A:AMBIENT TEMPERATURE, Celsius) 15 &gt; and if{
-                        (L:Lovis_Pitot_GroundTimer, number) l10 + (&gt;L:Lovis_Pitot_GroundTimer, number)
-                        (L:Lovis_Pitot_GroundTimer, number) 300.0 &gt; if{
-                            1 (&gt;K:PITOT_HEAT_OFF)
-                            0 (&gt;L:Lovis_Pitot_GroundTimer, number)
-                            (L:Lovis_Fault_Sys, number) 8 | (&gt;L:Lovis_Fault_Sys, number)
-                        }
-                    } els{
-                        (L:Lovis_Pitot_GroundTimer, number) l10 2 * - 0 max (&gt;L:Lovis_Pitot_GroundTimer, number)
-                    }
-
-                    (A:EXTERNAL POWER ON, bool) l4 l5 or and if{
-                        (L:Lovis_Gpu_ConflictTimer, number) l10 + (&gt;L:Lovis_Gpu_ConflictTimer, number)
-                        (L:Lovis_Gpu_ConflictTimer, number) 3.0 &gt; if{
-                            l4 if{ 1 (&gt;L:Lovis_Gen1_Relay_Tripped, bool) }
-                            l5 if{ 1 (&gt;L:Lovis_Gen2_Relay_Tripped, bool) }
-                        }
-                    } els{
-                        0 (&gt;L:Lovis_Gpu_ConflictTimer, number)
-                    }
-
-                    l4 (L:Lovis_Fail_GenReg1, bool) and l5 (L:Lovis_Fail_GenReg2, bool) and or if{
-                        31.5 s0
-                        l4 l5 and if{
-                            (L:Lovis_Fail_GenReg1, bool) (L:Lovis_Fail_GenReg2, bool) ! and if{
-                                (L:Lovis_Gen2_RevTimer, number) l10 + (&gt;L:Lovis_Gen2_RevTimer, number)
-                                (L:Lovis_Gen2_RevTimer, number) 4.0 &gt; if{ 1 (&gt;L:Lovis_Gen2_Relay_Tripped, bool) }
-                            }
-                            (L:Lovis_Fail_GenReg2, bool) (L:Lovis_Fail_GenReg1, bool) ! and if{
-                                (L:Lovis_Gen1_RevTimer, number) l10 + (&gt;L:Lovis_Gen1_RevTimer, number)
-                                (L:Lovis_Gen1_RevTimer, number) 4.0 &gt; if{ 1 (&gt;L:Lovis_Gen1_Relay_Tripped, bool) }
-                            }
-                        }
-                    } els{
-                        0 (&gt;L:Lovis_Gen1_RevTimer, number)
-                        0 (&gt;L:Lovis_Gen2_RevTimer, number)
-                        l4 l5 or if{
-                            28.0 l7 if{ 2.5 - } s0
+                    0 sp10
+                    (A:ELECTRICAL MASTER BATTERY:'Main_Battery'_n, bool) if{
+                        l6 0 &gt; if{
+                            l6 sp10
                         } els{
-                            (A:ELECTRICAL MASTER BATTERY:2, bool) (A:EXTERNAL POWER ON:1, bool) or if{
-                                28.5 l7 if{ 1.5 - } s0
-                            } els{
-                                (A:ELECTRICAL MASTER BATTERY:1, bool) if{
-                                    24.5 (A:ELECTRICAL TOTAL LOAD AMPS, amps) abs 40 / -
-                                    100 (L:Lovis_Battery_Charge_Pct, number) - 0 max 0.06 * -
-                                    l7 if{ 2.5 - }
-                                    (A:GENERAL ENG STARTER:1, bool) (A:GENERAL ENG STARTER:2, bool) or if{
-                                        5.5 0 (A:AMBIENT TEMPERATURE, Celsius) - 0 max 0.15 * 3.0 min + -
-                                        (A:AMBIENT TEMPERATURE, Celsius) 0 &lt; if{
-                                            (L:Lovis_Battery_Charge_Pct, number) 0.08 l10 * - (L:Lovis_Battery_Charge_Pct, number) 15.0 min 0 max max (&gt;L:Lovis_Battery_Charge_Pct, number)
+                            l9 l7 1 &lt; and if{
+                                l7 0.3 &lt; if{ 49.73 sp11 } els{
+                                    l7 0.5 &lt; if{ 49.73 l7 0.3 - 75.5 * - sp11 } els{
+                                        l7 0.8 &lt; if{ 34.63 l7 0.5 - 65.12 * - sp11 } els{
+                                            l7 0.95 &lt; if{ 15.10 l7 0.8 - 74 * - sp11 } els{
+                                                l7 0.99 &lt; if{ 4.00 l7 0.95 - 51.1 * - sp11 } els{ 1.95 sp11 }
+                                            }
                                         }
                                     }
-                                    15.5 max s0
-                                } els{
-                                    0 s0
                                 }
+                                l6 0 &lt; if{ 0 l6 - l11 min sp11 }
+                                0 l11 - sp10
                             }
                         }
                     }
+                    l10 (&gt;L:Lovis_Model_Battery_Current, number)
 
+                    (A:ELECTRICAL GENERATOR AMPS:'LH_Alternator'_n, amperes) 0 max sp12
+                    (A:ELECTRICAL GENERATOR AMPS:'RH_Alternator'_n, amperes) 0 max sp13
+                    l12 (&gt;L:Lovis_Model_Gen1_Amps, number)
+                    l13 (&gt;L:Lovis_Model_Gen2_Amps, number)
+                    (A:ELECTRICAL MASTER BATTERY:'Main_Battery'_n, bool) l6 0 &gt; and l2 l3 or l8 or ! and if{
+                        0 sp14 0 sp15
+                        (L:Lovis_Starter_Energizer_On, bool) if{
+                            (A:ELECTRICAL CIRCUIT AMPS:'Starter_Energizer'_n, amperes) 0 max 0.0254 * 2.5 min sp14
+                        }
+                        (L:Lovis_Starter_Mesh_Load, bool) if{
+                            (A:ELECTRICAL CIRCUIT AMPS:'Starter_Mesh'_n, amperes) 0 max 0.074 * 1.6 min sp15
+                        }
+                        (L:SWITCH_Starter, number) 0 == (L:mesh_Starter, number) 0 == and (A:GENERAL ENG STARTER ACTIVE:1, bool) and if{
+                            (A:ELECTRICAL CIRCUIT AMPS:'Starter_1'_n, amperes) 0 max 150 / 1 min sp14
+                            l14 1.3 * sp15
+                            l14 2 * sp14
+                        }
+                        (L:SWITCH_Starter, number) 2 == (L:mesh_Starter, number) 2 == and (A:GENERAL ENG STARTER ACTIVE:2, bool) and if{
+                            (A:ELECTRICAL CIRCUIT AMPS:'Starter_2'_n, amperes) 0 max 150 / 1 min sp14
+                            l14 1.3 * sp15
+                            l14 2 * sp14
+                        }
+                        l0 l14 - l15 - 0 max sp0
+                    }
                     l0 (&gt;L:Lovis_Calc_Bus_Volts, number)
-
-                    l0 15.5 &gt; if{
-                        l0 15.5 - 12.5 / 0.25 + 1.0 min
-                    } els{ 0 } (&gt;L:Lovis_Bus_Brightness_Factor, number)
-
+                    (A:ELECTRICAL MASTER BATTERY:'Main_Battery'_n, bool) (&gt;L:Lovis_Electrical_Sampled_Ship, bool)
+                    (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 0 &gt; (&gt;L:Lovis_Electrical_Sampled_Bus_Powered, bool)
+                    (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Electrical_Update_Time, number)
+                    l9 if{ l0 28.5 / } els{ l0 24 / } 0 max 1 min sp1
+                    l1 l1 * (&gt;L:Lovis_Bus_Brightness_Factor, number)
                     (L:Lovis_Bus_Brightness_Factor, number) 100 * (&gt;K:LIGHT_POTENTIOMETER_2_SET)
                 </Update>
 <Update Id="internal" Frequency="18">
@@ -189,7 +183,9 @@
             (L:ExtinguisherSelector, number) 2 == (L:OilCut_emerg, bool) &amp;&amp; if{ 1 (&gt;L:Right_engine_oilcut) }
             (L:APhydroValve, bool) 0 == (L:HydPumpSelectorHandle, bool) &amp;&amp; if{ 1 (&gt;L:suctionenabled,bool) } els{ 0 (&gt;L:suctionenabled,bool) }
                     (L:SWITCH_PrimerLock, bool) 100 * (&gt;L:primerlock, number)
-                    (A:ELECTRICAL MASTER BATTERY, bool) (A:GENERAL ENG GENERATOR SWITCH, bool) or (A:EXTERNAL POWER ON:1,bool) or if{ 1 (&gt;L:powercheck, bool) } els{ 0 (&gt;L:powercheck, bool) }                    
+                    (A:ELECTRICAL MASTER BATTERY:'Main_Battery'_n, bool) (A:ELECTRICAL MASTER BATTERY:'Battery_Cart'_n, bool) or
+                    (A:ELECTRICAL GENERATOR SWITCH:'LH_Alternator'_n, bool) or (A:ELECTRICAL GENERATOR SWITCH:'RH_Alternator'_n, bool) or
+                    (A:EXTERNAL POWER ON:'External_Power'_n, bool) or if{ 1 (&gt;L:powercheck, bool) } els{ 0 (&gt;L:powercheck, bool) }
 
                     (A:OLD ENG STARTER:1, enum) (&gt;L:magpos,number)
                         (A:OLD ENG STARTER:2, enum) (&gt;L:magpos2,number)
@@ -242,7 +238,6 @@
                         (L:Lovis_Eng1_Oil_Gal, number) 0 &lt; if{ 29.0 (&gt;L:Lovis_Eng1_Oil_Gal, number) }
                         (L:Lovis_Eng2_Oil_Gal, number) 0 &lt; if{ 29.0 (&gt;L:Lovis_Eng2_Oil_Gal, number) }
                         (L:Lovis_Hyd_Fluid_Pct, number) 0 &lt; if{ 100.0 (&gt;L:Lovis_Hyd_Fluid_Pct, number) }
-                        (L:Lovis_Battery_Charge_Pct, number) 0 &lt; if{ 100.0 (&gt;L:Lovis_Battery_Charge_Pct, number) }
                         (L:Lovis_Wear_Eng1_Health, number) 0 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Eng1_Health, number) }
                         (L:Lovis_Wear_Eng2_Health, number) 0 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Eng2_Health, number) }
                         (L:Lovis_Wear_Prop1_Health, number) 0 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Prop1_Health, number) }
@@ -267,10 +262,8 @@
                         }
 
                         <!-- Native MSFS Failure Sync -->
-                        (L:Lovis_Fail_Gen1, bool) (L:Lovis_Fail_Gen1_Applied, bool) ! and if{ 1 (&gt;K:TOGGLE_ALTERNATOR1_FAILURE) 1 (&gt;L:Lovis_Fail_Gen1_Applied, bool) }
-                        (L:Lovis_Fail_Gen1, bool) ! (L:Lovis_Fail_Gen1_Applied, bool) and if{ 1 (&gt;K:TOGGLE_ALTERNATOR1_FAILURE) 0 (&gt;L:Lovis_Fail_Gen1_Applied, bool) }
-                        (L:Lovis_Fail_Gen2, bool) (L:Lovis_Fail_Gen2_Applied, bool) ! and if{ 1 (&gt;K:TOGGLE_ALTERNATOR2_FAILURE) 1 (&gt;L:Lovis_Fail_Gen2_Applied, bool) }
-                        (L:Lovis_Fail_Gen2, bool) ! (L:Lovis_Fail_Gen2_Applied, bool) and if{ 1 (&gt;K:TOGGLE_ALTERNATOR2_FAILURE) 0 (&gt;L:Lovis_Fail_Gen2_Applied, bool) }
+                        0 (&gt;L:Lovis_Fail_Gen1_Applied, bool)
+                        0 (&gt;L:Lovis_Fail_Gen2_Applied, bool)
                         (L:Lovis_Fail_Vac, bool) (L:Lovis_Fail_Vac_Applied, bool) ! and if{ 1 (&gt;K:TOGGLE_VACUUM_FAILURE) 1 (&gt;L:Lovis_Fail_Vac_Applied, bool) }
                         (L:Lovis_Fail_Vac, bool) ! (L:Lovis_Fail_Vac_Applied, bool) and if{ 1 (&gt;K:TOGGLE_VACUUM_FAILURE) 0 (&gt;L:Lovis_Fail_Vac_Applied, bool) }
                         (L:Lovis_Fail_BrakeL, bool) (L:Lovis_Fail_BrakeL_Applied, bool) ! and if{ 1 (&gt;K:TOGGLE_LEFT_BRAKE_FAILURE) 1 (&gt;L:Lovis_Fail_BrakeL_Applied, bool) }
@@ -278,16 +271,6 @@
                         (L:Lovis_Fail_BrakeR, bool) (L:Lovis_Fail_BrakeR_Applied, bool) ! and if{ 1 (&gt;K:TOGGLE_RIGHT_BRAKE_FAILURE) 1 (&gt;L:Lovis_Fail_BrakeR_Applied, bool) }
                         (L:Lovis_Fail_BrakeR, bool) ! (L:Lovis_Fail_BrakeR_Applied, bool) and if{ 1 (&gt;K:TOGGLE_RIGHT_BRAKE_FAILURE) 0 (&gt;L:Lovis_Fail_BrakeR_Applied, bool) }
 
-                        <!-- Battery Net Charge / Discharge -->
-                        1150 100 (L:Lovis_Wear_Gen1_Health, number) (L:Lovis_Wear_Gen2_Health, number) min - 3 * + sp1
-                        (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (A:GENERAL ENG RPM:1, rpm) l1 &gt; and
-                        (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (A:GENERAL ENG RPM:2, rpm) l1 &gt; and or if{
-                            (L:Lovis_Battery_Charge_Pct, number) 0.02 l0 * + 100.0 min (&gt;L:Lovis_Battery_Charge_Pct, number)
-                        } els{
-                            (A:ELECTRICAL MASTER BATTERY:1, bool) (L:DUCKWORKS_SWITCH_BATCART_Position, number) 0 != and if{
-                                (L:Lovis_Battery_Charge_Pct, number) 0.015 l0 * - (L:Lovis_Battery_Charge_Pct, number) 15.0 min 0 max max (&gt;L:Lovis_Battery_Charge_Pct, number)
-                            }
-                        }
                     }
                 </Update>
 </MaintenancePrograms>

@@ -28,7 +28,7 @@ function parse(code) {
                 if (tokens[i] === "els{") { i++; no = sequence(true); }
                 out.push({ yes, no });
             } else if (t === "els{") throw Error("Unexpected else");
-            else if (t.startsWith("(") || t === "p" || /^s[p]?\d+$|^l\d+$/.test(t) ||
+            else if (t.startsWith("(") || t === "p" || /^'[^']+'_n$/.test(t) || /^s[p]?\d+$|^l\d+$/.test(t) ||
                 Object.hasOwn(binary, t) || Object.hasOwn(unary, t) || (t !== "" && Number.isFinite(Number(t)))) out.push(t);
             else throw Error("Unsupported token: " + t);
         }
@@ -42,7 +42,7 @@ class Machine {
         this.values = Object.fromEntries(Object.entries(values).map(([k,v]) => [k.toUpperCase(), v]));
         this.stack = []; this.registers = Array(16).fill(0); this.writes = []; this.events = []; this.hook = hook;
     }
-    get(name) { return this.values[name.toUpperCase()] ?? 0; }
+    get(name) { return this.values[name.replace(/'([^']+)'_n/g, "$1").toUpperCase()] ?? 0; }
     set(name, value) { this.values[name.toUpperCase()] = value; }
     pop() { if (!this.stack.length) throw Error("RPN stack underflow"); return this.stack.pop(); }
     execute(program) {
@@ -52,12 +52,14 @@ class Machine {
                 const raw = t.slice(1, -1).split(",")[0].trim();
                 if (raw.startsWith(">")) {
                     const name = raw.slice(1), value = this.pop();
-                    if (!Number.isFinite(value)) throw Error("Nonfinite write");
+                    if (name.startsWith("K:") ? !(Number.isFinite(value) || typeof value === "string")
+                        : !Number.isFinite(value)) throw Error("Invalid write value");
                     this.writes.push([name, value]);
                     if (name.startsWith("K:")) this.events.push([name, value]); else this.set(name, value);
                     if (this.hook) this.hook(this, name, value);
                 } else this.stack.push(this.get(raw));
-            } else if (t === "p") this.pop();
+            } else if (/^'[^']+'_n$/.test(t)) this.stack.push(t.slice(1, -3));
+            else if (t === "p") this.pop();
             else if (/^sp?\d+$/.test(t)) {
                 const n = Number(t.replace(/^sp?/, ""));
                 if (n >= 16) throw Error("Register range");

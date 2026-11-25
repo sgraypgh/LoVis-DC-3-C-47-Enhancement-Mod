@@ -46,19 +46,18 @@ $fields = @(
     @('parking_brake_indicator', 'BRAKE PARKING INDICATOR', 'bool'),
     @('indicated_altitude_feet', 'INDICATED ALTITUDE', 'feet'),
     @('indicated_airspeed_knots', 'AIRSPEED INDICATED', 'knots'),
-    @('main_bus_volts', 'ELECTRICAL MAIN BUS VOLTAGE', 'volts'),
-    @('battery_master', 'ELECTRICAL MASTER BATTERY', 'bool'),
+    @('main_bus_volts', 'ELECTRICAL BUS VOLTAGE:1', 'volts'),
     @('ship_battery_master', 'ELECTRICAL MASTER BATTERY:1', 'bool'),
     @('cart_battery_master', 'ELECTRICAL MASTER BATTERY:2', 'bool'),
     @('external_power_available', 'EXTERNAL POWER AVAILABLE:1', 'bool'),
     @('external_power_on', 'EXTERNAL POWER ON:1', 'bool'),
     @('avionics_master', 'AVIONICS MASTER SWITCH', 'bool'),
-    @('avionics_power_available', 'CIRCUIT AVIONICS ON', 'bool'),
+    @('avionics_power_available', 'CIRCUIT ON:28', 'bool'),
     @('nav_lights_on', 'LIGHT NAV ON', 'bool'),
     @('beacon_lights_on', 'LIGHT BEACON ON', 'bool'),
     @('landing_lights_on', 'LIGHT LANDING ON', 'bool'),
     @('pitot_heat_on', 'PITOT HEAT', 'bool'),
-    @('pitot_heat_power_available', 'CIRCUIT PITOT HEAT ON', 'bool'),
+    @('pitot_heat_power_available', 'CIRCUIT ON:11', 'bool'),
     @('calculated_bus_volts', 'L:Lovis_Calc_Bus_Volts', 'number'),
     @('bus_brightness_factor', 'L:Lovis_Bus_Brightness_Factor', 'number'),
     @('radio_height_feet', 'RADIO HEIGHT', 'feet'),
@@ -130,14 +129,14 @@ foreach ($engine in 1,2) {
     $fields += ,@("engine${engine}_generator_health_pct", "L:Lovis_Wear_Gen${engine}_Health", 'number')
     $fields += ,@("engine${engine}_generator_master", "GENERAL ENG MASTER ALTERNATOR:$engine", 'bool')
     $fields += ,@("engine${engine}_generator_switch_position", "L:DUCKWORKS_SWITCH_DC_GEN${engine}_Position", 'number')
-    $bus = $engine + 4
-    $fields += ,@("engine${engine}_generator_connected", "ALTERNATOR CONNECTION ON:${engine}:$bus", 'bool')
-    $fields += ,@("engine${engine}_generator_bus_amps", "ELECTRICAL GENALT BUS AMPS:$engine", 'amperes')
-    $fields += ,@("engine${engine}_generator_bus_volts", "ELECTRICAL GENALT BUS VOLTAGE:$engine", 'volts')
-    $fields += ,@("engine${engine}_generator_load_pct", "ELECTRICAL GENALT LOAD:$engine", 'percent')
+    $lineIndex = if ($engine -eq 1) { 4 } else { 6 }
+    $fields += ,@("engine${engine}_generator_switch", "ELECTRICAL GENERATOR SWITCH:$engine", 'bool')
+    $fields += ,@("engine${engine}_generator_active", "ELECTRICAL GENERATOR ACTIVE:$engine", 'bool')
+    $fields += ,@("engine${engine}_generator_connected", "LINE CONNECTION ON:$lineIndex", 'bool')
+    $fields += ,@("engine${engine}_generator_bus_amps", "ELECTRICAL GENERATOR AMPS:$engine", 'amperes')
+    $fields += ,@("engine${engine}_generator_bus_volts", "ELECTRICAL GENERATOR VOLTAGE:$engine", 'volts')
     $fields += ,@("engine${engine}_generator_online", "L:Lovis_Gen${engine}_Online", 'bool')
     $fields += ,@("engine${engine}_generator_failure_applied", "L:Lovis_Fail_Gen${engine}_Applied", 'bool')
-    $fields += ,@("engine${engine}_generator_breaker_pulled", "ALTERNATOR BREAKER PULLED:${engine}:$bus", 'bool')
     $fields += ,@("engine${engine}_generator_isolation_state", "L:1:Lovis_Gen${engine}_Isolation_State", 'number')
     $fields += ,@("engine${engine}_generator_isolation_enabled", "L:1:Lovis_Gen${engine}_Isolation_Enabled", 'number')
     if ($ElectricalDetail) {
@@ -147,6 +146,9 @@ foreach ($engine in 1,2) {
         $fields += ,@("engine${engine}_fuel_valve", "GENERAL ENG FUEL VALVE:$engine", 'bool')
         $fields += ,@("engine${engine}_fuel_available", "RECIP ENG FUEL AVAILABLE:$engine", 'bool')
         $fields += ,@("engine${engine}_native_fuel_selector", "FUEL TANK SELECTOR:$engine", 'number')
+        $fuelPumpLine = if ($engine -eq 1) { 5 } else { 6 }
+        $fields += ,@("engine${engine}_fuel_pressure_gauge", "L:DUCKWORKS_FUEL${engine}_PRESSURE_ANIM", 'number')
+        $fields += ,@("engine${engine}_fuel_pump_line_connected", "LINE CONNECTION ON:'Fuel_Pump_${fuelPumpLine}_Line'_n", 'bool')
         $fields += ,@("engine${engine}_magneto_selector", "L:Duckworks_Switch_Magneto_$engine", 'number')
         $fields += ,@("engine${engine}_starter_spin_counter", "L:prop$($engine - 1)anim", 'number')
     }

@@ -2,8 +2,8 @@
     "content":  [
                     {
                         "path":  "LoVis DC-3 Electrical System Test Protocol.txt",
-                        "size":  176807,
-                        "date":  134400253336449390
+                        "size":  215420,
+                        "date":  134401017608521010
                     },
                     {
                         "path":  "LoVis DC-3 Master Flight Test Protocol.txt",
@@ -12,13 +12,13 @@
                     },
                     {
                         "path":  "readme.txt",
-                        "size":  128941,
-                        "date":  134400250167353545
+                        "size":  157931,
+                        "date":  134401031539201018
                     },
                     {
                         "path":  "ModelBehaviorDefs/LovisDC3/Engines.xml",
-                        "size":  13229,
-                        "date":  134400065067004512
+                        "size":  22914,
+                        "date":  134400954449057155
                     },
                     {
                         "path":  "html_ui/efb_ui/efb_apps/LovisDC3Logbook/LovisDC3Logbook.css",
@@ -27,8 +27,8 @@
                     },
                     {
                         "path":  "html_ui/efb_ui/efb_apps/LovisDC3Logbook/LovisDC3Logbook.js",
-                        "size":  127032,
-                        "date":  134400253652035127
+                        "size":  133099,
+                        "date":  134401017655892348
                     },
                     {
                         "path":  "html_ui/efb_ui/efb_apps/LovisDC3Logbook/Assets/app-icon.svg",
@@ -87,8 +87,8 @@
                     },
                     {
                         "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/LovisPersistence.js",
-                        "size":  134801,
-                        "date":  134400253652022349
+                        "size":  141555,
+                        "date":  134401017655882329
                     },
                     {
                         "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/needle.png",
@@ -97,18 +97,18 @@
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/systems.cfg",
-                        "size":  28209,
-                        "date":  134399478674154390
+                        "size":  40699,
+                        "date":  134400937034026578
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/model.common/dc3_interior.xml",
-                        "size":  163319,
-                        "date":  134400045107363275
+                        "size":  161498,
+                        "date":  134400984432193377
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/model.common/dc3_interior_retrofit.xml",
-                        "size":  163582,
-                        "date":  134400013491615349
+                        "size":  162594,
+                        "date":  134401014628156744
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/dc3PAXL_interior.xml",
@@ -182,8 +182,13 @@
                     },
                     {
                         "path":  "modules/LovisAutomaticOwner20261122-9dae01ad.wasm",
-                        "size":  1026901,
-                        "date":  134399329075318700
+                        "size":  1037307,
+                        "date":  134401014856262907
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/sound/sound.xml",
+                        "size":  119780,
+                        "date":  134400514105236216
                     }
                 ]
 }

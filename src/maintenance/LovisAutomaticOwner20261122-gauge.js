@@ -140,12 +140,11 @@ class LovisPersistence extends BaseInstrument {
         let cur = Math.round(this._automaticOwner.get(lvarName, "number") || 0);
         this._automaticOwner.set(lvarName, "number", (cur & ~bit));
     }
-    updateClassicBattery(dt) {
-        if (!this._automaticOwner.get("ELECTRICAL MASTER BATTERY:1", "bool")) return;
-        const load = this._automaticOwner.get("L:Lovis_Model_Battery_Current", "number");
-        const capacity = this._automaticOwner.meta.classicShipBatteryCapacityAh;
-        if (!Number.isFinite(capacity) || capacity <= 0) throw new Error("invalid_classic_ship_battery_capacity");
-        if (load !== 0) this.clampVar("L:Lovis_Battery_Charge_Pct", -load * dt * 100 / (3600 * capacity), 0.0, 100.0);
+    updateNativeBattery() {
+        const charge = this._automaticOwner.get("ELECTRICAL BATTERY LEVEL:Main_Battery", "percent");
+        if (!Number.isFinite(charge) || charge < 0 || charge > 100)
+            throw new Error("invalid_native_battery_charge");
+        this._automaticOwner.set("L:Lovis_Battery_Charge_Pct", "number", charge);
     }
 
     evaluateWearAndBathtub(dt) {
@@ -224,22 +223,7 @@ class LovisPersistence extends BaseInstrument {
         this.lastGearPct = gearPct;
         this.lastFlapPct = flapPct;
 
-        // Battery Charge / Discharge
-        let batOn = this._automaticOwner.get("ELECTRICAL MASTER BATTERY:1", "bool");
-        if (this.aircraftVariant === "retrofit") {
-            const generatorOnline = (engine, bus, rpm) =>
-                this._automaticOwner.get(`GENERAL ENG MASTER ALTERNATOR:${engine}`, "bool") &&
-                rpm > 1150 + Math.max(0, 100 - this._automaticOwner.get(`L:Lovis_Wear_Gen${engine}_Health`, "number")) * 3 &&
-                !this._automaticOwner.get(`L:Lovis_Gen${engine}_Relay_Tripped`, "bool") &&
-                !this._automaticOwner.get(`L:Lovis_Fail_Gen${engine}`, "bool") &&
-                this._automaticOwner.get(`ALTERNATOR CONNECTION ON:${engine}:${bus}`, "bool");
-            let gen1 = generatorOnline(1, 5, rpm1);
-            let gen2 = generatorOnline(2, 6, rpm2);
-            let cartOn = this._automaticOwner.get("ELECTRICAL MASTER BATTERY:2", "bool");
-            let extPwr = this._automaticOwner.get("EXTERNAL POWER ON", "bool");
-            if (batOn && (gen1 || gen2)) this.clampVar("L:Lovis_Battery_Charge_Pct", 0.02 * dt, 0.0, 100.0);
-            else if (batOn && !cartOn && !extPwr) this.clampVar("L:Lovis_Battery_Charge_Pct", -0.015 * dt, 0.0, 100.0);
-        } else if (this.aircraftVariant !== "classic") {
+        if (this.aircraftVariant !== "classic" && this.aircraftVariant !== "retrofit") {
             throw new Error("maintenance_aircraft_variant_unavailable");
         }
 
@@ -419,10 +403,15 @@ class LovisPersistence extends BaseInstrument {
      if (!onGround || rpm1 >= 50 || rpm2 >= 50 || !pBrake) return;
 
      if (this._automaticOwner.get("L:Lovis_Service_Aircraft", "bool")) {
+         if ([1, 2].some(engine =>
+             this._automaticOwner.get("GENERAL ENG COMBUSTION:" + engine, "bool") ||
+             this._automaticOwner.get("GENERAL ENG STARTER:" + engine, "bool") ||
+             this._automaticOwner.get("GENERAL ENG STARTER ACTIVE:" + engine, "bool"))) return;
          let o1 = this.clampVar("L:Lovis_Eng1_Oil_Gal", 5.0 * dt, 5.0, 29.0);
          let o2 = this.clampVar("L:Lovis_Eng2_Oil_Gal", 5.0 * dt, 5.0, 29.0);
          let hy = this.clampVar("L:Lovis_Hyd_Fluid_Pct", 15.0 * dt, 10.0, 100.0);
          let bt = this.clampVar("L:Lovis_Battery_Charge_Pct", 15.0 * dt, 0.0, 100.0);
+         this._automaticOwner.set("A:ELECTRICAL BATTERY LEVEL:Main_Battery", "percent", bt);
          if (o1 >= 28.95 && o2 >= 28.95 && hy >= 99.8 && bt >= 99.8) {
              this._automaticOwner.set("L:Lovis_Service_Aircraft", "bool", 0);
              this.recordLog("LINE SVC: FLUIDS & BAT");
