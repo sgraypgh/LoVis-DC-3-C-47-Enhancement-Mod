@@ -31,10 +31,180 @@ The user operates the aircraft; record existing maintenance state first.
 No induced fault, deliberate damage, servicing or record reset is included.
 
 Hydraulics:
+- Core hydraulic implementation is considered complete pending further flight
+  testing. Hand-pump effort, service and overhaul, fluid persistence, other
+  cockpit variants, and the right-cowl visual discrepancy remain follow-ups.
+  The pilot elected to leave the delayed gear NEUTRAL stopping behavior as-is.
+- Classic PaxLeftDoor separate-gear-gauge workspace candidate: with gear safely
+  down on the ground, check selector DOWN, NEUTRAL and DOWN against system and
+  trapped gear indications while pressure changes. Gear UP and full cycles
+  require a supervised flight; never retract gear on the ground. The neutral
+  indication is a down-line approximation. A new workspace gear-feed valve
+  candidate intends to stop travel in NEUTRAL, but has not been validated.
+  First check parked DOWN/NEUTRAL valve response, shared pressure, and both
+  hand-pump paths with gear down. Only in a supervised flight, check whether
+  NEUTRAL stops gear in transit and UP/DOWN resume it, alongside system pressure
+  and autopilot regression checks. Do not assume the valve stops gear movement.
+  The updated workspace candidate initializes the Classic selector in NEUTRAL
+  for all starts without commanding the native gear. Check cold, runway and
+  airborne initialization separately before relying on this behavior.
+  Parked valve-candidate result: with selector NEUTRAL, star valve open and
+  approximately nine hand-pump strokes, shared pressure reached 275 PSI,
+  gear-feed output read zero and native gear actuator pressure read 14.5 PSI.
+  DOWN opened the valve and gear pressure matched the system. Returning to
+  NEUTRAL closed the valve; the simulated down-line indication retained
+  approximately 275 PSI while native actuator pressure fell to 14.5 PSI.
+  Both wheels remained down, star valve was closed afterward, and maintenance
+  reserve and health stayed at 100%. This does not establish in-flight hold.
+  A fresh cold start subsequently initialized NEUTRAL with both wheels down.
+  With DOWN selected and the star valve closed, a parked direct-pump capture
+  showed gear-feed pressure rising to about 309 PSI and native gear actuator
+  pressure reaching about 304 PSI while the accumulator remained at 281 PSI.
+  Both wheels remained down; selector was returned to NEUTRAL and the star
+  valve remained closed. Runway and airborne initialization are still untested.
+  Supervised flight: the pilot reported that NEUTRAL stopped the gear, but
+  telemetry showed about 12-14 percentage points of continued retraction over
+  several seconds before stopping. In one extension attempt NEUTRAL was
+  selected near the end of travel and both wheels continued fully down. DOWN
+  restored the gear and the latch was locked. Immediate neutral hold remains
+  unverified and is not achieved by this candidate.
+  A later workspace-only candidate adds a gear actuator return-line shutoff
+  synchronized with the feed valve. Verify parked operation and both pump
+  routes before supervised in-flight testing; its effectiveness and effect on
+  gear travel and trapped pressure are not established.
+  The return-valve candidate was subsequently installed and checked parked.
+  Cold start initialized NEUTRAL with both gear valves commanded closed and
+  both wheels down. Hand pumping with the star valve open charged the system
+  to about 339 PSI; the pilot reported needing many strokes. DOWN opened both
+  valves and raised gear actuator pressure to about 338 PSI; NEUTRAL closed
+  both and actuator pressure returned to the 14.5 PSI baseline. With the star
+  valve closed and DOWN selected, direct hand pumping raised gear-feed and
+  actuator pressures to about 364 and 370 PSI while the accumulator remained
+  about 338 PSI. Both wheels remained down, and hydraulic reserve, health and
+  fault bits were unchanged. This parked check does not establish that the
+  gear stops in transit or that pressure is trapped in NEUTRAL.
+  In a supervised flight, NEUTRAL during retraction stopped the gear only
+  after about 14 percentage points of further travel; selecting UP completed
+  retraction. During extension, NEUTRAL was followed by about 31 percentage
+  points more left-gear travel and 28 more right-gear travel before stopping;
+  DOWN completed extension and the pilot observed the green indication.
+  The return-valve candidate did not achieve immediate NEUTRAL hold.
+  On approach the pilot reported that the cockpit flap handle stopped at
+  quarter while keyboard commands extended the flaps. A later parked check
+  retracted the flaps with cockpit inputs in 25% steps, with interruptions
+  and selector ON/OFF transitions; the flaps eventually reached fully up.
+  A subsequent cockpit extension reached quarter. The cockpit implementation
+  intentionally commands one detent per lever action and returns to neutral;
+  the pilot expects continuous movement until NEUTRAL is selected. Review
+  this approximation against the documented manual operation.
+  A subsequent workspace candidate commands continuous UP or DOWN until the
+  pilot selects NEUTRAL. The 112 mph extension relief remains; a held DOWN
+  command resumes below the limit. Test cockpit movement and intermediate
+  holds on the ground first, then external controls and supervised flight.
+  The normal endpoint and relief stops do not trigger the bypass-wear timer;
+  controller profiles that also set the cockpit lever need separate testing.
+  Installed Classic ground check with engines stopped: a cockpit DOWN command
+  moved the flaps from about 9% to 33% without stopping at quarter; NEUTRAL
+  held 33%. The revised SPAD DOWN command moved them to about 39% and stopped
+  on release. A subsequent SPAD UP command retracted from about 42% to 36%
+  and held on release; holding UP again fully retracted both flaps. Pressure
+  was about 354 PSI afterward, gear down and locked, and hydraulic reserve,
+  health and fault bits unchanged. At idle with both pumps active, a powered
+  ground cycle reached full extension in two commands and full retraction.
+  Pressure during that cycle ranged from about 712 to 571 PSI; the pilot
+  reported slow travel and no retraction sound. A second cycle at roughly
+  1,200 RPM used higher pressure and the pilot heard sound in both directions.
+  Pressure, RPM and travel speed changed together, so the sound cause is not
+  isolated. A subsequent workspace candidate lowers the flap full-speed
+  threshold from 675 to 500 PSI, retaining the 67.5-PSI drop setting. Compare
+  movement and sound live at similar pressures; speed relief and flight
+  behavior also remain to be tested.
+  Installed 500-PSI candidate, Classic parked: with the star valve open and
+  engines stopped, five hand-pump strokes raised system pressure from 14.5 to
+  251 PSI, with 0.025 L stored in the accumulator. The left cowl opened about
+  34% before pressure fell to the 14.5-PSI baseline. Five more strokes brought
+  pressure to 258 PSI and accumulator liquid to 0.212 L; the left cowl then
+  reached about 90% with 255 PSI remaining. The pilot saw it as fully open.
+  This is not a controlled comparison with the video or a brake-holding test.
+  After a CART-powered right-engine start, a parked flap cycle at about
+  515-524 PSI actuator pressure extended from UP to 52.5% and retracted to UP.
+  Each direction took about nine seconds. The pilot reported normal speed and
+  sound in both directions. The selector returned to NEUTRAL, and hydraulic
+  reserve, health and fault bits were unchanged. This validates the ground
+  behavior at that pressure, not the sound cause or flight-speed relief.
+  During the approach, flaps stayed near quarter; the earlier 112 mph relief
+  cutoff may have contributed but did not fully establish the cause. On the
+  ground, keyboard commands extended both flaps to 100%; the pilot then
+  retracted them as pressure fell to approximately 500 PSI. The approximate
+  relief cutoff remains 112 mph, consistent with the cited reference.
+  Parked accumulator discharge: after cycling the flaps, the pilot observed a
+  sharp gauge drop near precharge. Snapshots showed 271 PSI with 0.51 L stored,
+  then 46.6 PSI system pressure with the accumulator empty at its 250 PSI
+  precharge, and finally the 14.5 PSI system baseline. The transition was not
+  continuously recorded. The pilot hand-pumped and retracted the flaps;
+  final pressure was about 319 PSI, star valve closed, gear down and locked,
+  and maintenance reserve and health unchanged at 100%.
+  Subsequent parked checks with the installed feed-valve candidate: the pilot
+  operated each physical wiper; both moved and stopped, and each actuator
+  activated. System pressure ranged from 312 to 319 PSI during the capture.
+  The pilot then closed each cowl in stages. Both actuators activated and the
+  native positions reached zero; pressure fell from about 318 to 306 PSI.
+  The pilot reported the right cowl did not look fully closed, so its visual
+  indication remains to be checked against the native position.
+  A CART-powered right-engine start raised pressure from about 306 PSI to
+  about 597 PSI at 1,040 RPM, then to about 702 PSI at 1,260 RPM. The parking
+  brake remained set and the aircraft was essentially stationary. This is
+  not a brake-holding test at exactly 250 PSI or a calibrated force test.
+  At fast idle the pilot read about 80 PSI AP oil and 3 inHg Sperry suction.
+  The pilot reported that closing the panel AP valve drove both gauges to
+  zero; closing the pedestal lever drove the Sperry gauge to zero. The pilot
+  also reported that the AP master disengaged when the panel valve was
+  closed. These AP observations were visual, not a recorded interlock trace.
+  After normal shutdown, both engines were stopped, system pressure was
+  about 705 PSI, gear down, selector neutral, star valve closed and parking
+  brake set. Hydraulic reserve and health were 100% and fault bits zero.
+  Low-pressure AP disconnect and brake holding at 250 PSI remain unverified.
+  Other cockpit models retain the shared gauge until separately adapted.
+  V30 ground result: with the latch locked, NEUTRAL held gear pressure at
+  14.5 PSI as hand pumping raised system pressure to 273.6 PSI; DOWN matched
+  the two. A second NEUTRAL test held gear pressure at 273.6 PSI while system
+  pressure rose to 685.3 PSI. The user confirmed the aft system gauge read
+  higher than the forward gear gauge, then the gear needle rose to match
+  after selecting DOWN. Both readings were 685.3 PSI. Both wheels remained
+  down; maintenance reserve and health were unchanged. This does not validate
+  UP, calibration, in-flight gear motion or actual isolation of the actuator.
+  The user subsequently reported that the locked latch allows DOWN and NEUTRAL
+  only, and the unlocked latch permits all three selector positions. A later
+  snapshot showed the latch locked, selector NEUTRAL and both wheels down.
+- A subsequent guarded CART-powered flap-pressure test was aborted before any
+  flap command when engine 2 stopped shortly after starting. The rough-start
+  flag was set, but the cause is not established. Cleanup stopped both engines,
+  restored CART and the start controls, and left the flaps retracted and gear
+  down as initially set. The recorded
+  reserve, hydraulic health and system fault bits were unchanged. No pressure
+  transient was measured in this attempt.
+- The user subsequently started both engines and reported that the propeller
+  levers had not been fully forward during the earlier attempts. A read-only
+  snapshot confirmed both running and both propeller levers fully forward; the
+  earlier attempts did not record their positions, so causation is unconfirmed.
+  At approximately 1,137/1,153 RPM, the user moved the flaps to 15.4% and
+  retracted them. Sampled system pressure fell from 718.3 to 692.0 PSI during
+  extension, then from 701.7 to 675.7 PSI during retraction. After a final
+  short UP movement from 0.13% to zero, pressure recovered to 685.5 PSI.
+  The user saw a small gauge movement. This was not a full-detent cycle and
+  does not measure a gear transient. The separate maintenance reserve decreased
+  from 11.108% to 10.578%; hydraulic health and existing fault bits remained
+  unchanged. The user shut down both engines and CART; gear remained down.
+- With the user's approval, the EFB combined line service replenished the
+  maintenance hydraulic reserve from 10.578% to 100%, both oil tanks from
+  approximately 28.45 to 29 gallons, and SHIP battery charge from 88.56% to
+  100%. The native hydraulic reservoir remained at 45.33%; hydraulic health
+  remained 60.961% and existing system/engine fault bits remained 4/2/0.
 - Engines stopped: observe hand-pump pressure build/hold and sight glass, then
   operate a cowl flap and a flap detent using stored pressure. Record the
   pressure proxy, readiness and actual cockpit indications before and after.
-  Prior testing found no actuator-specific debit from the hand-pump proxy.
+  The current trial debits modeled pressure for measured actuator movement;
+  its coefficients are provisional.
 - With normal engine operation, observe each engine/pump source and selector
   at safe settings, the main pressure indication and readiness. Verify flap
   indication and the hand-pumped-to-native flap handoff through engine start
@@ -50,10 +220,11 @@ Hydraulics:
   aircraft reference.
 - Compare pressure behavior with the applicable installation: Canadian
   Pacific gives 600-875 PSI regulation; Pan American gives 650-850 PSI.
-  The current approximately 500-PSI flap/cowl gate is a provisional software
-  cutoff, not proof of a historical mechanical interlock. Do not silently
-  treat either reference as a universal setting. Gear and brake checks require
-  conditions appropriate for those controls; do not cycle gear on the ramp.
+  The current approximately 500-PSI flap and 225-PSI cowl gates are
+  provisional software cutoffs, not proof of historical mechanical interlocks.
+  Do not silently treat either reference as a universal setting. Gear and brake
+  checks require conditions appropriate for those controls; do not cycle gear
+  on the ramp.
 
 Engine and propeller:
 - During ordinary start, warm-up and a normal flight, sample RPM, manifold
@@ -307,6 +478,29 @@ PHASE I: COLD & DARK, 24V BATTERY BUS, HYDRAULICS & COCKPIT GAUGES (MODS 1,4,5,6
       * With the reservoir full and the accumulator depressurized, check the
         top arrow. Verify the ball drops as the accumulator is charged and
         returns toward the top after pressure is released.
+    - 2026-11-25 corrected-gauge baseline, Classic: with engines stopped,
+      the user reported about 250 PSI after three pumps and closed the star
+      valve. Read-only samples showed hand-pump proxy 1.912 to 1.871 over
+      4.14 seconds, readiness 0 and both engine pressures 0 PSI. Hydraulic
+      fluid was 100%, health 70.486% and the HYD fault bit was set. Health
+      below 75% accelerates closed-valve proxy decay and fluid-use rules;
+      this was not a healthy-system retention test. No servicing was done.
+      The user then selected right cowl CLOSE at a reported pressure declining
+      to around 200 PSI. The subsequent samples showed right selector CLOSE,
+      right cowl and target still fully open, and readiness 0. The selector
+      was returned to OPEN. The samples confirm the low-pressure gate, not a
+      measurement of actuator pressure consumption.
+    - 2026-11-25 engine-pressure baseline, same Classic aircraft and health:
+      left only at about 1,075 RPM showed about 700 PSI on the cockpit gauge,
+      with native engine pressure about 2,034 PSI. At about 1,495 RPM the
+      gauge read about 800 PSI and native pressure about 2,495 PSI. With both
+      engines running at approximately 1,163/997 RPM the user saw 730-740 PSI.
+      Right only at about 996 RPM showed about 660 PSI, native pressure about
+      1,951 PSI and readiness 1. Following right-engine shutdown, the user
+      saw zero; both native pressures were near zero, hand-pump proxy was zero
+      and readiness was 0. Fluid remained at 100%, health at 70.486%, and the
+      HYD fault bit set. Native engine pressures and cockpit indications use
+      different scales; these samples do not establish stored-pressure behavior.
     - Classic, engines and electrical power off: the user saw about 600 PSI
       after 14 hand-pump strokes and still read about 600 PSI before reopening
       the valve. With the valve closed, the hand-pump pressure proxy declined
@@ -318,6 +512,400 @@ PHASE I: COLD & DARK, 24V BATTERY BUS, HYDRAULICS & COCKPIT GAUGES (MODS 1,4,5,6
       The DC-3 Ground Training Manual (2005), GTM 13.4 and PDF p. 71, calls
       for pumping to the desired gauge pressure without a specified stroke
       count; it lists 500 PSI as a minimum for the brake system.
+    - 2026-11-25 isolated MSFS 2024 modular-hydraulics bench (not the DC-3):
+      with the engine stopped, one HYDRAULIC_SWITCH_TOGGLE for the manual
+      pump left it active and raised accumulator pressure to about 925 PSI
+      and fluid quantity to 0.500 L. The pump was toggled off; accumulator
+      pressure remained about 925 PSI for at least 15 seconds while its pump
+      outlet fell to atmospheric pressure. Activating a custom actuator with
+      the pump off reduced accumulator pressure to about 690 PSI after 1 second,
+      345 PSI after 5 seconds and 161 PSI after 15 seconds; accumulator fluid
+      fell from 0.500 to 0.213 L. The actuator was switched off afterward.
+      These are provisional bench inputs, not DC-3 specifications. The manual
+      pump stayed active despite SDK wording that it runs for one iteration;
+      three subsequent 0.5-second on/off pulses raised pressure from about
+      161 to 167 PSI, with no change on the first pulse. Timing and stroke
+      triggering need further investigation. The loaded reservoir
+      initially read about 97.5%, not the 80% in apron.flt, so flight-state
+      initialization did not apply on that first load. This was superseded
+      after rebuilding Version=2 with a 20-L reservoir and starting a fresh
+      flight; the new load read 15.998 L (about 80%).
+    - Same bench, engine-driven pump: a guarded auto-start produced about
+      1,014 RPM at idle and a stable accumulator pressure near 617 PSI.
+      Activating the custom actuator for 10 seconds at idle caused only a
+      brief small pressure drop; the pump maintained about 617 PSI. After
+      auto-shutdown, the engine stopped and accumulator pressure held near
+      617 PSI for at least 25 seconds while pump outlet pressure fell to
+      atmospheric. The actuator was off and the parking brake remained set.
+      These results validate this test topology only, not DC-3 calibration.
+      A later engine-off actuator run reduced accumulator pressure from about
+      617 to 237 PSI over seven seconds. Actuator integrity remained near 1.0
+      at both about 260 and 237 PSI with this bench's 200-PSI minimum; the
+      actuator was then switched off. This is not a real-aircraft threshold.
+    - 2026-11-25 fresh Version=2 bench run: with the engine stopped, the
+      accumulator initialized at 100 PSI and 0 L; both pumps were off. At
+      1,014 RPM, the engine pump and accumulator stabilized at about 616.8 PSI
+      with 0.470 L in the accumulator. This is below the user-selected
+      675–925 PSI gauge arc, but the bench settings are provisional and not
+      DC-3 calibration. After shutdown, engine-pump outlet pressure decayed
+      to 14.5 PSI while accumulator pressure held at 616.8 PSI for at least
+      55 seconds.
+    - With the engine idling, the custom actuator remained at integrity 1.0
+      for a 25-second demand. Actuator pressure remained near 616.8 PSI; the
+      demand line briefly read about 606.5 PSI. The engine-driven pump
+      maintained system pressure.
+    - With the engine off and pump inactive, activating the custom actuator
+      lowered accumulator pressure from 616.8 to 236.6 PSI in about seven
+      seconds while integrity stayed at 1.0, consistent with the earlier
+      pump-off observation near 250 PSI. Continued bounded activation reduced
+      pressure to about 188 PSI (integrity 0.83), 145 PSI (0.20), and 114 PSI
+      (0.02); the actuator was switched off. The test did not cross 100 PSI,
+      so it does not verify zero integrity below the Version=2
+      DropPressure=100 setting. The accumulator's InitialPressure is also
+      100 PSI; its pressure trended toward that value without reaching it in
+      this bounded test. These are bench-runtime observations, not aircraft
+      thresholds.
+      MSFS crashed during End Flight before the fresh flight loaded. Windows
+      reported exception 0xc0000409 in ucrtbase.dll; the cause is not
+      established. Do not repeat this bench reload sequence until investigated.
+      A diagnostic-only package was subsequently built with accumulator
+      InitialPressure=25 PSI and the existing DropPressure=100 setting. The
+      147-entry package layout and file sizes validated, but the variant was
+      not deliberately selected for a new flight. A post-build read-only
+      snapshot still identified the bench on the ground with engine, pumps
+      and actuator off, but showed reservoir 19.747 L (98.7%) and accumulator
+      0 PSI/0 L; this differed from the prior state. The cause and active
+      runtime configuration are unconfirmed. Parking-brake readback was off;
+      no further brake event was sent. After the user's MSFS restart, the
+      bench was absent from Aircraft Selector because it was not installed in
+      Community. The validated standalone package was copied into Community
+      afterward; another simulator restart is required before selecting it.
+      After that restart, the user reported loading the LoVis aircraft and
+      MSFS became unresponsive; it was closed through Task Manager. No matching
+      Windows Application Hang/Error or WER record was found. MSFS's own
+      AsoboReport-RunningSession.txt records Where=HangDetector, Code=0xC0000194,
+      at 2026-11-25 20:01:22Z with UserContainerTitle="LoVis Hydraulic Bench".
+      The report lists about 20.6 GB allocated memory and 10.9 GB GPU memory,
+      but does not identify a cause. The bench has no WASM module. The
+      BuilderLogError.txt validation entries for this package were last written
+      at 18:37Z, before the latest 19:44Z build, so they are stale and not
+      evidence of that build failing. The current package has 147 listed files
+      and no unlisted files.
+      With user approval, the Community copy was moved to a session quarantine;
+      the built package remains preserved outside Community. Do not load it
+      again until the hang is understood.
+      After another PC reboot, MSFS and the Classic DC-3 loaded on the ramp
+      with the bench absent from Community. A read-only snapshot showed both
+      engines stopped, parking brake set, hydraulic fluid 100%, hydraulic
+      health 70.486%, and the existing HYD fault bit still set. No servicing
+      or control events were performed. This confirms recovery, not the
+      cause of the earlier hang.
+    - An offline-only shared-pressure prototype now exercises accumulator
+      charging, retention and measured-actuator-motion debits. Its 925-PSI
+      cap, 125 PSI/second pump rate, 125 PSI per hand stroke, 225-PSI cowl
+      gate, 500-PSI flap gate and actuator debits are explicit provisional
+      simulator assumptions, not validated aircraft specifications. Five
+      isolated tests passed. The prototype is not connected to the DC-3,
+      does not command actuator motion or account for reservoir quantity,
+      and requires calibration and integration before simulator testing.
+    - Follow-up trial integrated the shared-pressure model into both cockpit
+      variants, with a fluid-dependent pump target and sight-glass approximation.
+      Offline integration tests passed before loading the trial in MSFS.
+      Check hand-pump pressure, cowl operation around 250 PSI, manual
+      flap gating, either-engine charging and pressure retention after shutdown.
+      Use CART for normal starts. Native gear, running-engine flaps and brakes
+      are not pressure-stopped by this model; an already-commanded cowl may
+      continue moving below its software gate. Do not infer full actuator
+      integration from gauge response alone. Preserve existing fault and
+      maintenance records and avoid End Flight during this trial.
+     - Classic trial loaded successfully on the ramp with the existing HYD
+      fault bit 4 and 70.486% hydraulic health unchanged. Both engines were
+      stopped, the parking brake was set, and modeled pressure was zero.
+      Hand pumping with the valve open raised pressure and opened both cowl
+      flaps; their measured positions changed from approximately 0 to 100%
+      in one 0.5-second sample. The user then closed the left cowl flap.
+      The user reported approximately 300 PSI falling to 260 PSI; the valve
+      was closed. This does not verify realistic cowl transit or a physical
+      minimum pressure.
+     - The user hand-pumped further, lowered the flaps to 50% before starting
+      the left engine using CART, then raised them with the engine running.
+      The user reported a pressure drop to approximately 600 PSI. Telemetry
+      during retraction showed flap position 50 to 0%, with pressure falling
+      from about 734 to 671 PSI while left-engine RPM was also decreasing;
+      the amount attributable to flap demand cannot be isolated from the
+      changing pump target and bleed.
+     - After left-engine shutdown, modeled pressure declined from 642.5 to
+      611.1 PSI over 25 seconds with the valve closed, consistent with the
+      provisional 1.25 PSI/sec bleed at this aircraft's existing health.
+      The user observed approximately 650 PSI holding over a shorter interval.
+      Starting the right engine with CART increased modeled pressure from
+      about 532 to 635 PSI at roughly 992 RPM. At 1,184 RPM it stabilized at
+      about 741 PSI; the user reported roughly 750 PSI in the green arc.
+      Opening and closing the left cowl caused approximately 30 PSI transient
+      modeled drops that recovered; the user observed no discernible needle
+      movement at that RPM. The right engine was then returned to idle.
+      These observations validate the sampled Classic behaviors only; further
+      live checks and calibration remain necessary, including Retrofit.
+     - With engines stopped at about 448 PSI, a flap-DOWN selection left the
+      manual flap position at zero but native flap position increased to about
+      9.47%, with native handle at 25%. The cowl opened and closed between
+      about 437 and 371 PSI according to telemetry, despite the user not
+      observing movement on the initial check. Below about 163 PSI, a left
+      cowl-open command was blocked; the right cowl remained open until the
+      user hand-pumped and closed it at about 292 PSI.
+     - Follow-up code gates new native flap detent commands below the manual
+      pressure threshold when both engines are stopped, while preserving
+      running-engine detent commands. After deployment, Classic cockpit DOWN
+      commands at 0 PSI and about 349 PSI left both native and manual flap
+      positions at zero. At approximately 741 PSI, a cockpit DOWN command
+      raised the manual flap position to 97% and consumed pressure; native
+      position remained zero with engines stopped, and the user saw the
+      flaps and indicator move. Subsequent UP reduced the manual indication
+      to 4% before pressure fell below 500 PSI. The native handle was at
+      25% while native flap position was zero. This cockpit check does not
+      guarantee stopping already-commanded native movement.
+     - A keyboard/controller DOWN command at zero pressure changed the native
+      flap handle to 25% despite the cockpit gate, while native position
+      remained zero. External bindings bypass this cockpit command gate.
+      The original low-pressure native motion cannot be attributed solely
+      to the cockpit path because the input method was not recorded.
+     - Captures also show fluid falling while the native flap remained at
+      about 9.47% with its handle at 25%. A later stopped snapshot showed
+      60.90% fluid; fluid remained stable over the next four seconds with
+      both native flap and handle at zero. The prior seepage logic treated
+      a static flap/handle mismatch or intermediate gear position as transit.
+      An offline-tested correction bases transit seepage on measured native
+      gear/flap or engine-off manual-flap movement instead. It was deployed
+      with MSFS closed on 2026-11-25 but has not been live-verified; no fluid
+      was restored.
+     - The SDK's gear lever template already registers bindings for native
+      gear events. A separate generic interception could conflict with that
+      existing input event; no gear or brake interception has been added.
+      The stopped-engine right-cowl target replay has been corrected offline
+      to check the right engine rather than the left. Both changes require
+      a live recheck, including separate engine states.
+     - After deployment, verify stable fluid with a stationary flap/handle
+      mismatch, then verify fluid use during actual flap movement. Do not
+      infer gear or brake authority from pressure or pedal indication alone.
+     - Live Classic follow-up after deployment: with the engines stopped and
+      zero pressure, a controller flap-down command left the native handle at
+      25% while native and manual flap positions remained at 0%. Fluid stayed
+      at 60.8974% for more than 30 seconds. Hand-pumped manual flap movement
+      from 0 to 81% reduced fluid to 60.7625%; it then remained stable.
+      Retraction to 0% reduced fluid to 60.6240%, then it remained stable.
+      These observations validate the sampled Classic seepage behavior only.
+     - During the subsequent CART start, the still-25% native flap handle
+      caused native flap movement before combustion: sampled position rose
+      to about 8%, then returned to 0% after combustion and manual-to-native
+      handoff. Fluid declined to 60.0728% during this native motion and then
+      stabilized. The external-command bypass and the pre-combustion handoff
+      remain unresolved; restore the native handle to match the manual flap
+      before a later start. With the left engine at about 1,016 RPM and the
+      right engine stopped, the right cowl opened to approximately 100% and
+      held with its control neutral; this does not prove individual replay
+      events. The right cowl was then closed and the left engine shut down.
+     - At 23:48:43Z the stopped aircraft still reported maintenance Ready=2,
+      fluid 60.0728%, and fault bit 4. A later read-only check at 23:52:18Z
+      reported Ready=-2 and stop reason 1 (owner reply timeout); the simulator
+      was responsive, both engines stopped and the parking brake set.
+      The operation with the unknown reply and the cause are not established.
+      No retry, reset or servicing was performed; review before further testing.
+      The user reported opening FSRealistic from the simulator's top dropdown
+      after the test; whether that contributed to the timeout is unconfirmed.
+      The read-only saved-record review succeeded at revision 43900. Saved
+      fluid 60.0728%, hydraulic health 70.486%, system fault bits 4, battery
+      89.7113% matched the subsequent live readings. This does not identify
+      the timed-out request or prove its outcome. An existing fuel-restore
+      journal marker remains;
+      it was not cleared and native fuel replay remains disabled.
+      After a full simulator restart, the same Classic aircraft reopened with
+      Ready=2 and stop reason 0. Fluid, hydraulic health, system fault bits,
+      battery charge, both oil quantities, engine health and engine fault bits
+      matched the last live snapshot. Both engines were stopped, the parking
+      brake was set, and manual flap position and native handle were at 0%.
+      This does not resolve the previous unknown request or fuel marker.
+     - Post-restart Classic cowl check with both engines stopped: at 146 PSI
+      the right cowl stayed closed after an OPEN attempt. After hand pumping,
+      the right cowl opened; the readback showed 274 PSI and about 100% open
+      with the lever OFF. The user then closed it; readback showed 329 PSI,
+      0% open and lever CLOSED. The owner remained Ready=2. These observations
+      check the provisional gate, not a historically verified cutoff.
+     - Installed Retrofit flap handoff correction: preserve the manual
+      position on combustion and synchronize subsequent native position as in
+      Classic. Offline tests cover both cockpits and detent boundaries; this
+      has not yet been validated in Retrofit.
+     - Installed controller candidate: keyboard/controller flap commands
+      with both engines stopped target the manual flaps, which move only above
+      the provisional 500 PSI gate. A low-pressure target is retained until
+      pressure returns; cockpit lever movement cancels the external target.
+      With combustion, the original event is forwarded to the native system.
+      Offline tests exercise both cockpit RPN paths and event payloads, but
+      input binding, event forwarding, and axis mappings require live checks.
+      This does not fix a pre-existing native-handle mismatch during cranking.
+      Installed with MSFS closed; the prior runtime and layout were backed up,
+      all three runtime hashes verified, and 41 layout entries preserved.
+     - Classic live controller check at zero pressure: a Bravo flap-DOWN
+      command changed the native flap handle to 25%, while the manual flap
+      position and sampled external target remained zero. The native handle
+      was returned to zero. A non-masking observer recorded FLAPS_INCR and
+      FLAPS_DECR from SPAD.neXt. The preset was registered, but this test
+      did not demonstrate prevention of native command bypass. The Behaviors
+      InputEvents tab subsequently listed FLAPS_INCR and FLAPS_DECR in blue
+      under this preset; the SDK describes blue entries as intercepted key
+      event bindings. The display alone does not establish how SPAD.neXt's
+      events were dispatched or whether the preset code ran for them.
+     - The user's SPAD.neXt screenshots show each button also sets
+      L:FlapSelector to 1, sets L:FlapHandle to UP (0) or DOWN (2), sends the
+      native event, waits 2700 ms, then returns the handle to neutral (1)
+      and the selector to 0. Because a non-neutral cockpit handle clears
+      the candidate's external target, its inactive sampled state alone
+      cannot prove that the input binding did not intercept the event.
+      The individual effects and timing still need an isolated live check.
+     - Follow-up Classic SPAD.neXt ground check, engines stopped: a DOWN
+      press at approximately 671 PSI moved the manual flap position from 0
+      to 49% during the timed handle movement; the native handle changed to
+      25%, while native flap position stayed at 0%. The user saw the indicator
+      and outside flaps extend to approximately one-quarter. An UP press
+      moved the native handle to 0% and manual position back toward zero.
+      Pressure fell below the provisional 500 PSI gate just before the
+      manual position reached zero; the final readback was 1%, with native
+      handle and native flaps 0%. The user saw the flaps up. This confirms
+      the profile's cockpit-control path works with pressure, not that the
+      native event is gated or the two position paths remain synchronized.
+     - With pressure below the flap gate and the Behaviors window open, the
+      user pressed the assigned V and B flap keys. No flap or external-target
+      change appeared in the read-only capture. This does not establish
+      whether the simulator received the key events; keyboard focus and
+      actual event delivery were not independently checked.
+     - With the Behaviors window closed and simulator view focused, one
+      keyboard DOWN press set the external target to 25% and marked it active
+      without moving the native handle. Pressure was below the gate, so no
+      manual movement was expected. One keyboard UP press returned the
+      target to 0%; a Bravo UP press then cancelled the active target.
+      Final readback: manual 1%, native handle and flaps 0%, selector
+      neutral, both engines stopped and owner Ready=2. This verifies the
+      keyboard binding's low-pressure path, unlike the inconclusive earlier
+      keyboard check, but not SPAD.neXt event interception or engine-running
+      behavior. Restore manual and native flap positions before starting.
+     - With the user's approval, the SPAD.neXt profile's FLAPS_INCR and
+      FLAPS_DECR event actions were each conditioned on engine 1 OR engine 2
+      combustion; the existing selector, handle and delay actions were left
+      unchanged. The prior profile was backed up before editing. The saved
+      profile and UI confirmed both conditions. At zero pressure, Bravo DOWN
+      operated the cockpit selector and handle but left manual flaps and the
+      native handle stationary. With stored pressure, Bravo DOWN moved the
+      manual flaps from 1% to about 50% while the native handle remained 0%.
+      Bravo UP returned the manual position to 2%; the timed 2700-ms lever
+      movements need not travel identical distances. After hand pumping
+      above the flap gate and another UP selection, manual and native
+      positions both read 0%.
+     - Running-engine ground checks of the conditioned profile: with only
+      the right engine at about 996 RPM, Bravo DOWN settled native handle
+      and flap at 25%, and UP returned both to 0%. Repeated with only the
+      left engine at about 937 RPM, DOWN and UP likewise reached 25% and
+      0%. Parking brake remained set; owner Ready=2. These checks cover one
+      detent in each direction, not all detents, flight, Retrofit, or other
+      SPAD.neXt profiles. With the left engine still running, keyboard DOWN
+      and UP also moved the native flap handle and flaps to 25% and back
+      to 0%. During Bravo DOWN, the cockpit lever returned to neutral about
+      2.9 seconds after the native command while the flaps were only 5.5%;
+      the flaps reached 25% about 13.5 seconds after the command. The user
+      noticed this mismatch. The 2700-ms delays were not changed: simply
+      lengthening them could change manual travel and command extra detents.
+      An earlier hydraulic-trial recording, before the controller-input
+      candidate and SPAD.neXt condition changes, showed native retraction
+      from 24.3% to 0.5% in about 11.4 seconds at approximately 1050 RPM.
+      This supports that the slow native transit predates those controller
+      changes; it does not establish a pre-hydraulics baseline.
+     - The installed Duckworks flight_model.cfg defines hydraulic trailing
+      flaps with extending-time = 12 seconds. The MSFS 2024 SDK describes
+      this setting as time to full extension, yet the sampled 25% native
+      travel took about 13.5 seconds at idle. The active configuration,
+      effective simulator rate and cause of that difference require further
+      validation; no flight-model value was changed.
+     - The browser's AI-generated summary suggests 10-15 seconds for full
+      flap extension and 8-12 seconds for retraction, but its linked
+      C-47 flight manual section describes operation without giving those
+      times; treat the numbers as unverified working estimates. That
+      manual states that returning the flap control lever to NEUTRAL traps
+      fluid and holds the selected position. The current native flaps
+      continued travelling after the SPAD.neXt lever returned to neutral.
+     - Follow-up Classic ground timing with only the left engine at about
+      1185 RPM: keyboard DOWN took approximately 9.5 seconds for native
+      flaps to travel from 0% to 25%; UP took approximately 9.6 seconds
+      from 25% to 0%. Native engine hydraulic pressure was approximately
+      2272 PSI and shared modeled pressure approximately 757 PSI at the
+      start. This is faster than the approximately 13.5-second extension
+      observed near 937 RPM, but RPM, native pressure and command source
+      differed, so the cause is not isolated. The engine was shut down with
+      manual and native flaps 0%, parking brake set, and owner Ready=2.
+     - Earlier engine-off manual-flap telemetry showed about 18% per
+      second, considerably faster than the sampled native engine-running
+      motion. The user's recollection of faster movement could not be tied
+      to an engine state; this comparison does not establish a slowdown of
+      the native path relative to the original installed aircraft.
+     - In an approved parked Classic probe, FLAPS_CONTINUOUS_SET positioned
+      the native handle at approximately 10% with both engines stopped and
+      was then returned to zero. With the left engine at approximately
+      1042 RPM, a native increment began travel toward 25%; setting the
+      continuous target to the measured 7.595% stopped both native flaps
+      at 7.593% for about four seconds. FLAPS_UP then returned the native
+      handle, both flaps and manual position to zero. This demonstrates a
+      possible hold mechanism in this ground configuration, not yet an
+      implementation of cockpit neutral or validation in flight or Retrofit.
+     - Controlled Classic ground comparison using the same native INCR and
+      UP commands, with the flaps returned to zero after each cycle: at
+      987 RPM on the left engine alone, native gear pressure was about
+      1941 PSI and each 25% transit took about 12.8 seconds. With both
+      engines around 1000 RPM, native gear pressure reached 3000 PSI and
+      each transit took about 3.1 seconds. With only the left engine at
+      1590 RPM, native gear pressure was about 2622 PSI and each transit
+      took about 6.6-6.7 seconds. Shared LoVis pressure was about 647 and
+      651 PSI in the first two runs, respectively. This isolates a strong
+      native-pressure/engine-condition dependence, not a change to the
+      12-second flight-model setting; the precise internal MSFS rate law
+      and the pre-hydraulics baseline remain unknown.
+     - Installed-only 875 PSI trial, with the native pump-pressure scaling
+      removed from the installed shared-pressure template: one left engine
+      at about 1008 RPM produced about 575 PSI native gear and shared
+      pressure, and 25% native flap transit took about 12.4 seconds. Both
+      engines near 1000 RPM produced 875 PSI native gear pressure and
+      about 580 PSI shared pressure; transit took about 3.1 seconds. Thus
+      changing the nominal PSI did not fix the one-engine slowdown, and
+      the shared pressure (which uses the maximum individual pump reading)
+      diverged from native gear pressure with both engines running. The
+      875 PSI files are an installed experimental trial, not an accepted
+      fix or a workspace change. The original installed systems.cfg,
+      hydraulic template and layout are backed up in the session.
+     - The workspace input-event candidate now maps continuous flap SET,
+      INCR and DECR values using the SDK's 0-16383 range. Offline input
+      tests passed; this follow-up has not been installed or live-tested
+      and does not change the SPAD.neXt delay or native flap transit rate.
+     - After restoring pressure and returning flaps UP, final Classic readback
+      showed manual and native flap positions 0%, native handle 0%, flap
+      selector neutral, both engines stopped and parking brake set. Hydraulic
+      health and the existing HYD fault remained unchanged.
+     - Follow-up read-only snapshot with engines stopped, parking brake set
+      and shared modeled pressure about 343 PSI: native GEAR HYDRAULIC
+      PRESSURE and BRAKE DEPENDENT HYDRAULIC PRESSURE both read 0 psf.
+      The installed systems configuration has hydraulic_system_scalar=0 for
+      brakes. These readings demonstrate separate native indications, not
+      brake holding performance or gear behavior.
+     - With left engine at approximately 977 RPM, shared modeled pressure was
+      631 PSI, native engine hydraulic pressure about 1,893 PSI, native gear
+      pressure about 272,586 psf (1,893 PSI), and native brake-dependent
+      pressure 0 psf. After shutdown the shared model retained about 599 PSI
+      while native gear pressure had nearly returned to zero. This confirms
+      the separate pressure paths in these sampled conditions, not actual
+      gear motion, brake force or the complete native pressure dynamics.
+      Before integration, an isolated RPN candidate passed ten source-executor
+      scenarios, including both existing cockpit hand-pump interactions,
+      engine charging and shutdown retention, paused/time-reset behavior,
+      manually driven flap motion, brake application and the prior 1.912
+      hand-pump-proxy sample. These are offline tests, not MSFS validation.
+      The follow-up trial removed the conflicting left-engine reset. Native
+      gear and flap motion still require reconciliation with pressure loss;
+      the candidate alone cannot stop already-commanded native actuation.
     - PRE-GAUGE-FIX 500-PSI threshold calibration (Classic, cold and dark): from
       hydpumpcount 0, the user pumped one stroke at a time and stopped at a
       cockpit gauge reading of 500 PSI, then closed the Star Valve. At the
@@ -559,7 +1147,9 @@ PHASE II: EXTERNAL POWER, COLD CRANKING SAG & ENGINE START (MODS 8, 9, 16)
 
 [ ] 2.02 — Engine Start, Fuel Boost Delta & R-1830 Cold Oil Viscosity (Mod 8, 9, 10)
     - Action: Connect GPU, prime, and start Right Engine (#2) then Left Engine (#1).
-      * Electric Fuel Boost Pump adds +3.5 PSI boost pressure above engine-driven pump.
+      * Workspace candidate: electric boost adds +2.5 PSI to the running
+        fuel-pressure indication; verify the observed reading stays near
+        the 18-PSI green-arc limit. Engine-off indication remains unchanged.
       * Cold R-1830 oil (<30°C) surges oil pressure to 85-95 PSI until warmed to 65-75 PSI.
       * Artificial Horizon erects smoothly as vacuum exceeds 3.0" Hg.
 
@@ -639,8 +1229,15 @@ PHASE III: ENGINE RUN-UP, FEATHER SURGE & VALVE DISCIPLINE (MODS 3, 6, 13, 15, 1
         (< 75%) for 15 seconds to verify fouling burn-off.
 
 [ ] 3.04 — Approximate Hydraulic Bypass Wear (Mod 6)
-    - Action: Leave Flap Selector ('L:FlapSelector') engaged for > 15 seconds after flaps
-      are stationary -> Verify 'HYD' Bit 4 squawk logs until returned to NEUTRAL.
+    - The candidate counts a non-neutral flap handle with the flap selector
+      enabled, not the mechanical gear latch. Unlocking the latch or leaving
+      the flap selector enabled with its handle neutral must not cause wear.
+      Gear-selector bypass wear is not modeled pending validation. In v31,
+      with both engines running, the latch was unlocked for 26.1 seconds:
+      the timer remained zero, and health, reserve and fault bits were
+      unchanged. The gear remained down.
+    - The >15-second flap-handle wear rule remains an approximation. Do not
+      deliberately incur wear or set a fault without separate approval.
 ================================================================================
 ================================================================================
 LOVIS SIMULATION DUCKWORKS DC-3 — MASTER TEST FLIGHT PROTOCOL (PART 2 OF 2)
@@ -745,3 +1342,516 @@ PHASE VI: LANDING AT KNTD & EFB SIGN-OFF (MODS 12, 13, 16)
       * Click 'REPLENISH', '10-HR INSPECTION', 'OVERHAUL ENGINES', and 'OVERHAUL AIRFRAME'
         to restore the aircraft to 100% airworthy baseline.
 ================================================================================
+
+--------------------------------------------------------------------------------
+PHASE VII: MODULAR HYDRAULICS PROTOTYPE VALIDATION (INCOMPLETE)
+--------------------------------------------------------------------------------
+The installed Classic v14 candidate has loaded its modular hydraulic components
+and charged the accumulator by hand, but the complete system is not validated.
+Its revised pressure source and elapsed-time cowl logic are installed. Offline
+tests do not validate native physics.
+The earlier bench that hung MSFS remains quarantined. Preserve the existing
+flight and maintenance state, backups, and installed-only package files.
+
+On the installed v3 Classic candidate, a guarded SimConnect input-event test
+successfully operated and released the cockpit hand-pump control. Fifteen
+consecutive strokes with the star valve open raised sampled main-line pressure
+from 14.5 to a peak of 100.5 PSI; it fell to 34.3 PSI by the last sample, 6.62
+seconds after the initial reading. Accumulator pressure remained 250 PSI with
+zero liquid throughout. Hydraulic health and the existing fault bit were
+unchanged. This confirms pressure pulses reach the main line, but not why they
+fail to charge the accumulator; the workspace half-second pulse was not tested.
+At rest, native actuator integrity reported approximately 1.15e-37 rather
+than exactly zero, causing the v3 readiness and cowl-availability checks to
+report true. The workspace now treats integrity at or below 0.001 as unavailable;
+this numerical deadband is provisional and still needs an in-sim check.
+
+On the installed v10 candidate, the half-second pump pulse charged the
+accumulator. Twenty system-route strokes raised it from 250 PSI / 0 L to
+479.8 PSI / 3.17 L, with health and the existing fault bit unchanged; the
+star valve was returned to its original position. Further bounded strokes
+reached 690.5 PSI / 4.23 L; the large stroke count and charging rate need tuning.
+At rest the landing-gear,
+flap, brake and cowl actuator pressure all matched the 479.8-PSI accumulator,
+while MainHydraulicLine output and the v10 shared indication read 239.9 PSI.
+Candidate v11 introduced landing-gear actuator pressure for the shared indication;
+its LVar matched the 710-PSI accumulator after 40 system-route strokes. The
+physical gauge still needs checking. A direct-route stroke also
+produced pressure on MainHydraulicLine after pump shutoff despite the system
+valve's closed target. Its cause and full isolation remain unresolved.
+A guarded right-cowl OPEN/CLOSE cycle at 690.5 PSI changed native position from
+0% to 100% and back within individual samples, with no measured actuator active
+state or accumulator consumption. The workspace now commands progressive cowl
+movement at a provisional ten-second full-integrity rate and requests native
+actuator flow while moving. In v11 the guarded right-cowl cycle reached 95%
+open in about 21 seconds and returned closed about 24 seconds later. The actuator
+was active during movement, and accumulator pressure fell from 710 to 605 PSI
+and quantity from 4.294 to 3.887 L. The measured timing does not demonstrate
+the assumed ten-second full-integrity transit. An offline probe confirmed that
+batched v11 callbacks can issue repeated commands based on the same native
+position. In v13, elapsed-time control reached 95% opening in 9.83 simulation
+seconds and closed in 10.57 seconds; accumulator pressure fell from 689 to 639
+PSI. A separate OFF check held cowl position with the actuator off, and TRAIL
+moved toward open without powered actuator flow. Full-integrity transit remains
+a provisional setting, and low-pressure and Retrofit behavior need checking.
+
+The v13 system-route trace reached about 273 PSI / 0.56 L after five strokes
+and 301 PSI / 1.12 L after eight. Forty strokes were used to test engine-range
+pressure, not as the normal startup procedure. The user's video observation is
+approximately 5-10 strokes to 250 PSI, followed by engine-pump pressurization.
+At 300 PSI, a v13 cowl cycle opened to 95% in 69 simulation seconds and closed
+in another 69; pressure declined to 290 PSI. For practical startup operation,
+v14 reduces the provisional cowl full-speed threshold from 675 to 250 PSI while
+retaining the existing drop pressure. A fresh five-stroke test reached 274 PSI
+and 0.58 L; the right cowl reached 95% open in about 9.5 simulation seconds and
+closed in another 10, leaving 265 PSI. The left cowl then opened to 95% and
+closed in about 9.5 and 10 seconds, leaving 257 PSI. Maintenance reserve,
+health and fault bits were unchanged. The cowls were tested sequentially, not
+simultaneously; this is not a measured real-world cowl transit time.
+With consumers off, the 257.33-PSI accumulator held the same pressure and
+0.189 L over a 60-second stopped-engine sample. At about 257 PSI, each wiper
+also moved slowly with its actuator active and stopped when its switch was
+restored; this was a switch-LVar test, not a physical-knob or flow calibration.
+Validate actual brake holding at startup pressure separately; the pressure
+reading alone does not demonstrate it.
+
+Three guarded CART-powered right-engine attempts produced combustion but did
+not sustain a normal idle. The first two ended after only a few seconds. In
+the third, the primer counter reached 1.12 and native mixture 29.6% before
+cranking. Combustion continued for approximately 55 seconds after the initial
+start indication; engine speed varied around 550-880 RPM before falling.
+During this interval the native engine pump was active, accumulator pressure
+rose from about 274 to 310 PSI, and its liquid quantity increased from 0.57
+to 1.28 L. The rough-start flag was 1 as the primer count declined, and native
+mixture fell to about 15% when combustion stopped. These observations do not
+establish why the engine stopped or validate charging to the normal range.
+With the parking brake set, ground speed stayed below 0.011 knots during that
+55-second low-power run as pressure rose from 274 to 310 PSI. This is a
+stationary low-power observation, not a brake-force or load-holding test.
+Both cowls were returned closed, their selectors restored, and CART, SHIP,
+fuel, ignition and starter controls returned off. Hydraulic maintenance reserve
+and health and existing fault bits remained unchanged. Normal engine operation
+consumed fuel and oil; no maintenance records were reset.
+
+A subsequent CART start used AUTO RICH after firing and sustained combustion.
+At approximately 929 RPM the native right pump and accumulator stabilized near
+541 PSI, below the gauge's green arc, after charging from 289 PSI. After about
+355 seconds the test shut the engine down because it had not reached 675 PSI.
+A separate warm-start trial raised the pilot throttle after a guarded idle and
+oil-pressure check. At approximately 1,224 RPM the pump reached 686 PSI and the
+accumulator reached 676 PSI, up from 481 PSI, in about 68 seconds. Pump pressure
+therefore depends on operating speed in this test; the first result was a
+plateau, not simply a too-short wait. This demonstrates right-pump charging
+into the lower green arc at fast idle, not regulation at 875 PSI or operation
+from empty. After shutdown the accumulator held 632 PSI and 4.00 L unchanged
+for approximately 61 seconds with consumers off.
+A separate left-engine CART start, with its existing engine squawk bit 2 and
+no active engine or fuel-pump failure, charged the accumulator from 589 to
+676 PSI in about 72 seconds. At the endpoint the left engine was at 1,220 RPM
+and its pump at 680 PSI. Both pump tests were performed independently, not
+with both engines running; neither establishes brake holding under load.
+In a subsequent guarded dual-engine CART trial, both pumps were active and
+the accumulator rose from 588 to 676 PSI in about 23 seconds after increasing
+throttle. The left pump read 558 PSI at 957 RPM and the right pump 678 PSI at
+1,216 RPM at the endpoint. This demonstrates charging while both engines run,
+not equal pump contribution, 875-PSI regulation, or brake holding under load.
+A further guarded dual-engine fast-idle observation started at 265 PSI and
+ran for 120 seconds after the throttle increase. Pressure stabilized at
+686.58 PSI; its last 30 seconds varied by less than 0.001 PSI. At the endpoint
+the engines were at about 1,217 and 1,224 RPM and the pumps at 683 and 687 PSI.
+This confirms a fast-idle plateau, not regulation at the 875-PSI target.
+Both cowls and their selectors were returned to their original states; engines,
+CART, SHIP, fuel, ignition and starters were off afterward. Maintenance reserve,
+hydraulic health and existing engine and system fault bits remained unchanged;
+fuel and oil were consumed.
+
+A guarded v11 Classic FLAPS_1/FLAPS_UP cycle with engines stopped moved both
+native flaps from up to 24% in about 15.6 seconds and back up in about 20.1
+seconds. The flap actuator was active during travel and accumulator pressure
+fell from 605 to 518 PSI. The installed flight model specifies 18 seconds to
+full extension, so effective configuration and pressure-dependent timing need
+investigation. The existing maintenance reserve also fell from 49.52% to 47.81%
+during and shortly after this test; hydraulic health and the existing fault bit
+remained unchanged. No service or reset was performed. Avoid further flap or
+gear cycling until the maintenance-record consequences are understood.
+The sampled actuator integrity averaged approximately 0.71 on extension and
+0.59 on retraction. Assuming flap speed scales linearly with that integrity,
+the measured motion corresponds to roughly 46-50 seconds for full travel at
+full integrity, not the configured 18 seconds. This calculation is diagnostic,
+not proof of the active flight-model winner or of a linear native speed law.
+The installed LoVis flight-model file matches the v14 candidate; the later
+Duckworks castering/icing package specifies 12 seconds. Determine the active
+merged configuration before changing either package or tuning the timing.
+Candidate v17 bound FLAPS_CONTINUOUS_SET using the SDK's same-event pattern.
+A guarded 2% SimConnect command changed the native flap handle but did not
+change the input-event target, indicating this path bypassed the binding.
+The first probe had no stored accumulator fluid and left records unchanged.
+After five system-route strokes raised the accumulator to 273 PSI / 0.56 L,
+another 2% command moved both flaps about 0.51% and returned them to zero.
+The separate maintenance reserve fell by 0.041 percentage points. MSFS
+DevSupport documents this SimConnect interception limitation:
+https://devsupport.flightsimulator.com/t/xml-key-event-bindings-do-not-intercept-key-events-via-simconnect/8320
+Candidate v18 corrects excessive native handle targets at relief speed
+even below quarter travel, independent of input source. This follow-up has
+passed offline tests. At zero airspeed and 273 PSI, a guarded v18 2%
+SimConnect command moved both flaps about 0.53% and returned them to zero.
+Maintenance reserve fell by 0.045 percentage points; hydraulic health and
+existing fault bits did not change. A subsequent 30% target was accepted at
+zero airspeed, but a test-harness limit error blocked automatic cancellation.
+Both flaps reached at least 16.6% before a separate guarded recovery returned
+them to zero. Maintenance reserve fell from 47.717% to 46.041%, while health
+and fault bits remained unchanged. The harness limit and recovery path were
+corrected offline; no record was reset. Offline review also found that v18
+relief could prematurely stop a cockpit-commanded extension or suppress
+retraction. Candidate v19 corrects those cases while preserving a commanded
+neutral stop; the follow-up passed offline tests. At zero airspeed with an
+empty accumulator, v19 held a 30% native target without flap movement and
+then reset it to zero. A separate unpowered cockpit-input test selected flaps,
+commanded the first detent, then confirmed neutral cancelled it and restored
+the selector. Both tests left maintenance fields unchanged. These observations
+do not test high-speed relief. At about 273 PSI after five hand-pump strokes,
+a powered cockpit test moved both flaps to about 0.59%, neutral stopped them
+at about 0.65%, and UP returned them to about 0.067%. The maintenance reserve
+fell by 0.053 percentage points; health and fault bits stayed unchanged. A
+direct zero-target command fully retracted them; reserve ended at 45.981%.
+Candidate v21 lets a completed detent continue to its exact target instead
+of holding the small residual position; this follow-up passed offline tests
+but has not been live-tested. On a supervised flight at about 128 mph
+indicated, a 50% native target was limited to 25%; both flaps reached at most
+0.69% and returned to zero. Reserve fell from 37.643% to 37.629%, while
+hydraulic health and fault bits remained 61.486% and 4. This short trial does
+not demonstrate sustained physical relief or full-detent cockpit travel.
+Before the trial, health fell from 70.486% to 61.486% and reserve from
+45.981% to 37.643% while the gear latch was left unlocked; both values were
+stable after the pilot locked it. Existing bypass wear penalizes an engaged
+latch, but the contributions of other maintenance logic are not isolated.
+In a later serviced v30 flight, health was 60.961% after service and 58.807%
+at the first successful gear-cycle sample, before retraction. The unlocked
+latch rule is a likely contributor, but the intervening interval was not
+recorded. The installed v31 correction removes the latch from the bypass
+condition and requires an enabled flap selector and a non-neutral flap handle.
+The subsequent 26-second ground latch check passed without wear or fault
+changes. On the next startup the system fault mask was 6 rather than the
+previously recorded 4: a gear-speed flag had been added during the unobserved
+interval. Its exact timing was not recorded. No maintenance values were
+reset. Verify native control binding, event
+re-entry, cockpit and external commands, and sustained in-flight relief.
+
+In a supervised powered flight, a direct native gear cycle retracted both
+main gear in about 11.4 seconds and extended them in about 5.2 seconds at
+126-135 mph indicated. The native gear actuator was active during both
+movements and accumulator pressure stayed above 853 PSI. The gear ended down
+with the latch locked. The separate maintenance reserve fell from 24.384% to
+20.015% after the cycle; hydraulic health and fault bits stayed at 60.961%
+and 4. Earlier automated attempts exceeded the original speed guard and
+recovered the gear down. This does not establish low-pressure authority or
+cockpit input-event behavior. No gear retraction was commanded on the ground.
+
+On v30, a later supervised airborne UP/DOWN cycle retracted the main gear in
+about 11.4 seconds and extended them in about 5.2 seconds. System pressure
+dipped approximately 855.5 to 837.5 PSI on UP and 851.7 to 837.5 PSI on DOWN.
+The gear down-line indication reached zero on UP and followed system pressure
+on DOWN; the pilot confirmed the visible gauge response. The gear ended down
+and the latch was locked. Health fell only about 0.015 percentage points
+during this cycle, after the earlier unrecorded decline described above.
+This does not validate NEUTRAL stopping travel or establish physical pressure
+transient magnitudes.
+
+The installed v31 candidate adds display-only movement dips of up to
+90 PSI for gear and 50 PSI for flaps, rising at 80 PSI/sec and recovering at
+40 PSI/sec, with a 25%-of-native-pressure limit. These provisional values are
+not historical measurements; native actuator pressure and the AP interlock
+remain unchanged. A pilot-operated partial flap test reached 21.77% and
+returned up; the indication dropped from about 631 to 571 PSI and recovered,
+but the pilot initially did not notice movement. During a later guarded 10%
+assistant-commanded repeat, the display fell from about 676 to 591 PSI and
+the gear down-line signal was about 592 PSI at that minimum. The pilot
+confirmed both needles dropped. Health and fault flags stayed unchanged and
+the flaps returned up. In an airborne gear test, speed increased from about
+138 to 144 mph and crossed the 125-knot guard before the gear fully retracted.
+The guard returned both main gear down; the pilot locked the latch. System
+indication fell from about 857 to 752 PSI; the down-line indication reached
+zero on UP and followed system pressure on recovery DOWN. The pilot confirmed
+both responses. Health and fault flags stayed unchanged; reserve fell from
+84.965% to approximately 81.4% after recovery. A subsequent uninterrupted
+cycle at approximately 127-130 mph retracted in 11.4 seconds and extended
+in 5.2 seconds. System indication reached about 752 PSI; the pilot
+confirmed the gear needle went to zero and the system gauge dipped and
+recovered. Both gear ended down and the latch was locked. Health and fault
+flags were unchanged; reserve fell from 81.403% to about 76.865% after the
+cycle. Absolute needle calibration remains unverified. The displayed dip
+is not a measurement of actual circuit pressure.
+Installed v32 suspends both uncalibrated normal-motion reserve deductions
+(position-based and transit seepage) for gear and flaps; bypass wear remains
+active. After the pilot performed both overhauls, inspection and servicing,
+a guarded powered Classic flap cycle reached 9.91% and returned both flaps
+up. Maintenance reserve and hydraulic health remained at 100%, and the
+system fault mask stayed zero. Displayed pressure fell from about 673 to
+623 PSI. This samples flap motion only; gear and Retrofit require validation.
+In v32 the pilot observed that selecting NEUTRAL did not change the gear
+handle's sideways position relative to DOWN; telemetry confirmed NEUTRAL.
+Installed v33 separates that sideways motion from the selector swing and uses
+the existing rightward UP-end pose for both UP and NEUTRAL. The pilot described
+NEUTRAL as rightward and UP and DOWN as leftward; the next workspace candidate
+corrects UP accordingly. This is a visual approximation and does not change
+gear commands or provide physical NEUTRAL travel isolation. Check appearance
+in DOWN and NEUTRAL on the ground after deployment; do not select UP on the
+ground. Other cockpit models and LODs are unchanged.
+Installed v34 was subsequently visually checked: NEUTRAL moves right and
+clears the fire-control door. A temporary selector-only UP pose showed the
+handle left, with both gear remaining down; the selector was restored to DOWN.
+This did not test latch interaction or native gear commands.
+The next workspace light correction checks both main gear rather than only
+the left: with indicator power, both fully down means green ON/red OFF;
+either not fully down means green OFF/red ON, including transit, retraction
+and asymmetric positions. Without power both lights are OFF. Offline tests
+cover both asymmetric directions and near-down positions in both cockpits.
+Native 100% down position approximates down-lock switches, not independent
+mechanical lock sensing. After deployment, verify powered green on the
+ground and red through an approved airborne cycle; do not create an
+asymmetric fault in the live aircraft solely to test the indicator.
+Current-model Classic sight-glass visual check: with engines stopped,
+gear down and selector NEUTRAL, eight accumulator-route hand-pump strokes
+lowered native reservoir quantity from 9.809 to 8.603 L (79.7% to 69.9%),
+and raised accumulator pressure from 250 to 306 PSI. The pilot confirmed
+downward ball movement between the top and middle arrows. Sixteen additional
+strokes lowered the reservoir to 5.932 L (48.2%) at 603 PSI; the pilot still
+reported the ball between those arrows. Cowls remained stationary and
+maintenance reserve, hydraulic health and system faults remained 100/100/0.
+Star valve restoration and inactive hand pump were verified after the first
+trial; both trials restore the valve through the guarded harness.
+Movement is verified, but the conditional fill/refill marks and bottom
+anytime refill limit remain uncalibrated. Temporary named reservoir-percent
+writes again produced no observable change; no 100/70/40% sweep was achieved.
+The workspace now has a disabled-by-default, display-only sight-glass preview
+for 10 US qt and 7 US qt. It is permitted only when parked with the parking
+brake set and both engines stopped, and expires after 30 simulation seconds.
+Actual fluid and maintenance records are untouched. This previews the
+existing mapping, not a pre-adjusted result: compare 10 qt to the top arrow
+and 7 qt to the middle arrow before choosing a calibration change.
+Installed v35 includes this preview and the both-gear light correction.
+All 49 installed package files were hash-verified; flight-model/state
+overlays and maintenance runtime were preserved.
+The v35 controlled display test subsequently showed 10 qt slightly below
+the top arrow and 7 qt between the top and middle arrows. The maximum
+animation pose put the bottom of the ball at the top arrow. A 25-second
+minimum-pose hold settled at the middle arrow. Native fluid and maintenance
+records were unchanged throughout the previews. The original model has
+only 48.569 mm travel, ending at frame 60.
+The installed v36 Classic PaxLeftDoor LOD00 animation retains the original keyframes
+and geometry, adding a separate buffer to extend the ball to frame 200
+(160 mm travel, inside the sight glass). Three 25-second display-only holds
+were completed after reload. The user confirmed the bottom of the ball aligned
+with the top arrow at 10 qt, middle arrow at 7 qt, and bottom arrow at 3 qt.
+The middle/bottom quantities
+remain modeling assumptions. Native hydraulics and maintenance are unchanged;
+other models and Retrofit retain the earlier mapping.
+The full 49-file working package was backed up before installation, and all
+50 resulting files were hash-verified through Community. Flight settings,
+the original model binary and maintenance runtime were preserved. The preview
+was disabled afterward; telemetry verified actual reservoir and maintenance
+state remained unchanged. Use 25-second holds for future extreme-travel checks.
+
+Reservoir servicing follow-up: a temporary v37 in-cockpit RPN setter probe
+was installed with a 12.303-mL test increase and automatic restoration.
+After reload the user reported MSFS unresponsive. The harness timed out on
+its first read, before requesting any fluid change, so the setter was not
+tested. The cause of the lockup is unconfirmed. With MSFS closed, the
+diagnostic was removed and all 50 working v36 files restored and hash-verified
+through Community. Servicing and persistence remain the active unresolved
+item; confirm the restored cockpit loads before another live experiment.
+After reboot, the restored aircraft responded normally. An isolated v39
+WASM probe then tested the documented named reservoir percentage setter.
+Its heartbeat advanced and the SDK setter returned zero, but the reservoir
+remained at 0.8000299 / 9.842769 L during and after the requested 0.001
+increase; maintenance reserve, health and faults remained 100/100/0. No
+refill was verified. The temporary module was removed with MSFS closed, and
+all 50 v36 files were restored and hash-verified through Community. Named
+SimConnect and named Vars API results do not prove every possible path fails.
+The next investigation is a gated native service-reservoir/pump transfer.
+It is a hypothesis, not a tested or installed feature. First establish that
+the added components stay isolated during normal operation and that return
+lines do not redirect the aircraft's fluid. For a guarded parked transfer,
+record both reservoir quantities and other connected component quantities
+before, during and after; check conservation, shutoff, normal-system behavior
+and unchanged maintenance fields. Test persistence separately across a reload.
+A supply-only transfer cannot restore a saved level below the FLT starting
+level; any persistence design must also account for fluid in the accumulator
+and other components.
+The observed cold reservoir is already above the assumed 10-US-qt placard
+level, so a small transfer probe does not establish correct service-to-level.
+Do not install an experimental package without closing MSFS, backing up the
+working package and obtaining approval.
+With approval, the 50-file v36 package was backed up and the isolation-only
+v40 candidate installed and hash-verified through Community. In a parked,
+engine-off Classic check over 15 seconds, both service-valve targets stayed
+closed and the service pump remained off. Main quantity was 9.844336 to
+9.844332 L, supply quantity remained 4.000299 L, accumulator quantity was
+zero, and maintenance reserve/health/faults remained 100/100/0. No transfer
+was requested. This is not a powered isolation or transfer test.
+The approved v41 single-pulse diagnostic then raised main quantity from
+9.844339 L to 9.855405 L, but supply fell only from 4.000299 L to 3.999981 L.
+The service pump and line quantities changed, and main quantity continued to
+rise briefly after both valve targets closed. Since the two reservoir changes
+do not establish transfer conservation, the diagnostic reported failure. A
+subsequent parked observation confirmed both valve targets closed, service
+pump off and maintenance reserve/health/faults unchanged at 100/100/0. The
+cause of the unmatched quantity change remains unestablished. Do not treat
+this as a validated native refill or persistence mechanism.
+The diagnostic was removed with MSFS closed; all 50 v36 files were restored
+and hash-verified through Community.
+
+The workspace follow-up introduced a maintenance-based
+sight-level estimate adds native reservoir displacement relative to the assumed
+80% cold FLT reference to the persisted 10-qt service level. The native
+reservoir is not refilled. Verify the displayed estimate and native quantity
+separately, 3-qt suction/hand-pump behavior, line service and restart
+persistence under controlled conditions. Check normal engine-pump operation
+and sight movement before testing low fluid; do not assume offline tests prove
+native hydraulic behavior. Other cockpit sight mappings are uncalibrated.
+The approximation was subsequently installed and verified. In a parked
+Classic baseline with 100% maintenance reserve, 80.0026% native reservoir and
+250 PSI accumulator precharge, the estimate was 10.00 qt and the pilot
+confirmed the ball at the top arrow. Eight hand-pump strokes raised accumulator
+pressure to 283 PSI and lowered the estimate to 9.15 qt; the pilot saw the ball
+move between the arrows and maintenance reserve remained 100%. The star valve
+was restored closed and the hand pump was off. A temporary owner-based test to
+reduce reserve was refused twice by its clock guard; reserve remained 100%.
+With MSFS closed, the temporary test was removed and the 50-file approximation
+package hash-verified through Community. Live service after an actual loss,
+low-fluid effects and persistence of a reduced reserve remain unverified.
+
+In v21 Classic, live telemetry showed approximately 854 PSI modular system
+pressure but only 6 PSI from the legacy engine-pressure SimVars used by two
+autopilot disconnect updates. The local update also omitted the AP hydraulic
+valve. The workspace follow-up removes the duplicate Duckworks disconnect
+update while retaining its switch interaction and uses the three controls
+and a provisional 650-PSI modular system-pressure gate. This is not a
+measurement of separate autopilot oil pressure. Candidate v23 additionally
+requires an engine above 600 RPM and native reservoir above 30%, as used by
+the separate autopilot pressure indication. On the ground in v23 Classic,
+both engines running on CART, the AP master stayed on for 20 seconds and
+disconnected when each of the three controls was turned off individually.
+The user observed movement of both the LoVis AP oil-pressure gauge and the
+Sperry indication. At approximately 1,214 RPM, 686 PSI system pressure and
+45% native reservoir, the AP gauge code calculates approximately 85 PSI;
+the actual dial reading was not measured. The user's expected indication is
+approximately 75 PSI with the two switches on. Verify calibration and blue-
+handle behavior, low-pressure/reservoir disconnects, individual pump
+selection and in-flight operation; these ground checks do not prove them.
+A separate ground run retained system pressure above 650 PSI and reservoir
+above 30% while shutting down both engines. The AP disconnected after both
+RPMs fell below 600; a sampled update at 592/588 RPM was still engaged and
+the next at 563/559 RPM was off, consistent with the 5-Hz update.
+In a subsequent supervised flight, the AP master and all three controls were
+confirmed on at approximately 857 PSI; the user reported low AP oil and
+Sperry differential readings. The user reported a turn toward a selected
+heading with heading hold engaged; a subsequent snapshot showed heading hold
+on, 331 degrees selected and approximately 330 degrees gyro heading. This
+does not establish tracking across a range of conditions. Workspace gauge
+corrections account for the AP
+needle's approximately 71.5-degree total animation travel and remove a
+0.9-frame Sperry differential offset. In a subsequent v30 flight, the user
+confirmed AP engagement and heading hold and observed about 80 PSI AP oil
+pressure and 4 inHg on the Sperry gauge. This is a limited visual and heading
+check, not full AP validation.
+
+The current SDK documents HYDRAULIC RESERVOIR PERCENT as writable by reservoir
+name, although HYDRAULIC RESERVOIR QUANTITY is read-only. A guarded SimConnect
+request to increase the named percentage by 0.001 returned no error, but both
+percent and quantity stayed at 0.756103 and 9.30234 L. A restore request left
+those readings and the maintenance fields unchanged. After the engine trial,
+a separate request using index 1 also had no effect; its initial percent and
+quantity matched the named reservoir, and both readings remained unchanged.
+Neither SimConnect write path is validated for servicing or persistence; the
+existing EFB service currently changes only the separate LoVis reserve.
+
+With the same parked Classic aircraft, each wiper switch LVar was set to 0.5
+for approximately four seconds and then restored to zero. The corresponding
+animation advanced and native actuator activated and stopped; accumulator
+pressure fell from 518 to 511 PSI over both runs. This test did not operate the
+physical knobs or calibrate flow, and does not establish Retrofit behavior.
+One direct-route hand stroke with the accumulator already charged raised the
+direct branch to at least 126 PSI while the main-line output and accumulator
+remained about 255 and 511 PSI, respectively. Their existing pressure masks
+smaller cross-feed, so this does not prove isolation.
+In a subsequent v14 test with the star valve closed, 18 direct-route strokes
+raised direct-branch pressure to a sampled 687 PSI while the accumulator
+remained at 629 PSI / 3.993 L and the main-line output remained at 315 PSI.
+Both valve targets stayed in direct routing and the hand pump stopped; the
+maintenance reserve, health and system fault bit were unchanged. This supports
+accumulator isolation when charged, but does not explain the earlier main-line
+rise from an empty system. The repeated strokes were for isolation testing,
+not the normal startup procedure.
+After both wipers reduced the accumulator to 270 PSI / 0.490 L, a 12-stroke
+direct-route test peaked at 638 PSI on the direct branch and 645 PSI at the
+gear and brake actuators. The accumulator and its quantity remained unchanged,
+as did the 135-PSI main-line output, reserve, health and fault bits. This
+supports accumulator isolation with a small stored charge.
+In a subsequent CART right-engine start, the aircraft remained nearly stationary
+at about 311 lb propeller thrust with the brake actuator at 266 PSI and both
+parking brake indications applied. Other restraints were not excluded, so this
+is not proof of brake holding authority. The engine was shut down and the right
+cowl and selector restored; no maintenance service or fault reset was performed.
+After a reload, 12 direct strokes with the accumulator empty peaked at 621 PSI
+on the direct branch and 619 PSI at the gear and brake actuators; the
+accumulator remained at 250 PSI / 0 L. Main-line output briefly reached
+100 PSI despite its closed feed valve and returned to 14.5 PSI. This confirms
+the transient but not its cause.
+
+The current simulator's hydraulic debug view reported more than 100 errors.
+The console's Hydraulics group includes unrecognized WearAndTearCollision
+parameters and a message that further hydraulic errors were inhibited. The
+console does not establish which aircraft produced them or whether they caused
+the pump result. Capture fresh, attributable diagnostics before drawing conclusions.
+
+[ ] 7.01 -- Confirm the exact aircraft variant and package/VFS winner before testing.
+    - Do not assume the workspace systems.cfg or model behavior files are the
+      files MSFS resolves when Duckworks and other Community packages are present.
+    - Inspect the in-sim modular hydraulic component/line debug views and
+      name-based SimVars; stop if component names, pump count, or topology differ.
+
+[ ] 7.02 -- Verify pressure and reservoir source-of-truth.
+    - With both engines stopped and no consumers active, compare the gauge to
+      MainHydraulicLine and MainAccumulator pressure/quantity.
+    - Start one engine at idle and a controlled run-up, then repeat with the
+      second engine. Record both engine-pump pressures/active state, line
+      pressure, reservoir quantity, and time to settle. Do not infer flow from
+      pressure alone. Confirm the selected gauge range and investigate any
+      unexpected values before actuator tests.
+
+[ ] 7.03 -- Verify accumulator and star-valve routing with the aircraft safely
+    parked and gear test area clear.
+    - With the star valve CLOSED, test one hand-pump stroke at a time; confirm
+      HandPumpDirectUsers is isolated from MainAccumulator/MainHydraulicLine and
+      that the direct user branch receives pressure.
+    - With the star valve OPEN, verify pressure goes through
+      HandPumpSystemFeed, charges the accumulator, and reaches the main line.
+      Confirm the closed branch does not also pressurize. Stop on any ambiguous
+      valve state or unexpected motion; do not cycle gear merely to drain pressure.
+
+[ ] 7.04 -- Verify built-in actuator linkage separately: gear, each flap detent,
+    and brakes. Record pressure, reservoir and accumulator quantities, transit
+    timing, and failure-to-move behavior without inducing damage or maintenance
+    faults. Check both cockpit variants and native keyboard/controller paths.
+
+[ ] 7.05 -- Verify cowl and windshield wiper limitations.
+    - Cowl flaps currently have custom actuator records and only partial model-
+      behavior gating. Verify CLOSE/OFF/TRAIL/OFF/OPEN positions individually;
+      TRAIL should allow cylinder return/float and must not be treated as a
+      pressure-powered hold. Do not accept the prototype as complete until the
+      native control paths and selector routing are confirmed.
+    - Check that each wiper starts and stops its custom actuator and slows or
+      stops with actuator integrity. Verify actual flow and pressure dependence;
+      the assumed fluid consumption has not been calibrated.
+
+[ ] 7.06 -- Flap envelope and timing observations.
+    - Respect the applicable aircraft operating limits and variant instructions.
+      The 375-PSI relief fact is a cylinder relief under aerodynamic back-pressure,
+      not a global fixed-speed cutoff. The provisional 112-mph approximation
+      limits further extension beyond quarter flap but must permit retraction.
+    - The staged flight model sets nominal full flap travel to 18 seconds,
+      based on a reference with unspecified conditions. Record actual UP and
+      DOWN timings and pressure; no separate retracting-time setting is known.
+
+--------------------------------------------------------------------------------

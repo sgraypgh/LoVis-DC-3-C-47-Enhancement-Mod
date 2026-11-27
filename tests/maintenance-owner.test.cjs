@@ -9,6 +9,13 @@ const {Scheduler,execute}=require(path.join(sourceDirectory,"LovisAutomaticOwner
 const {parse,Machine}=require(path.join(sourceDirectory,"LovisXmlMaintenanceBarrier20261121-rpn.cjs"));
 const meta=require(path.join(sourceDirectory,"LovisGroundPilot20261121-meta.json"));
 const shim={exports:require("./fixtures/msfs-wasm.cjs")};
+test("electrical component metadata excludes hydraulic lines",()=>{
+    const programs=require(path.join(generatedDirectory,"LovisAutomaticOwner20261122-programs.json"));
+    const lines=programs.metadata.electricalComponentIndexes.line;
+    assert.equal(lines.MAIN_BATTERY_LINE,1);
+    assert.equal(Object.hasOwn(lines,"PUMPSUCTION"),false);
+    assert.equal(Object.hasOwn(lines,"MAINHYDRAULICLINE"),false);
+});
 let serial=0;
 const id=()=>String(++serial).padStart(32,"0");
 const generatorName=engine=>engine===1?"LH_Alternator":"RH_Alternator";
@@ -951,6 +958,38 @@ test("all original XML producers run through the owner without residual persiste
         const xml=fs.readFileSync(path.join(generatedDirectory,"LovisAutomaticOwner20261122-"+variant+".xml"),"utf8");
         for(const field of meta.fields)
             assert.equal(xml.includes("(&gt;"+field+","),false,"remaining native writer "+field);
+        await e.owner.stop();
+    }
+});
+test("owner preserves hydraulic reserve during normal gear and flap motion",async t=>{
+    const programs=require(path.join(generatedDirectory,"LovisAutomaticOwner20261122-programs.json"));
+    for(const variant of ["classic","retrofit"]) {
+        const e=setup(t);
+        if(variant==="retrofit")e.title(meta.titles[1]);
+        e.initial.values[meta.fields.indexOf("L:Lovis_Wear_Hyd_Health")]=70;
+        await e.start("create");
+        e.native.set("L:Lovis_Persistence_Ready",2);
+        e.native.set("GEAR LEFT POSITION",50);
+        e.native.set("FLAPS HANDLE PERCENT",25);
+        const maintenance=programs.variants[variant].programs.find(p=>p.kind==="maintenance");
+        const scheduler=new Scheduler([maintenance]);
+        e.env.xml=(owner,dt)=>scheduler.tick(owner,dt);
+        for(let i=0;i<5;++i)await e.owner.frame(0.2);
+        const fluid=meta.fields.indexOf("L:Lovis_Hyd_Fluid_Pct");
+        assert.equal(e.owner.state.values[fluid],40,variant+" stationary");
+        e.native.set("L:flap_noncombustioncheck",1);
+        await e.owner.frame(0.2);
+        assert.equal(e.owner.state.values[fluid],40,variant+" manual flap");
+        e.native.set("GENERAL ENG COMBUSTION:1",1);
+        e.native.set("TRAILING EDGE FLAPS LEFT PERCENT",1);
+        await e.owner.frame(0.2);
+        assert.equal(e.owner.state.values[fluid],40,variant+" powered flap");
+        e.native.set("GEAR LEFT POSITION",49);
+        await e.owner.frame(0.2);
+        assert.equal(e.owner.state.values[fluid],40,variant+" gear");
+        for(let i=0;i<5;++i)await e.owner.frame(0.2);
+        assert.equal(e.owner.state.values[fluid],40,variant+" stopped");
+        assert.equal(e.owner.phase,"ready");
         await e.owner.stop();
     }
 });

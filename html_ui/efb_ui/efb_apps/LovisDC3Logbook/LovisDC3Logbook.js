@@ -529,7 +529,6 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             this.restart=false;this.time=0;this.makeOwner();this.controlReady=false;this.controlTimer=0;this.queue=0;
             this.gauge.wasAirborne=false;this.gauge.enginesWereRunning=false;this.gauge.currentLegHrs=0;
             this.gauge.lastCht1=null;this.gauge.lastCht2=null;
-            delete this.gauge.lastGearPct;delete this.gauge.lastFlapPct;
         }
         if(this.owner.phase==="disabled") {
             try {
@@ -740,7 +739,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
     const diagnosticSystems = [
         ["engine", "ENGINE / PROP", "Feather commands are separate from native feathered state and blade angle. Colors use existing model/EFB boundaries, not operating-limit certification."],
         ["electrical", "ELECTRICAL", "Native v2 generator amps and volts are source readings; line connection, generator switch, and LoVis fault/cut-in states are shown separately. Classic and Retrofit cockpit ammeters mirror SHIP battery current, not separate generator loads: discharge is negative and charging is a modeled approximation. Native battery load reports discharge, not calibrated charging current. Each variant restores its saved SHIP charge into the native battery, then displays and saves native charge; battery service also updates native charge. V2 circuits model native cranking and provisional energizer and mesh loads. Modeled bus voltage adds an assumed SHIP starter sag; native voltage and the starter interlock are unchanged. Retrofit has not been live-tested. These assumptions require further validation. Generator overcurrent cutout follows the existing RPM/current curve and requires aircraft validation."],
-        ["hydraulic", "HYDRAULICS", "Hand-pump count and total pressure are model proxies, not PSI. Native engine pressure is shown separately. Manual flap caches and cowl targets are not proof of native actuation."],
+        ["hydraulic", "HYDRAULICS", "System pressure and reservoir are modular readbacks. Scaled pressure proxies are not PSI. Flap caches and cowl targets are not proof of native actuation."],
         ["fuel", "FUEL", "Compare pilot selectors/mixture and boost commands with native selector and pump readback. Selector codes are raw values; this view does not change fuel routing."],
         ["avionics", "AVIONICS", "Circuit power does not certify individual radio operation or warning-lamp rendering. Radio and decision heights are native inputs, not a corrected instrument calibration."],
         ["icing", "ICING", "Carb ice is the LoVis model percentage. Pitot switch and circuit power are separate readings; neither certifies a calibrated thermal or icing model."]
@@ -1338,6 +1337,8 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             const read = name => this.readServiceNumber(name);
             const o1 = read("L:Lovis_Eng1_Oil_Gal"), o2 = read("L:Lovis_Eng2_Oil_Gal");
             const hy = read("L:Lovis_Hyd_Fluid_Pct");
+            const reservoir = read("L:Lovis_Hyd_Reservoir_Pct");
+            const sightLevel = read("L:Lovis_Hyd_Effective_Quarts");
             const bt = read("L:Lovis_Battery_Charge_Pct");
             const fluid = (value, warn, crit, digits, unit) =>
                 `<span class="${value === null ? "" : this.cls(value, warn, crit)}">${value === null ? "N/A" : value.toFixed(digits) + unit}</span>`;
@@ -1345,7 +1346,9 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             root.querySelector("#fluids-grid").innerHTML =
                 `<div class="lovis-row"><span>ENG 1 OIL TANK</span>${fluid(o1,20,15,1," GAL")}</div>` +
                 `<div class="lovis-row"><span>ENG 2 OIL TANK</span>${fluid(o2,20,15,1," GAL")}</div>` +
-                `<div class="lovis-row"><span>HYDRAULIC RESERVOIR</span>${fluid(hy,65,30,0,"%")}</div>` +
+                `<div class="lovis-row"><span>HYD RESERVOIR (NATIVE)</span>${fluid(reservoir,65,30,0,"%")}</div>` +
+                `<div class="lovis-row"><span>HYD SIGHT LEVEL (EST.)</span>${fluid(sightLevel,7,3,1," QT")}</div>` +
+                `<div class="lovis-row"><span>HYD MAINTENANCE RESERVE</span>${fluid(hy,65,30,0,"%")}</div>` +
                 `<div class="lovis-row"><span>24V SHIP BATTERY</span>${fluid(bt,60,35,0,"%")}</div>` +
                 `<div class="lovis-row"><span>CO2 FIRE BOTTLE</span><span class="${co2 === "EMPTY" ? "ink-red" : "ink-ok"}">${co2}</span></div>` +
                 `<div class="lovis-row"><span>LAST FLIGHT LEG</span><span class="ink-ok">${g("L:Lovis_Flight_Last").toFixed(1)} HRS</span></div>`;
@@ -1564,9 +1567,12 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                     ["Pitot circuit power", shared("CIRCUIT ON:Pitot_Heat", "bool", flag, active)]
                 ],
                 hydraulic: () => [
-                    ["Native engine pressure", engine(i => "ENG HYDRAULIC PRESSURE:" + i, "psi", v => number(v, 1, " PSI"))],
-                    ["Hand-pump count proxy", shared("L:hydpumpcount", "number", v => number(v, 3))],
-                    ["Total pressure proxy", shared("L:totalhydraulicpress", "number", v => number(v, 3))],
+                    ["Legacy engine pressure", engine(i => "ENG HYDRAULIC PRESSURE:" + i, "psi", v => number(v, 1, " PSI"))],
+                    ["Modular system pressure", shared("L:Lovis_Hyd_System_Pressure_Psi", "number", v => number(v, 1, " PSI"))],
+                    ["Modular reservoir", shared("L:Lovis_Hyd_Reservoir_Pct", "number", v => number(v, 2, "%"))],
+                    ["Estimated sight level", shared("L:Lovis_Hyd_Effective_Quarts", "number", v => number(v, 2, " QT"))],
+                    ["Scaled pressure / 125", shared("L:hydpumpcount", "number", v => number(v, 3))],
+                    ["Scaled pressure / 30", shared("L:totalhydraulicpress", "number", v => number(v, 3))],
                     ["Hydraulic readiness", shared("L:hydsystem_check", "number", flag)],
                     ["LoVis fluid reserve", shared("L:Lovis_Hyd_Fluid_Pct", "number", v => number(v, 2, "%"))],
                     ["Shutoff valve code", shared("L:HydShutOffValve", "bool", v => number(v, 0))],
@@ -1678,10 +1684,11 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                     h("div", { id: "tab-service", class: "lovis-pane active" },
                         h("div", { class: "lovis-sec-hdr" }, "FLUID QUANTITIES & ELECTRICAL RESERVE"),
                         h("div", { class: "lovis-note" }, "READINGS MAY NOT BE INITIALIZED IMMEDIATELY AFTER LOADING."),
+                        h("div", { class: "lovis-note" }, "HYD SERVICE REPLENISHES THE MAINTENANCE RESERVE, NOT THE NATIVE RESERVOIR."),
                         h("div", { class: "lovis-grid", id: "fluids-grid" }),
                         h("div", { class: "lovis-stamp-box" },
                             h("div", { id: "ramp-status", class: "lovis-note" }, "PARK ON GROUND (<50 RPM, BRAKE SET) FOR RAMP WORK"),
-                            h("button", { id: "btn-service", class: "lovis-stamp-btn" }, "REPLENISH OIL, HYD & BATTERY")
+                            h("button", { id: "btn-service", class: "lovis-stamp-btn" }, "REPLENISH OIL, MAINT HYD & BATTERY")
                         )
                     ),
                     h("div", { id: "tab-shop", class: "lovis-pane" },

@@ -212,17 +212,6 @@ class LovisPersistence extends BaseInstrument {
             this.clampVar("L:Lovis_Eng2_Oil_Gal", -(0.30 * (h2 < 75 ? 2.0 : 1.0) * (rpm2 / 2000.0) * dtHrs), 5.0, 29.0);
         }
 
-        // Hydraulic Fluid Usage (Per Gear/Flap Cycle + Transit Seepage; 2.5x if Hyd Health < 75%)
-        let hydMult = (readHealth("L:Lovis_Wear_Hyd_Health") < 75) ? 2.5 : 1.0;
-        if (this.lastGearPct !== undefined && Math.abs(gearPct - this.lastGearPct) > 1.0) {
-            this.clampVar("L:Lovis_Hyd_Fluid_Pct", -(Math.abs(gearPct - this.lastGearPct) * 0.008 * hydMult), 10.0, 100.0);
-        }
-        if (this.lastFlapPct !== undefined && Math.abs(flapPct - this.lastFlapPct) > 1.0) {
-            this.clampVar("L:Lovis_Hyd_Fluid_Pct", -(Math.abs(flapPct - this.lastFlapPct) * 0.005 * hydMult), 10.0, 100.0);
-        }
-        this.lastGearPct = gearPct;
-        this.lastFlapPct = flapPct;
-
         if (this.aircraftVariant !== "classic" && this.aircraftVariant !== "retrofit") {
             throw new Error("maintenance_aircraft_variant_unavailable");
         }

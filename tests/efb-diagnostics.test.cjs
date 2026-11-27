@@ -670,6 +670,9 @@ test("system subtabs retain selection, read only the displayed system and never 
     const f = fixture();
     f.values.set("ENG HYDRAULIC PRESSURE:1", 2180.3);
     f.values.set("L:hydpumpcount", 4.25);
+    f.values.set("L:Lovis_Hyd_System_Pressure_Psi", 725);
+    f.values.set("L:Lovis_Hyd_Reservoir_Pct", 80);
+    f.values.set("L:Lovis_Hyd_Effective_Quarts", 7.25);
     f.values.set("L:DUCKWORKS_MIXTURE1_SET", 0.5);
     f.values.set("RADIO HEIGHT", 120);
     f.values.set("L:Lovis_Carb_Ice_2", 2.5);
@@ -690,6 +693,12 @@ test("system subtabs retain selection, read only the displayed system and never 
         assert.equal(f.page.diagnosticsSystem, system);
         assert.equal(f.root.querySelector("#diagnostics-scroll").scrollTop, 0);
         assert.match(f.root.querySelector("#diagnostics-body").innerHTML, expected);
+        if (system === "hydraulic") {
+            assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Modular system pressure<\/td><td[^>]*>725\.0 PSI/);
+            assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Modular reservoir<\/td><td[^>]*>80\.00%/);
+            assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Estimated sight level<\/td><td[^>]*>7\.25 QT/);
+            assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Scaled pressure \/ 125/);
+        }
         if (system === "electrical") {
             for (const label of ["Generator health", "Generator switch", "Generator isolation"])
                 assert.equal(f.root.querySelector("#diagnostics-body").innerHTML.split(`<td>${label}</td>`).length - 1, 1);
@@ -851,6 +860,8 @@ test("service and shop pages distinguish empty or failed values from unavailable
     const f = fixture();
     f.values.set("L:Lovis_Eng1_Oil_Gal", 0);
     f.values.set("L:Lovis_Hyd_Fluid_Pct", 0);
+    f.values.set("L:Lovis_Hyd_Reservoir_Pct", 75);
+    f.values.set("L:Lovis_Hyd_Effective_Quarts", 0);
     f.values.set("L:Lovis_Wear_Gen1_Health", 0);
     f.values.set("L:Lovis_Eng2_Oil_Gal", NaN);
     f.values.set("L:Lovis_Wear_Gen2_Health", NaN);
@@ -858,7 +869,9 @@ test("service and shop pages distinguish empty or failed values from unavailable
     const fluids = f.root.querySelector("#fluids-grid").innerHTML;
     const health = f.root.querySelector("#health-grid").innerHTML;
     assert.match(fluids, /ENG 1 OIL TANK<\/span><span class="ink-red">0\.0 GAL/);
-    assert.match(fluids, /HYDRAULIC RESERVOIR<\/span><span class="ink-red">0%/);
+    assert.match(fluids, /HYD RESERVOIR \(NATIVE\)<\/span><span class="ink-ok">75%/);
+    assert.match(fluids, /HYD SIGHT LEVEL \(EST\.\)<\/span><span class="ink-red">0\.0 QT/);
+    assert.match(fluids, /HYD MAINTENANCE RESERVE<\/span><span class="ink-red">0%/);
     assert.match(fluids, /ENG 2 OIL TANK<\/span><span class="">N\/A/);
     assert.match(health, /GEN 1 BRUSHES<\/span><span class="ink-red">0%/);
     assert.match(health, /GEN 2 BRUSHES<\/span><span class="">N\/A/);

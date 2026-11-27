@@ -11,6 +11,10 @@ param(
 
     [switch]$ElectricalDetail,
 
+    [switch]$HydraulicDetail,
+
+    [switch]$ModularHydraulicDetail,
+
     [string]$SimConnectDllPath
 )
 
@@ -99,6 +103,67 @@ if ($ElectricalDetail) {
     $fields += ,@('cockpit_dim_factor', 'L:Lovis_Last_Dim_Factor', 'number')
     foreach ($index in 3,5,21,22) {
         $fields += ,@("cockpit_light_pot${index}_pct", "LIGHT POTENTIOMETER:$index", 'percent')
+    }
+}
+if ($HydraulicDetail) {
+    $fields += ,@('hydraulic_system_pressure_psi', 'L:Lovis_Hyd_System_Pressure_Psi', 'number')
+    $fields += ,@('hydraulic_reservoir_pct', 'L:Lovis_Hyd_Reservoir_Pct', 'number')
+    $fields += ,@('hydraulic_effective_reservoir_quarts', 'L:Lovis_Hyd_Effective_Quarts', 'number')
+    $fields += ,@('hydraulic_effective_reservoir_pct', 'L:Lovis_Hyd_Effective_Reservoir_Pct', 'number')
+    $fields += ,@('hydraulic_cowl_left_available', 'L:Lovis_Hyd_Cowl1Available', 'bool')
+    $fields += ,@('hydraulic_cowl_right_available', 'L:Lovis_Hyd_Cowl2Available', 'bool')
+    $fields += ,@('hydraulic_native_gear_pressure_psf', 'GEAR HYDRAULIC PRESSURE', 'psf')
+    $fields += ,@('hydraulic_native_brake_pressure_psf', 'BRAKE DEPENDENT HYDRAULIC PRESSURE', 'psf')
+    $fields += ,@('hydraulic_health_pct', 'L:Lovis_Wear_Hyd_Health', 'number')
+    $fields += ,@('system_fault_bits', 'L:Lovis_Fault_Sys', 'number')
+    $fields += ,@('hydraulic_bypass_timer_seconds', 'L:Lovis_Hyd_BypassTimer', 'number')
+    $fields += ,@('hydraulic_flap_selector', 'L:FlapSelector', 'bool')
+    $fields += ,@('hydraulic_flap_handle', 'L:FlapHandle', 'number')
+    $fields += ,@('hydraulic_gear_latch', 'L:DC3_Gear_latch', 'bool')
+    $fields += ,@('hydraulic_manual_flap_pct', 'L:flap_noncombustioncheck', 'number')
+    $fields += ,@('hydraulic_external_flap_active', 'L:Lovis_Hyd_ExternalFlapActive', 'bool')
+    $fields += ,@('hydraulic_external_flap_target_pct', 'L:Lovis_Hyd_ExternalFlapTarget', 'number')
+    $fields += ,@('hydraulic_native_flap_left_pct', 'TRAILING EDGE FLAPS LEFT PERCENT', 'percent')
+    $fields += ,@('hydraulic_native_flap_right_pct', 'TRAILING EDGE FLAPS RIGHT PERCENT', 'percent')
+    $fields += ,@('hydraulic_flap_handle_pct', 'FLAPS HANDLE PERCENT', 'percent')
+    $fields += ,@('hydraulic_gear_handle', 'GEAR HANDLE POSITION', 'bool')
+    $fields += ,@('hydraulic_gear_selector', 'L:Lovis_GearSelector', 'number')
+    $fields += ,@('hydraulic_gear_selector_initialized', 'L:Lovis_GearSelector_Initialized', 'bool')
+    $fields += ,@('hydraulic_gear_selector_pending', 'L:Lovis_GearSelector_Pending', 'bool')
+    $fields += ,@('hydraulic_gear_down_line_psi', 'L:Lovis_Hyd_GearDownLine_Psi', 'number')
+    $fields += ,@('hydraulic_gear_left_pct', 'GEAR LEFT POSITION', 'percent')
+    $fields += ,@('hydraulic_gear_right_pct', 'GEAR RIGHT POSITION', 'percent')
+    $fields += ,@('hydraulic_cowl_left_pct', 'RECIP ENG COWL FLAP POSITION:1', 'percent')
+    $fields += ,@('hydraulic_cowl_right_pct', 'RECIP ENG COWL FLAP POSITION:2', 'percent')
+    $fields += ,@('hydraulic_brake_left_pct', 'BRAKE LEFT POSITION', 'percent')
+    $fields += ,@('hydraulic_brake_right_pct', 'BRAKE RIGHT POSITION', 'percent')
+    $fields += ,@('hydraulic_ground_speed_knots', 'GPS GROUND SPEED', 'knots')
+}
+if ($ModularHydraulicDetail) {
+    $fields += ,@('modular_reservoir_ratio', "HYDRAULIC RESERVOIR PERCENT:'MainReservoir'_n", 'percent over 100')
+    $fields += ,@('modular_reservoir_liters', "HYDRAULIC RESERVOIR QUANTITY:'MainReservoir'_n", 'liters')
+    $fields += ,@('modular_accumulator_psi', "HYDRAULIC ACCUMULATOR PRESSURE:'MainAccumulator'_n", 'psi')
+    $fields += ,@('modular_accumulator_liters', "HYDRAULIC ACCUMULATOR QUANTITY:'MainAccumulator'_n", 'liters')
+    foreach ($pump in 'EnginePump1','EnginePump2','EmergencyHandPump') {
+        $fields += ,@("modular_${pump}_active", "HYDRAULIC PUMP ACTIVE:'${pump}'_n", 'bool')
+        $fields += ,@("modular_${pump}_psi", "HYDRAULIC PUMP PRESSURE:'${pump}'_n", 'psi')
+        $fields += ,@("modular_${pump}_fill_ratio", "HYDRAULIC COMPONENT LIQUID QUANTITY RATIO:'${pump}'_n", 'percent over 100')
+    }
+    $fields += ,@('modular_MainHydraulicJunction_fill_ratio', "HYDRAULIC COMPONENT LIQUID QUANTITY RATIO:'MainHydraulicJunction'_n", 'percent over 100')
+    foreach ($line in 'PumpSuction','HandPumpSuction','EnginePump1Delivery','EnginePump2Delivery','MainHydraulicLine','HandPumpDirectUsers','HandPumpSystemFeed','GearSelectorFeed','GearSelectorReturn') {
+        $fields += ,@("modular_${line}_input_psi", "HYDRAULIC LINE INPUT SIDE PRESSURE:'${line}'_n", 'psi')
+        $fields += ,@("modular_${line}_output_psi", "HYDRAULIC LINE OUTPUT SIDE PRESSURE:'${line}'_n", 'psi')
+        $fields += ,@("modular_${line}_input_fill_ratio", "HYDRAULIC LINE INPUT SIDE LIQUID QUANTITY RATIO:'${line}'_n", 'percent over 100')
+        $fields += ,@("modular_${line}_output_fill_ratio", "HYDRAULIC LINE OUTPUT SIDE LIQUID QUANTITY RATIO:'${line}'_n", 'percent over 100')
+    }
+    foreach ($valve in 'HandPumpDirectValve','HandPumpSystemValve','EnginePumpSuctionValve','GearSelectorValve','GearReturnValve') {
+        $fields += ,@("modular_${valve}_target", "HYDRAULIC VALVE TARGET POS:'${valve}'_n", 'percent over 100')
+    }
+    foreach ($actuator in 'LandingGear','MainFlaps','MainBrakes','CowlFlap1','CowlFlap2','WindshieldWiper1','WindshieldWiper2') {
+        $fields += ,@("modular_${actuator}_active", "HYDRAULIC ACTUATOR ACTIVE:'${actuator}'_n", 'bool')
+        $fields += ,@("modular_${actuator}_psi", "HYDRAULIC ACTUATOR PRESSURE:'${actuator}'_n", 'psi')
+        $fields += ,@("modular_${actuator}_integrity", "HYDRAULIC ACTUATOR PCT INTEGRITY:'${actuator}'_n", 'percent over 100')
+        $fields += ,@("modular_${actuator}_fill_ratio", "HYDRAULIC COMPONENT LIQUID QUANTITY RATIO:'${actuator}'_n", 'percent over 100')
     }
 }
 foreach ($engine in 1,2) {

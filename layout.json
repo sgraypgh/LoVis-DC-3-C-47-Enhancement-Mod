@@ -7,13 +7,13 @@
                     },
                     {
                         "path":  "LoVis DC-3 Master Flight Test Protocol.txt",
-                        "size":  53079,
-                        "date":  134398856414793328
+                        "size":  134137,
+                        "date":  134402796322096491
                     },
                     {
                         "path":  "readme.txt",
-                        "size":  157931,
-                        "date":  134401031539201018
+                        "size":  209042,
+                        "date":  134402796322155471
                     },
                     {
                         "path":  "ModelBehaviorDefs/LovisDC3/Engines.xml",
@@ -27,8 +27,8 @@
                     },
                     {
                         "path":  "html_ui/efb_ui/efb_apps/LovisDC3Logbook/LovisDC3Logbook.js",
-                        "size":  133099,
-                        "date":  134401017655892348
+                        "size":  133881,
+                        "date":  134402796352462909
                     },
                     {
                         "path":  "html_ui/efb_ui/efb_apps/LovisDC3Logbook/Assets/app-icon.svg",
@@ -87,8 +87,8 @@
                     },
                     {
                         "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/LovisPersistence.js",
-                        "size":  141555,
-                        "date":  134401017655882329
+                        "size":  138110,
+                        "date":  134402796352452702
                     },
                     {
                         "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/needle.png",
@@ -97,23 +97,23 @@
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/systems.cfg",
-                        "size":  40699,
-                        "date":  134400937034026578
+                        "size":  44756,
+                        "date":  134402764774936490
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/model.common/dc3_interior.xml",
-                        "size":  161498,
-                        "date":  134400984432193377
+                        "size":  156380,
+                        "date":  134402270990480197
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/model.common/dc3_interior_retrofit.xml",
-                        "size":  162594,
-                        "date":  134401014628156744
+                        "size":  157388,
+                        "date":  134402270990561628
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/dc3PAXL_interior.xml",
-                        "size":  654,
-                        "date":  133126617214969418
+                        "size":  1856,
+                        "date":  134402270990389063
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/dc3PAXL_interior_LOD00.bin",
@@ -122,8 +122,8 @@
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/dc3PAXL_interior_LOD00.gltf",
-                        "size":  2411001,
-                        "date":  133235513910624587
+                        "size":  2411499,
+                        "date":  134402211593968683
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/DC3_Hyd_AP.bin",
@@ -189,6 +189,16 @@
                         "path":  "SimObjects/Airplanes/douglas-dc3/sound/sound.xml",
                         "size":  119780,
                         "date":  134400514105236216
+                    },
+                    {
+                        "path":  "ModelBehaviorDefs/LovisDC3/Hydraulics.xml",
+                        "size":  25081,
+                        "date":  134402737115666469
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/DC3_Hyd_SightBall.bin",
+                        "size":  3216,
+                        "date":  134402211593881472
                     }
                 ]
 }

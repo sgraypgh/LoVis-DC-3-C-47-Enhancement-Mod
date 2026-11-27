@@ -66,13 +66,18 @@ $layoutPath=Join-Path $root 'layout.json'
 $layout=Get-Content -LiteralPath $layoutPath -Raw | ConvertFrom-Json
 foreach($relative in @(
     'LoVis DC-3 Electrical System Test Protocol.txt',
+    'LoVis DC-3 Master Flight Test Protocol.txt',
     'readme.txt',
     'ModelBehaviorDefs\LovisDC3\Engines.xml',
+    'ModelBehaviorDefs\LovisDC3\Hydraulics.xml',
     'html_ui\Pages\VCockpit\Instruments\LovisDC3\LovisPersistence.js',
     'html_ui\efb_ui\efb_apps\LovisDC3Logbook\LovisDC3Logbook.js',
     'html_ui\efb_ui\efb_apps\LovisDC3Logbook\LovisDC3Logbook.css',
     'SimObjects\Airplanes\douglas-dc3\model.common\dc3_interior.xml',
     'SimObjects\Airplanes\douglas-dc3\model.common\dc3_interior_retrofit.xml',
+    'SimObjects\Airplanes\douglas-dc3\model.PaxLeftDoor\dc3PAXL_interior.xml',
+    'SimObjects\Airplanes\douglas-dc3\model.PaxLeftDoor\dc3PAXL_interior_LOD00.gltf',
+    'SimObjects\Airplanes\douglas-dc3\model.PaxLeftDoor\DC3_Hyd_SightBall.bin',
     'SimObjects\Airplanes\douglas-dc3\systems.cfg',
     'SimObjects\Airplanes\douglas-dc3\sound\sound.xml',
     'modules\LovisAutomaticOwner20261122-9dae01ad.wasm'

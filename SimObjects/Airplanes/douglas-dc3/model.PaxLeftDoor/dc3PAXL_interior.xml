@@ -14,6 +14,22 @@
 
 <Behaviors>
 <IncludeBase RelativeFile="..\model.common\dc3_interior.xml" />
+<Component ID="Lovis_Gear_Handle_Gate" Node="C47_gearlever_handle">
+    <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Gear_Handle_Gate</ANIM_NAME>
+        <ANIM_CODE>(L:Lovis_GearSelector, number) 1 == if{ 0 } els{ 100 }</ANIM_CODE>
+        <ANIM_LENGTH>100</ANIM_LENGTH>
+        <ANIM_LAG>400</ANIM_LAG>
+    </UseTemplate>
+</Component>
+<Component ID="Lovis_Hyd_SightBall" Node="HydSightBall">
+    <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Hyd_SightBall</ANIM_NAME>
+        <ANIM_CODE>(L:Lovis_Hyd_SightTest_Enabled, bool) (A:SIM ON GROUND, bool) and (A:BRAKE PARKING POSITION, bool) and (A:GENERAL ENG RPM:1, rpm) 10 &lt;= and (A:GENERAL ENG RPM:2, rpm) 10 &lt;= and (E:ABSOLUTE TIME, seconds) (L:Lovis_Hyd_SightTest_Start, seconds) - 0 &gt;= and (E:ABSOLUTE TIME, seconds) (L:Lovis_Hyd_SightTest_Start, seconds) - 30 &lt; and if{ (L:Lovis_Hyd_SightTest_Reservoir_Pct, number) } els{ (L:Lovis_Hyd_Effective_Reservoir_Pct, number) } 13 * 100 / 0 max 10 min sp0 l0 7 &gt;= if{ 10 l0 - 20 * } els{ 60 7 l0 - 35 * + } 0 max 200 min</ANIM_CODE>
+        <ANIM_LENGTH>200</ANIM_LENGTH>
+        <ANIM_LAG>10</ANIM_LAG>
+    </UseTemplate>
+</Component>
 </Behaviors>
 
 </ModelInfo>

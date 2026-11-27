@@ -23,7 +23,10 @@ for(const variant of ["classic","retrofit"]) {
     variants[variant]={source:original.source,sourceHash:original.sourceHash,
         outputHash:original.outputHash,programs,relocated:original.relocated};
 }
-const electrical=fs.readFileSync(path.join(root,"SimObjects","Airplanes","douglas-dc3","systems.cfg"),"utf8");
+const systems=fs.readFileSync(path.join(root,"SimObjects","Airplanes","douglas-dc3","systems.cfg"),"utf8");
+const electricalSection=systems.match(/^\[ELECTRICAL\]\s*([\s\S]*?)(?=^\[|(?![\s\S]))/mi);
+assert.ok(electricalSection,"Missing ELECTRICAL section");
+const electrical=electricalSection[1];
 const electricalComponentIndexes={};
 for(const category of ["bus","battery","externalpower","generator","line","circuit"]) {
     const components={};
@@ -60,14 +63,19 @@ fs.writeFileSync(path.join(generated,prefix+"-programs.json"),JSON.stringify(pro
 fs.writeFileSync(path.join(generated,prefix+"-runtime.js"),runtime);
 fs.writeFileSync(path.join(generated,prefix+"-gauge.js"),gauge);
 fs.writeFileSync(path.join(generated,prefix+"-efb.js"),efb);
-for(const [variant,filename]of [["classic","dc3_interior.xml"],["retrofit","dc3_interior_retrofit.xml"]]) {
-    const xml=fs.readFileSync(path.join(root,"SimObjects","Airplanes","douglas-dc3","model.common",filename));
+function assertNoOwnerWrites(xml,sourceName) {
     const masked=xml.toString("latin1").replace(/<!--[\s\S]*?-->/g,"");
     for(const field of template.metadata.fields) {
         const escaped=field.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
         assert.equal(new RegExp("\\((?:&gt;|>)\\s*"+escaped+"\\s*(?:,|\\))").test(masked),false,
-            "Native XML still writes an owner field: "+field);
+            sourceName+" still writes an owner field: "+field);
     }
+}
+assertNoOwnerWrites(fs.readFileSync(path.join(root,"ModelBehaviorDefs","LovisDC3","Hydraulics.xml")),
+    "Shared hydraulic model behavior");
+for(const [variant,filename]of [["classic","dc3_interior.xml"],["retrofit","dc3_interior_retrofit.xml"]]) {
+    const xml=fs.readFileSync(path.join(root,"SimObjects","Airplanes","douglas-dc3","model.common",filename));
+    assertNoOwnerWrites(xml,"Native "+variant+" XML");
     fs.writeFileSync(path.join(generated,prefix+"-"+variant+".xml"),xml);
 }
 const gaugeTarget=path.join(root,"html_ui","Pages","VCockpit","Instruments","LovisDC3","LovisPersistence.js");

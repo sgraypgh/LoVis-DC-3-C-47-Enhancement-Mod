@@ -132,49 +132,20 @@
             (A:GENERAL ENG THROTTLE LEVER POSITION:1,percent) 20 &lt; (A:GENERAL ENG THROTTLE LEVER POSITION:2,percent) 20 &lt; || (L:Duckworks_Switch_Landing_Gear_Horn, bool) 0 == and if{ 1 (&gt;L:throttlewarn,bool) } els{ 0 (&gt;L:throttlewarn,bool) }
 
 
-                (L:DC3_lever_cowl_flaps0, number) 0 == (L:hydsystem_check) 1 == and if{
-                    0 (&gt;K:COWLFLAP1_SET)
-                    0 (&gt;L:Duckworks_Cowl_Position_1)
-                }
-                (L:DC3_lever_cowl_flaps0, number) 3 == (L:hydsystem_check) 1 == and if{
-                    (A:AIRSPEED INDICATED, knots) 140 &gt; if{
-                        14500 (E:SIMULATION TIME, seconds) 8 * sin 1800 * +
-                    } els{
-                        16383
-                    } s10
-                    l10 (&gt;K:COWLFLAP1_SET)
-                    l10 (&gt;L:Duckworks_Cowl_Position_1)
-                }
-                (L:DC3_lever_cowl_flaps1, number) 0 == (L:hydsystem_check) 1 == and if{
-                    0 (&gt;K:COWLFLAP2_SET)
-                    0 (&gt;L:Duckworks_Cowl_Position_2)
-                }
-                (L:DC3_lever_cowl_flaps1, number) 3 == (L:hydsystem_check) 1 == and if{
-                    (A:AIRSPEED INDICATED, knots) 140 &gt; if{
-                        14500 (E:SIMULATION TIME, seconds) 8 * cos 1800 * +
-                    } els{
-                        16383
-                    } s11
-                    l11 (&gt;K:COWLFLAP2_SET)
-                    l11 (&gt;L:Duckworks_Cowl_Position_2)
-                }
-
             (L:DC3_lever_cowl_flaps0, number) 2 == (L:DC3_lever_cowl_flaps1, number) 2 == || if{ 
             (L:cowlflapcount,number) ++ 55 % (&gt;L:cowlflapcount,number) 
             (L:cowlflapcount,number) 50 &gt; if{ 
                 16383 (A:RELATIVE WIND VELOCITY BODY Z, knots) 67 * /-/ + (&gt;L:cowltest,number)
-                (L:DC3_lever_cowl_flaps0, number) 2 == (L:hydsystem_check) 1 == and if{
+                (L:DC3_lever_cowl_flaps0, number) 2 == if{
                     (L:cowltest,number) (&gt;K:COWLFLAP1_SET)
                     (L:cowltest,number) (&gt;L:Duckworks_Cowl_Position_1)
                 }
-                (L:DC3_lever_cowl_flaps1, number) 2 == (L:hydsystem_check) 1 == and if{
+                (L:DC3_lever_cowl_flaps1, number) 2 == if{
                     (L:cowltest,number) (&gt;K:COWLFLAP2_SET)
                     (L:cowltest,number) (&gt;L:Duckworks_Cowl_Position_2)
                 }
             }
             }
-
-            (A:general eng combustion:1, bool) (L:hydpumpcount,number) 0 &gt; &amp;&amp; if{ 0 (&gt;L:hydpumpcount,number) }
 
             (L:ExtinguisherSelector, number) 0 == (L:ExtinguisherPULL, bool) &amp;&amp; if{ 1 (&gt;L:Left_engine_extinguish) }
             (L:ExtinguisherSelector, number) 2 == (L:ExtinguisherPULL, bool) &amp;&amp; if{ 1 (&gt;L:Right_engine_extinguish) }
@@ -189,8 +160,6 @@
 
                     (A:OLD ENG STARTER:1, enum) (&gt;L:magpos,number)
                         (A:OLD ENG STARTER:2, enum) (&gt;L:magpos2,number)
-
-            (A:ENG HYDRAULIC PRESSURE:1, psi) (A:ENG HYDRAULIC PRESSURE:2, psi) + 2 / 30 / (&gt;L:totalhydraulicpress,number)
 
                     (A:ADF1 ACTIVE FREQUENCY:1, KHz) 1000 / 10 % int 10 * (&gt;L:radio_adf1000_knob,number)
                     (A:ADF1 ACTIVE FREQUENCY:1, KHz) 100 / 10 % int 10 * (&gt;L:radio_adf100_knob,number)
@@ -214,10 +183,14 @@
                     (E:SIMULATION TIME, seconds) (L:Lovis_Hyd_LastTime, number) - 0 max 0.5 min sp10
                     (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Hyd_LastTime, number)
 
-                    <!-- Check if engine pumps are running while Flap Selector or Gear Latch is left engaged with actuators stationary -->
+                    <!-- Approximate bypass wear when the selected flap valve is held out of neutral with actuators stationary -->
                     (A:GENERAL ENG RPM:1, rpm) 600 &gt; (A:GENERAL ENG RPM:2, rpm) 600 &gt; or
                     (L:Lovis_Hyd_Fluid_Pct, number) 30 &gt; and
-                    (L:FlapSelector, bool) (L:DC3_Gear_latch, bool) or and
+                    (L:FlapSelector, bool) (L:FlapHandle, number) 1 != and and
+                    (L:FlapHandle, number) 0 == (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) 0.1 &lt;= and
+                    (L:FlapHandle, number) 2 == (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) 99.9 &gt;= and or
+                    (L:FlapHandle, number) 2 == (A:AIRSPEED INDICATED, knots) 97.327 &gt; and
+                    (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) 24.9 &gt;= and or ! and
                     (A:GEAR LEFT POSITION, percent) 1 &lt; (A:GEAR LEFT POSITION, percent) 99 &gt; or and
                     (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) (A:FLAPS HANDLE PERCENT, percent) - abs 1 &lt;= and if{
                         (L:Lovis_Hyd_BypassTimer, number) l10 + (&gt;L:Lovis_Hyd_BypassTimer, number)
@@ -250,13 +223,7 @@
                         (L:Lovis_Wear_Brakes_Health, number) 0 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Brakes_Health, number) }
                         (L:Lovis_Wear_Vac_Health, number) 0 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Vac_Health, number) }
 
-                        <!-- Hydraulic seepage (accelerates if Hyd Health < 75%) & Flap overspeed jam (< 40%) -->
-                        (A:GEAR LEFT POSITION, percent) 1 &gt; (A:GEAR LEFT POSITION, percent) 99 &lt; and
-                        (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) (A:FLAPS HANDLE PERCENT, percent) - abs 1 &gt; or if{
-                            (L:Lovis_Hyd_Fluid_Pct, number)
-                            0.015 (L:Lovis_Wear_Hyd_Health, number) 75 &lt; if{ 2.5 * } l0 * -
-                            (L:Lovis_Hyd_Fluid_Pct, number) 10.0 min 0 max max (&gt;L:Lovis_Hyd_Fluid_Pct, number)
-                        }
+                        <!-- Flap overspeed jam (< 40%) -->
                         (L:Lovis_Wear_Flap_Health, number) 40 &lt; (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) 5 &gt; and if{
                             0 (&gt;K:FLAPS_SET)
                         }

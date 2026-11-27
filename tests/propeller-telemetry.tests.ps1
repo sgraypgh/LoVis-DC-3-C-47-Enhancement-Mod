@@ -128,6 +128,106 @@ foreach ($field in $detailFields) {
         throw "Detailed field unexpectedly added to default snapshot: $($field[0])"
     }
 }
+$hydraulic = @(
+    @('hydraulic_system_pressure_psi', 'L:Lovis_Hyd_System_Pressure_Psi', 'number'),
+    @('hydraulic_reservoir_pct', 'L:Lovis_Hyd_Reservoir_Pct', 'number'),
+    @('hydraulic_cowl_left_available', 'L:Lovis_Hyd_Cowl1Available', 'bool'),
+    @('hydraulic_cowl_right_available', 'L:Lovis_Hyd_Cowl2Available', 'bool'),
+    @('hydraulic_native_gear_pressure_psf', 'GEAR HYDRAULIC PRESSURE', 'psf'),
+    @('hydraulic_native_brake_pressure_psf', 'BRAKE DEPENDENT HYDRAULIC PRESSURE', 'psf'),
+    @('hydraulic_health_pct', 'L:Lovis_Wear_Hyd_Health', 'number'),
+    @('system_fault_bits', 'L:Lovis_Fault_Sys', 'number'),
+    @('hydraulic_bypass_timer_seconds', 'L:Lovis_Hyd_BypassTimer', 'number'),
+    @('hydraulic_flap_selector', 'L:FlapSelector', 'bool'),
+    @('hydraulic_flap_handle', 'L:FlapHandle', 'number'),
+    @('hydraulic_gear_latch', 'L:DC3_Gear_latch', 'bool'),
+    @('hydraulic_manual_flap_pct', 'L:flap_noncombustioncheck', 'number'),
+    @('hydraulic_external_flap_active', 'L:Lovis_Hyd_ExternalFlapActive', 'bool'),
+    @('hydraulic_external_flap_target_pct', 'L:Lovis_Hyd_ExternalFlapTarget', 'number'),
+    @('hydraulic_native_flap_left_pct', 'TRAILING EDGE FLAPS LEFT PERCENT', 'percent'),
+    @('hydraulic_native_flap_right_pct', 'TRAILING EDGE FLAPS RIGHT PERCENT', 'percent'),
+    @('hydraulic_flap_handle_pct', 'FLAPS HANDLE PERCENT', 'percent'),
+    @('hydraulic_gear_handle', 'GEAR HANDLE POSITION', 'bool'),
+    @('hydraulic_gear_selector', 'L:Lovis_GearSelector', 'number'),
+    @('hydraulic_gear_selector_initialized', 'L:Lovis_GearSelector_Initialized', 'bool'),
+    @('hydraulic_gear_selector_pending', 'L:Lovis_GearSelector_Pending', 'bool'),
+    @('hydraulic_gear_down_line_psi', 'L:Lovis_Hyd_GearDownLine_Psi', 'number'),
+    @('hydraulic_gear_left_pct', 'GEAR LEFT POSITION', 'percent'),
+    @('hydraulic_gear_right_pct', 'GEAR RIGHT POSITION', 'percent'),
+    @('hydraulic_cowl_left_pct', 'RECIP ENG COWL FLAP POSITION:1', 'percent'),
+    @('hydraulic_cowl_right_pct', 'RECIP ENG COWL FLAP POSITION:2', 'percent'),
+    @('hydraulic_brake_left_pct', 'BRAKE LEFT POSITION', 'percent'),
+    @('hydraulic_brake_right_pct', 'BRAKE RIGHT POSITION', 'percent'),
+    @('hydraulic_ground_speed_knots', 'GPS GROUND SPEED', 'knots')
+)
+$hydraulicSnapshot = & $script -SimConnectDllPath $script -HydraulicDetail | ConvertFrom-Json
+if ($hydraulicSnapshot.readings.PSObject.Properties.Name -contains 'hydraulic_cowl_available') {
+    throw 'Obsolete aggregate cowl availability must not be reported.'
+}
+foreach ($field in $hydraulic) {
+    $index = [Array]::IndexOf([Lovis.MsfsTelemetry]::Names, $field[1])
+    if ($index -lt 0 -or [Lovis.MsfsTelemetry]::Units[$index] -ne $field[2] -or
+        $hydraulicSnapshot.readings.($field[0]) -ne ($index + 1)) {
+        throw "Incorrect hydraulic telemetry mapping: $($field[0])"
+    }
+    if ($snapshot.readings.PSObject.Properties.Name -contains $field[0]) {
+        throw "Hydraulic detail unexpectedly added to default snapshot: $($field[0])"
+    }
+}
+$combined = & $script -SimConnectDllPath $script -HydraulicDetail -ElectricalDetail | ConvertFrom-Json
+foreach ($field in @($hydraulic + $detailFields)) {
+    $index = [Array]::IndexOf([Lovis.MsfsTelemetry]::Names, $field[1])
+    if ($index -lt 0 -or [Lovis.MsfsTelemetry]::Units[$index] -ne $field[2] -or
+        $combined.readings.($field[0]) -ne ($index + 1)) {
+        throw "Incorrect combined telemetry mapping: $($field[0])"
+    }
+}
+$modular = @(
+    @('modular_reservoir_ratio', "HYDRAULIC RESERVOIR PERCENT:'MainReservoir'_n", 'percent over 100'),
+    @('modular_reservoir_liters', "HYDRAULIC RESERVOIR QUANTITY:'MainReservoir'_n", 'liters'),
+    @('modular_accumulator_psi', "HYDRAULIC ACCUMULATOR PRESSURE:'MainAccumulator'_n", 'psi'),
+    @('modular_accumulator_liters', "HYDRAULIC ACCUMULATOR QUANTITY:'MainAccumulator'_n", 'liters')
+)
+foreach ($pump in 'EnginePump1','EnginePump2','EmergencyHandPump') {
+    $modular += ,@("modular_${pump}_active", "HYDRAULIC PUMP ACTIVE:'${pump}'_n", 'bool')
+    $modular += ,@("modular_${pump}_psi", "HYDRAULIC PUMP PRESSURE:'${pump}'_n", 'psi')
+    $modular += ,@("modular_${pump}_fill_ratio", "HYDRAULIC COMPONENT LIQUID QUANTITY RATIO:'${pump}'_n", 'percent over 100')
+}
+$modular += ,@('modular_MainHydraulicJunction_fill_ratio', "HYDRAULIC COMPONENT LIQUID QUANTITY RATIO:'MainHydraulicJunction'_n", 'percent over 100')
+foreach ($line in 'PumpSuction','HandPumpSuction','EnginePump1Delivery','EnginePump2Delivery','MainHydraulicLine','HandPumpDirectUsers','HandPumpSystemFeed','GearSelectorFeed','GearSelectorReturn') {
+    $modular += ,@("modular_${line}_input_psi", "HYDRAULIC LINE INPUT SIDE PRESSURE:'${line}'_n", 'psi')
+    $modular += ,@("modular_${line}_output_psi", "HYDRAULIC LINE OUTPUT SIDE PRESSURE:'${line}'_n", 'psi')
+    $modular += ,@("modular_${line}_input_fill_ratio", "HYDRAULIC LINE INPUT SIDE LIQUID QUANTITY RATIO:'${line}'_n", 'percent over 100')
+    $modular += ,@("modular_${line}_output_fill_ratio", "HYDRAULIC LINE OUTPUT SIDE LIQUID QUANTITY RATIO:'${line}'_n", 'percent over 100')
+}
+foreach ($valve in 'HandPumpDirectValve','HandPumpSystemValve','EnginePumpSuctionValve','GearSelectorValve','GearReturnValve') {
+    $modular += ,@("modular_${valve}_target", "HYDRAULIC VALVE TARGET POS:'${valve}'_n", 'percent over 100')
+}
+foreach ($actuator in 'LandingGear','MainFlaps','MainBrakes','CowlFlap1','CowlFlap2','WindshieldWiper1','WindshieldWiper2') {
+    $modular += ,@("modular_${actuator}_active", "HYDRAULIC ACTUATOR ACTIVE:'${actuator}'_n", 'bool')
+    $modular += ,@("modular_${actuator}_psi", "HYDRAULIC ACTUATOR PRESSURE:'${actuator}'_n", 'psi')
+    $modular += ,@("modular_${actuator}_integrity", "HYDRAULIC ACTUATOR PCT INTEGRITY:'${actuator}'_n", 'percent over 100')
+    $modular += ,@("modular_${actuator}_fill_ratio", "HYDRAULIC COMPONENT LIQUID QUANTITY RATIO:'${actuator}'_n", 'percent over 100')
+}
+$modularSnapshot = & $script -SimConnectDllPath $script -ModularHydraulicDetail | ConvertFrom-Json
+foreach ($field in $modular) {
+    $index = [Array]::IndexOf([Lovis.MsfsTelemetry]::Names, $field[1])
+    if ($index -lt 0 -or [Lovis.MsfsTelemetry]::Units[$index] -ne $field[2] -or
+        $modularSnapshot.readings.($field[0]) -ne ($index + 1)) {
+        throw "Incorrect modular hydraulic telemetry mapping: $($field[0])"
+    }
+    if ($snapshot.readings.PSObject.Properties.Name -contains $field[0]) {
+        throw "Modular hydraulic detail unexpectedly added to default snapshot: $($field[0])"
+    }
+}
+$allDetails = & $script -SimConnectDllPath $script -HydraulicDetail -ElectricalDetail -ModularHydraulicDetail | ConvertFrom-Json
+foreach ($field in @($hydraulic + $detailFields + $modular)) {
+    $index = [Array]::IndexOf([Lovis.MsfsTelemetry]::Names, $field[1])
+    if ($index -lt 0 -or [Lovis.MsfsTelemetry]::Units[$index] -ne $field[2] -or
+        $allDetails.readings.($field[0]) -ne ($index + 1)) {
+        throw "Incorrect combined modular telemetry mapping: $($field[0])"
+    }
+}
 $rejected = $false
 try {
     $null = & $script -SimConnectDllPath $script -IntervalSeconds 1 -IntervalMilliseconds 100
@@ -147,3 +247,5 @@ foreach ($interval in 99,60001) {
 }
 'PASS: electrical and propeller telemetry definitions and snapshot mapping'
 'PASS: optional detailed electrical mappings and interval selection'
+'PASS: optional hydraulic detail mappings'
+'PASS: optional modular hydraulic mappings'

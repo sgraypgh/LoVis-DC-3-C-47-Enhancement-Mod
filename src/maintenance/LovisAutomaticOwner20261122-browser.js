@@ -528,7 +528,6 @@
             this.restart=false;this.time=0;this.makeOwner();this.controlReady=false;this.controlTimer=0;this.queue=0;
             this.gauge.wasAirborne=false;this.gauge.enginesWereRunning=false;this.gauge.currentLegHrs=0;
             this.gauge.lastCht1=null;this.gauge.lastCht2=null;
-            delete this.gauge.lastGearPct;delete this.gauge.lastFlapPct;
         }
         if(this.owner.phase==="disabled") {
             try {

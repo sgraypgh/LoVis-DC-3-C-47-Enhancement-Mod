@@ -336,7 +336,7 @@ test("fuel pressure has a single needle driver while both cockpit variants retai
     }
 });
 
-test("single fuel needle uses the existing boost formula without changing Duckworks raw pressure", () => {
+test("single fuel needle preserves pre-start boost indication and Duckworks raw pressure", () => {
     for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
         const cockpit = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "model.common", name), "utf8");
         for (const engine of [1, 2]) {
@@ -365,6 +365,33 @@ test("single fuel needle uses the existing boost formula without changing Duckwo
                 assert.deepEqual(machine.stack, [indicated]);
                 assert.equal(machine.get(`L:DUCKWORKS_FUEL${engine}_PRESSURE_ANIM`), raw);
                 assert.deepEqual(machine.events, []);
+            }
+        }
+    }
+});
+
+test("running boost indication adds 2.5 PSI without changing the engine-off or unboosted indication", () => {
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const cockpit = readCockpitRpn(name);
+        for (const engine of [1, 2]) {
+            const animation = cockpit.match(new RegExp(
+                `<ANIM_NAME>GAUGE_ndl_eng${engine}_fuelpress<\\/ANIM_NAME>\\s*<ANIM_CODE>([\\s\\S]*?)<\\/ANIM_CODE>`));
+            assert.ok(animation);
+            const code = decode(animation[1].replace(/<!--[\s\S]*?-->/g, "")) + " (>L:Test_FuelPressure, number)";
+            for (const [combustion, boost, raw, expected] of [
+                [1, 1, 15.5, 18], [1, 0, 15.5, 15.5], [0, 1, 7, 14.5]
+            ]) {
+                const values = new Map([
+                    [`L:DUCKWORKS_FUEL${engine}_PRESSURE_ANIM`, raw],
+                    [`A:GENERAL ENG COMBUSTION:${engine}`, combustion],
+                    [`A:GENERAL ENG FUEL PUMP ON:${engine}`, boost],
+                    [`A:FUEL TANK SELECTOR:${engine}`, 1],
+                    [`A:LINE CONNECTION ON:Fuel_Pump_${engine + 4}_Line`, 1],
+                    ["L:Lovis_Persistence_Ready", 2], ["L:Lovis_Calc_Bus_Volts", 28]
+                ]);
+                runRpn(code, values);
+                assert.equal(values.get("L:Test_FuelPressure"), expected, `${name}, engine ${engine}`);
+                assert.equal(values.get(`L:DUCKWORKS_FUEL${engine}_PRESSURE_ANIM`), raw);
             }
         }
     }
@@ -518,7 +545,9 @@ function runRpn(code, values) {
         "==": (a, b) => Number(a === b), "!=": (a, b) => Number(a !== b),
         "|": (a, b) => a | b,
         "and": (a, b) => Number(Boolean(a) && Boolean(b)),
-        "or": (a, b) => Number(Boolean(a) || Boolean(b))
+        "or": (a, b) => Number(Boolean(a) || Boolean(b)),
+        "||": (a, b) => Number(Boolean(a) || Boolean(b)),
+        "&&": (a, b) => Number(Boolean(a) && Boolean(b))
     };
     function execute(block) {
         for (const token of block) {
@@ -559,6 +588,10 @@ function runRpn(code, values) {
                 stack.push(Number(!pop()));
             } else if (token === "++") {
                 stack.push(pop() + 1);
+            } else if (token === "--") {
+                stack.push(pop() - 1);
+            } else if (token === "flr") {
+                stack.push(Math.floor(pop()));
             } else if (token === "abs") {
                 stack.push(Math.abs(pop()));
             } else if (/^s(?:p)?\d+$/.test(token)) {
@@ -637,34 +670,414 @@ test("Classic uses one shared throttle/failure path and leaves oil burn to JavaS
     }
 });
 
-test("hydraulic gauge has one uninterrupted animation with working pressure branches", () => {
+test("hydraulic gauge and sight glass display system pressure and estimated reservoir in both cockpits", () => {
     for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
         const source = readCockpitRpn(name);
         const bodies = [...source.matchAll(/<ANIM_NAME>GAUGE_ndl_total_HydPress<\/ANIM_NAME>\s*<ANIM_CODE>([\s\S]*?)<\/ANIM_CODE>/g)];
         assert.equal(bodies.length, 1, `${name}: exactly one pressure animation is required`);
         assert.doesNotMatch(bodies[0][1], /<!--/, `${name}: inline comments truncate the RPN`);
         const code = decode(bodies[0][1]) + " (>L:Test_Hydraulic_Animation, number)";
-        for (const [selector, rpm1, rpm2, fluid, oat, expected] of [
-            [0, 0, 0, 100, 20, 50],
-            [0, 1000, 0, 100, 20, 70],
-            [1, 1000, 0, 100, 20, 70 / 1.3],
-            [0, 1000, 1000, 30, 20, 50],
-            [0, 1000, 0, 100, -10, 76]
-        ]) {
-            const values = new Map([
-                ["L:HydPumpSelectorHandle", selector],
-                ["A:GENERAL ENG RPM:1", rpm1],
-                ["A:GENERAL ENG RPM:2", rpm2],
-                ["A:ENG HYDRAULIC PRESSURE:1", 2100],
-                ["A:ENG HYDRAULIC PRESSURE:2", 1800],
-                ["A:ENG OIL TEMPERATURE:1", 20],
-                ["A:AMBIENT TEMPERATURE", oat],
-                ["L:Lovis_Hyd_Fluid_Pct", fluid],
-                ["L:hydpumpcount", 4]
-            ]);
+        for (const [pressure, expected] of [[0, 0], [250, 25], [700, 70], [925, 92.5]]) {
+            const values = new Map([["L:Lovis_Hyd_Display_Pressure_Psi", pressure]]);
             assert.deepEqual(runRpn(code, values), []);
             assert.ok(Math.abs(values.get("L:Test_Hydraulic_Animation") - expected) < 1e-8, name);
         }
+        const sight = source.match(/<ANIM_NAME>hydsightball_anim<\/ANIM_NAME>\s*<ANIM_CODE>([\s\S]*?)<\/ANIM_CODE>/);
+        assert.ok(sight, name);
+        const sightCode = decode(sight[1]) + " (>L:Test_Hydraulic_Sight, number)";
+        for (const [fluid, expected] of [[100, 0], [70, 30], [10, 90], [0, 100]]) {
+            const values = new Map([["L:Lovis_Hyd_Effective_Reservoir_Pct", fluid]]);
+            assert.deepEqual(runRpn(sightCode, values), []);
+            assert.equal(values.get("L:Test_Hydraulic_Sight"), expected, name);
+        }
+    }
+});
+
+test("sight-glass test override previews quantities only while parked and expires automatically", () => {
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const source = readCockpitRpn(name);
+        const sight = source.match(/<ANIM_NAME>hydsightball_anim<\/ANIM_NAME>\s*<ANIM_CODE>([\s\S]*?)<\/ANIM_CODE>/);
+        const code = decode(sight[1]) + " (>L:Test_Hydraulic_Sight, number)";
+        const baseline = [
+            ["L:Lovis_Hyd_Reservoir_Pct", 80], ["L:Lovis_Hyd_Effective_Reservoir_Pct", 60], ["L:Lovis_Hyd_SightTest_Enabled", 1],
+            ["L:Lovis_Hyd_SightTest_Start", 100], ["E:ABSOLUTE TIME", 100],
+            ["A:SIM ON GROUND", 1], ["A:BRAKE PARKING POSITION", 1],
+            ["A:GENERAL ENG RPM:1", 0], ["A:GENERAL ENG RPM:2", 0]
+        ];
+        for (const quarts of [10, 7]) {
+            const values = new Map([...baseline, ["L:Lovis_Hyd_SightTest_Reservoir_Pct", quarts / 13 * 100]]);
+            assert.deepEqual(runRpn(code, values), []);
+            assert.ok(Math.abs(values.get("L:Test_Hydraulic_Sight") - (100 - quarts / 13 * 100)) < 1e-8);
+            assert.equal(values.get("L:Lovis_Hyd_Reservoir_Pct"), 80, "test does not overwrite native quantity");
+            assert.equal(values.get("L:Lovis_Hyd_Effective_Reservoir_Pct"), 60, "test does not overwrite estimated quantity");
+        }
+        for (const [key, value] of [
+            ["L:Lovis_Hyd_SightTest_Enabled", 0], ["A:SIM ON GROUND", 0],
+            ["A:BRAKE PARKING POSITION", 0], ["A:GENERAL ENG RPM:1", 11],
+            ["A:GENERAL ENG RPM:2", 11], ["E:ABSOLUTE TIME", 130],
+            ["E:ABSOLUTE TIME", 99]
+        ]) {
+            const values = new Map([...baseline, ["L:Lovis_Hyd_SightTest_Reservoir_Pct", 100], [key, value]]);
+            assert.deepEqual(runRpn(code, values), []);
+            assert.equal(values.get("L:Test_Hydraulic_Sight"), 40, `${name}: ${key}=${value}`);
+        }
+    }
+});
+
+test("Classic passenger sight ball preserves servicing poses and extends to the reserve mark", () => {
+    const directory = path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "model.PaxLeftDoor");
+    const model = JSON.parse(fs.readFileSync(path.join(directory, "dc3PAXL_interior_LOD00.gltf"), "utf8"));
+    const animation = model.animations.find(item => item.name === "Lovis_Hyd_SightBall");
+    assert.ok(animation, "extended animation is present");
+    assert.equal(animation.channels.length, 1);
+    const channel = animation.channels[0];
+    assert.equal(model.nodes[channel.target.node].name, "HydSightBall");
+    assert.equal(channel.target.path, "translation");
+    assert.ok(!model.animations.some(item => item.name === "hydsightball_anim"),
+        "stock animation must not also drive the ball");
+    const sampler = animation.samplers[channel.sampler];
+    function bytes(accessorIndex, size) {
+        const accessor = model.accessors[accessorIndex];
+        const view = model.bufferViews[accessor.bufferView];
+        const data = fs.readFileSync(path.join(directory, model.buffers[view.buffer].uri));
+        const offset = (view.byteOffset || 0) + (accessor.byteOffset || 0);
+        return data.subarray(offset, offset + accessor.count * size);
+    }
+    const times = bytes(sampler.input, 4);
+    const positions = bytes(sampler.output, 12);
+    const originalTimes = bytes(394, 4);
+    const originalPositions = bytes(395, 12);
+    assert.deepEqual(times.subarray(0, originalTimes.length), originalTimes);
+    assert.deepEqual(positions.subarray(0, originalPositions.length), originalPositions);
+    const xml = fs.readFileSync(path.join(directory, "dc3PAXL_interior.xml"), "utf8");
+    const block = xml.match(/<ANIM_NAME>Lovis_Hyd_SightBall<\/ANIM_NAME>\s*<ANIM_CODE>([\s\S]*?)<\/ANIM_CODE>\s*<ANIM_LENGTH>(\d+)<\/ANIM_LENGTH>/);
+    assert.ok(block);
+    const length = Number(block[2]);
+    assert.equal(length + 1, model.accessors[sampler.input].count);
+    assert.ok(Math.abs(times.readFloatLE(length * 4) - length / 30) < 1e-6);
+    const code = decode(block[1]) + " (>L:Test_SightFrame, number)";
+    function frame(quarts, overrides = []) {
+        const values = new Map([
+            ["L:Lovis_Hyd_Effective_Reservoir_Pct", quarts / 13 * 100],
+            ["L:Lovis_Hyd_SightTest_Enabled", 0], ...overrides
+        ]);
+        assert.deepEqual(runRpn(code, values), []);
+        return values.get("L:Test_SightFrame");
+    }
+    assert.equal(frame(10), 0, "10 qt uses the verified top-arrow pose");
+    assert.equal(frame(7), 60, "7 qt uses the verified middle-arrow pose");
+    assert.equal(frame(3), length, "reserve quantity reaches the extended lower endpoint");
+    assert.equal(frame(0), length, "empty stays within visible travel");
+    assert.equal(frame(13), 0, "headroom does not lift the ball outside the glass");
+    assert.ok(positions.readFloatLE(length * 12 + 4) < originalPositions.readFloatLE(60 * 12 + 4) - 0.1,
+        "reserve pose extends substantially below the old middle-arrow endpoint");
+    function minimumMeshY(nodeIndex, translationY) {
+        const node = model.nodes[nodeIndex];
+        const primitive = model.meshes[node.mesh].primitives[0];
+        const accessor = model.accessors[primitive.attributes.POSITION];
+        const view = model.bufferViews[accessor.bufferView];
+        const data = fs.readFileSync(path.join(directory, model.buffers[view.buffer].uri));
+        const offset = (view.byteOffset || 0) + (accessor.byteOffset || 0);
+        const [qx, qy, qz, qw] = node.rotation;
+        let minimum = Infinity;
+        for (let i = 0; i < accessor.count; i++) {
+            const start = offset + i * (view.byteStride || 12);
+            const [x, y, z] = [0, 1, 2].map(axis =>
+                data.readFloatLE(start + axis * 4) * (node.scale?.[axis] ?? 1));
+            const tx = 2 * (qy * z - qz * y);
+            const ty = 2 * (qz * x - qx * z);
+            const tz = 2 * (qx * y - qy * x);
+            minimum = Math.min(minimum, y + qw * ty + qz * tx - qx * tz + translationY);
+        }
+        return minimum;
+    }
+    const glassNode = model.nodes.findIndex(node => node.name === "sightglass");
+    const glassBottom = minimumMeshY(glassNode, model.nodes[glassNode].translation[1]);
+    const ballBottom = minimumMeshY(channel.target.node, positions.readFloatLE(length * 12 + 4));
+    assert.ok(ballBottom >= glassBottom - 1e-5, "extended ball remains inside the transparent glass");
+    let previous = -1;
+    for (const quarts of [10, 9, 8, 7, 6, 5, 4, 3, 0]) {
+        const current = frame(quarts);
+        assert.ok(current >= previous && current >= 0 && current <= length);
+        previous = current;
+    }
+    const preview = [
+        ["L:Lovis_Hyd_SightTest_Enabled", 1], ["L:Lovis_Hyd_SightTest_Reservoir_Pct", 10 / 13 * 100],
+        ["L:Lovis_Hyd_SightTest_Start", 100], ["E:ABSOLUTE TIME", 100],
+        ["A:SIM ON GROUND", 1], ["A:BRAKE PARKING POSITION", 1],
+        ["A:GENERAL ENG RPM:1", 0], ["A:GENERAL ENG RPM:2", 0]
+    ];
+    assert.equal(frame(7, preview), 0, "preview changes only the indicated quantity");
+    for (const pair of [
+        ["A:SIM ON GROUND", 0], ["A:BRAKE PARKING POSITION", 0],
+        ["A:GENERAL ENG RPM:1", 11], ["A:GENERAL ENG RPM:2", 11],
+        ["E:ABSOLUTE TIME", 130], ["E:ABSOLUTE TIME", 99]
+    ]) {
+        assert.equal(frame(7, [...preview, pair]), 60, "unsafe or expired preview uses actual quantity");
+    }
+});
+
+test("hydraulic display adds bounded movement dips without changing native or autopilot pressure", () => {
+    const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const shared = xml.match(/<Template Name="Lovis_Shared_Hydraulic_Pressure">([\s\S]*?)<\/Template>/);
+    const update = shared[1].match(/<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/)[1];
+    const block = update.match(/\(A:HYDRAULIC ACTUATOR PRESSURE:[\s\S]*?\(&gt;L:Lovis_Hyd_Display_Pressure_Psi, number\)/);
+    assert.ok(block);
+    const code = decode(block[0]);
+    const values = new Map([
+        ["A:HYDRAULIC ACTUATOR PRESSURE:MainFlaps", 850],
+        ["E:SIMULATION TIME", 100],
+        ["A:GEAR LEFT POSITION", 100], ["A:GEAR RIGHT POSITION", 100],
+        ["A:TRAILING EDGE FLAPS LEFT PERCENT", 0], ["A:TRAILING EDGE FLAPS RIGHT PERCENT", 0]
+    ]);
+    function tick(seconds, gear, flap) {
+        values.set("E:SIMULATION TIME", seconds);
+        values.set("A:GEAR LEFT POSITION", gear);
+        values.set("A:TRAILING EDGE FLAPS LEFT PERCENT", flap);
+        assert.deepEqual(runRpn(code, values), []);
+        assert.equal(values.get("L:Lovis_Hyd_System_Pressure_Psi"), 850);
+    }
+    tick(100, 100, 0);
+    assert.equal(values.get("L:Lovis_Hyd_Display_Pressure_Psi"), 850);
+    for (let i = 1; i <= 15; i++) tick(100 + i / 10, 100 - i, 0);
+    assert.equal(values.get("L:Lovis_Hyd_Display_Pressure_Psi"), 760, "90 PSI gear indication dip");
+    for (let i = 1; i <= 25; i++) tick(101.5 + i / 10, 85, 0);
+    assert.equal(values.get("L:Lovis_Hyd_Display_Pressure_Psi"), 850, "display recovers when movement stops");
+    for (let i = 1; i <= 10; i++) tick(104 + i / 10, 85, i);
+    assert.equal(values.get("L:Lovis_Hyd_Display_Pressure_Psi"), 800, "50 PSI flap indication dip");
+    for (let i = 1; i <= 15; i++) tick(105 + i / 10, 85 - i, 10 + i);
+    assert.equal(values.get("L:Lovis_Hyd_Display_Pressure_Psi"), 710, "simultaneous movement is bounded");
+    values.set("A:HYDRAULIC ACTUATOR PRESSURE:MainFlaps", 200);
+    runRpn(code, values);
+    assert.equal(values.get("L:Lovis_Hyd_System_Pressure_Psi"), 200);
+    assert.equal(values.get("L:Lovis_Hyd_Display_Pressure_Psi"), 150, "dip is limited at low pressure");
+    values.set("A:GEAR RIGHT POSITION", 50);
+    values.set("E:SIMULATION TIME", 100);
+    runRpn(code, values);
+    assert.equal(values.get("L:Lovis_Hyd_Display_Dip"), 140, "backwards time cannot advance the dip");
+    const rightOnly = new Map([
+        ["A:HYDRAULIC ACTUATOR PRESSURE:MainFlaps", 850],
+        ["E:SIMULATION TIME", 200], ["A:GEAR RIGHT POSITION", 100]
+    ]);
+    runRpn(code, rightOnly);
+    for (let i = 1; i <= 15; i++) {
+        rightOnly.set("E:SIMULATION TIME", 200 + i / 10);
+        rightOnly.set("A:GEAR RIGHT POSITION", 100 - i);
+        runRpn(code, rightOnly);
+    }
+    assert.equal(rightOnly.get("L:Lovis_Hyd_Display_Pressure_Psi"), 760, "right gear movement is detected");
+    for (let i = 1; i <= 25; i++) {
+        rightOnly.set("E:SIMULATION TIME", 201.5 + i / 10);
+        runRpn(code, rightOnly);
+    }
+    for (let i = 1; i <= 10; i++) {
+        rightOnly.set("E:SIMULATION TIME", 204 + i / 10);
+        rightOnly.set("A:TRAILING EDGE FLAPS RIGHT PERCENT", i);
+        runRpn(code, rightOnly);
+    }
+    assert.equal(rightOnly.get("L:Lovis_Hyd_Display_Pressure_Psi"), 800, "right flap movement is detected");
+    const cockpit = readCockpitRpn("dc3_interior.xml");
+    assert.match(cockpit, /\(L:Lovis_Hyd_System_Pressure_Psi, number\) 650 &lt;/);
+    assert.doesNotMatch(cockpit, /\(L:Lovis_Hyd_Display_Pressure_Psi, number\) 650 &lt;/);
+});
+
+test("gear lights require both main gear down and remain red throughout transit and retraction", () => {
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const cockpit = readCockpitRpn(name);
+        const codes = new Map();
+        for (const node of ["gear_green_on", "gear_green_off", "gear_red_on", "gear_red_off"]) {
+            const block = cockpit.match(new RegExp(`<NODE_ID>${node}<\\/NODE_ID>\\s*<VISIBILITY_CODE>([\\s\\S]*?)<\\/VISIBILITY_CODE>`));
+            assert.ok(block, `${name}: ${node}`);
+            codes.set(node, decode(block[1]));
+        }
+        for (const [left, right, safe] of [
+            [100, 100, true], [100, 99.99, false], [99.99, 100, false],
+            [100, 0, false], [0, 100, false], [50, 50, false], [0, 0, false]
+        ]) {
+            for (const power of [0, 1]) {
+                const values = new Map([
+                    ["A:GEAR LEFT POSITION", left], ["A:GEAR RIGHT POSITION", right],
+                    ["L:powercheck", power]
+                ]);
+                for (const [node, expected] of [
+                    ["gear_green_on", power === 1 && safe],
+                    ["gear_green_off", power === 0 || !safe],
+                    ["gear_red_on", power === 1 && !safe],
+                    ["gear_red_off", power === 0 || safe]
+                ]) {
+                    runRpn(codes.get(node) + " (>L:Test_GearLight, bool)", values);
+                    assert.equal(Boolean(values.get("L:Test_GearLight")), expected,
+                        `${name}: ${node}, left=${left}, right=${right}, power=${power}`);
+                }
+            }
+        }
+    }
+});
+
+test("Classic passenger cockpit assigns each hydraulic needle its own animation", () => {
+    const model = JSON.parse(fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3",
+        "model.PaxLeftDoor", "dc3PAXL_interior_LOD00.gltf"), "utf8"));
+    function target(name) {
+        const animation = model.animations.filter(item => item.name === name);
+        assert.equal(animation.length, 1, name);
+        assert.equal(animation[0].channels.length, 1, name);
+        return model.nodes[animation[0].channels[0].target.node];
+    }
+    const system = target("GAUGE_ndl_total_HydPress");
+    const gear = target("Lovis_Gear_HydPress");
+    assert.equal(system.name, "PRESSURENEEDLEB");
+    assert.equal(gear.name, "GAUGE_ndl_total_HydPress");
+    assert.notEqual(system.mesh, gear.mesh);
+    const cockpit = readCockpitRpn("dc3_interior.xml");
+    const gearCode = decode(cockpit.match(/<ANIM_NAME>Lovis_Gear_HydPress<\/ANIM_NAME>\s*<ANIM_CODE>([\s\S]*?)<\/ANIM_CODE>/)[1]);
+    const values = new Map([["L:Lovis_Hyd_GearDownLine_Psi", 750]]);
+    runRpn(gearCode + " (>L:Test_GearAnimation, number)", values);
+    assert.equal(values.get("L:Test_GearAnimation"), 75);
+});
+
+test("Classic passenger gear handle has an independent neutral gate pose", () => {
+    const directory = path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "model.PaxLeftDoor");
+    const model = JSON.parse(fs.readFileSync(path.join(directory, "dc3PAXL_interior_LOD00.gltf"), "utf8"));
+    const animation = name => {
+        const found = model.animations.filter(item => item.name === name);
+        assert.equal(found.length, 1, name);
+        assert.equal(found[0].channels.length, 1, name);
+        return found[0];
+    };
+    const lever = animation("LANDING_GEAR_Lever_Gear");
+    const gate = animation("Lovis_Gear_Handle_Gate");
+    assert.equal(model.nodes[lever.channels[0].target.node].name, "gearselectorhub");
+    assert.equal(model.nodes[gate.channels[0].target.node].name, "C47_gearlever_handle");
+
+    const xml = fs.readFileSync(path.join(directory, "dc3PAXL_interior.xml"), "utf8");
+    const code = decode(xml.match(/<ANIM_NAME>Lovis_Gear_Handle_Gate<\/ANIM_NAME>\s*<ANIM_CODE>([\s\S]*?)<\/ANIM_CODE>/)[1]);
+    for (const [selector, expected] of [[0, 100], [1, 0], [2, 100]]) {
+        const values = new Map([["L:Lovis_GearSelector", selector]]);
+        runRpn(code + " (>L:Test_GateAnimation, number)", values);
+        assert.equal(values.get("L:Test_GateAnimation"), expected, `selector=${selector}`);
+    }
+});
+
+test("Classic gear selector traps down-line pressure in neutral and follows native gear commands", () => {
+    const hydraulics = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const selector = hydraulics.match(/<Template Name="Lovis_Landing_Gear_Selector">([\s\S]*?)<\/Template>/);
+    assert.ok(selector);
+    const update = decode(selector[1].match(/<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/)[1]);
+    const up = decode(selector[1].match(/<UP_CODE>([\s\S]*?)<\/UP_CODE>/)[1]);
+    const down = decode(selector[1].match(/<DOWN_CODE>([\s\S]*?)<\/DOWN_CODE>/)[1]);
+    const cockpit = readCockpitRpn("dc3_interior.xml");
+    assert.match(cockpit, /<Component ID="LANDING_GEAR_Lever_Gear">\s*<UseTemplate Name="Lovis_Landing_Gear_Selector"\/>\s*<\/Component>/);
+    assert.doesNotMatch(cockpit, /<UseTemplate Name="ASOBO_LANDING_GEAR_Lever_Gear_Template"\/>/);
+    for (const [component, visible] of [["gearleverhider", 1], ["gearleverhider_on", 0]]) {
+        const body = cockpit.match(new RegExp(`<Component ID="${component}"[\\s\\S]*?<\\/Component>`));
+        assert.ok(body);
+        assert.match(body[0], new RegExp(`<VISIBILITY_CODE>${visible}<\\/VISIBILITY_CODE>`));
+    }
+
+    const values = new Map([
+        ["A:GEAR HANDLE POSITION", 1],
+        ["A:HYDRAULIC ACTUATOR PRESSURE:MainFlaps", 850],
+        ["E:SIMULATION TIME", 100],
+        ["L:Lovis_Hyd_Display_Pressure_Psi", 850]
+    ]);
+    const tick = () => runRpn(update, values);
+    const pressure = () => values.get("L:Lovis_Hyd_GearDownLine_Psi");
+    tick();
+    assert.equal(values.get("L:Lovis_GearSelector"), 1);
+    assert.equal(pressure(), 850);
+    assert.deepEqual(runRpn(down, values), [{ name: "K:GEAR_SET", value: 1 }]);
+    assert.deepEqual(runRpn(up, values), []);
+    assert.equal(values.get("L:Lovis_GearSelector"), 1);
+    values.set("L:Lovis_Hyd_Display_Pressure_Psi", 500);
+    tick();
+    assert.equal(pressure(), 850, "neutral traps down-line pressure");
+    assert.deepEqual(runRpn(down, values), [{ name: "K:GEAR_SET", value: 1 }]);
+    tick();
+    assert.equal(pressure(), 500, "down reconnects the line to system pressure");
+    runRpn(up, values);
+    assert.deepEqual(runRpn(up, values), [], "locked latch blocks cockpit UP");
+    assert.equal(values.get("L:Lovis_GearSelector"), 1);
+    values.set("L:DC3_Gear_latch", 1);
+    assert.deepEqual(runRpn(up, values), [{ name: "K:GEAR_SET", value: 0 }]);
+    tick();
+    assert.equal(pressure(), 0, "up relieves the down line");
+    runRpn(down, values);
+    values.set("A:GEAR HANDLE POSITION", 0);
+    tick();
+    assert.equal(values.get("L:Lovis_GearSelector"), 1, "late native acknowledgement preserves neutral");
+    assert.equal(pressure(), 0);
+    values.set("A:GEAR HANDLE POSITION", 1);
+    tick();
+    assert.equal(values.get("L:Lovis_GearSelector"), 2, "external gear command selects down");
+    assert.equal(pressure(), 500);
+
+    runRpn(up, values);
+    runRpn(up, values);
+    values.set("E:SIMULATION TIME", 102);
+    tick();
+    assert.equal(values.get("L:Lovis_GearSelector"), 2, "a rejected command restores the native selector");
+    assert.equal(pressure(), 500);
+    const airborne = new Map([["A:GEAR HANDLE POSITION", 0], ["L:Lovis_Hyd_Display_Pressure_Psi", 850]]);
+    runRpn(update, airborne);
+    assert.equal(airborne.get("L:Lovis_GearSelector"), 1);
+    assert.equal(airborne.get("L:Lovis_Hyd_GearDownLine_Psi"), 0);
+});
+
+test("Classic selector isolates gear feed and return in neutral and reconnects in either direction", () => {
+    const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const selector = xml.match(/<Template Name="Lovis_Landing_Gear_Selector">([\s\S]*?)<\/Template>/);
+    const code = decode(selector[1].match(/<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/)[1]);
+    const values = new Map([
+        ["A:GEAR HANDLE POSITION", 1], ["L:Lovis_GearSelector_Initialized", 1],
+        ["L:Lovis_GearSelector_PreviousHandle", 1], ["L:Lovis_GearSelector", 1],
+        ["A:HYDRAULIC VALVE TARGET POS:GearSelectorValve", 1],
+        ["A:HYDRAULIC VALVE TARGET POS:GearReturnValve", 1]
+    ]);
+    assert.deepEqual(runRpn(code, values), [
+        { name: "K:HYDRAULIC_VALVE_CLOSE", value: "GearSelectorValve" },
+        { name: "K:HYDRAULIC_VALVE_CLOSE", value: "GearReturnValve" }
+    ]);
+    values.set("A:HYDRAULIC VALVE TARGET POS:GearSelectorValve", 0);
+    values.set("A:HYDRAULIC VALVE TARGET POS:GearReturnValve", 0);
+    assert.deepEqual(runRpn(code, values), []);
+    values.set("A:HYDRAULIC VALVE TARGET POS:GearReturnValve", 1);
+    assert.deepEqual(runRpn(code, values), [{ name: "K:HYDRAULIC_VALVE_CLOSE", value: "GearReturnValve" }]);
+    values.set("A:HYDRAULIC VALVE TARGET POS:GearReturnValve", 0);
+    for (const [selectorValue, nativeHandle] of [[0, 0], [2, 1]]) {
+        values.set("L:Lovis_GearSelector", selectorValue);
+        values.set("A:GEAR HANDLE POSITION", nativeHandle);
+        values.set("L:Lovis_GearSelector_PreviousHandle", nativeHandle);
+        assert.deepEqual(runRpn(code, values), [
+            { name: "K:HYDRAULIC_VALVE_OPEN", value: "GearSelectorValve" },
+            { name: "K:HYDRAULIC_VALVE_OPEN", value: "GearReturnValve" }
+        ]);
+        values.set("A:HYDRAULIC VALVE TARGET POS:GearSelectorValve", 1);
+        values.set("A:HYDRAULIC VALVE TARGET POS:GearReturnValve", 1);
+        assert.deepEqual(runRpn(code, values), []);
+        values.set("A:HYDRAULIC VALVE TARGET POS:GearSelectorValve", 0);
+        values.set("A:HYDRAULIC VALVE TARGET POS:GearReturnValve", 0);
+    }
+});
+
+test("Classic selector starts neutral without commanding either native gear position", () => {
+    const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const selector = xml.match(/<Template Name="Lovis_Landing_Gear_Selector">([\s\S]*?)<\/Template>/);
+    const code = decode(selector[1].match(/<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/)[1]);
+    for (const [handle, expectedPressure] of [[0, 0], [1, 850]]) {
+        const values = new Map([
+            ["A:GEAR HANDLE POSITION", handle],
+            ["A:HYDRAULIC ACTUATOR PRESSURE:MainFlaps", 850],
+            ["A:HYDRAULIC VALVE TARGET POS:GearSelectorValve", 1],
+            ["A:HYDRAULIC VALVE TARGET POS:GearReturnValve", 1]
+        ]);
+        assert.deepEqual(runRpn(code, values), [
+            { name: "K:HYDRAULIC_VALVE_CLOSE", value: "GearSelectorValve" },
+            { name: "K:HYDRAULIC_VALVE_CLOSE", value: "GearReturnValve" }
+        ]);
+        assert.equal(values.get("L:Lovis_GearSelector"), 1);
+        assert.equal(values.get("L:Lovis_GearSelector_PreviousHandle"), handle);
+        assert.equal(values.get("L:Lovis_Hyd_GearDownLine_Psi"), expectedPressure);
+        assert.equal(values.get("A:GEAR HANDLE POSITION"), handle);
     }
 });
 
@@ -817,87 +1230,712 @@ test("Classic generator cut-in and drop-out isolate native power without overrid
     }
 });
 
-test("manual pump strokes respect the 10-unit cap and the shutoff valve", () => {
+test("autopilot pressure indication has one owner and does not use hand-pump pressure", () => {
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const source = readCockpitRpn(name);
+        const gauges = [...source.matchAll(/<ANIM_NAME>GAUGE_ndl_eng1_HydPress<\/ANIM_NAME>\s*<ANIM_CODE>([\s\S]*?)<\/ANIM_CODE>/g)];
+        assert.equal(gauges.length, 1, `${name}: autopilot pressure animation must have one owner`);
+        const code = decode(gauges[0][1]) + " (>L:Test_AP_Pressure, number)";
+        for (const [valve, rpm, fluid, emergency, expected] of [
+            [1, 0, 80, 1, 0],
+            [0, 1000, 80, 1, 0],
+            [1, 1000, 20, 1, 0],
+            [1, 1000, 80, 0, 60 * 1.6783],
+            [1, 1000, 80, 1, 75 * 1.6783],
+            [1, 2145, 80, 1, 75 * 1.6783]
+        ]) {
+            const values = new Map([
+                ["L:APhydroValve", valve], ["A:GENERAL ENG RPM:1", rpm],
+                ["A:GENERAL ENG RPM:2", 0], ["L:Lovis_Hyd_Effective_Reservoir_Pct", fluid],
+                ["L:Duckworks_Switch_AP_Emergency_Position", emergency],
+                ["L:hydpumpcount", 7]
+            ]);
+            runRpn(code, values);
+            assert.ok(Math.abs(values.get("L:Test_AP_Pressure") - expected) < 1e-8, name);
+        }
+    }
+});
+
+test("Sperry differential gauge reaches its regulated indication when both valves are open", () => {
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const source = readCockpitRpn(name);
+        const gauge = source.match(/<ANIM_NAME>SPERRY_gauge_vacuum_needle<\/ANIM_NAME>\s*<ANIM_CODE>([\s\S]*?)<\/ANIM_CODE>/);
+        assert.ok(gauge, name);
+        const code = decode(gauge[1]) + " (>L:Test_Sperry_Diff, number)";
+        for (const [valve, emergency, rpm, expected] of [
+            [0, 1, 2145, 0], [1, 0, 2145, 0], [1, 1, 0, 0],
+            [1, 1, 800, 2], [1, 1, 2145, 4.15]
+        ]) {
+            const values = new Map([
+                ["L:APhydroValve", valve],
+                ["L:Duckworks_Switch_AP_Emergency_Position", emergency],
+                ["A:GENERAL ENG RPM:1", rpm], ["A:GENERAL ENG RPM:2", 0]
+            ]);
+            runRpn(code, values);
+            assert.equal(values.get("L:Test_Sperry_Diff"), expected, name);
+        }
+    }
+});
+
+test("autopilot disconnect uses the three controls and modular system pressure", () => {
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const source = readCockpitRpn(name);
+        assert.doesNotMatch(source, /<UseTemplate Name="Duckworks_Switch_AP_Emergency_Template">/);
+        const switchComponent = source.match(/<Component ID="AutoPilotMaster" Node="AutoPilotMaster">([\s\S]*?)<\/Component>/);
+        assert.ok(switchComponent, `${name}: emergency switch interaction`);
+        assert.match(switchComponent[1], /<UseTemplate Name="ASOBO_GT_AnimTriggers_SoundEvent">\s*<ANIM_NAME>AutoPilotMaster_anim<\/ANIM_NAME>/);
+        const blocks = [...source.matchAll(/<Update Frequency="5">([\s\S]*?)<\/Update>/g)]
+            .filter(match => match[1].includes("L:HydPumpSelectorHandle") &&
+                match[1].includes("K:AP_MASTER"));
+        assert.equal(blocks.length, 1, `${name}: exactly one autopilot disconnect update`);
+        const code = decode(blocks[0][1]);
+        assert.doesNotMatch(code, /ENG HYDRAULIC PRESSURE/);
+        const ready = new Map([
+            ["A:AUTOPILOT MASTER", 1], ["L:HydPumpSelectorHandle", 1],
+            ["L:Duckworks_Switch_AP_Emergency_Position", 1], ["L:APhydroValve", 1],
+            ["L:Lovis_Hyd_System_Pressure_Psi", 854], ["L:Lovis_Hyd_Effective_Reservoir_Pct", 80],
+            ["A:GENERAL ENG RPM:1", 1200], ["A:GENERAL ENG RPM:2", 0]
+        ]);
+        assert.deepEqual(runRpn(code, new Map(ready)), [], `${name}: ready`);
+        for (const [key, value] of [
+            ["L:HydPumpSelectorHandle", 0], ["L:Duckworks_Switch_AP_Emergency_Position", 0],
+            ["L:APhydroValve", 0], ["L:Lovis_Hyd_System_Pressure_Psi", 649],
+            ["L:Lovis_Hyd_Effective_Reservoir_Pct", 30], ["A:GENERAL ENG RPM:1", 600]
+        ]) {
+            const values = new Map(ready);
+            values.set(key, value);
+            assert.deepEqual(runRpn(code, values), [{ name: "K:AP_MASTER", value: 1 }], `${name}: ${key}`);
+            values.set("A:AUTOPILOT MASTER", 0);
+            assert.deepEqual(runRpn(code, values), [], `${name}: master already off, ${key}`);
+        }
+        const threshold = new Map(ready);
+        threshold.set("L:Lovis_Hyd_System_Pressure_Psi", 650);
+        assert.deepEqual(runRpn(code, threshold), [], `${name}: threshold`);
+        threshold.set("A:GENERAL ENG RPM:1", 0);
+        threshold.set("A:GENERAL ENG RPM:2", 601);
+        assert.deepEqual(runRpn(code, threshold), [], `${name}: either engine`);
+    }
+});
+
+test("cockpit hand-pump clicks invoke the named modular manual pump", () => {
     for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
         const source = readCockpitRpn(name);
         const pump = source.match(/<NODE_ID>HydraulicHandPump<\/NODE_ID>[\s\S]*?<ONVAR>([\s\S]*?)<\/ONVAR>/);
         assert.ok(pump, `${name}: missing hand-pump interaction`);
-        for (const [valve, count, expected] of [
-            [1, 0, 1], [1, 9.65, 10], [1, 10, 10], [1, 10.6, 10], [0, 9.65, 9.65]
-        ]) {
-            const values = new Map([["L:HydShutOffValve", valve], ["L:hydpumpcount", count]]);
-            assert.deepEqual(runRpn(decode(pump[1]), values), []);
-            assert.equal(values.get("L:hydpumpcount"), expected, name);
-        }
-    }
-});
-
-test("stored hydraulic services require the calibrated 500-PSI pressure threshold", () => {
-    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
-        const source = readCockpitRpn(name);
-        const ready = source.match(/\(L:hydpumpcount\) 4\.0 &gt;= \(L:totalhydraulicpress\) 16\.6667 &gt;= or if\{\s*1 \(&gt;L:hydsystem_check\)\s*\} els\{\s*0 \(&gt;L:hydsystem_check\)\s*\}/);
-        assert.ok(ready, `${name}: hydraulic readiness must use the minimum-pressure threshold`);
-        const code = decode(ready[0]) + " (L:hydsystem_check) (>L:Test_Hydraulic_Ready, number)";
-        for (const [pumpCount, enginePressure, expected] of [
-            [4.0916, 0, 1],
-            [4.0, 0, 1],
-            [3.9999, 0, 0],
-            [0, 16.6667, 1],
-            [0, 16.6666, 0],
-            [3.9999, 16.6667, 1]
+        assert.match(pump[1], /HYDRAULIC RESERVOIR PERCENT:'MainReservoir'_n/);
+        assert.match(pump[1], /'EmergencyHandPump'_n \(&gt;K:HYDRAULIC_SWITCH_TOGGLE\)/);
+        assert.doesNotMatch(pump[1], /hydpumpcount|Lovis_Hyd_Fluid_Pct|HydShutOffValve/);
+        for (const [fluid, effective, active, expected] of [
+            [0, 3, 0, 0], [0.8, 0, 0, 0], [0.8, 3, 1, 0], [0.8, 3, 0, 1],
+            [0.8, 0.1, 0, 1]
         ]) {
             const values = new Map([
-                ["L:hydpumpcount", pumpCount],
-                ["L:totalhydraulicpress", enginePressure]
+                ["A:HYDRAULIC RESERVOIR PERCENT:MainReservoir", fluid],
+                ["L:Lovis_Hyd_Effective_Quarts", effective],
+                ["A:HYDRAULIC PUMP ACTIVE:EmergencyHandPump", active],
+                ["E:SIMULATION TIME", 100]
             ]);
-            assert.deepEqual(runRpn(code, values), []);
-            assert.equal(values.get("L:Test_Hydraulic_Ready"), expected, name);
+            assert.equal(runRpn(decode(pump[1]), values).length, expected);
+            if (expected) assert.equal(values.get("L:Lovis_Hyd_ManualPump_Start"), 100);
         }
-
-        assert.match(source, /\(L:DC3_lever_cowl_flaps0, number\) 3 == \(L:hydsystem_check\) 1 == and if\{/);
-        assert.match(source, /\(L:DC3_lever_cowl_flaps1, number\) 3 == \(L:hydsystem_check\) 1 == and if\{/);
-        assert.match(source, /\(L:hydsystem_check\) 1 == \(A:General eng combustion:1,bool\) 0 == and \(A:General eng combustion:2,bool\) 0 == and if\{/);
-        assert.match(source, /\} els\{\s*\(A:General eng combustion:1,bool\) \(A:General eng combustion:2,bool\) or/);
+    }
+    const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const pulse = xml.match(/\(A:HYDRAULIC PUMP ACTIVE:'EmergencyHandPump'_n, bool\)[\s\S]*?if\{[\s\S]*?\}/);
+    assert.ok(pulse);
+    for (const [active, now, expected] of [[0, 101, 0], [1, 100.49, 0], [1, 100.5, 1], [1, 99, 1]]) {
+        const values = new Map([
+            ["A:HYDRAULIC PUMP ACTIVE:EmergencyHandPump", active],
+            ["E:SIMULATION TIME", now],
+            ["L:Lovis_Hyd_ManualPump_Start", 100]
+        ]);
+        assert.equal(runRpn(decode(pulse[0]), values).length, expected);
     }
 });
 
-test("Classic preserves hand-pumped flap position through engine start and shutdown", () => {
-    const source = rpnCockpits[0];
-    const init = source.match(/(\(L:flapfuncinit,bool\) 0 == if\{[\s\S]*?1 \(&gt;L:flapfuncinit,bool\)\s*\})/);
-    assert.ok(init, "Missing flap initialization");
-    const initial = new Map([
-        ["A:TRAILING EDGE FLAPS LEFT PERCENT", 75],
-        ["A:TRAILING EDGE FLAPS RIGHT PERCENT", 75]
-    ]);
-    runRpn(decode(init[1]), initial);
-    assert.equal(initial.get("L:flap_noncombustioncheck"), 75);
-    const body = source.match(/(\(L:hydsystem_check\) 1 == \(A:General eng combustion:1,bool\)[\s\S]*?1 \(&gt;L:init_flap,bool\)\s*\})/);
-    assert.ok(body, "Missing manual-to-native flap handoff");
-    const code = decode(body[1]);
-    for (const [manual, detent] of [[0, 0], [20, 0], [40, 1], [60, 2], [80, 3], [100, 4], [75, 3]]) {
+test("modular hydraulics has one pressure source, physical pump inputs and connected actuators", () => {
+    const config = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "systems.cfg"), "utf8");
+    const section = config.match(/^\[HYDRAULICS_SYSTEM_EX1\]\s*([\s\S]*?)(?=^\[|$(?![\s\S]))/m);
+    assert.ok(section, "MSFS 2024 modular hydraulics section is required");
+    assert.doesNotMatch(config, /^\[HYDRAULIC_SYSTEM\]/m, "legacy pressure cannot compete with EX1");
+    const rows = new Map([...section[1].matchAll(/^([A-Za-z]+\.\d+)\s*=\s*(.+)$/gm)]
+        .map(row => [row[1], row[2]]));
+    const byName = new Map();
+    for (const [key, value] of rows) {
+        const name = value.match(/(?:^|#)Name:([^#]+)/)?.[1];
+        if (name) byName.set(name.trim(), value);
+    }
+    for (const required of ["MainReservoir", "EnginePump1", "EnginePump2", "EmergencyHandPump",
+        "MainAccumulator", "LandingGear", "MainFlaps", "MainBrakes", "CowlFlap1", "CowlFlap2",
+        "WindshieldWiper1", "WindshieldWiper2", "MainHydraulicLine",
+        "GearFeedJunction", "GearSelectorFeed", "GearSelectorValve",
+        "GearSelectorReturn", "GearReturnValve"]) {
+        assert.ok(byName.has(required), `missing modular component ${required}`);
+    }
+    for (const [engine, index] of [[1, 1], [2, 2]]) {
+        const pump = byName.get(`EnginePump${engine}`);
+        assert.match(pump, /Type:EngineDriven/);
+        assert.match(pump, /NormalPressure:875/);
+        assert.match(pump, new RegExp(`Index:${index}(?:#|$)`));
+        assert.match(pump, /NominalDisplacement:63/);
+        assert.match(byName.get(`EnginePump${engine}Delivery`),
+            new RegExp(`Inputs:EnginePump${engine} #Outputs:MainHydraulicJunction #NonReturn:True`));
+    }
+    assert.match(byName.get("MainReservoir"), /MaxCapacity:12\.303/);
+    assert.match(byName.get("EmergencyHandPump"), /Type:Manual/);
+    assert.match(byName.get("EmergencyHandPump"), /NormalPressure:875/);
+    assert.match(byName.get("EmergencyHandPump"), /NominalDisplacement:1500/);
+    assert.match(byName.get("EmergencyHandPump"), /LiquidCapacity:50/);
+    assert.match(byName.get("PumpSuction"), /Outputs:EnginePump1,EnginePump2 #Valves:EnginePumpSuctionValve/);
+    assert.match(byName.get("HandPumpSuction"), /Inputs:MainReservoir #Outputs:EmergencyHandPump/);
+    assert.match(byName.get("MainAccumulator"), /NormalPressure:875/);
+    assert.match(byName.get("MainAccumulator"), /InitialPressure:250/);
+    assert.match(byName.get("MainAccumulator"), /Capacity:4732/);
+    assert.match(byName.get("MainFlaps"), /Type:Flaps/);
+    assert.match(byName.get("MainFlaps"), /LiquidConsumption:20/);
+    assert.match(byName.get("MainFlaps"), /MinimalPressure:500 #DropPressure:67\.5/);
+    assert.match(byName.get("LandingGear"), /Type:LandingGear/);
+    assert.match(byName.get("MainBrakes"), /Type:Brakes #LiquidConsumption:25 #MinimalPressure:500 #DropPressure:50/);
+    assert.doesNotMatch(byName.get("MainBrakes"), /MasterCylinder:True/);
+    for (const name of ["CowlFlap1", "CowlFlap2"]) {
+        const cowl = byName.get(name);
+        const fullSpeed = Number(cowl.match(/#MinimalPressure:([\d.]+)/)?.[1]);
+        const drop = Number(cowl.match(/#DropPressure:([\d.]+)/)?.[1]);
+        assert.ok(fullSpeed <= 250 && drop > 0 && drop < fullSpeed,
+            `${name} must support practical powered movement at startup pressure`);
+    }
+    const mainLine = byName.get("MainHydraulicLine");
+    assert.match(mainLine, /Accumulator:MainAccumulator/);
+    for (const actuator of ["GearFeedJunction", "MainFlaps", "MainBrakes", "CowlFlap1", "CowlFlap2"]) {
+        assert.match(mainLine, new RegExp(`Outputs:[^\\n]*${actuator}`));
+    }
+    const directLine = byName.get("HandPumpDirectUsers");
+    assert.match(directLine, /Inputs:EmergencyHandPump/);
+    assert.match(directLine, /Valves:HandPumpDirectValve/);
+    for (const actuator of ["GearFeedJunction", "MainFlaps", "MainBrakes", "CowlFlap1", "CowlFlap2",
+        "WindshieldWiper1", "WindshieldWiper2"]) {
+        const outputs = directLine.match(/#Outputs:([^#]+)/)[1].split(",").map(value => value.trim());
+        assert.ok(outputs.includes(actuator), `hand pump must feed ${actuator} directly`);
+    }
+    assert.match(byName.get("HandPumpSystemFeed"), /Outputs:MainHydraulicJunction #Valves:HandPumpSystemValve/);
+    assert.match(byName.get("GearSelectorFeed"), /Inputs:GearFeedJunction #Outputs:LandingGear #Valves:GearSelectorValve/);
+    assert.match(byName.get("GearSelectorValve"), /Type:ShutOff/);
+    assert.match(byName.get("GearSelectorReturn"), /Inputs:LandingGear #Outputs:MainReservoir #Valves:GearReturnValve/);
+    assert.match(byName.get("GearReturnValve"), /Type:ShutOff/);
+    assert.doesNotMatch(mainLine, /Outputs:[^#]*\bLandingGear\b/);
+    assert.doesNotMatch(directLine, /Outputs:[^#]*\bLandingGear\b/);
+    assert.doesNotMatch(directLine, /Accumulator:/);
+    assert.match(byName.get("HandPumpSystemFeed"), /Inputs:EmergencyHandPump/);
+    for (const [key, line] of rows) {
+        if (!key.startsWith("Line.")) continue;
+        const refs = [...line.matchAll(/#?(?:Inputs|Outputs|Valves|Accumulator):([^#]+)/g)]
+            .flatMap(match => match[1].split(",").map(value => value.trim()));
+        for (const reference of refs) {
+            const component = reference.split(".")[0];
+            const numbered = component.match(/^(.*)_(\d+)$/);
+            const name = byName.has(component) ? component : numbered?.[1];
+            assert.ok(byName.has(name), `${key} references undefined component ${component}`);
+            const redundancy = Number(byName.get(name).match(/#Redundancy:(\d+)/)?.[1] ?? 1);
+            if (redundancy > 1) {
+                assert.ok(numbered && name !== component && Number(numbered[2]) >= 1
+                    && Number(numbered[2]) <= redundancy,
+                `${key} must reference a numbered instance of redundant actuator ${name}`);
+            } else {
+                assert.equal(name, component, `${key} references nonexistent instance ${component}`);
+            }
+        }
+    }
+    const hydraulics = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const shared = hydraulics.match(/<Template Name="Lovis_Shared_Hydraulic_Pressure">([\s\S]*?)<\/Template>/);
+    assert.ok(shared);
+    const update = shared[1].match(/<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/);
+    assert.ok(update);
+    assert.doesNotMatch(update[1], /<!--/);
+    assert.match(update[1], /HYDRAULIC ACTUATOR PRESSURE:'MainFlaps'_n/);
+    assert.match(update[1], /HYDRAULIC RESERVOIR PERCENT:'MainReservoir'_n/);
+    assert.match(update[1], /HYDRAULIC ACTUATOR PCT INTEGRITY:'MainFlaps'_n/);
+    assert.match(update[1], /HYDRAULIC ACTUATOR PCT INTEGRITY:'CowlFlap1'_n/);
+    assert.match(update[1], /HYDRAULIC ACTUATOR PCT INTEGRITY:'CowlFlap2'_n/);
+    assert.match(update[1], /'HandPumpDirectValve'_n \(&gt;K:HYDRAULIC_VALVE_OPEN\)/);
+    assert.match(update[1], /'HandPumpSystemValve'_n \(&gt;K:HYDRAULIC_VALVE_OPEN\)/);
+    assert.match(update[1], /HYDRAULIC_ACTUATOR_ACTIVE_SET/);
+    assert.doesNotMatch(update[1], /ENG HYDRAULIC PRESSURE|L:Lovis_Hyd_Model|125 \* 0 max 925/);
+    assert.doesNotMatch(update[1], /L:Lovis_Wear_Hyd|L:Lovis_Fault|Squawk|Service|\(&gt;L:Lovis_Hyd_Fluid_Pct/);
+    parseStrictRpn(update[1]);
+
+    const pressureCode = update[1].match(/\(A:HYDRAULIC ACTUATOR PRESSURE:[\s\S]*?\(&gt;L:totalhydraulicpress, number\)/);
+    assert.ok(pressureCode);
+    for (const pressure of [0, 250, 875]) {
+        const values = new Map([["A:HYDRAULIC ACTUATOR PRESSURE:MainFlaps", pressure]]);
+        assert.deepEqual(runRpn(decode(pressureCode[0]), values), []);
+        assert.equal(values.get("L:totalhydraulicpress"), pressure / 30);
+    }
+    for (const [component, output] of [
+        ["MainFlaps", "hydsystem_check"],
+        ["CowlFlap1", "Lovis_Hyd_Cowl1Available"],
+        ["CowlFlap2", "Lovis_Hyd_Cowl2Available"]
+    ]) {
+        const lines = update[1].split("\n");
+        const index = lines.findIndex(value => value.includes(`HYDRAULIC ACTUATOR PCT INTEGRITY:'${component}'_n`));
+        assert.ok(index >= 0);
+        const code = component === "MainFlaps" ? lines[index] : `${lines[index]}\n${lines[index + 1]}`;
+        for (const [integrity, expected] of [[0, 0], [1.15325e-37, 0], [0.001, 0], [0.002, 1], [1, 1]]) {
+            const values = new Map([[`A:HYDRAULIC ACTUATOR PCT INTEGRITY:${component}`, integrity]]);
+            runRpn(decode(code), values);
+            assert.equal(values.get(`L:${output}`), expected, `${component}: ${integrity}`);
+        }
+    }
+    for (const variant of ["classic", "retrofit"]) {
+        const maintenance = fs.readFileSync(path.join(root, "src", "maintenance", `${variant}-rpn.xml`), "utf8");
+        assert.doesNotMatch(maintenance, /\(&gt;L:totalhydraulicpress\s*,/);
+    }
+
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const source = readCockpitRpn(name);
+        assert.match(source, /<Include ModelBehaviorFile="LovisDC3\\Hydraulics\.xml"\/>/);
+        assert.equal((source.match(/<UseTemplate Name="Lovis_Shared_Hydraulic_Pressure"\/>/g) || []).length, 1);
+        assert.doesNotMatch(source, /\(A:general eng combustion:1, bool\) \(L:hydpumpcount,number\) 0 &gt;/);
+        for (const engine of [1, 2]) {
+            assert.match(source, new RegExp(`\\(L:Duckworks_Cowl_Position_${engine}\\) 0 &gt;[^\\n]*\\(L:Lovis_Hyd_Cowl${engine}Available, bool\\) and`));
+        }
+        assert.equal((source.match(/<UseTemplate Name="Lovis_Hydraulic_Flap_Control"\/>/g) || []).length, 1);
+        assert.doesNotMatch(source, /\(&gt;L:flap_noncombustioncheck,number\)/);
+    }
+});
+
+test("engine suction preserves the hand-pump reservoir reserve", () => {
+    const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const start = xml.indexOf("(A:HYDRAULIC RESERVOIR PERCENT:");
+    const end = xml.indexOf("(L:HydShutOffValve, bool)", start);
+    assert.ok(start >= 0 && end > start);
+    const program = decode(xml.slice(start, end));
+    for (const [level, valve, expected] of [
+        [23, 1, "K:HYDRAULIC_VALVE_CLOSE"],
+        [23.1, 1, null],
+        [23.1, 0, null],
+        [23.2, 0, "K:HYDRAULIC_VALVE_OPEN"],
+        [24, 1, null]
+    ]) {
         const values = new Map([
-            ["L:hydsystem_check", 1],
-            ["L:FlapHandle", 1],
-            ["L:flap_noncombustioncheck", manual],
-            ["L:Leftflapnoncombust", manual],
-            ["L:rightflapnoncombust", manual],
-            ["A:General eng combustion:1", 1],
-            ["L:combustionachieved", 1],
-            ["L:init_flap", 0]
+            ["A:HYDRAULIC RESERVOIR PERCENT:MainReservoir", level / 100],
+            ["A:HYDRAULIC VALVE TARGET POS:EnginePumpSuctionValve", valve]
         ]);
-        const events = runRpn(code, values);
-        assert.equal(events.find(event => event.name === "K:FLAPS_DETENTS_SET").value, detent, `manual ${manual}`);
-        assert.equal(values.get("L:flap_noncombustioncheck"), manual);
-        values.set("A:TRAILING EDGE FLAPS LEFT PERCENT", 50);
-        values.set("A:TRAILING EDGE FLAPS RIGHT PERCENT", 50);
-        runRpn(code, values);
-        assert.equal(values.get("L:flap_noncombustioncheck"), 50);
-        values.set("A:General eng combustion:1", 0);
-        values.set("L:combustionachieved", 0);
-        values.set("L:init_flap", 0);
-        runRpn(code, values);
-        assert.equal(values.get("L:Leftflapnoncombust"), 50);
-        assert.equal(values.get("L:rightflapnoncombust"), 50);
+        assert.deepEqual(runRpn(program, values).map(event => event.name), expected ? [expected] : []);
+        assert.equal(values.get("L:Lovis_Hyd_Reservoir_Pct"), level);
+    }
+    for (const [reserve, valve, expected] of [
+        [29.8, 1, "K:HYDRAULIC_VALVE_CLOSE"],
+        [30.03, 1, null], [30.03, 0, null],
+        [30.2, 0, "K:HYDRAULIC_VALVE_OPEN"]
+    ]) {
+        const values = new Map([
+            ["A:HYDRAULIC RESERVOIR PERCENT:MainReservoir", 0.8],
+            ["L:Lovis_Persistence_Ready", 2], ["L:Lovis_Hyd_Fluid_Pct", reserve],
+            ["A:HYDRAULIC VALVE TARGET POS:EnginePumpSuctionValve", valve]
+        ]);
+        assert.deepEqual(runRpn(program, values).map(event => event.name), expected ? [expected] : []);
+    }
+});
+
+test("estimated hydraulic quantity follows maintenance service and native displacement", () => {
+    const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const start = xml.indexOf("(A:HYDRAULIC RESERVOIR PERCENT:");
+    const end = xml.indexOf("(A:HYDRAULIC PUMP ACTIVE:'EmergencyHandPump'_n", start);
+    assert.ok(start >= 0 && end > start);
+    const code = decode(xml.slice(start, end));
+    const values = new Map([
+        ["A:HYDRAULIC RESERVOIR PERCENT:MainReservoir", 0.8],
+        ["L:Lovis_Persistence_Ready", 2]
+    ]);
+    function check(reserve, native, ready, expected) {
+        values.set("L:Lovis_Hyd_Fluid_Pct", reserve);
+        values.set("A:HYDRAULIC RESERVOIR PERCENT:MainReservoir", native);
+        values.set("L:Lovis_Persistence_Ready", ready);
+        assert.deepEqual(runRpn(code, values), []);
+        assert.ok(Math.abs(values.get("L:Lovis_Hyd_Effective_Quarts") - expected) < 1e-8);
+        assert.ok(Math.abs(values.get("L:Lovis_Hyd_Effective_Reservoir_Pct") - expected / 13 * 100) < 1e-8);
+        assert.equal(values.get("L:Lovis_Hyd_Fluid_Pct"), reserve);
+        assert.ok(Math.abs(values.get("L:Lovis_Hyd_Reservoir_Pct") - native * 100) < 1e-8);
+    }
+    for (const [reserve, expected] of [[100, 10], [70, 7], [30, 3]]) check(reserve, 0.8, 2, expected);
+    check(70, 0.6, 2, 4.4);
+    check(70, 0.8, 2, 7);
+    check(100, 0.6, 2, 7.4);
+    check(0, 0.6, 2, 0);
+    check(100, 1, 2, 12.6);
+    check(200, 1, 2, 12.6);
+    check(-1, 0.8, 2, 0);
+    check(0, 0.8, 0, 10.4);
+    check(0, 0.6, 1, 7.8);
+    const service = fixture();
+    service.values.set("A:SIM ON GROUND", 1);
+    service.values.set("A:BRAKE PARKING INDICATOR", 1);
+    service.values.set("A:GENERAL ENG RPM:1", 0);
+    service.values.set("A:GENERAL ENG RPM:2", 0);
+    service.values.set("L:Lovis_Service_Aircraft", 1);
+    service.values.set("L:Lovis_Hyd_Fluid_Pct", 30);
+    check(service.values.get("L:Lovis_Hyd_Fluid_Pct"), 0.8, 2, 3);
+    service.instrument.checkCockpitActions(5);
+    assert.equal(service.values.get("L:Lovis_Hyd_Fluid_Pct"), 100);
+    check(service.values.get("L:Lovis_Hyd_Fluid_Pct"), 0.8, 2, 10);
+    assert.equal(service.values.has("A:HYDRAULIC RESERVOIR PERCENT:MainReservoir"), false);
+});
+
+test("hydraulic flight configuration preserves unrelated settings and seeds cold and running states", () => {
+    const { configureFlightModel, configureFlightState } = require("../tools/Build-HydraulicFlightState.cjs");
+    const model = "[CONTACT_POINTS]\r\ngear_system_type = 1 ; hydraulic\r\nhyd_need_power_to_function = 0\r\n" +
+        "point.1 = unchanged\r\n[FLAPS.0]\r\nsystem_type = 1\r\nextending-time = 12\r\n[OTHER]\r\nvalue=7\r\n";
+    const configured = configureFlightModel(model);
+    assert.match(configured, /hyd_need_power_to_function = 1\r\npoint\.1 = unchanged/);
+    assert.match(configured, /system_type = 1\r\npower_source_name = MainFlaps\r\nextending-time = 18/);
+    assert.match(configured, /\[OTHER\]\r\nvalue=7/);
+    assert.equal(configureFlightModel(configured), configured);
+    assert.throws(() => configureFlightModel(model.replace("gear_system_type = 1", "gear_system_type = 0")),
+        /Expected hydraulic landing gear/);
+    const cold = configureFlightState("[Controls.0]\nParkingBrake=0\n", false);
+    assert.match(cold, /ParkingBrake=0\n\n\[HYDRAULICS_SYSTEM_EX1\.0\]/);
+    assert.match(cold, /Reservoir\[MainReservoir\]=FillRatio:0\.80/);
+    assert.match(cold, /Accumulator\[MainAccumulator\]=FillRatio:0 #Pressure:250/);
+    assert.match(cold, /Valve\[EnginePumpSuctionValve\]=Status:1/);
+    assert.match(cold, /Valve\[GearSelectorValve\]=Status:1/);
+    assert.match(cold, /Valve\[GearReturnValve\]=Status:1/);
+    assert.match(cold, /Junction\[GearFeedJunction\]=FillRatio:0\.80 #Pressure:0/);
+    assert.match(cold, /Line\[GearSelectorFeed\]=InputFillRatio:0\.80 #InputPressure:0 #OutputFillRatio:0\.80 #OutputPressure:0/);
+    const running = configureFlightState("[Controls.0]\r\nParkingBrake=0\r\n", true);
+    assert.match(running, /Reservoir\[MainReservoir\]=FillRatio:0\.60/);
+    assert.match(running, /Accumulator\[MainAccumulator\]=FillRatio:0\.90 #Pressure:800/);
+    assert.match(running, /Valve\[GearSelectorValve\]=Status:1/);
+    assert.match(running, /Valve\[GearReturnValve\]=Status:1/);
+    assert.match(running, /Junction\[GearFeedJunction\]=FillRatio:0\.80 #Pressure:800/);
+    assert.match(running, /Line\[GearSelectorFeed\]=InputFillRatio:0\.80 #InputPressure:800 #OutputFillRatio:0\.80 #OutputPressure:800/);
+    assert.match(running, /Pump\[EnginePump2\]=FillRatio:0\.80 #Pressure:800 #Active:True/);
+    assert.throws(() => configureFlightState(cold, false), /already contains hydraulic initialization/);
+});
+
+test("isolated hydraulic package includes source files and generated flight settings", t => {
+    const { build } = require("../tools/Build-HydraulicTestPackage.cjs");
+    const temp = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "lovis-hydraulic-"));
+    t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
+    const source = path.join(temp, "source");
+    const states = path.join(temp, "states");
+    const installed = path.join(temp, "installed");
+    const output = path.join(temp, "candidate");
+    fs.mkdirSync(source);
+    fs.mkdirSync(states);
+    fs.mkdirSync(installed);
+    fs.writeFileSync(path.join(source, "manifest.json"), '{"title":"test"}');
+    fs.writeFileSync(path.join(source, "systems.cfg"), "original systems");
+    fs.writeFileSync(path.join(source, "layout.json"),
+        JSON.stringify({ content: [{ path: "systems.cfg", size: 16, date: 0 }] }));
+    const model = path.join(temp, "flight_model.cfg");
+    const original = "[CONTACT_POINTS]\ngear_system_type=1\nhyd_need_power_to_function=0\n" +
+        "[FLAPS.0]\nsystem_type=1\nextending-time=12\n[OTHER]\nvalue=7\n";
+    fs.writeFileSync(model, original);
+    for (const name of ["apron.flt", "runway.FLT", "Approach.flt", "Cruise.flt", "Final.flt"]) {
+        fs.writeFileSync(path.join(states, name), "[Controls.0]\nParkingBrake=0\n");
+    }
+    fs.writeFileSync(path.join(installed, "probe.wasm"), "probe");
+    fs.writeFileSync(path.join(installed, "systems.cfg"), "older systems");
+    fs.writeFileSync(path.join(installed, "layout.json"), JSON.stringify({ content: [
+        { path: "probe.wasm", size: 5, date: 0 },
+        { path: "systems.cfg", size: 13, date: 0 }
+    ] }));
+    build(source, model, states, output, installed);
+    const aircraft = path.join(output, "SimObjects", "Airplanes", "douglas-dc3");
+    assert.match(fs.readFileSync(path.join(aircraft, "flight_model.cfg"), "utf8"),
+        /power_source_name = MainFlaps/);
+    assert.match(fs.readFileSync(path.join(aircraft, "apron.flt"), "utf8"), /FillRatio:0\.80/);
+    assert.match(fs.readFileSync(path.join(aircraft, "runway.FLT"), "utf8"), /FillRatio:0\.60/);
+    assert.equal(fs.readFileSync(model, "utf8"), original);
+    const layout = JSON.parse(fs.readFileSync(path.join(output, "layout.json"), "utf8"));
+    assert.equal(fs.readFileSync(path.join(output, "probe.wasm"), "utf8"), "probe");
+    assert.equal(fs.readFileSync(path.join(output, "systems.cfg"), "utf8"), "original systems");
+    assert.equal(layout.content.length, 8);
+    for (const entry of layout.content) {
+        assert.equal(fs.statSync(path.join(output, ...entry.path.split("/"))).size, entry.size);
+    }
+    assert.throws(() => build(source, model, states, output), /Destination already exists/);
+    fs.writeFileSync(path.join(source, "layout.json"),
+        JSON.stringify({ content: [{ path: "../outside", size: 0, date: 0 }] }));
+    assert.throws(() => build(source, model, states, path.join(temp, "invalid")), /Invalid package path/);
+    assert.equal(fs.existsSync(path.join(temp, "invalid")), false);
+});
+
+test("cowl target replay uses each engine's state, actuator and selector", () => {
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const source = readCockpitRpn(name);
+        const update = source.match(/<Update Frequency="10">\s*(\(L:Duckworks_Cowl_Position_1\)[\s\S]*?)<\/Update>/);
+        assert.ok(update, name);
+        const code = parseStrictRpn(update[1]);
+        for (const [left, right, leftAvailable, rightAvailable, leftSelector, rightSelector, expected] of [
+            [0, 0, 1, 1, 3, 3, ["K:COWLFLAP1_SET", "K:COWLFLAP2_SET"]],
+            [1, 0, 1, 1, 3, 3, ["K:COWLFLAP2_SET"]],
+            [0, 1, 1, 1, 3, 3, ["K:COWLFLAP1_SET"]],
+            [1, 1, 1, 1, 3, 3, []],
+            [0, 0, 0, 1, 3, 3, ["K:COWLFLAP2_SET"]],
+            [0, 0, 1, 0, 3, 3, ["K:COWLFLAP1_SET"]],
+            [0, 0, 1, 1, 1, 2, []]
+        ]) {
+            const machine = new StrictRpnMachine({
+                "L:Duckworks_Cowl_Position_1": 5000,
+                "L:Duckworks_Cowl_Position_2": 6000,
+                "L:Lovis_Hyd_Cowl1Available": leftAvailable,
+                "L:Lovis_Hyd_Cowl2Available": rightAvailable,
+                "L:DC3_lever_cowl_flaps0": leftSelector,
+                "L:DC3_lever_cowl_flaps1": rightSelector,
+                "L:Lovis_Persistence_Ready": 2,
+                "A:GENERAL ENG COMBUSTION:1": left,
+                "A:GENERAL ENG COMBUSTION:2": right
+            }).execute(code);
+            assert.deepEqual(machine.events.map(event => event[0]), expected, name);
+            assert.deepEqual(machine.stack, []);
+        }
+        const stopped = new StrictRpnMachine({
+            "L:Duckworks_Cowl_Position_1": 5000,
+            "L:DC3_lever_cowl_flaps0": 3,
+            "L:Lovis_Hyd_Cowl1Available": 1,
+            "L:Lovis_Persistence_Ready": 0
+        }).execute(code);
+        assert.deepEqual(stopped.events, [], `${name}: stopped owner`);
+    }
+});
+
+test("cowl actuators stop at their targets and remain inactive in off or trail", () => {
+    const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const shared = xml.match(/<Template Name="Lovis_Shared_Hydraulic_Pressure">([\s\S]*?)<\/Template>/)[1];
+    const update = shared.match(/<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/)[1];
+    const program = decode(update.slice(update.indexOf("(A:RECIP ENG COWL FLAP POSITION:1, percent) sp2")));
+    for (const [selector, target, position, active, expected] of [
+        [3, 0, 50, 0, 1],
+        [0, 0, 50, 0, 1],
+        [3, 16383, 100, 1, 0],
+        [0, 0, 0, 1, 0],
+        [1, 16383, 50, 1, 0],
+        [2, 16383, 50, 1, 0]
+    ]) {
+        const values = new Map([
+            ["L:DC3_lever_cowl_flaps0", selector],
+            ["L:DC3_lever_cowl_flaps1", 1],
+            ["L:Duckworks_Cowl_Position_1", target],
+            ["A:RECIP ENG COWL FLAP POSITION:1", position],
+            ["L:Lovis_Persistence_Ready", 2],
+            ["L:Lovis_Hyd_Cowl1Active", active],
+            ["A:HYDRAULIC ACTUATOR ACTIVE:CowlFlap1", active]
+        ]);
+        runRpn(program, values);
+        assert.equal(values.get("L:Lovis_Hyd_Cowl1Active"), expected);
+    }
+});
+
+test("cowl movement uses simulation time, integrity and the actual position", () => {
+    const source = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const start = source.indexOf("(L:Lovis_Hyd_CowlClock_Initialized, bool)");
+    const end = source.indexOf("(A:RECIP ENG COWL FLAP POSITION:1, percent) sp2", start);
+    assert.ok(start >= 0 && end > start);
+    const code = decode(source.slice(start, end));
+    parseStrictRpn(code);
+    for (const variant of ["classic", "retrofit"]) {
+        const maintenance = fs.readFileSync(path.join(root, "src", "maintenance", `${variant}-rpn.xml`), "utf8");
+        assert.doesNotMatch(maintenance, /L:Lovis_Hyd_Cowl[12]Integrity/);
+    }
+    for (const engine of [1, 2]) {
+        for (const [selector, available, integrity, ready, direction] of [
+            [3, 1, 1, 2, 1], [3, 1, 0.5, 2, 0.5], [0, 1, 1, 2, -1],
+            [3, 0, 0, 2, 0], [1, 1, 1, 2, 0], [2, 1, 1, 2, 0], [3, 1, 1, 0, 0]
+        ]) {
+            const values = new Map([
+                ["L:DC3_lever_cowl_flaps0", engine === 1 ? selector : 1],
+                ["L:DC3_lever_cowl_flaps1", engine === 2 ? selector : 1],
+                ["L:Lovis_Persistence_Ready", ready],
+                ["L:Lovis_Hyd_CowlClock_Initialized", 1],
+                ["L:Lovis_Hyd_CowlClock", 10],
+                ["E:SIMULATION TIME", 10.1],
+                [`L:Lovis_Hyd_Cowl${engine}Available`, available],
+                [`L:Lovis_Hyd_Cowl${engine}Integrity`, integrity],
+                [`A:RECIP ENG COWL FLAP POSITION:${engine}`, 50],
+                ["A:AIRSPEED INDICATED", 0]
+            ]);
+            const events = runRpn(code, values);
+            assert.equal(events.length, direction === 0 ? 0 : 1, `engine ${engine}`);
+            if (direction !== 0) {
+                assert.equal(events[0].name, `K:COWLFLAP${engine}_SET`);
+                assert.ok(Math.abs(events[0].value - (8191.5 + 163.83 * direction)) < 0.001);
+                assert.ok(Math.abs(values.get(`L:Duckworks_Cowl_Position_${engine}`) - events[0].value) < 0.001);
+            }
+        }
+        for (const dt of [0.05, 0.1, 0.2]) {
+            const values = new Map([
+                ["L:DC3_lever_cowl_flaps0", engine === 1 ? 3 : 1],
+                ["L:DC3_lever_cowl_flaps1", engine === 2 ? 3 : 1],
+                ["L:Lovis_Persistence_Ready", 2], ["E:SIMULATION TIME", 0],
+                [`L:Lovis_Hyd_Cowl${engine}Available`, 1],
+                [`L:Lovis_Hyd_Cowl${engine}Integrity`, 1],
+                [`A:RECIP ENG COWL FLAP POSITION:${engine}`, 0]
+            ]);
+            assert.equal(runRpn(code, values).length, 0, "first update anchors the clock");
+            for (let tick = 1; tick <= Math.round(10 / dt); tick++) {
+                values.set("E:SIMULATION TIME", tick * dt);
+                const events = runRpn(code, values);
+                assert.equal(events.length, 1);
+                values.set(`A:RECIP ENG COWL FLAP POSITION:${engine}`, events[0].value * 100 / 16383);
+            }
+            assert.ok(values.get(`A:RECIP ENG COWL FLAP POSITION:${engine}`) >= 99.99);
+            assert.equal(runRpn(code, values).length, 0, "paused clock holds position");
+            values.set("E:SIMULATION TIME", 0);
+            assert.equal(runRpn(code, values).length, 0, "rewound clock holds position");
+        }
+        const values = new Map([
+            ["L:DC3_lever_cowl_flaps0", engine === 1 ? 3 : 1],
+            ["L:DC3_lever_cowl_flaps1", engine === 2 ? 3 : 1],
+            ["L:Lovis_Persistence_Ready", 2], ["L:Lovis_Hyd_CowlClock_Initialized", 1],
+            ["L:Lovis_Hyd_CowlClock", 1], ["E:SIMULATION TIME", 3],
+            [`L:Lovis_Hyd_Cowl${engine}Available`, 1], [`L:Lovis_Hyd_Cowl${engine}Integrity`, 1],
+            [`A:RECIP ENG COWL FLAP POSITION:${engine}`, 0]
+        ]);
+        assert.ok(Math.abs(runRpn(code, values)[0].value - 1638.3 * 0.25) < 0.001,
+            "long update gaps are capped");
+        values.set("L:Lovis_Hyd_CowlClock", 3);
+        values.set("E:SIMULATION TIME", 3.1);
+        values.set(`A:RECIP ENG COWL FLAP POSITION:${engine}`, 99.9);
+        assert.equal(runRpn(code, values)[0].value, 16383, "movement stops at its target");
+    }
+});
+
+test("each hydraulic wiper consumes fluid while selected and follows actuator integrity", () => {
+    const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const template = xml.match(/<Template Name="Lovis_Hydraulic_Wiper">([\s\S]*?)<\/Template>/);
+    assert.ok(template);
+    const update = template[1].match(/<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/)[1];
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const cockpit = readCockpitRpn(name);
+        assert.equal((cockpit.match(/<UseTemplate Name="Lovis_Hydraulic_Wiper">/g) || []).length, 2);
+    }
+    for (const id of [1, 2]) {
+        const code = decode(update).replaceAll("#ID#", String(id));
+        const selected = `L:DUCKWORKS_WHIPER${id}_SWITCH_POS`;
+        const animation = `L:DUCKWORKS_WIPER${id}_ANIMATION`;
+        const active = `A:HYDRAULIC ACTUATOR ACTIVE:WindshieldWiper${id}`;
+        const integrity = `A:HYDRAULIC ACTUATOR PCT INTEGRITY:WindshieldWiper${id}`;
+        for (const [switchPosition, wasActive, pressure, expectedPosition, event] of [
+            [1, 0, 0, 10, "K:HYDRAULIC_ACTUATOR_ACTIVE_ON"],
+            [1, 1, 1.15325e-37, 10, null],
+            [1, 1, 0.5, 10.5, null],
+            [1, 1, 1, 11, null],
+            [0, 1, 1, 10, "K:HYDRAULIC_ACTUATOR_ACTIVE_OFF"]
+        ]) {
+            const values = new Map([[selected, switchPosition], [animation, 10],
+                [active, wasActive], [integrity, pressure]]);
+            const events = runRpn(code, values);
+            assert.equal(values.get(animation), expectedPosition);
+            assert.equal(values.get(`L:DUCKWORKS_WIPER${id}_INMONTION`), expectedPosition === 10 ? 0 : 1);
+            assert.deepEqual(events.map(item => item.name), event ? [event] : []);
+        }
+    }
+});
+
+test("cockpit flap lever commands continuous travel until neutral", () => {
+    const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const template = xml.match(/<Template Name="Lovis_Hydraulic_Flap_Control">([\s\S]*?)<\/Template>/);
+    assert.ok(template);
+    const code = decode(template[1].match(/<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/)[1]);
+    const values = new Map([
+        ["L:FlapSelector", 1],
+        ["A:TRAILING EDGE FLAPS LEFT PERCENT", 0],
+        ["A:TRAILING EDGE FLAPS RIGHT PERCENT", 0]
+    ]);
+    assert.deepEqual(runRpn(code, values), []);
+    values.set("L:FlapHandle", 2);
+    assert.deepEqual(runRpn(code, values), [{ name: "K:FLAPS_CONTINUOUS_SET", value: 16383 }]);
+    values.set("A:FLAPS HANDLE PERCENT", 100);
+    values.set("A:TRAILING EDGE FLAPS LEFT PERCENT", 25);
+    values.set("A:TRAILING EDGE FLAPS RIGHT PERCENT", 25);
+    assert.deepEqual(runRpn(code, values), []);
+    assert.equal(values.get("L:FlapHandle"), 2);
+    assert.equal(values.get("L:Leftflapnoncombust"), 25);
+    assert.equal(values.get("L:rightflapnoncombust"), 25);
+    values.set("A:TRAILING EDGE FLAPS LEFT PERCENT", 31);
+    values.set("L:FlapHandle", 1);
+    assert.deepEqual(runRpn(code, values), [{ name: "K:FLAPS_CONTINUOUS_SET", value: 31 * 16383 / 100 }]);
+    values.set("A:FLAPS HANDLE PERCENT", 31);
+    assert.deepEqual(runRpn(code, values), []);
+    values.set("L:FlapHandle", 0);
+    assert.deepEqual(runRpn(code, values), [{ name: "K:FLAPS_CONTINUOUS_SET", value: 0 }]);
+    values.set("A:FLAPS HANDLE PERCENT", 0);
+    values.set("A:TRAILING EDGE FLAPS LEFT PERCENT", 19);
+    assert.deepEqual(runRpn(code, values), []);
+    assert.equal(values.get("L:FlapHandle"), 0);
+    values.set("L:FlapSelector", 0);
+    assert.deepEqual(runRpn(code, values), [{ name: "K:FLAPS_CONTINUOUS_SET", value: 19 * 16383 / 100 }]);
+    assert.equal(values.get("L:FlapHandle"), 1);
+    values.set("A:FLAPS HANDLE PERCENT", 100);
+    assert.deepEqual(runRpn(code, values), [], "Neutral does not override external commands at low speed");
+});
+
+test("continuous cockpit flap commands respect speed relief and resume below it", () => {
+    const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const template = xml.match(/<Template Name="Lovis_Hydraulic_Flap_Control">([\s\S]*?)<\/Template>/);
+    assert.ok(template);
+    const code = decode(template[1].match(/<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/)[1]);
+    const values = new Map([
+        ["L:flapfuncinit", 1], ["L:FlapSelector", 1], ["L:FlapHandle", 2],
+        ["L:Lovis_CockpitFlapPreviousHandle", 2], ["A:TRAILING EDGE FLAPS LEFT PERCENT", 10],
+        ["A:FLAPS HANDLE PERCENT", 100], ["A:AIRSPEED INDICATED", 98]
+    ]);
+    assert.deepEqual(runRpn(code, values), [{ name: "K:FLAPS_CONTINUOUS_SET", value: 4095.75 }]);
+    values.set("A:TRAILING EDGE FLAPS LEFT PERCENT", 25);
+    values.set("A:FLAPS HANDLE PERCENT", 25);
+    assert.deepEqual(runRpn(code, values), []);
+    assert.equal(values.get("L:FlapHandle"), 2);
+    values.set("A:AIRSPEED INDICATED", 97.327);
+    assert.deepEqual(runRpn(code, values), [{ name: "K:FLAPS_CONTINUOUS_SET", value: 16383 }]);
+    values.set("A:AIRSPEED INDICATED", 98);
+    values.set("A:TRAILING EDGE FLAPS LEFT PERCENT", 40);
+    values.set("A:FLAPS HANDLE PERCENT", 100);
+    assert.deepEqual(runRpn(code, values), [{ name: "K:FLAPS_CONTINUOUS_SET", value: 40 * 16383 / 100 }]);
+    values.set("L:FlapHandle", 0);
+    assert.deepEqual(runRpn(code, values), [{ name: "K:FLAPS_CONTINUOUS_SET", value: 0 }]);
+    values.set("L:FlapHandle", 1);
+    assert.deepEqual(runRpn(code, values), [{ name: "K:FLAPS_CONTINUOUS_SET", value: 40 * 16383 / 100 }]);
+    values.set("A:TRAILING EDGE FLAPS LEFT PERCENT", 0);
+    assert.deepEqual(runRpn(code, values), [{ name: "K:FLAPS_CONTINUOUS_SET", value: 4095.75 }],
+        "Relief also corrects bypassed external commands while the lever is neutral");
+});
+
+test("external flap events command native travel and preserve retraction above relief speed", () => {
+    const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const input = xml.match(/<InputEvent ID="LOVIS_HYDRAULIC_FLAPS">([\s\S]*?)<\/InputEvent>/)[1];
+    const code = decode(input.match(/<Set>\s*<Code>([\s\S]*?)<\/Code>/)[1]);
+    const bindings = new Map([...input.matchAll(/<Binding EventID="([^"]+)">([\s\S]*?)<\/Binding>/g)]
+        .map(match => {
+            const parameters = match[2].match(/^\s*<Parameters>([\s\S]*?)<\/Parameters>\s*$/);
+            assert.ok(parameters, `${match[1]} binding must wrap its parameters`);
+            return [match[1], [...parameters[1].matchAll(/<Param(?: RPN="True")?>([^<]+)<\/Param>/g)].map(p => p[1])];
+        }));
+    function send(event, raw, position, speed) {
+        const parameters = bindings.get(event).map(expression => {
+            const result = new Map();
+            runRpn(expression.replace(/\bp1\b/g, String(raw)) + " (>L:binding_result, number)", result);
+            return result.get("L:binding_result");
+        });
+        const values = new Map([["A:TRAILING EDGE FLAPS LEFT PERCENT", position], ["A:AIRSPEED INDICATED", speed]]);
+        const events = runRpn(code.replace(/\bp([0-3])\b/g, (_, index) => String(parameters[Number(index)])), values);
+        assert.equal(events.length, 1);
+        assert.equal(events[0].name, "K:FLAPS_CONTINUOUS_SET");
+        return events[0].value * 100 / 16383;
+    }
+    for (const [event, raw, position, speed, expected] of [
+        ["FLAPS_INCR", 1, 0, 0, 25],
+        ["FLAPS_INCR", 1, 37, 0, 50],
+        ["FLAPS_DECR", 1, 37, 100, 25],
+        ["FLAPS_DOWN", 0, 0, 100, 25],
+        ["FLAPS_DOWN", 0, 50, 100, 50],
+        ["FLAPS_UP", 0, 50, 100, 0],
+        ["AXIS_FLAPS_SET", 0, 0, 0, 50],
+        ["FLAPS_CONTINUOUS_SET", 0, 50, 0, 0],
+        ["FLAPS_CONTINUOUS_SET", 8191, 0, 0, 8191 * 100 / 16383],
+        ["FLAPS_CONTINUOUS_SET", 16383, 0, 100, 25],
+        ["FLAPS_CONTINUOUS_SET", 3277, 50, 100, 3277 * 100 / 16383]
+    ]) {
+        assert.ok(Math.abs(send(event, raw, position, speed) - expected) < 1e-8, event);
     }
 });
 
@@ -1906,19 +2944,32 @@ test("Classic tracks actual native charge with any source selected, without prox
     assert.equal(values.get("L:Lovis_Battery_Charge_Pct"), 60.25);
 });
 
-test("zero engine and hydraulic health retain their degraded wear rates", () => {
+test("zero engine health retains its degraded oil burn rate", () => {
     const { values, instrument } = fixture();
     values.set("L:Lovis_Wear_Eng1_Health", 0);
     values.set("L:Lovis_Wear_Eng2_Health", 0);
-    values.set("L:Lovis_Wear_Hyd_Health", 0);
     values.set("A:GENERAL ENG COMBUSTION:1", 1);
     values.set("A:GENERAL ENG COMBUSTION:2", 1);
-    instrument.lastGearPct = 0;
-    values.set("A:GEAR LEFT POSITION", 10);
     instrument.evaluateWearAndBathtub(3);
     assert.ok(Math.abs(values.get("L:Lovis_Eng1_Oil_Gal") - 28.9995) < 1e-8);
     assert.ok(Math.abs(values.get("L:Lovis_Eng2_Oil_Gal") - 28.9995) < 1e-8);
-    assert.ok(Math.abs(values.get("L:Lovis_Hyd_Fluid_Pct") - 99.8) < 1e-8);
+});
+
+test("normal gear and flap motion does not consume maintenance reserve", () => {
+    for (const health of [0, 70, 100]) {
+        const { values, instrument } = fixture();
+        values.set("L:Lovis_Wear_Hyd_Health", health);
+        values.set("L:Lovis_Hyd_Fluid_Pct", 80);
+        values.set("A:GEAR LEFT POSITION", 100);
+        instrument.evaluateWearAndBathtub(3);
+        values.set("A:GEAR LEFT POSITION", 0);
+        values.set("A:TRAILING EDGE FLAPS LEFT PERCENT", 25);
+        instrument.evaluateWearAndBathtub(3);
+        values.set("A:GEAR LEFT POSITION", 100);
+        values.set("A:TRAILING EDGE FLAPS LEFT PERCENT", 0);
+        instrument.evaluateWearAndBathtub(3);
+        assert.equal(values.get("L:Lovis_Hyd_Fluid_Pct"), 80, `health=${health}`);
+    }
 });
 
 test("wear cannot refill a depleted reservoir or repair a zero-health component", () => {
@@ -1931,7 +2982,6 @@ test("wear cannot refill a depleted reservoir or repair a zero-health component"
     }
     values.set("A:GENERAL ENG COMBUSTION:1", 1);
     values.set("A:GENERAL ENG COMBUSTION:2", 1);
-    instrument.lastGearPct = 0;
     values.set("A:GEAR LEFT POSITION", 10);
     instrument.evaluateWearAndBathtub(3);
     for (const name of ["L:Lovis_Eng1_Oil_Gal", "L:Lovis_Eng2_Oil_Gal",
@@ -1948,22 +2998,67 @@ test("wear cannot refill a depleted reservoir or repair a zero-health component"
     assert.equal(instrument.clampVar("L:Lovis_Eng1_Oil_Gal", -1, 5, 29), 4);
 });
 
-test("hydraulic XML wear cannot refill depleted fluid or repair zero health", () => {
+test("hydraulic bypass wear follows the flap valve, not the mechanical gear latch", () => {
+    for (const variant of ["classic", "retrofit"]) {
+        const xml = fs.readFileSync(path.join(root, "src", "maintenance", `${variant}-rpn.xml`), "utf8");
+        const block = xml.match(/<Update Id="hydraulic" Frequency="10">([\s\S]*?)<\/Update>/);
+        assert.ok(block, variant);
+        const code = decode(block[1].replace(/<!--[\s\S]*?-->/g, ""));
+        const makeValues = () => new Map([
+            ["E:SIMULATION TIME", 100.5], ["L:Lovis_Hyd_LastTime", 100],
+            ["A:GENERAL ENG RPM:1", 1000], ["A:GENERAL ENG RPM:2", 0],
+            ["L:Lovis_Hyd_Fluid_Pct", 80], ["L:Lovis_Wear_Hyd_Health", 60],
+            ["L:Lovis_Fault_Sys", 0], ["L:Lovis_Hyd_BypassTimer", 16],
+            ["L:FlapSelector", 0], ["L:FlapHandle", 1], ["L:DC3_Gear_latch", 1],
+            ["A:GEAR LEFT POSITION", 100], ["A:TRAILING EDGE FLAPS LEFT PERCENT", 0],
+            ["A:FLAPS HANDLE PERCENT", 0]
+        ]);
+        for (const selector of [0, 1]) {
+            const values = makeValues();
+            values.set("L:FlapSelector", selector);
+            runRpn(code, values);
+            assert.equal(values.get("L:Lovis_Hyd_BypassTimer"), 0, `${variant}: neutral`);
+            assert.equal(values.get("L:Lovis_Wear_Hyd_Health"), 60, `${variant}: neutral health`);
+            assert.equal(values.get("L:Lovis_Hyd_Fluid_Pct"), 80, `${variant}: neutral fluid`);
+            assert.equal(values.get("L:Lovis_Fault_Sys"), 0, `${variant}: neutral fault`);
+        }
+        for (const handle of [0, 2]) {
+            const values = makeValues();
+            values.set("L:FlapSelector", 1);
+            values.set("L:FlapHandle", handle);
+            values.set("A:TRAILING EDGE FLAPS LEFT PERCENT", 50);
+            values.set("A:FLAPS HANDLE PERCENT", 50);
+            runRpn(code, values);
+            assert.ok(Math.abs(values.get("L:Lovis_Wear_Hyd_Health") - 59.985) < 1e-8, `${variant}: commanded health`);
+            assert.ok(Math.abs(values.get("L:Lovis_Hyd_Fluid_Pct") - 79.99) < 1e-8, `${variant}: commanded fluid`);
+            assert.equal(values.get("L:Lovis_Fault_Sys"), 4, `${variant}: commanded fault`);
+        }
+        for (const [handle, position, speed] of [[0, 0, 0], [2, 100, 0], [2, 25, 98], [2, 50, 98]]) {
+            const values = makeValues();
+            values.set("L:FlapSelector", 1);
+            values.set("L:FlapHandle", handle);
+            values.set("A:TRAILING EDGE FLAPS LEFT PERCENT", position);
+            values.set("A:FLAPS HANDLE PERCENT", position);
+            values.set("A:AIRSPEED INDICATED", speed);
+            runRpn(code, values);
+            assert.equal(values.get("L:Lovis_Hyd_BypassTimer"), 0, `${variant}: normal travel limit`);
+            assert.equal(values.get("L:Lovis_Fault_Sys"), 0, `${variant}: no limit fault`);
+            assert.equal(values.get("L:Lovis_Wear_Hyd_Health"), 60, `${variant}: no limit wear`);
+            assert.equal(values.get("L:Lovis_Hyd_Fluid_Pct"), 80, `${variant}: no limit fluid loss`);
+        }
+    }
+});
+
+test("hydraulic XML bypass wear cannot repair zero health", () => {
     for (const file of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
         const xml = readCockpitRpn(file);
         const healthLine = xml.match(/\(L:Lovis_Wear_Hyd_Health, number\) 0\.03 l10 \* -[^\r\n]*\(&gt;L:Lovis_Wear_Hyd_Health, number\)/);
-        const seepage = xml.match(/\(L:Lovis_Hyd_Fluid_Pct, number\)\s+0\.015 \(L:Lovis_Wear_Hyd_Health, number\) 75 &lt; if\{ 2\.5 \* \} l0 \* -\s+[^\r\n]*\(&gt;L:Lovis_Hyd_Fluid_Pct, number\)/);
         assert.ok(healthLine, `${file}: missing bypass wear`);
-        assert.ok(seepage, `${file}: missing seepage`);
         for (const current of [0, 5, 10.01, 100]) {
             const health = new Map([["L:Lovis_Wear_Hyd_Health", current]]);
             runRpn("0.5 sp10 " + decode(healthLine[0]), health);
             assert.ok(Math.abs(health.get("L:Lovis_Wear_Hyd_Health") -
                 Math.max(Math.min(current, 10), current - 0.015)) < 1e-8, `${file}: health=${current}`);
-            const fluid = new Map([["L:Lovis_Hyd_Fluid_Pct", current], ["L:Lovis_Wear_Hyd_Health", 50]]);
-            runRpn("0.5 sp0 " + decode(seepage[0]), fluid);
-            assert.ok(Math.abs(fluid.get("L:Lovis_Hyd_Fluid_Pct") -
-                Math.max(Math.min(current, 10), current - 0.015 * 2.5 * 0.5)) < 1e-8, `${file}: fluid=${current}`);
         }
     }
 });
