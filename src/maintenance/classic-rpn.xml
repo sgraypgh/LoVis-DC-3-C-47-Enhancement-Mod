@@ -110,17 +110,17 @@
                                 0 (&gt;K:LIGHT_POTENTIOMETER_10_SET)
 
             (A:FUEL TANK SELECTOR:1,number) 0 == if{ 0 (&gt;L:LeftFuelSelector, number) }
-            (A:FUEL TANK SELECTOR:1,number) 4 == if{ 1 (&gt;L:LeftFuelSelector, number) }
+            (A:FUEL TANK SELECTOR:1,number) 4 == (A:FUEL TANK SELECTOR:1,number) 6 == or if{ 1 (&gt;L:LeftFuelSelector, number) }
             (A:FUEL TANK SELECTOR:1,number) 19 == (A:FUEL TANK SELECTOR:1,number) 2 ==  or if{ 2 (&gt;L:LeftFuelSelector, number) }
             (A:FUEL TANK SELECTOR:1,number) 20 == (A:FUEL TANK SELECTOR:1,number) 3 ==  or if{ 3 (&gt;L:LeftFuelSelector, number) }
-            (A:FUEL TANK SELECTOR:1,number) 5 == if{ 4 (&gt;L:LeftFuelSelector, number) }
+            (A:FUEL TANK SELECTOR:1,number) 5 == (A:FUEL TANK SELECTOR:1,number) 7 == or if{ 4 (&gt;L:LeftFuelSelector, number) }
 
 
             (A:FUEL TANK SELECTOR:2,number) 0 == if{ 0 (&gt;L:RightFuelSelector, number) }
-            (A:FUEL TANK SELECTOR:2,number) 4 == if{ 1 (&gt;L:RightFuelSelector, number) }
+            (A:FUEL TANK SELECTOR:2,number) 4 == (A:FUEL TANK SELECTOR:2,number) 6 == or if{ 1 (&gt;L:RightFuelSelector, number) }
             (A:FUEL TANK SELECTOR:2,number) 19 == (A:FUEL TANK SELECTOR:2,number) 2 == or if{ 2 (&gt;L:RightFuelSelector, number) }
             (A:FUEL TANK SELECTOR:2,number) 20 == (A:FUEL TANK SELECTOR:2,number) 3 == or if{ 3 (&gt;L:RightFuelSelector, number) }
-            (A:FUEL TANK SELECTOR:2,number) 5 == if{ 4 (&gt;L:RightFuelSelector, number) }
+            (A:FUEL TANK SELECTOR:2,number) 5 == (A:FUEL TANK SELECTOR:2,number) 7 == or if{ 4 (&gt;L:RightFuelSelector, number) }
 
             1 (&gt;L:SWITCH_starter, number)
 

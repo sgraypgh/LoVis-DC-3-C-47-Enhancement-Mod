@@ -284,8 +284,8 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                     !owner.get("GENERAL ENG STARTER:1","bool")&&!owner.get("GENERAL ENG STARTER:2","bool")&&
                     !owner.get("GENERAL ENG STARTER ACTIVE:1","bool")&&!owner.get("GENERAL ENG STARTER ACTIVE:2","bool");
                 var pending=[],routing=[
-                    {event:0,native:[0]},{event:6,native:[4]},{event:19,native:[2,19]},
-                    {event:20,native:[3,20]},{event:7,native:[5]}
+                    {event:0,native:[0]},{event:6,native:[4,6]},{event:19,native:[2,19]},
+                    {event:20,native:[3,20]},{event:7,native:[5,7]}
                 ];
                 this.gauge.lvarControls.forEach(function(control) {
                     var saved=this.gauge.readStore(control.key);
@@ -303,8 +303,14 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                                 !Number.isInteger(value)||value<0||value>=routing.length)
                                 error("invalid_legacy_fuel_selector:"+control.key);
                             if(this.meta.fuelSelectorRestoreEnabled===false) {
-                                owner.set(control.name,"number",value);
-                                console.error("LoVis restored cockpit fuel selector only; native routing was not changed: "+control.key);
+                                var selector="FUEL TANK SELECTOR:"+engine;
+                                var nativeSelector=owner.get(selector,"number");
+                                var nativePosition=routing.findIndex(function(route) {
+                                    return route.native.indexOf(nativeSelector)!==-1;
+                                });
+                                if(nativePosition<0)error("unsupported_native_fuel_selector:"+selector);
+                                owner.set(control.name,"number",nativePosition);
+                                console.warn("LoVis ignored saved cockpit fuel selector; indication follows native routing: "+control.key);
                                 return;
                             }
                             var selector="FUEL TANK SELECTOR:"+engine,route=routing[value];

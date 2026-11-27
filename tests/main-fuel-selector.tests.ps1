@@ -61,3 +61,79 @@ if ($script:sent -ne 1 -or $script:eventData -ne 19 -or ($script:stages -join ',
     throw 'Left selector test did not issue exactly one event with ordered trace.'
 }
 'PASS: main fuel selector test sends once and stops on uncertain or unsafe state.'
+
+$tokens = $null; $parseErrors = $null
+$runner = [System.Management.Automation.Language.Parser]::ParseFile(
+    (Join-Path $PSScriptRoot '..\tools\Test-MsfsFuelSystem.ps1'), [ref]$tokens, [ref]$parseErrors)
+if ($parseErrors.Count) { throw 'Fuel routing runner did not parse.' }
+foreach ($name in 'Get-Reading','Assert-RoutingStage','Get-IndicatedFuelPressure') {
+    $definition = $runner.FindAll({
+        param($node)
+        $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name
+    }, $true)
+    if (@($definition).Count -ne 1) { throw "Expected one $name definition." }
+    Invoke-Expression $definition[0].Extent.Text
+}
+function Assert-FuelStationary($Samples, [bool]$CartOn) {
+    if (-not $CartOn) { throw 'Routing checks must require CART.' }
+}
+foreach ($engine in 1,2) {
+    foreach ($case in @(
+        @{ position = 1; native = 6; quantity = 100 },
+        @{ position = 2; native = 19; quantity = 101 },
+        @{ position = 3; native = 20; quantity = 102 },
+        @{ position = 4; native = 7; quantity = 103 }
+    )) {
+        $r = @{
+            fuel_selector_left = 0; fuel_selector_right = 0
+            fuel_left_main_gallons = 101; fuel_right_main_gallons = 102
+            fuel_center_gallons = 100; fuel_center2_gallons = 103
+        }
+        foreach ($index in 1,2) {
+            $r["engine${index}_native_fuel_selector"] = 0
+            $r["engine${index}_fuel_available"] = 0
+            $r["engine${index}_selected_fuel_gallons"] = 0
+            foreach ($suffix in 'boost_switch','native_boost_on','custom_boost_on') {
+                $r["engine${index}_$suffix"] = 0
+            }
+        }
+        $selector = if ($engine -eq 1) { 'fuel_selector_left' } else { 'fuel_selector_right' }
+        $r[$selector] = $case.position
+        $r["engine${engine}_native_fuel_selector"] = $case.native
+        $r["engine${engine}_fuel_available"] = 1
+        $r["engine${engine}_selected_fuel_gallons"] = $case.quantity
+        $pair = @([pscustomobject]@{ readings = [pscustomobject]$r })
+        Assert-RoutingStage $pair $engine $case.position
+        $r["engine${engine}_selected_fuel_gallons"] = $case.quantity + 2
+        $rejected = $false
+        try { Assert-RoutingStage @([pscustomobject]@{ readings = [pscustomobject]$r }) $engine $case.position }
+        catch { $rejected = $true }
+        if (-not $rejected) { throw "Routing check accepted the wrong quantity for engine $engine." }
+    }
+}
+'PASS: routing checks match selected tank and reject incorrect quantities.'
+
+foreach ($engine in 1,2) {
+    foreach ($case in @(
+        @{ quantity = 0; combustion = 0; raw = 0; expected = 0 },
+        @{ quantity = 0; combustion = 1; raw = 15.5; expected = 15.5 },
+        @{ quantity = 0.001; combustion = 0; raw = 0; expected = 14.5 },
+        @{ quantity = 0.001; combustion = 1; raw = 15.5; expected = 18 }
+    )) {
+        $r = @{
+            maintenance_ready = 2
+            calculated_bus_volts = 29.62
+        }
+        $r["engine${engine}_fuel_pressure_gauge"] = $case.raw
+        $r["engine${engine}_native_boost_on"] = 1
+        $r["engine${engine}_fuel_pump_line_connected"] = 1
+        $r["engine${engine}_native_fuel_selector"] = 7
+        $r["engine${engine}_selected_fuel_gallons"] = $case.quantity
+        $r["engine${engine}_combustion"] = $case.combustion
+        $actual = Get-IndicatedFuelPressure ([pscustomobject]$r) $engine
+        if ([Math]::Abs($actual - $case.expected) -gt 0.0001) {
+            throw "Engine $engine modeled pressure $actual did not match $($case.expected) PSI."
+        }
+    }
+}
+'PASS: modeled boost pressure requires fuel in the selected tank.'

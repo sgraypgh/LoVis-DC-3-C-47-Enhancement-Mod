@@ -386,12 +386,49 @@ test("running boost indication adds 2.5 PSI without changing the engine-off or u
                     [`A:GENERAL ENG COMBUSTION:${engine}`, combustion],
                     [`A:GENERAL ENG FUEL PUMP ON:${engine}`, boost],
                     [`A:FUEL TANK SELECTOR:${engine}`, 1],
+                    [`A:FUEL SELECTED QUANTITY:${engine}`, 101],
                     [`A:LINE CONNECTION ON:Fuel_Pump_${engine + 4}_Line`, 1],
                     ["L:Lovis_Persistence_Ready", 2], ["L:Lovis_Calc_Bus_Volts", 28]
                 ]);
                 runRpn(code, values);
                 assert.equal(values.get("L:Test_FuelPressure"), expected, `${name}, engine ${engine}`);
                 assert.equal(values.get(`L:DUCKWORKS_FUEL${engine}_PRESSURE_ANIM`), raw);
+            }
+        }
+    }
+});
+
+test("fuel boost indication requires fuel in the selected tank", () => {
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const cockpit = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "model.common", name), "utf8");
+        for (const engine of [1, 2]) {
+            const animation = cockpit.match(new RegExp(
+                `<ANIM_NAME>GAUGE_ndl_eng${engine}_fuelpress<\\/ANIM_NAME>\\s*<ANIM_CODE>([\\s\\S]*?)<\\/ANIM_CODE>`));
+            assert.ok(animation);
+            const needle = parseStrictRpn(animation[1].replace(/<!--[\s\S]*?-->/g, ""));
+            for (const failedPump of [0, 1]) for (const customBoost of [0, 1]) {
+                for (const [quantity, combustion, raw, normalExpected] of [
+                    [0, 0, 0, 0], [0, 0, 7, 7], [0, 1, 15.5, 15.5],
+                    [0.001, 0, 0, 14.5], [0.001, 1, 15.5, 18]
+                ]) {
+                    const machine = new StrictRpnMachine({
+                        [`L:Lovis_Fail_EngFPump${engine}`]: failedPump,
+                        [`L:DUCKWORKS_FUEL${engine}_PRESSURE_ANIM`]: raw,
+                        [`A:GENERAL ENG COMBUSTION:${engine}`]: combustion,
+                        [`A:GENERAL ENG FUEL PUMP ON:${engine}`]: customBoost ? 0 : 1,
+                        [`L:Duckworks_Switch_Fuel_Pump_${engine}`]: customBoost,
+                        [`A:FUEL TANK SELECTOR:${engine}`]: 7,
+                        [`A:FUEL SELECTED QUANTITY:${engine}`]: quantity,
+                        [`A:LINE CONNECTION ON:Fuel_Pump_${engine + 4}_Line`]: 1,
+                        ["L:Lovis_Persistence_Ready"]: 2,
+                        ["L:Lovis_Calc_Bus_Volts"]: 29.62
+                    }).execute(needle);
+                    const expected = failedPump ? (quantity > 0 ? 12.5 : 0) : normalExpected;
+                    assert.deepEqual(machine.stack, [expected],
+                        `${name}, engine ${engine}, failed pump ${failedPump}, custom boost ${customBoost}, quantity ${quantity}`);
+                    assert.equal(machine.get(`L:DUCKWORKS_FUEL${engine}_PRESSURE_ANIM`), raw);
+                    assert.deepEqual(machine.events, []);
+                }
             }
         }
     }
@@ -1939,16 +1976,34 @@ test("external flap events command native travel and preserve retraction above r
     }
 });
 
-test("Classic restores right fuel selector for both native main-tank variants", () => {
-    const body = rpnCockpits[0].match(/(\(A:FUEL TANK SELECTOR:2,number\) 0 ==[\s\S]*?\(A:FUEL TANK SELECTOR:2,number\) 5 == if\{ 4 \(&gt;L:RightFuelSelector, number\) \})/);
+test("Classic restores right fuel selector for native tank variants", () => {
+    const body = rpnCockpits[0].match(/(\(A:FUEL TANK SELECTOR:2,number\) 0 ==[\s\S]*?\(A:FUEL TANK SELECTOR:2,number\) 7 == or if\{ 4 \(&gt;L:RightFuelSelector, number\) \})/);
     assert.ok(body, "Missing right fuel selector initialization");
-    for (const [native, expected] of [[0, 0], [4, 1], [2, 2], [19, 2], [3, 3], [20, 3], [5, 4]]) {
+    for (const [native, expected] of [[0, 0], [4, 1], [6, 1], [2, 2], [19, 2], [3, 3], [20, 3], [5, 4], [7, 4]]) {
         const values = new Map([
             ["A:FUEL TANK SELECTOR:2", native],
             ["L:RightFuelSelector", -1]
         ]);
         runRpn(decode(body[1]), values);
         assert.equal(values.get("L:RightFuelSelector"), expected, `native selector ${native}`);
+    }
+});
+
+test("both cockpit variants initialize auxiliary selector indications for observed native codes", () => {
+    for (const variant of ["classic", "retrofit"]) {
+        const source = fs.readFileSync(path.join(root, "src", "maintenance", `${variant}-rpn.xml`), "utf8");
+        for (const [engine, selector] of [[1, "LeftFuelSelector"], [2, "RightFuelSelector"]]) {
+            const lines = source.split(/\r?\n/).filter(line =>
+                line.includes(`(A:FUEL TANK SELECTOR:${engine},number)`) &&
+                line.includes(`(&gt;L:${selector}, number)`) &&
+                (line.includes(" 4 == ") || line.includes(" 5 == ")));
+            assert.equal(lines.length, 2);
+            for (const [native, expected] of [[4, 1], [6, 1], [5, 4], [7, 4]]) {
+                const values = new Map([[`A:FUEL TANK SELECTOR:${engine}`, native], [`L:${selector}`, -1]]);
+                runRpn(decode(lines.join("\n")), values);
+                assert.equal(values.get(`L:${selector}`), expected, `${variant}, engine ${engine}, native ${native}`);
+            }
+        }
     }
 });
 
@@ -2836,7 +2891,8 @@ test("Classic boost-pressure indications and failure bypass use modeled voltage 
                 [`L:Lovis_Fail_EngFPump${engine}`, 1],
                 [`A:GENERAL ENG FUEL PUMP ON:${engine}`, 1],
                 [`A:LINE CONNECTION ON:Fuel_Pump_${engine + 4}_Line`, 1],
-                [`A:FUEL TANK SELECTOR:${engine}`, 1]
+                [`A:FUEL TANK SELECTOR:${engine}`, 1],
+                [`A:FUEL SELECTED QUANTITY:${engine}`, 101]
             ]);
             runRpn(decode(pressure[1]) + " (>L:Test_FuelPressure, number)", values);
             assert.equal(values.get("L:Test_FuelPressure"), expected ? 12.5 : 0);
@@ -2846,6 +2902,7 @@ test("Classic boost-pressure indications and failure bypass use modeled voltage 
         const disconnected = new Map([
             ["L:Lovis_Persistence_Ready", 2], ["L:Lovis_Calc_Bus_Volts", 24],
             [`L:Lovis_Fail_EngFPump${engine}`, 1], [`L:Duckworks_Switch_Fuel_Pump_${engine}`, 1],
+            [`A:FUEL SELECTED QUANTITY:${engine}`, 101],
             [`A:FUEL TANK SELECTOR:${engine}`, 1], [`A:LINE CONNECTION ON:Fuel_Pump_${engine + 4}_Line`, 0]
         ]);
         runRpn(decode(pressure[1]) + " (>L:Test_FuelPressure, number)", disconnected);

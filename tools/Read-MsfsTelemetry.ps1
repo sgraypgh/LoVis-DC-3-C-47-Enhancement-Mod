@@ -200,6 +200,9 @@ foreach ($engine in 1,2) {
     $fields += ,@("engine${engine}_generator_connected", "LINE CONNECTION ON:$lineIndex", 'bool')
     $fields += ,@("engine${engine}_generator_bus_amps", "ELECTRICAL GENERATOR AMPS:$engine", 'amperes')
     $fields += ,@("engine${engine}_generator_bus_volts", "ELECTRICAL GENERATOR VOLTAGE:$engine", 'volts')
+    $fields += ,@("engine${engine}_generator_load_pct", "ELECTRICAL GENALT LOAD:$engine", 'percent')
+    $generator = if ($engine -eq 1) { 'LH_Alternator' } else { 'RH_Alternator' }
+    $fields += ,@("engine${engine}_generator_breaker_pulled", "ALTERNATOR BREAKER PULLED:'${generator}'_n", 'bool')
     $fields += ,@("engine${engine}_generator_online", "L:Lovis_Gen${engine}_Online", 'bool')
     $fields += ,@("engine${engine}_generator_failure_applied", "L:Lovis_Fail_Gen${engine}_Applied", 'bool')
     $fields += ,@("engine${engine}_generator_isolation_state", "L:1:Lovis_Gen${engine}_Isolation_State", 'number')
@@ -211,6 +214,7 @@ foreach ($engine in 1,2) {
         $fields += ,@("engine${engine}_fuel_valve", "GENERAL ENG FUEL VALVE:$engine", 'bool')
         $fields += ,@("engine${engine}_fuel_available", "RECIP ENG FUEL AVAILABLE:$engine", 'bool')
         $fields += ,@("engine${engine}_native_fuel_selector", "FUEL TANK SELECTOR:$engine", 'number')
+        $fields += ,@("engine${engine}_selected_fuel_gallons", "FUEL SELECTED QUANTITY:$engine", 'gallons')
         $fuelPumpLine = if ($engine -eq 1) { 5 } else { 6 }
         $fields += ,@("engine${engine}_fuel_pressure_gauge", "L:DUCKWORKS_FUEL${engine}_PRESSURE_ANIM", 'number')
         $fields += ,@("engine${engine}_fuel_pump_line_connected", "LINE CONNECTION ON:'Fuel_Pump_${fuelPumpLine}_Line'_n", 'bool')

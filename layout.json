@@ -2,8 +2,8 @@
     "content":  [
                     {
                         "path":  "LoVis DC-3 Electrical System Test Protocol.txt",
-                        "size":  215420,
-                        "date":  134401017608521010
+                        "size":  227434,
+                        "date":  134402960243418211
                     },
                     {
                         "path":  "LoVis DC-3 Master Flight Test Protocol.txt",
@@ -12,8 +12,8 @@
                     },
                     {
                         "path":  "readme.txt",
-                        "size":  209042,
-                        "date":  134402796322155471
+                        "size":  220509,
+                        "date":  134402960243284780
                     },
                     {
                         "path":  "ModelBehaviorDefs/LovisDC3/Engines.xml",
@@ -27,8 +27,8 @@
                     },
                     {
                         "path":  "html_ui/efb_ui/efb_apps/LovisDC3Logbook/LovisDC3Logbook.js",
-                        "size":  133881,
-                        "date":  134402796352462909
+                        "size":  134372,
+                        "date":  134402960302877949
                     },
                     {
                         "path":  "html_ui/efb_ui/efb_apps/LovisDC3Logbook/Assets/app-icon.svg",
@@ -87,8 +87,8 @@
                     },
                     {
                         "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/LovisPersistence.js",
-                        "size":  138110,
-                        "date":  134402796352452702
+                        "size":  138985,
+                        "date":  134402960302868001
                     },
                     {
                         "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/needle.png",
@@ -102,13 +102,13 @@
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/model.common/dc3_interior.xml",
-                        "size":  156380,
-                        "date":  134402270990480197
+                        "size":  156576,
+                        "date":  134402926457970622
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/model.common/dc3_interior_retrofit.xml",
-                        "size":  157388,
-                        "date":  134402270990561628
+                        "size":  157584,
+                        "date":  134402926458129792
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/dc3PAXL_interior.xml",

@@ -1825,13 +1825,37 @@ the two fresh preflight samples required before any proposed start.
 
 A V2 ELECTRICAL PACKAGE BUILD DISABLES AUTOMATIC FUEL SELECTOR EVENTS
 The package builder sets fuelSelectorRestoreEnabled=false. Saved cockpit
-selector values may still be projected while parked, but the packaged browser
-does not emit native selector events; historical journal markers are retained
-for review, and the native preflight still guards any selector-event request.
-This package guard exists only to keep the separate selector candidate from
-blocking electrical testing. It does not repair or validate fuel routing. The
-verified V2 package is now installed; restart MSFS before collecting live
-electrical readings. No live V2 readings have been taken yet.
+selector values are now projected from current native routing rather than
+restored independently; the packaged browser does not emit native selector
+events. Historical journal markers are retained for review, and the native
+preflight still guards any separately requested selector event. This package
+guard prevents stale cockpit indications but does not repair native routing.
+
+Pre-install read-only Classic snapshot, 2026-11-27: cockpit selectors 0/3,
+native selectors 0/0, main tanks 101/101 gallons, fuel availability 0/0,
+valves open, pumps off, bus 0 V and fuel-pressure indications 0 in two
+advancing samples. Aircraft stationary, parking brake set, engines/starters
+stopped, owner Ready=2 / stop reason=0.
+
+Post-install read-only check, 2026-11-27: after restarting MSFS, two advancing
+samples showed cockpit/native selectors 0/0, 101 gallons in each main tank,
+fuel availability 0/0, valves open, pumps off, bus 0 V and pressure
+indications 0. Owner Ready=2 / stop reason=0. This confirms the cockpit
+indication now follows native OFF routing; it does not establish fuel
+delivery. Both persisted generator relay-trip flags read 1. The guarded
+selector test stopped before any event. GENALT-load and named-alternator-
+breaker telemetry now satisfy the preflight's required readbacks. Two
+read-only samples show breaker flags 0/0, but the preflight correctly refuses
+because both persisted relay-trip flags are 1 (Engine 1 is reported first).
+Source review confirms these are persisted maintenance-owner values, set when
+sampled generator current exceeds an RPM-derived limit and cleared only at the
+generator selector's explicit RESET position; they were not reset. The earlier
+1.05-1.09 kt indicated-airspeed readings have settled; the latest two samples
+were 0.62 kt, within the guard's 1 kt stationary limit. No selector or pump
+event, relay reset, engine start or maintenance-record change was made. Do not
+bypass the guard or clear relay flags as part of this fuel test. Review the
+persisted flags before further powered testing. No powered load or boost-pump
+functional test was performed.
 
 A SAFE RECONCILIATION REQUIRES FURTHER IMPLEMENTATION AND APPROVAL
 The following is a design constraint, not an available recovery command:
@@ -3168,3 +3192,160 @@ V2 isolated source-loss check, MSFS 2024 1.9.24.0:
   not establish its internal cause or behavior in the DC-3. A v2 migration
   must not be presented as fixing charge realism until source-loss behavior,
   battery accounting and recovery are independently resolved.
+
+PARKED FUEL ROUTING AND BOOST-PUMP CHECK - NOVEMBER 27, 2026
+===========================================================
+A dedicated fuel-only preflight was used because the broad electrical guard
+had rejected the earlier fuel test on persisted generator relay-trip flags.
+This test did not read or reset those flags. The fuel-only preflight required
+the correct Classic aircraft, motion and ground checks, parking brake, stopped
+engines/starters/magnetos, ready owner, open fuel valves, healthy fuel state,
+connected pump lines, positive main-tank quantities, CART interlock speed,
+SHIP off and all tested controls initially off.
+
+With CART selected, the main bus was 29.620 V. Both cockpit selectors showed
+LEFT MAIN (2/2); both native selectors read 19, and both engines reported fuel
+available. Each boost pump was then tested by itself. The selected engine's
+native boost switch/pump readbacks changed 0 -> 1 -> 0 while the other engine
+remained off. The loaded cockpit gauge expression evaluated to 14.5 PSI for
+the active pump and 0 PSI for the inactive side, returning to 0 when each pump
+was switched off. This is the model's indicated gauge value, not an
+independent measurement of delivered fuel pressure.
+
+Cleanup verified CART, SHIP, both selectors, both pumps and the main bus OFF;
+native and cockpit selectors were 0/0, fuel availability 0/0, both main tanks
+remained at 101 gallons, and owner Ready=2 / stop reason=0. Engines and
+starters remained stopped. No engine start, fault injection, servicing,
+maintenance-record edit or generator reset occurred. The runner and its
+SimConnect control helper are workspace-only test tools and are not installed
+aircraft-package files. A read-only/precheck run sends no events; a live run
+requires explicit approval. Example precheck:
+  powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Test-MsfsFuelSystem.ps1 -ExpectedTitle "Douglas DC-3 Eastern N18124 - Pax Classic" -WhatIf
+Only after approval, use the same command with -Run.
+
+PARKED MAIN AND AUXILIARY ROUTING MATRIX - NOVEMBER 27, 2026
+===========================================================
+Each selector was tested independently with CART on, engines stopped, pumps
+off and the other selector OFF. LEFT MAIN, RIGHT MAIN, LEFT AUX and RIGHT AUX
+gave cockpit positions 2, 3, 1 and 4 and native readbacks 19, 20, 6 and 7
+on each engine. Fuel availability was 1 only for the selected engine, and
+selected quantities were 101, 101, 100 and 100 gallons. Equal left/right
+quantities prevent distinguishing individual tanks by quantity alone; native
+selector and quantity readbacks are not proof of running-engine delivery.
+Afterward both selectors, pumps, CART and bus were OFF, both main tanks
+remained at 101 gallons, both auxiliary tanks at 100 gallons, and owner
+Ready=2 / stop reason=0. No engine start or maintenance-record change occurred.
+
+The first attempt stopped on LEFT AUX because the runner expected native 4,
+while the simulator returned 6; cleanup verified all controls OFF. The
+corrected runner completed the matrix. The same observed 6/7 codes expose an
+initialization gap in the current installed owner and cockpit callbacks:
+the workspace fix recognizes 4/6 and 5/7 respectively, but has not yet been
+installed or verified by reload. Precheck with -RoutingMatrix -WhatIf; a live
+run requires separate explicit approval.
+
+Post-install follow-up, November 27, 2026: MSFS was reloaded after deployment.
+Two read-only snapshots confirmed cockpit/native OFF and owner Ready=2 /
+stop reason=0. The separately approved parked CART matrix passed all four
+selections on each engine with the opposite engine isolated, including native
+auxiliary codes 6 and 7. Cleanup verified selectors, pumps, CART and bus OFF,
+unchanged tank quantities 101/101/100/100 gallons and owner Ready=2 / stop
+reason=0. This does not test initialization with an auxiliary route already
+selected at load, nor engine-running delivery. No faults or maintenance
+changes were made. Crossfeed remains unchanged.
+
+ENGINE 2 RUNNING FUEL-PRESSURE CHECK - NOVEMBER 27, 2026
+===========================================================
+User-started on CART, RIGHT MAIN selected (cockpit 3 / native 20), parking
+brake set, Engine 1 stopped. At about 1,109 RPM, boost OFF / ON / OFF gave
+user-observed pressure 15.5 / 18 / 15.5 PSI. Five baseline, five boosted and
+three return-to-baseline read-only samples confirmed switch/pump states,
+fuel availability, stable RPM and raw gauge input about 15.26 PSI throughout.
+Right-main quantity decreased; left main stayed at 101 gallons. The observed
+boost delta agrees with the modeled 2.5-PSI indication, not a measured native
+delivery-pressure increase. Owner Ready=2 / stop reason=0 throughout.
+No faults or servicing were commanded. Engine 2 remained running under user
+control, with boost OFF; this is not an all-controls-OFF cleanup record.
+
+Engine 1 follow-up: user-started on CART, LEFT MAIN (cockpit 2 / native 19).
+At about 1,170-1,175 RPM, five boost-OFF, five isolated boost-ON and three
+return-to-OFF samples confirmed fuel availability and raw pressure about
+15.28 PSI. User-observed pressure was 15.5 / 18 / 15.5 PSI. Right engine
+remained running on RIGHT MAIN, boost OFF, raw pressure about 15.26 PSI.
+Both main quantities decreased; owner Ready=2 / stop reason=0 throughout.
+Both engines remained running under user control, both boost pumps OFF.
+
+Auxiliary follow-up: Engine 1 LEFT AUX (cockpit 1 / native 6), left boost ON,
+user-observed pressure 18 PSI. Five read-only samples showed left-auxiliary
+consumption, unchanged LEFT MAIN and RIGHT AUX, with Engine 2 on RIGHT MAIN.
+The user had difficulty locating RIGHT AUX during a tank change and Engine 1
+stopped. Later snapshots showed RIGHT MAIN with fuel available and no reported
+engine/pump fault; the shutdown transition was not captured. Do not infer a
+confirmed fuel-system failure or specific cause from this record.
+After mixture cutoff and boost OFF, the user located the small RIGHT AUX
+clickspot; two samples verified cockpit 4 / native 7 and 100 gallons selected.
+Engine 1 remained stopped, Engine 2 running on RIGHT MAIN. No assistant
+click or restart was sent. Running RIGHT AUX delivery remains untested.
+
+Later RIGHT AUX check: following a user-performed normal Engine 1 restart,
+RIGHT AUX with boost ON produced cockpit 4 / native 7, fuel availability
+and decreasing right-auxiliary quantity in five snapshots. LEFT MAIN and
+LEFT AUX stayed unchanged, with Engine 2 consuming RIGHT MAIN. User pressure
+was 18 PSI; raw input about 15.27 PSI, RPM settling toward 1,139.
+User returned Engine 1 to LEFT MAIN and boost OFF, observing 15.5 PSI.
+Three final samples verified both engines running, cockpit 2/3, native 19/20,
+availability 1/1, pumps OFF and owner Ready=2 / stop reason=0. The small
+RIGHT AUX hotspot worked; no model/clickspot changes were made. This does
+not cover Engine 2 auxiliary consumption or in-flight operation.
+
+Engine 2 auxiliary follow-up: five LEFT AUX and five RIGHT AUX read-only
+samples, with right boost ON and Engine 1 on LEFT MAIN, confirmed consumption
+from the selected auxiliary tank while the other auxiliary and RIGHT MAIN
+stayed unchanged. Cockpit/native positions were 1/6 and 4/7 respectively.
+RPM remained about 1,108, raw pressure about 15.26 PSI, user indication
+18 PSI. User returned Engine 2 to RIGHT MAIN and boost OFF, reporting
+15.5 PSI. Three final snapshots confirmed respective main tanks 19/20,
+both engines running, availability 1/1, pumps OFF and owner Ready=2 /
+stop reason=0. Both engines' auxiliary consumption is ground-tested;
+in-flight behavior remains unverified. No fault injection or servicing
+was commanded; engines remain under user control.
+
+EMPTY-SELECTED-TANK PRESSURE INDICATION - NOVEMBER 27, 2026
+===========================================================
+Offline regression reproduced 14.5 PSI with zero selected fuel, zero raw
+pressure and boost ON. The cockpit expressions for both engines and both
+variants now require selected quantity greater than zero before adding the
+boost floor/delta or showing pump-failure bypass pressure. With an empty
+selected tank the normal branch preserves raw pressure without adding a
+boost indication; the failure branch indicates zero. Tests also cover a
+small positive quantity, both native/custom boost flags and preserved normal
+boosted/unboosted behavior. No live fuel quantity or fault was changed.
+
+LIVE QUANTITY-GAUGE AND EMPTY-TANK FOLLOW-UP - NOVEMBER 27, 2026
+===========================================================
+After reload, user reported approximately half-full quantity indications
+for all four gauge-selector positions on CART, matching native main
+quantities 101/202 gallons and auxiliary quantities 100/200 gallons.
+Equal levels cannot distinguish individual tank mapping by this check alone.
+
+Fuel-panel attempts did not change native RIGHT AUX quantity. Under separate
+explicit approval, the test helper set only RIGHT AUX from 100 to 0 gallons.
+With Engine 1 selecting RIGHT AUX, both engines stopped and mixtures cutoff,
+left boost ON and CART supplying 29.620 V, user pressure was 0 PSI. Three
+read-only snapshots confirmed selected fuel 0, native fuel unavailable,
+raw pressure 0, boost ON and owner Ready=2 / stop reason=0.
+User switched pumps and CART OFF. The left selector still read RIGHT AUX,
+so the assistant completed the approved OFF cleanup and restored RIGHT AUX
+to 100 gallons. Two final snapshots verified quantities 101/101/100/100,
+selectors/pumps OFF, CART/SHIP/bus OFF and owner Ready=2 / stop reason=0.
+No engine start, fault injection or maintenance-record edit occurred.
+Live result covers the Classic left gauge; both gauges and cockpit variants
+are covered offline. Flight validation remains pending.
+
+FUEL SYSTEM COMPLETION STATUS - NOVEMBER 27, 2026
+===========================================================
+COMPLETE for normal operation, pending in-flight testing.
+Ground validation covers selection/routing, main and auxiliary consumption,
+boost-pressure response, quantity indications and empty-tank indication.
+Crossfeed remains unchanged. In-flight testing remains follow-up; fault
+and maintenance features are not completion gates for this scope.

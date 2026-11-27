@@ -2047,8 +2047,8 @@ test("electrical package preserves owner readiness without replaying saved fuel 
     for(let i=0;i<15;++i)await e.tick(0.2);
     assert.equal(driver.owner.phase,"ready",driver.owner.reason);
     assert.equal(e.gauge.cockpitRestored,true);
-    assert.equal(e.a.vars.get("LeftFuelSelector").value,2);
-    assert.equal(e.a.vars.get("RightFuelSelector").value,3);
+    assert.equal(e.a.vars.get("LeftFuelSelector").value,0);
+    assert.equal(e.a.vars.get("RightFuelSelector").value,0);
     assert.equal(e.native.get("FUEL TANK SELECTOR:1"),0);
     assert.equal(e.native.get("FUEL TANK SELECTOR:2"),0);
     assert.equal(driver.owner.state.log.length,1);
@@ -2056,6 +2056,38 @@ test("electrical package preserves owner readiness without replaying saved fuel 
     assert.equal(e.requests.filter(request=>request.operation==="publish")
         .flatMap(request=>request.body.outputs)
         .some(output=>output.name==="K:FUEL_SELECTOR_SET"||output.name==="K:FUEL_SELECTOR_2_SET"),false);
+});
+test("disabled fuel selector restore derives cockpit indications from native routing",async t=>{
+    const options={fuelSelectorRestoreEnabled:false},e=browserSetup(t,options);
+    e.stores.set("LOVIS_DC3_FUEL_L","0");e.stores.set("LOVIS_DC3_FUEL_R","0");
+    e.native.set("FUEL TANK SELECTOR:1",19);e.native.set("FUEL TANK SELECTOR:2",20);
+    await e.tick();const driver=e.driver();driver.makeOwner();
+    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        controls:meta.controls.map(()=>0),log:[]};
+    initial.values.splice(0,4,28,28,99,99);
+    await driver.start("create",initial);
+    for(let i=0;i<15;++i)await e.tick(0.2);
+    assert.equal(driver.owner.phase,"ready",driver.owner.reason);
+    assert.equal(e.a.vars.get("LeftFuelSelector").value,2);
+    assert.equal(e.a.vars.get("RightFuelSelector").value,3);
+    assert.equal(e.native.get("FUEL TANK SELECTOR:1"),19);
+    assert.equal(e.native.get("FUEL TANK SELECTOR:2"),20);
+    assert.equal(e.a.keyEvents.some(event=>event.id===65536+426||event.id===65536+987),false);
+});
+test("disabled fuel selector restore recognizes observed Classic auxiliary routing",async t=>{
+    const options={fuelSelectorRestoreEnabled:false},e=browserSetup(t,options);
+    e.stores.set("LOVIS_DC3_FUEL_L","0");e.stores.set("LOVIS_DC3_FUEL_R","0");
+    e.native.set("FUEL TANK SELECTOR:1",6);e.native.set("FUEL TANK SELECTOR:2",7);
+    await e.tick();const driver=e.driver();driver.makeOwner();
+    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        controls:meta.controls.map(()=>0),log:[]};
+    initial.values.splice(0,4,28,28,99,99);
+    await driver.start("create",initial);
+    for(let i=0;i<15;++i)await e.tick(0.2);
+    assert.equal(driver.owner.phase,"ready",driver.owner.reason);
+    assert.equal(e.a.vars.get("LeftFuelSelector").value,1);
+    assert.equal(e.a.vars.get("RightFuelSelector").value,4);
+    assert.equal(e.a.keyEvents.some(event=>event.id===65536+426||event.id===65536+987),false);
 });
 test("native fuel event requires a saved journal before dispatch",async t=>{
     const options={},e=browserSetup(t,options);
@@ -2115,6 +2147,7 @@ test("cold fuel restoration does not change routing while aircraft is moving or 
 test("cold fuel restoration maps both selectors and confirms both variants",async t=>{
     for(const entry of [
         {variant:"Classic",left:2,right:3,leftEvent:19,rightEvent:20,leftRead:19,rightRead:20},
+        {variant:"Classic",left:1,right:4,leftEvent:6,rightEvent:7,leftRead:6,rightRead:7},
         {variant:"Retrofit",left:1,right:4,leftEvent:6,rightEvent:7,leftRead:4,rightRead:5}
     ]) {
         const options={},e=browserSetup(t,options);

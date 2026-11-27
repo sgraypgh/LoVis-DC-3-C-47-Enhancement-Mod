@@ -3075,12 +3075,12 @@
                     (L:Lovis_Fail_EngFPump1, bool) if{
                         (A:GENERAL ENG FUEL PUMP ON:1, bool) (L:Duckworks_Switch_Fuel_Pump_1, bool) or
                         (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 14.5 &gt; and 1 (A:LINE CONNECTION ON:'Fuel_Pump_5_Line'_n, bool) and and
-                        (A:FUEL TANK SELECTOR:1, enum) 0 != and if{ 12.5 } els{ 0 }
+                        (A:FUEL TANK SELECTOR:1, enum) 0 != and (A:FUEL SELECTED QUANTITY:1, gallons) 0 &gt; and if{ 12.5 } els{ 0 }
                     } els{
                         (L:DUCKWORKS_FUEL1_PRESSURE_ANIM)
                         (A:GENERAL ENG FUEL PUMP ON:1, bool) (L:Duckworks_Switch_Fuel_Pump_1, bool) or
                         (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 14.5 &gt; and 1 (A:LINE CONNECTION ON:'Fuel_Pump_5_Line'_n, bool) and and
-                        (A:FUEL TANK SELECTOR:1, enum) 0 != and if{
+                        (A:FUEL TANK SELECTOR:1, enum) 0 != and (A:FUEL SELECTED QUANTITY:1, gallons) 0 &gt; and if{
                             (A:GENERAL ENG COMBUSTION:1, bool) if{ 2.5 + } els{ 14.5 max }
                         } els{
                             <!-- Unbaffled Aux Tank Pickup Unporting when <15 gal & pitch >10 deg without Boost Pump -->
@@ -3104,12 +3104,12 @@
                     (L:Lovis_Fail_EngFPump2, bool) if{
                         (A:GENERAL ENG FUEL PUMP ON:2, bool) (L:Duckworks_Switch_Fuel_Pump_2, bool) or
                         (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 14.5 &gt; and 1 (A:LINE CONNECTION ON:'Fuel_Pump_6_Line'_n, bool) and and
-                        (A:FUEL TANK SELECTOR:2, enum) 0 != and if{ 12.5 } els{ 0 }
+                        (A:FUEL TANK SELECTOR:2, enum) 0 != and (A:FUEL SELECTED QUANTITY:2, gallons) 0 &gt; and if{ 12.5 } els{ 0 }
                     } els{
                         (L:DUCKWORKS_FUEL2_PRESSURE_ANIM)
                         (A:GENERAL ENG FUEL PUMP ON:2, bool) (L:Duckworks_Switch_Fuel_Pump_2, bool) or
                         (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 14.5 &gt; and 1 (A:LINE CONNECTION ON:'Fuel_Pump_6_Line'_n, bool) and and
-                        (A:FUEL TANK SELECTOR:2, enum) 0 != and if{
+                        (A:FUEL TANK SELECTOR:2, enum) 0 != and (A:FUEL SELECTED QUANTITY:2, gallons) 0 &gt; and if{
                             (A:GENERAL ENG COMBUSTION:2, bool) if{ 2.5 + } els{ 14.5 max }
                         } els{
                             <!-- Unbaffled Aux Tank Pickup Unporting when <15 gal & pitch >10 deg without Boost Pump -->
