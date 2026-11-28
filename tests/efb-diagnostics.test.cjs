@@ -719,6 +719,42 @@ test("system subtabs retain selection, read only the displayed system and never 
     assert.deepEqual(f.writes, []);
 });
 
+test("icing diagnostics report wing, windshield, and prop de-ice states without writes", () => {
+    const f = fixture();
+    f.values.set("STRUCTURAL DEICE SWITCH", 1);
+    f.values.set("WINDSHIELD DEICE SWITCH", 1);
+    f.values.set("PROP DEICE SWITCH:1", 1);
+    f.values.set("CIRCUIT ON:Prop_Deice", 1);
+    f.values.set("GENERAL ENG RPM:1", 2100);
+    f.values.set("GENERAL ENG RPM:2", 2200);
+    f.page.onAfterRender(null);
+    f.tabs[3].onclick();
+    f.systems.find(button => button.dataset.system === "icing").onclick();
+    let body = f.root.querySelector("#diagnostics-body").innerHTML;
+    assert.match(body, /Wing de-ice switch<\/td><td colspan="2" class="ink-ok"[^>]*>ON/);
+    assert.match(body, /De-icer pressure \(steady gauge estimate\)<\/td><td colspan="2">8\.3 PSI<\/td>/);
+    assert.match(body, /Windshield de-ice switch<\/td><td colspan="2" class="ink-ok"[^>]*>ON/);
+    assert.match(body, /Propeller de-ice switch<\/td><td colspan="2" class="ink-ok"[^>]*>ON/);
+    assert.match(body, /Prop de-ice circuit power<\/td><td colspan="2" class="ink-ok"[^>]*>ON/);
+    assert.match(body, /GENERAL ENG RPM:1/);
+    assert.match(f.root.querySelector("#diagnostics-notes").textContent,
+        /Prop circuit power confirms electrical supply only, not prop ice removal/);
+
+    f.values.set("STRUCTURAL DEICE SWITCH", 0);
+    f.values.set("WINDSHIELD DEICE SWITCH", 0);
+    f.values.set("PROP DEICE SWITCH:1", 0);
+    f.values.set("CIRCUIT ON:Prop_Deice", 0);
+    f.values.set("GENERAL ENG RPM:1", NaN);
+    f.values.set("GENERAL ENG RPM:2", NaN);
+    f.tick();
+    body = f.root.querySelector("#diagnostics-body").innerHTML;
+    assert.match(body, /De-icer pressure \(steady gauge estimate\)<\/td><td colspan="2">0\.0 PSI<\/td>/);
+    assert.match(body, /Windshield de-ice switch<\/td><td colspan="2">OFF/);
+    assert.match(body, /Propeller de-ice switch<\/td><td colspan="2">OFF/);
+    assert.match(body, /Prop de-ice circuit power<\/td><td colspan="2">OFF/);
+    assert.deepEqual(f.writes, []);
+});
+
 test("electrical diagnostics route v2 component reads through the indexed owner reader", () => {
     const routed = [];
     const f = fixture(true, {
@@ -875,6 +911,7 @@ test("service and shop pages distinguish empty or failed values from unavailable
     assert.match(fluids, /ENG 2 OIL TANK<\/span><span class="">N\/A/);
     assert.match(health, /GEN 1 BRUSHES<\/span><span class="ink-red">0%/);
     assert.match(health, /GEN 2 BRUSHES<\/span><span class="">N\/A/);
+    assert.match(health, /DE-ICE BOOTS<\/span><span class="">NOT TRACKED<\/span>/);
     const missing = fixture(false);
     missing.page.onAfterRender(null);
     assert.match(missing.root.querySelector("#fluids-grid").innerHTML, /ENG 1 OIL TANK<\/span><span class="">N\/A/);
@@ -884,6 +921,7 @@ test("service and shop pages distinguish empty or failed values from unavailable
     f.tick();
     assert.match(f.root.querySelector("#health-grid").innerHTML, /GEN 1 BRUSHES<\/span><span class="">N\/A/);
     assert.equal(f.errors.length, 1);
+    assert.deepEqual(f.writes, []);
     f.values.set("L:Lovis_Wear_Gen1_Health", 99);
     f.tick();
     assert.match(f.root.querySelector("#health-grid").innerHTML, /GEN 1 BRUSHES<\/span><span class="ink-ok">99%/);

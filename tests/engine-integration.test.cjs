@@ -576,7 +576,7 @@ function runRpn(code, values) {
     };
     const binary = {
         "+": (a, b) => a + b, "-": (a, b) => a - b, "*": (a, b) => a * b,
-        "/": (a, b) => a / b, "min": Math.min, "max": Math.max,
+        "/": (a, b) => a / b, "%": (a, b) => a % b, "min": Math.min, "max": Math.max,
         ">": (a, b) => Number(a > b), "<": (a, b) => Number(a < b),
         ">=": (a, b) => Number(a >= b), "<=": (a, b) => Number(a <= b),
         "==": (a, b) => Number(a === b), "!=": (a, b) => Number(a !== b),
@@ -1311,6 +1311,32 @@ test("Sperry differential gauge reaches its regulated indication when both valve
             runRpn(code, values);
             assert.equal(values.get("L:Test_Sperry_Diff"), expected, name);
         }
+    }
+});
+
+test("de-icer pressure gauge uses an eight-second stage proxy in both variants", () => {
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const source = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "model.common", name), "utf8");
+        const component = source.match(/<Component ID="Lovis_Deice_Boot_Cycle_Overrides">([\s\S]*?)<\/Component>/);
+        assert.ok(component, `${name}: missing de-icer gauge component`);
+        const gauge = component[1].match(/<ANIM_CODE>([\s\S]*?)<\/ANIM_CODE>/);
+        assert.ok(gauge, `${name}: missing de-icer gauge animation`);
+        const code = decode(gauge[1]) + " (>L:Test_Deice_Gauge, number)";
+        const readAt = (time, rpm = 2500, switchState = 1) => {
+            const values = new Map([
+                ["A:STRUCTURAL DEICE SWITCH", switchState],
+                ["A:GENERAL ENG RPM:1", rpm], ["A:GENERAL ENG RPM:2", 0],
+                ["E:SIMULATION TIME", time]
+            ]);
+            runRpn(code, values);
+            return values.get("L:Test_Deice_Gauge");
+        };
+        assert.equal(readAt(7.99), 90, `${name}: no pulse before the 8-second boundary`);
+        assert.equal(readAt(8), 75, `${name}: 1.5 PSI dip at the 8-second boundary`);
+        assert.equal(readAt(9.21), 90, `${name}: pulse ends after 1.2 seconds`);
+        assert.equal(readAt(16), 75, `${name}: next stage pulse occurs at 16 seconds`);
+        assert.equal(readAt(8, 550), 0, `${name}: low-RPM gate`);
+        assert.equal(readAt(8, 2500, 0), 0, `${name}: switch gate`);
     }
 });
 

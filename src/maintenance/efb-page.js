@@ -7,7 +7,7 @@
         ["hydraulic", "HYDRAULICS", "System pressure and reservoir are modular readbacks. Scaled pressure proxies are not PSI. Flap caches and cowl targets are not proof of native actuation."],
         ["fuel", "FUEL", "Compare pilot selectors/mixture and boost commands with native selector and pump readback. Selector codes are raw values; this view does not change fuel routing."],
         ["avionics", "AVIONICS", "Circuit power does not certify individual radio operation or warning-lamp rendering. Radio and decision heights are native inputs, not a corrected instrument calibration."],
-        ["icing", "ICING", "Carb ice is the LoVis model percentage. Pitot switch and circuit power are separate readings; neither certifies a calibrated thermal or icing model."]
+        ["icing", "ICING", "Carb ice is the LoVis model percentage. Wing, windshield, and prop de-ice switches are native states. De-icer pressure is a steady RPM-derived gauge estimate; the cockpit needle's cyclic pulse is not synchronized here. Neither the estimate nor switch state proves boot inflation or ice removal. Prop circuit power confirms electrical supply only, not prop ice removal."]
     ];
 
     function readNativeSimVar(name, unit) {
@@ -624,11 +624,12 @@
                 ["GEN 1 BRUSHES", read("L:Lovis_Wear_Gen1_Health")], ["GEN 2 BRUSHES", read("L:Lovis_Wear_Gen2_Health")],
                 ["WING FLAPS", read("L:Lovis_Wear_Flap_Health")], ["LANDING GEAR", read("L:Lovis_Wear_Gear_Health")],
                 ["HYD SEALS/LINES", read("L:Lovis_Wear_Hyd_Health")], ["VACUUM PUMP", read("L:Lovis_Wear_Vac_Health")],
+                ["DE-ICE BOOTS", "NOT TRACKED", ""],
                 ["WHEEL BRAKES", read("L:Lovis_Wear_Brakes_Health")], ["PLUG FOUL L/R", Math.round(g("L:Lovis_Plug_Foul_1")) + "% / " + Math.round(g("L:Lovis_Plug_Foul_2")) + "%"]
             ];
-            root.querySelector("#health-grid").innerHTML = items.map(([lbl, v]) => {
+            root.querySelector("#health-grid").innerHTML = items.map(([lbl, v, statusClass]) => {
                 if (v === null) return `<div class="lovis-row"><span>${lbl}</span><span class="">N/A</span></div>`;
-                if (typeof v === "string") return `<div class="lovis-row"><span>${lbl}</span><span class="ink-ok">${v}</span></div>`;
+                if (typeof v === "string") return `<div class="lovis-row"><span>${lbl}</span><span class="${statusClass === undefined ? "ink-ok" : statusClass}">${v}</span></div>`;
                 return `<div class="lovis-row"><span>${lbl}</span><span class="${this.cls(v,75,45)}">${v.toFixed(0)}%</span></div>`;
             }).join("");
 
@@ -739,6 +740,25 @@
                 values: [colored(read(name, unit), format, classify, "td", ' colspan="2"')],
                 source: source([name], unit)
             });
+            const deicePressureIndication = () => {
+                const switchState = read("STRUCTURAL DEICE SWITCH", "bool");
+                let pressure = null;
+                if (switchState === 0) {
+                    pressure = 0;
+                } else if (switchState === 1) {
+                    const rpm1 = read("GENERAL ENG RPM:1", "rpm");
+                    const rpm2 = read("GENERAL ENG RPM:2", "rpm");
+                    if (rpm1 !== null && rpm2 !== null) {
+                        const maxRpm = Math.max(rpm1, rpm2);
+                        pressure = maxRpm > 600 ? Math.min(maxRpm / 26.5, 90) / 10 : 0;
+                    }
+                }
+                return {
+                    values: [colored(pressure, value => number(value, 1, " PSI"), () => "", "td", ' colspan="2"')],
+                    source: source(["STRUCTURAL DEICE SWITCH", "GENERAL ENG RPM:1", "GENERAL ENG RPM:2"],
+                        "bool / rpm; modeled steady gauge indication")
+                };
+            };
             const boostRows = () => [
                 ["Boost switch", engine(i => "GENERAL ENG FUEL PUMP SWITCH:" + i, "bool", flag, active)],
                 ["Native boost on", engine(i => "GENERAL ENG FUEL PUMP ON:" + i, "bool", flag, active)],
@@ -872,6 +892,11 @@
                 ],
                 icing: () => [
                     ["Ambient temperature", shared("AMBIENT TEMPERATURE", "Celsius", v => number(v, 1, " C"))],
+                    ["Wing de-ice switch", shared("STRUCTURAL DEICE SWITCH", "bool", flag, active)],
+                    ["De-icer pressure (steady gauge estimate)", deicePressureIndication()],
+                    ["Windshield de-ice switch", shared("WINDSHIELD DEICE SWITCH", "bool", flag, active)],
+                    ["Propeller de-ice switch", shared("PROP DEICE SWITCH:1", "bool", flag, active)],
+                    ["Prop de-ice circuit power", shared("CIRCUIT ON:Prop_Deice", "bool", flag, active)],
                     ["LoVis carb ice", engine(i => "L:Lovis_Carb_Ice_" + i, "number", v => number(v, 2, "%"), carbIce)],
                     ["Pitot heat switch", shared("PITOT HEAT", "bool", flag, active)],
                     ["Pitot circuit power", shared("CIRCUIT ON:Pitot_Heat", "bool", flag, active)],

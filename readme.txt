@@ -25,13 +25,13 @@ Mod name: Duckworks Engine Starting Mod
   Purpose: Simulates corrected engine start procedures not requiring Auto-Rich mixture setting before engine start.
   Status: Used in conjuction with the Lovis DC-3 Mod
 
-Mod name: Duckworks Castering Tailwheel and Icing Mod
+Mod name: Duckworks Icing Mod
   Author: Duckworks
-  Version: No version number listed
-  Community package folder: E:\Microsoft Flight Simulator\MSFS Addons\Aircraft\zzzzz-duckworks-castering-icing-dc-3
+  Version: 0.2.3
+  Community package folder: E:\Microsoft Flight Simulator\MSFS Addons\Aircraft\zzzz-duckworks-icing-dc-3
   Download: Obtain from the original mod source; temporary Discord link removed.
-  Purpose: Castering wheel and icing improvements
-  Status: Used in conjuction with the Lovis DC-3 Mod
+  Purpose: Standalone icing changes; tailwheel caster settings are supplied by Duckworks DC-3.
+  Status: Used in conjunction with the Lovis DC-3 Mod.
 
 Livery:
   Name and author: DC-3 PCA NC25693 by jamespejam
@@ -39,7 +39,10 @@ Livery:
   Community folder: E:\Microsoft Flight Simulator\MSFS Addons\Liveries\Aircraft Liveries\DC-3\DC3-PennsylvaniaCentral_NC25693
   Download page: https://flightsim.to/addon/69681/douglas-dc-3-pennsylvania-central-airlines
 
-Dependency status: Used together; not yet tested separately.
+Dependency status: Duckworks DC-3, Engine Starting, standalone Icing and LoVis are used
+together. The Duckworks base already supplies the tailwheel caster settings; the
+standalone Icing package remains installed. The combined castering/icing package
+has been removed. The standalone Icing package has not been live-tested separately.
 
 CURRENT ELECTRICAL SOURCE STATUS - V2 MIGRATION CANDIDATE
 The repository systems.cfg has been migrated to MSFS 2024 modular electrical
@@ -972,6 +975,11 @@ AVIONICS or ICING. Engine remains the default; the chosen system is retained
 while this EFB page instance is open. Only the displayed system is polled,
 using the existing half-second refresh. Diagnostics never write controls,
 service commands, failures or maintenance records.
+Icing includes native wing, windshield, and propeller de-ice switch readbacks,
+the prop-deice circuit state, and a modeled steady wing pressure-gauge estimate
+derived from maximum engine RPM, capped at 9 PSI. The cockpit needle's cyclic
+pulse is not synchronized in the EFB. Switch states and circuit power are not
+direct measurements of boot inflation, windshield heating, or prop-ice removal.
 Each row shows the exact native SimVar or LoVis/model LVar name and read unit.
 System-wide readings span the left/right columns. Electrical includes source
 masters, native battery current, custom reserve, voltage/brightness, generator
@@ -1666,35 +1674,30 @@ Target System  : De-Icing Pressure Indicator (GAUGE_ndl_eng2_HydPress)
 Component ID   : Lovis_Deice_Boot_Cycle_Overrides (Appended to interior XMLs)
 Aircraft Variant: Aeroplane Heaven Douglas DC-3 / C-47 (Classic & Retrofit)
 Framework      : Microsoft Flight Simulator (MSFS) XML Model Behavior 
-Calibration Ref: Type G-2 De-Icer Pressure Specification (7.5 - 8.5 PSI Oper.)
+Gauge Face      : 7.5 - 8.5 PSI green arc; 9.0 PSI redline
 
 --------------------------------------------------------------------------------
 1. SUMMARY OF OVERHAUL
 --------------------------------------------------------------------------------
-This modification completely strips away the stock, simplified background 
-hydraulic logic preset by the developer (which relied on a slow-building 
-accumulator variable 'L:totalhydraulicpress') and implements an authentic, 
-historically accurate dual engine-driven pneumatic manifold system with 
-Goodrich Type G-2 distributor valve boot inflation pulsation.
+This component models the de-icer pressure indication from the structural
+de-ice switch and engine RPM. It is a gauge animation, not a custom pneumatic
+manifold or distributor simulation.
 
-The indicator gauge now simulates the physical mechanics of vacuum/pressure 
-pumps (such as classic Pesco engine pumps) cross-fed through a check-valve 
-manifold to drive the wing and tail surface de-icing boots.
+The American Airlines DC3-277B handbook (printed pages 157-160) describes
+Goodrich de-icer shoes supplied through an Eclipse M3354 distributor, with
+five stages per 40-second rotation. That Wright-powered installation is a
+reference comparator, not confirmation of the P&W-powered simulator fit.
 
 --------------------------------------------------------------------------------
 2. COMPONENT LOGIC & SYSTEM MECHANICS
 --------------------------------------------------------------------------------
-* MASTER SYSTEM GATEWAY
-  The entire logic chain is isolated behind the 'A:STRUCTURAL DEICE SWITCH' 
-  (Wing/Surface De-ice). If the switch is toggled OFF, air pressure safely 
-  vents and the gauge stays seated at 0 PSI.
+* GAUGE SWITCH GATE
+  The indication is gated by 'A:STRUCTURAL DEICE SWITCH'. With the switch OFF,
+  this gauge model reads 0 PSI; it does not establish actual manifold pressure.
 
-* DUAL ENGINE PARALLEL REDUNDANCY
-  The code reads the live rotational speeds of both powerplants simultaneously. 
-  By running a stack 'max' comparison, the system simulates a parallel check-valve 
-  manifold. If Engine 1 or Engine 2 fails, experiences power loss, or is feathered, 
-  the remaining operational engine continuously backfills air volume to prevent 
-  a pneumatic collapse. 
+* TWO-ENGINE RPM PROXY
+  The code uses the higher engine RPM to estimate the gauge indication. This is
+  not a model of pump flow, check-valve behavior, or pneumatic redundancy.
 
 * DYNAMIC THROTTLE SCALING
   The fixed, snapping steps from earlier iterations have been replaced with a 
@@ -1706,20 +1709,20 @@ manifold to drive the wing and tail surface de-icing boots.
   - Flight Idle (~1000 RPM)    : ~3.7 PSI (Needle idles below target green arc)
   - Cruise Power (~2100 RPM)   : ~7.9 PSI (Needle centers perfectly in green arc)
 
-* REAL-WORLD PRESSURE BYPASS (REDLINE CAP)
-  On the real DC-3, a pressure relief safety valve keeps lines from bursting at 
-  high manifold pressures. The script introduces a strict '90 min' ceiling clamp. 
-  Even at high takeoff settings or max 3500 RPM tests, the needle caps flawlessly 
-  at 9.0 PSI—aligning precisely with the red warning line on the Type G-2 dial face.
+* GAUGE REDLINE CAP
+  The indication is capped at 9.0 PSI, matching the cockpit gauge's redline.
+  This display cap does not simulate a pressure-relief valve.
 
-* DISTRIBUTOR VALVE BOOT INFLATION PULSATION (7-SECOND CYCLE)
-  Simulates the electric distributor valve cycling inflation air between the 
-  wing and tail stabilizer boots every 7 seconds ('E:SIMULATION TIME, seconds 7 %'). 
-  During each 1.2-second boot inflation shift, manifold pressure dips smoothly 
-  by ~1.5 PSI (15 animation steps) before recovering back into the green arc.
+* EIGHT-SECOND GAUGE STAGE PROXY
+  The R8 handbook describes five stages in a 40-second distributor rotation.
+  An even stage spacing implies an 8-second interval; the XML uses that interval
+  for a gauge-only pulse on the global simulation clock, not a phase-locked
+  distributor cycle. The pulse dips 1.5 PSI (15 animation steps) for 1.2 seconds.
+  Its amplitude and duration are provisional, and the gauge animation does not
+  sequence boots or prove inflation or ice removal.
 
 --------------------------------------------------------------------------------
-3. VERIFIED DE-ICING XML CODE BLOCK
+3. CURRENT DE-ICING GAUGE XML
 --------------------------------------------------------------------------------
 <Component ID="Lovis_Deice_Boot_Cycle_Overrides">
     <UseTemplate Name="AH_GT_Part_Anim">
@@ -1729,7 +1732,7 @@ manifold to drive the wing and tail surface de-icing boots.
                 (A:GENERAL ENG RPM:1, rpm) (A:GENERAL ENG RPM:2, rpm) max s0
                 l0 600 &gt; if{
                     l0 26.5 / 90 min
-                    (E:SIMULATION TIME, seconds) 7 % 1.2 &lt; if{ 15 - }
+                    (E:SIMULATION TIME, seconds) 8 % 1.2 &lt; if{ 15 - }
                     0 max
                 } els{
                     0
@@ -2808,8 +2811,9 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
     lifetime landing cycles, and hours remaining until the next 10-hour
     inspection ('INSP DUE' / 'OVERDUE!').
   - Tab II (Shop Overhaul): Displays live condition percentages for all 11
-    powerplant and airframe components, spark plug fouling %, and active
-    discrepancies. When parked on the ground (< 50 RPM, Parking Brake ON),
+    powerplant and airframe components, spark plug fouling %, the untracked
+    de-icing boots entry, and active discrepancies. Boots have no LoVis health or
+    wear model. When parked on the ground (< 50 RPM, Parking Brake ON),
     three ground-crew buttons execute signed shop actions:
     - '10-HR INSPECTION'   : Resets the 10-hour inspection timer to 0.0H.
     - 'OVERHAUL ENGINES'  : Restores Engines, Props, and Generators to 100%,
@@ -2823,14 +2827,19 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
     automatically recording every completed flight leg ('FLT +x.xH'), every
     inspection/overhaul/servicing sign-off, and every in-flight squawk, with
     category filters, 'COPY LOG' clipboard export, and 'CLEAR'.
-  - Tab IV (Diagnostics): Optional read-only live engine and electrical
-    readings, including precise oil and health values, boost and failure
+  - Tab IV (Diagnostics): Optional read-only live engine, electrical, and
+    icing readings, including precise oil and health values, boost and failure
     flags, native failure ownership, RPM and throttle. The view requests
     readings approximately twice per second while open; paused values may
     remain unchanged. N/A means a reading could not be obtained, while zero
     alone does not establish that the LoVis gauges are initialized. Native
     CHT is not necessarily the modified cockpit indication. The diagnostics
-    tab has no fault-injection or servicing controls. Green marks active
+    Icing view shows native wing, windshield, and prop de-ice switch states and
+    prop circuit power alongside the modeled steady wing pressure-gauge
+    estimate. These readings do not prove boot inflation, windshield heating,
+    or prop-ice removal. The diagnostics tab has no fault-injection or servicing
+    controls.
+    Green marks active
     switches or normal condition, not necessarily a safe operating setting.
     Amber marks caution and red marks warnings; N/A remains uncolored.
     Health, oil and battery charge use the existing EFB color bands. Carb
@@ -3104,6 +3113,7 @@ It does not refill the native hydraulic reservoir.
 --------------------------------------------------------------------------------
 All 11 component health variables track mechanical condition from 10.0 to 100.0
 on EFB Tab II (76-100% Green | 46-75% Amber | 10-45% Red).
+De-icing boots are listed as NOT TRACKED; no boot health or wear model is defined.
 
 [Displayed on Manifold Selector Pos 2: BLEED INSTRUMENTS — Engines Page]
 * L:Lovis_Wear_Eng1_Health / L:Lovis_Wear_Eng2_Health (10.0 - 100.0)
@@ -3272,7 +3282,8 @@ Open MSFS 2024 EFB Tablet (Tab) -> 'DC-3 Logbook':
 * Tab I  (Line Servicing) : View OIL1, OIL2, HYD, BAT, CO2, LAST LEG -> Click
                             'REPLENISH OIL, HYD & BATTERY' to service the
                             maintenance reserves, not the native reservoir
-* Tab II (Shop Overhaul)  : View all 11 component health % & active squawks ->
+* Tab II (Shop Overhaul)  : View 11 component health %, untracked de-icing boots
+                             & active squawks ->
                             - '10-HR INSPECTION'   : Reset INSP timer to 0.0H
                             - 'OVERHAUL ENGINES'  : Overhaul Eng/Prop/Gen & Plugs
                             - 'OVERHAUL AIRFRAME' : Overhaul Flap/Gear/Hyd/Vac/Brk

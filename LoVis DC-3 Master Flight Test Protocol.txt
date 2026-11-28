@@ -1291,10 +1291,17 @@ PHASE IV: TAKEOFF, CLIMB, AUX UNPORTING, COWL FLAPS & SUPERCHARGER (MODS 2, 14, 
         ENG squawk or accelerated cowl-related engine wear; existing squawks are not
         cleared. Return Cowl Flaps to TRAIL (Pos 2) or CLOSED (Pos 0).
 
-[ ] 4.05 — Goodrich Type G-2 Pneumatic De-Icer Boot Pulsation (Mod 2)
-    - Action: Turn Wing/Structural De-Ice Switch ON at cruise RPM:
-      * Verify De-Icer Pressure gauge sits in the 7.5-8.5 PSI green arc (capped at
-        9.0 PSI redline) and dips ~1.5 PSI every 7.0 seconds during boot inflation.
+[ ] 4.05 — De-Icer Pressure Gauge and Boot Sequence (Mod 2)
+    - Action: With approval, turn Wing/Structural De-Ice ON at cruise RPM and
+      observe the gauge through a full 40-second reference rotation:
+      * The steady gauge indication should be in the 7.5-8.5 PSI green arc,
+        below the 9.0 PSI redline. The gauge model then dips 1.5 PSI for
+        1.2 seconds every 8 seconds; the transient can fall below the green arc.
+        This global-clock pulse is not phase-locked to switch-on or proof of
+        boot operation.
+      * Compare any visible boot actuation with the five stages in the
+        DC3-277B handbook. Its Wright-powered installation does not establish
+        exact timing for the P&W-powered simulator fit.
 
 --------------------------------------------------------------------------------
 PHASE V: MARINE-LAYER ICING, EMERGENCY DRILLS & RAPID DESCENT (MODS 13, 15, 16, 18)

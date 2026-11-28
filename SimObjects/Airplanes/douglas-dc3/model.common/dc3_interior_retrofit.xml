@@ -3209,9 +3209,9 @@
             </UseTemplate>
         </Component>
 
-        <!-- ## LoVis Goodrich Type G-2 De-Icer Boot Cyclic Distributor Pulsation -->
+        <!-- ## LoVis De-Icer Pressure Gauge Stage-Cycle Proxy -->
         <Component ID="Lovis_Deice_Boot_Cycle_Overrides">
-            <!-- De-Icing Pressure Indicator: Dual-engine RPM scaling + 9.0 PSI cap + 7-sec boot inflation dip -->
+            <!-- Gauge-only model: RPM pressure estimate, 9.0 PSI cap, and 1.5 PSI dip per 8-second stage proxy. -->
             <UseTemplate Name="AH_GT_Part_Anim">
                 <ANIM_NAME>GAUGE_ndl_eng2_HydPress</ANIM_NAME>
                 <ANIM_CODE>
@@ -3219,7 +3219,7 @@
                         (A:GENERAL ENG RPM:1, rpm) (A:GENERAL ENG RPM:2, rpm) max s0
                         l0 600 &gt; if{
                             l0 26.5 / 90 min
-                            (E:SIMULATION TIME, seconds) 7 % 1.2 &lt; if{ 15 - }
+                            (E:SIMULATION TIME, seconds) 8 % 1.2 &lt; if{ 15 - }
                             0 max
                         } els{
                             0
