@@ -30,6 +30,51 @@ below is a source of candidate checks, not a set of mandatory pass criteria.
 The user operates the aircraft; record existing maintenance state first.
 No induced fault, deliberate damage, servicing or record reset is included.
 
+Vacuum normal-source observation (2026-11-27, Classic Eastern N18124):
+- With both engines stopped, native SUCTION PRESSURE was 0 inHg. At about
+  1,008 RPM on the right engine alone it was 4.90 inHg; with both engines
+  near 1,000 RPM it was 4.90 inHg; with the left alone at about 1,003 RPM
+  it was 4.90 inHg. After normal shutdown it returned essentially to zero.
+- The panel AP valve LVar was 0 and the pedestal AP lever LVar was 1 for
+  these snapshots. The pilot reported the artificial horizon upright during
+  the right-engine-only stage; native attitude values then matched aircraft
+  attitude. After shutdown the native attitude values moved away from the
+  parked aircraft's attitude; visual coast-down was not observed. The pilot
+  reported no visible suction gauges, so neither needle was observed or
+  validated in this test.
+- Follow-up inspection: the Sperry unit is visible and has a small dial
+  marked "DIFF. GAGE"; it is not labelled as a standalone suction gauge.
+  The installed Classic PaxLeftDoor model has a Sperry vacuum-needle
+  animation but no GAUGE_ndl_SUCTION animation. This does not establish
+  the differential dial's actual reading during the preceding test.
+- The native-suction Sperry indication candidate was subsequently installed
+  in both cockpit variants, along with the approved 8-second de-ice gauge
+  proxy. It was then replaced with the RPM-dependent indication described in
+  3.01. In a Classic ground test the pilot read about 3.25 with the right
+  engine at 1,008 RPM and 2.5 at 803 RPM. At 1,410 RPM the pilot read 8;
+  native suction was 4.90 inHg at each sampled point. A faulty RPN register
+  store left RPM on the animation stack; the low-speed agreement did not
+  validate native-suction limiting. The engine was shut down normally. A
+  corrected installed candidate uses a pop-store. On the subsequent Classic
+  right-engine ground retest, native suction was 4.90 inHg at each sampled
+  point: at about 819 RPM the pilot read 2.5 on the gauge and 2.58 on the EFB
+  estimate; at about 1,000 RPM the pilot read about 3.1 on the gauge and 3.25
+  on the EFB; at about 1,390 and 1,475 RPM the pilot read 4 on the gauge.
+  The prior needle-to-8 behavior did not recur above 1,400 RPM. The new EFB
+  rows rendered; the EFB estimate at the higher points was not reported.
+  The 8-second de-ice gauge proxy remains live-unverified.
+- At about 780-824 RPM with AP master off, opening the panel AP hydraulic
+  valve and then moving the pedestal lever to its other position produced no
+  observed gauge change. Native suction remained 4.90 inHg; telemetry showed
+  panel valve 0 to 1 and pedestal lever 1 to 0. After normal shutdown both
+  engines read zero RPM, native suction was essentially zero, and the pilot
+  reported a zero reading. AP engagement itself was not tested.
+- This establishes native suction in those normal running conditions, not
+  individual pump failure behavior, the active VFS source, gauge calibration,
+  gyro response in flight, or the effect of engaging the autopilot.
+  No faults were injected and no maintenance records were intentionally reset
+  or serviced. Normal engine operation may have changed persisted state.
+
 Hydraulics:
 - Core hydraulic implementation is considered complete pending further flight
   testing. Hand-pump effort, service and overhaul, fluid persistence, other
@@ -383,7 +428,16 @@ PHASE I: COLD & DARK, 24V BATTERY BUS, HYDRAULICS & COCKPIT GAUGES (MODS 1,4,5,6
       avionics, and main bus OFF/0V with both engines stopped. User reports the
       radar-altimeter warning lamp has remained illuminated in prior attempts.
       The user also reports the adjustment knob set to 300 while the gauge indicates
-      320; this is a known, unresolved radar-altimeter issue, not a new battery-test fault.
+      320; this was a radar-altimeter indication issue, not a battery-test fault.
+    - Follow-up: at a 200-ft native decision-height setting the pilot observed
+      the SET pointer near 340 ft. The cockpit model has a 500-frame pointer
+      animation, but the behavior declares a 300-frame length. A workspace
+      correction declares 500 while retaining the existing 0-300-ft knob range
+      and native warning threshold. After installation, the pilot reported
+      alignment at the requested 0, 100, 200 and 300-ft checks. Read-only
+      snapshots showed 190 ft and later 290 ft; no numeric knob tooltip was
+      available, so exact settings at each observed point were not independently
+      recorded. Retrofit visual validation remains pending.
 
 [ ] 1.02 — 24V Lead-Acid Battery, Avionics Isolation & 24V Light Dimming (Mod 4, 16)
     - Action: Turn Battery Master ON (Avionics Master OFF).
@@ -1212,10 +1266,17 @@ PHASE II: EXTERNAL POWER, COLD CRANKING SAG & ENGINE START (MODS 8, 9, 16)
 --------------------------------------------------------------------------------
 PHASE III: ENGINE RUN-UP, FEATHER SURGE & VALVE DISCIPLINE (MODS 3, 6, 13, 15, 16, 17)
 --------------------------------------------------------------------------------
-[ ] 3.01 — Sperry A-3 Series Vacuum Interlocks (Mod 3)
-    - Action: Verify Sperry vacuum needle reads 0" Hg until BOTH Hydraulic Panel AP Valve
-      ('L:APhydroValve') AND Pedestal AP Lever ('Duckworks_Switch_AP_Emergency_Position')
-      are ON (regulating at 4.15" Hg).
+[ ] 3.01 — Sperry Differential Suction Indication (Mod 3)
+    - Corrected installed candidate: the Sperry DIFF. GAGE uses native suction less the
+      Duckworks 0.90-inHg offset, with an RPM-dependent idle cap reaching
+      1.5 inHg at 500 RPM, 2.5 at 800, 3.25 at 1,000 and 4.0 at 1,400. Above
+      1,400 RPM the gauge follows the adjusted native value without a fixed
+      cap. This display approximation does not change native instrument supply.
+    - The corrected candidate was checked on the ground with one engine,
+      including AP hydraulic valve and pedestal lever changes with AP master
+      off, and after shutdown: see the focused follow-up above. Flight and
+      AP-engaged behavior remain unverified. The pilot estimates the green arc
+      at about 3.25-5 inHg; exact dial calibration remains unverified.
 
 [ ] 3.02 — Generator Loads & Feathering Observation (Mod 16, 17)
     - During a separately planned normal feathering check, record native bus

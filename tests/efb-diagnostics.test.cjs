@@ -3,6 +3,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const { parse: parseStrictRpn, Machine: StrictRpnMachine } =
+    require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
 const metadata = require("../src/maintenance/programs-template.json").metadata;
 
 const source = fs.readFileSync(path.join(__dirname, "..", "html_ui", "efb_ui", "efb_apps",
@@ -716,6 +718,48 @@ test("system subtabs retain selection, read only the displayed system and never 
     f.tabs[3].onclick();
     assert.equal(f.page.diagnosticsSystem, "electrical");
     assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Generator output current/);
+    assert.deepEqual(f.writes, []);
+});
+
+test("engine diagnostics show native suction and an estimate matching both cockpit gauge programs", () => {
+    const programs = ["dc3_interior.xml", "dc3_interior_retrofit.xml"].map(name => {
+        const cockpit = fs.readFileSync(path.join(__dirname, "..", "SimObjects", "Airplanes",
+            "douglas-dc3", "model.common", name), "utf8");
+        const gauge = cockpit.match(/<ANIM_NAME>SPERRY_gauge_vacuum_needle<\/ANIM_NAME>\s*<ANIM_CODE>([\s\S]*?)<\/ANIM_CODE>/);
+        assert.ok(gauge, name);
+        return parseStrictRpn(gauge[1]);
+    });
+    const f = fixture();
+    f.page.onAfterRender(null);
+    f.tabs[3].onclick();
+    for (const [suction, rpm1, rpm2] of [
+        [0, 0, 0], [4.9, 500, 0], [4.9, 0, 800], [4.9, 1000, 0],
+        [4.9, 0, 1200], [4.9, 1400, 0], [4.9, 0, 2700], [2.9, 800, 0], [6.9, 1700, 0]
+    ]) {
+        f.values.set("SUCTION PRESSURE", suction);
+        f.values.set("GENERAL ENG RPM:1", rpm1);
+        f.values.set("GENERAL ENG RPM:2", rpm2);
+        f.tick();
+        const body = f.root.querySelector("#diagnostics-body").innerHTML;
+        assert.ok(body.includes(`Native suction</td><td colspan="2">${suction.toFixed(2)} inHg</td>`));
+        for (const code of programs) {
+            const machine = new StrictRpnMachine({
+                "A:SUCTION PRESSURE": suction,
+                "A:GENERAL ENG RPM:1": rpm1,
+                "A:GENERAL ENG RPM:2": rpm2
+            }).execute(code);
+            assert.equal(machine.stack.length, 1);
+            assert.ok(body.includes(`Sperry vacuum (gauge estimate)</td><td colspan="2">${machine.stack[0].toFixed(2)} inHg</td>`));
+        }
+    }
+    f.values.set("GENERAL ENG RPM:1", NaN);
+    f.tick();
+    assert.match(f.root.querySelector("#diagnostics-body").innerHTML,
+        /Sperry vacuum \(gauge estimate\)<\/td><td colspan="2">N\/A<\/td>/);
+    f.values.set("SUCTION PRESSURE", new Error("unavailable"));
+    f.tick();
+    assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Native suction<\/td><td colspan="2">N\/A<\/td>/);
+    assert.ok(f.errors.some(entry => String(entry[0]).includes("SUCTION PRESSURE")));
     assert.deepEqual(f.writes, []);
 });
 

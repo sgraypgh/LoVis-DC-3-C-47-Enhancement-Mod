@@ -743,7 +743,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
 (() => {
     const sdk = window.msfssdk;
     const diagnosticSystems = [
-        ["engine", "ENGINE / PROP", "Feather commands are separate from native feathered state and blade angle. Colors use existing model/EFB boundaries, not operating-limit certification."],
+        ["engine", "ENGINE / PROP", "Feather commands are separate from native feathered state and blade angle. Sperry vacuum is a calculated gauge estimate, not a measured needle position or native instrument supply. Colors use existing model/EFB boundaries, not operating-limit certification."],
         ["electrical", "ELECTRICAL", "Native v2 generator amps and volts are source readings; line connection, generator switch, and LoVis fault/cut-in states are shown separately. Classic and Retrofit cockpit ammeters mirror SHIP battery current, not separate generator loads: discharge is negative and charging is a modeled approximation. Native battery load reports discharge, not calibrated charging current. Each variant restores its saved SHIP charge into the native battery, then displays and saves native charge; battery service also updates native charge. V2 circuits model native cranking and provisional energizer and mesh loads. Modeled bus voltage adds an assumed SHIP starter sag; native voltage and the starter interlock are unchanged. Retrofit has not been live-tested. These assumptions require further validation. Generator overcurrent cutout follows the existing RPM/current curve and requires aircraft validation."],
         ["hydraulic", "HYDRAULICS", "System pressure and reservoir are modular readbacks. Scaled pressure proxies are not PSI. Flap caches and cowl targets are not proof of native actuation."],
         ["fuel", "FUEL", "Compare pilot selectors/mixture and boost commands with native selector and pump readback. Selector codes are raw values; this view does not change fuel routing."],
@@ -1481,6 +1481,28 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 values: [colored(read(name, unit), format, classify, "td", ' colspan="2"')],
                 source: source([name], unit)
             });
+            const sperryVacuumIndication = () => {
+                const suction = read("SUCTION PRESSURE", "inHg");
+                const rpm1 = read("GENERAL ENG RPM:1", "rpm");
+                const rpm2 = read("GENERAL ENG RPM:2", "rpm");
+                let indication = null;
+                if (suction !== null && rpm1 !== null && rpm2 !== null) {
+                    const rpm = Math.max(rpm1, rpm2);
+                    indication = Math.max(suction - 0.9, 0);
+                    if (rpm < 1400) {
+                        const limit = rpm < 500 ? Math.max(rpm, 0) / 500 * 1.5 :
+                            rpm < 800 ? (rpm - 500) / 300 + 1.5 :
+                            rpm < 1000 ? (rpm - 800) / 200 * 0.75 + 2.5 :
+                            (rpm - 1000) / 400 * 0.75 + 3.25;
+                        indication = Math.min(indication, limit);
+                    }
+                }
+                return {
+                    values: [colored(indication, value => number(value, 2, " inHg"), () => "", "td", ' colspan="2"')],
+                    source: source(["SUCTION PRESSURE", "GENERAL ENG RPM:1", "GENERAL ENG RPM:2"],
+                        "inHg / rpm; modeled gauge estimate")
+                };
+            };
             const deicePressureIndication = () => {
                 const switchState = read("STRUCTURAL DEICE SWITCH", "bool");
                 let pressure = null;
@@ -1533,6 +1555,8 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             const groups = {
                 engine: () => [
                 ["RPM", engine(i => "GENERAL ENG RPM:" + i, "rpm", v => number(v, 0))],
+                ["Native suction", shared("SUCTION PRESSURE", "inHg", v => number(v, 2, " inHg"))],
+                ["Sperry vacuum (gauge estimate)", sperryVacuumIndication()],
                 ["Manifold pressure", engine(i => "RECIP ENG MANIFOLD PRESSURE:" + i, "inHg", v => number(v, 1, " inHg"))],
                 ["Native CHT", engine(i => "ENG CYLINDER HEAD TEMPERATURE:" + i, "celsius", v => number(v, 1, " C"))],
                 ["Oil temperature", engine(i => "ENG OIL TEMPERATURE:" + i, "celsius", v => number(v, 1, " C"))],

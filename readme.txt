@@ -975,6 +975,10 @@ AVIONICS or ICING. Engine remains the default; the chosen system is retained
 while this EFB page instance is open. Only the displayed system is polled,
 using the existing half-second refresh. Diagnostics never write controls,
 service commands, failures or maintenance records.
+ENGINE / PROP includes native suction and a separately labeled estimate of
+the Sperry vacuum gauge. The estimate follows the cockpit animation formula;
+it is not a measurement of needle position or native instrument supply. Both
+rows rendered during a Classic ground test.
 Icing includes native wing, windshield, and propeller de-ice switch readbacks,
 the prop-deice circuit state, and a modeled steady wing pressure-gauge estimate
 derived from maximum engine RPM, capped at 9 PSI. The cockpit needle's cyclic
@@ -1760,19 +1764,35 @@ where 10 animation index steps represent exactly 1.0 PSI on the physical face:
 
 
 ================================================================================
-DOUGLAS DC-3 MODIFICATION 3: SPERRY A-3 GYROPILOT SERIES VACUUM INTERLOCKS
+DOUGLAS DC-3 MODIFICATION 3: SPERRY DIFFERENTIAL SUCTION INDICATION
 ================================================================================
-Target Systems : SPERRY_gauge_vacuum_needle & GAUGE_ndl_SUCTION
-Description    : Wires both Sperry Gyropilot vacuum indications in series 
-                 through the Hydraulic Panel Emergency Autopilot Valve 
-                 ('L:APhydroValve') and the Pedestal Automatic Pilot ON/OFF 
-                 Knob ('L:Duckworks_Switch_AP_Emergency_Position').
-
-* SERIES ISOLATION & RPM SCALING
-  - If either valve is closed (OFF), the Sperry gyros are isolated and the 
-    vacuum gauge drops immediately to 0" Hg.
-  - When both valves are ON, suction scales dynamically from dual-engine RPM 
-    (max RPM / 400) and regulates at 4.15" Hg inside the green operating arc.
+Target System  : SPERRY_gauge_vacuum_needle
+  - Corrected installed candidate: the Sperry "DIFF. GAGE" uses the Duckworks native
+    SUCTION PRESSURE minus 0.90 inHg, bounded below at zero. Below 1,400 RPM
+    of the faster engine, a provisional RPM-dependent cap approximates the
+    requested idle response: 1.5 inHg at 500 RPM, 2.5 at 800, 3.25 at 1,000,
+    and 4.0 at 1,400. Values between these points are interpolated. At higher
+    RPM there is no fixed gauge cap; native suction still determines the
+    indication. Both AP hydraulic controls are independent of this display.
+  - This is a display approximation, not measured pump or regulator physics.
+    A high native suction can show above green, but the configured native
+    maximum and the 0.90 offset do not guarantee an over-range indication.
+  - A C-47B reference checks 3.75-4.25 inHg at about 1,000 RPM with the
+    pedestal engaging lever off; the exact simulated installation is not
+    established. The pilot estimates the gauge's green arc at 3.25-5 inHg.
+  - With either engine alone near 1,000 RPM, native suction measured 4.90
+    inHg. The earlier installed candidate used an incorrect RPN register store:
+    the pilot observed the needle at 8 near 1,410 RPM. On retest of the
+    corrected candidate, the pilot read approximately 2.5 at 819 RPM, 3.1 at
+    1,000 RPM and 4 at 1,390 and 1,475 RPM; native suction was 4.90 inHg.
+    The EFB estimate was 2.58 and 3.25 at the first two points respectively.
+    At idle, changing the panel AP hydraulic valve and pedestal lever with AP
+    master off produced no observed gauge change; suction stayed at 4.90.
+    After normal shutdown native suction was essentially zero and the pilot
+    reported a zero reading. Flight and AP-engaged behavior remain unverified.
+    The candidate does not change native suction, de-icing, AP engagement or
+    instrument supply. The separate GAUGE_ndl_SUCTION behavior remains unchanged; no
+    matching animation was found in the available Duckworks cockpit models.
 
 
 ================================================================================
@@ -2562,6 +2582,14 @@ Component ID   : Lovis_Temp_Gauge_Power_Overrides (Appended to interior XMLs)
     unlit and emissive lamp meshes. In a parked Classic test below decision
     height, the user confirmed the lamp dark with avionics OFF and illuminated
     with avionics ON. Altitude-transition behavior remains untested live.
+  - Decision-height pointer calibration candidate in both cockpit XMLs:
+    use the model's 500-frame animation length instead of 300. At a native
+    200-ft setting the prior mapping placed the pointer near 330-340 ft.
+    The knob's existing 0-300-ft range and warning threshold are unchanged.
+    Installed Classic ground check: the pilot reported the pointer aligned
+    across the requested 0-300-ft checks. Telemetry independently sampled
+    190 ft and later 290 ft; a numeric knob tooltip was not available.
+    Retrofit visual validation remains pending.
 
 
 ================================================================================

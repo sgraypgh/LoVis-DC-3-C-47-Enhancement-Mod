@@ -1293,23 +1293,30 @@ test("autopilot pressure indication has one owner and does not use hand-pump pre
     }
 });
 
-test("Sperry differential gauge reaches its regulated indication when both valves are open", () => {
+test("Sperry differential indication follows suction and idle RPM independently of AP controls", () => {
     for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
         const source = readCockpitRpn(name);
         const gauge = source.match(/<ANIM_NAME>SPERRY_gauge_vacuum_needle<\/ANIM_NAME>\s*<ANIM_CODE>([\s\S]*?)<\/ANIM_CODE>/);
         assert.ok(gauge, name);
-        const code = decode(gauge[1]) + " (>L:Test_Sperry_Diff, number)";
-        for (const [valve, emergency, rpm, expected] of [
-            [0, 1, 2145, 0], [1, 0, 2145, 0], [1, 1, 0, 0],
-            [1, 1, 800, 2], [1, 1, 2145, 4.15]
+        const code = parseStrictRpn(gauge[1]);
+        for (const [suction, valve, emergency, rpm1, rpm2, expected] of [
+            [0, 1, 1, 1700, 0, 0], [4.9, 1, 1, 0, 0, 0],
+            [4.9, 1, 1, 500, 0, 1.5], [4.9, 1, 1, 800, 0, 2.5],
+            [2.9, 1, 1, 800, 0, 2],
+            [4.9, 1, 1, 0, 900, 2.875], [4.9, 1, 0, 1000, 0, 3.25],
+            [4.9, 0, 1, 0, 1200, 3.625], [4.9, 0, 0, 1400, 0, 4],
+            [4.9, 1, 1, 2700, 0, 4], [2.9, 1, 1, 1700, 0, 2],
+            [6.9, 1, 1, 1700, 0, 6]
         ]) {
             const values = new Map([
+                ["A:SUCTION PRESSURE", suction],
                 ["L:APhydroValve", valve],
                 ["L:Duckworks_Switch_AP_Emergency_Position", emergency],
-                ["A:GENERAL ENG RPM:1", rpm], ["A:GENERAL ENG RPM:2", 0]
+                ["A:GENERAL ENG RPM:1", rpm1], ["A:GENERAL ENG RPM:2", rpm2]
             ]);
-            runRpn(code, values);
-            assert.equal(values.get("L:Test_Sperry_Diff"), expected, name);
+            const machine = new StrictRpnMachine(Object.fromEntries(values)).execute(code);
+            assert.equal(machine.stack.length, 1, `${name}: indication must leave exactly one value`);
+            assert.ok(Math.abs(machine.stack[0] - expected) < 1e-8, name);
         }
     }
 });
@@ -2138,6 +2145,35 @@ test("electrical RPN is uninterrupted through the landing-light dimmer event in 
         assert.ok(update, `${name}: missing electrical update`);
         assert.doesNotMatch(update[1], /</, `${name}: markup splits the electrical update`);
         assert.match(update[1], /&gt;L:Lovis_Calc_Bus_Volts[\s\S]*&gt;L:Lovis_Bus_Brightness_Factor[\s\S]*&gt;K:LIGHT_POTENTIOMETER_2_SET/, name);
+    }
+});
+
+test("decision-height pointer uses the corresponding model keyframe", () => {
+    const modelDir = path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "model.PaxLeftDoor");
+    const model = JSON.parse(fs.readFileSync(path.join(modelDir, "dc3PAXL_interior_LOD00.gltf"), "utf8"));
+    const animation = model.animations.find(item => item.name === "GAUGE_ndl_DECISION");
+    assert.ok(animation);
+    const sampler = animation.samplers[animation.channels[0].sampler];
+    const rotations = model.accessors[sampler.output];
+    const view = model.bufferViews[rotations.bufferView];
+    const buffer = fs.readFileSync(path.join(modelDir, model.buffers[view.buffer].uri));
+    const offset = (view.byteOffset || 0) + (rotations.byteOffset || 0);
+    const rotation = frame => Array.from({ length: 4 }, (_, i) =>
+        buffer.readFloatLE(offset + frame * 16 + i * 4));
+    const zero = rotation(0);
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const source = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "model.common", name), "utf8");
+        const gauge = source.match(/<ANIM_NAME>GAUGE_ndl_DECISION<\/ANIM_NAME>[\s\S]*?<ANIM_CODE>([\s\S]*?)<\/ANIM_CODE>\s*<ANIM_LENGTH>(\d+)<\/ANIM_LENGTH>/);
+        assert.ok(gauge, name);
+        const code = parseStrictRpn(gauge[1]);
+        for (const [height, expectedDegrees] of [[0, 0], [100, 39.35], [200, 94.71], [300, 144.58]]) {
+            const machine = new StrictRpnMachine({ "A:DECISION HEIGHT": height }).execute(code);
+            assert.equal(machine.stack.length, 1, name);
+            const frame = Math.round(machine.stack[0] / Number(gauge[2]) * (rotations.count - 1));
+            const dot = rotation(frame).reduce((sum, value, i) => sum + value * zero[i], 0);
+            const degrees = 2 * Math.acos(Math.min(1, Math.abs(dot))) * 180 / Math.PI;
+            assert.ok(Math.abs(degrees - expectedDegrees) < 1, `${name}: ${height} ft at ${degrees} degrees`);
+        }
     }
 });
 

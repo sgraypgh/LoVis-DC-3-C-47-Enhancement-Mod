@@ -7,13 +7,13 @@
                     },
                     {
                         "path":  "LoVis DC-3 Master Flight Test Protocol.txt",
-                        "size":  134583,
-                        "date":  134402993647891884
+                        "size":  139059,
+                        "date":  134403115493761363
                     },
                     {
                         "path":  "readme.txt",
-                        "size":  221177,
-                        "date":  134403050788515685
+                        "size":  223370,
+                        "date":  134403114163429651
                     },
                     {
                         "path":  "ModelBehaviorDefs/LovisDC3/Engines.xml",
@@ -27,8 +27,8 @@
                     },
                     {
                         "path":  "html_ui/efb_ui/efb_apps/LovisDC3Logbook/LovisDC3Logbook.js",
-                        "size":  136236,
-                        "date":  134403051210894871
+                        "size":  137757,
+                        "date":  134403087706595518
                     },
                     {
                         "path":  "html_ui/efb_ui/efb_apps/LovisDC3Logbook/Assets/app-icon.svg",
@@ -102,13 +102,13 @@
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/model.common/dc3_interior.xml",
-                        "size":  156559,
-                        "date":  134402993050741902
+                        "size":  156756,
+                        "date":  134403098339550955
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/model.common/dc3_interior_retrofit.xml",
-                        "size":  157567,
-                        "date":  134402993050855756
+                        "size":  157764,
+                        "date":  134403098339690132
                     },
                     {
                         "path":  "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/dc3PAXL_interior.xml",
