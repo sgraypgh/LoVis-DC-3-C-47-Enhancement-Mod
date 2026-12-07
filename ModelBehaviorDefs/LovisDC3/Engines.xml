@@ -16,8 +16,14 @@
                         1 (&gt;L:DUCKWORKS_SWITCH_BATCART_Position, number)
                         (A:ELECTRICAL MASTER BATTERY:'Battery_Cart'_n, bool) if{ 0 (&gt;K:BATTERY2_SET) }
                     } els{
+                        (L:Lovis_Cart_Unavailable, bool)
+                        (A:ELECTRICAL MASTER BATTERY:'Battery_Cart'_n, bool) ! and
+                        (L:DUCKWORKS_SWITCH_BATCART_Position) 0 == and if{
+                            1 (&gt;L:DUCKWORKS_SWITCH_BATCART_Position, number)
+                        }
                         (L:DUCKWORKS_SWITCH_BATCART_Position) 0 == (L:DUCKWORKS_SWITCH_BAT_Position) 1 == and
-                        (A:ELECTRICAL MASTER BATTERY:'Battery_Cart'_n, bool) 0 == and (A:GPS GROUND SPEED, knots) 0.1 &lt; and if{
+                        (L:Lovis_Cart_Unavailable, bool) ! and
+                        (A:ELECTRICAL MASTER BATTERY:'Battery_Cart'_n, bool) 0 == and (A:GPS GROUND SPEED, mph) 0.1 &lt; and if{
                             1 (&gt;K:BATTERY2_SET)
                         }
                         (L:DUCKWORKS_SWITCH_BATCART_Position) 1 == (A:ELECTRICAL MASTER BATTERY:'Battery_Cart'_n, bool) 1 == and if{
@@ -39,11 +45,36 @@
         </Component>
     </Template>
 
+    <Template Name="Lovis_Cold_Ship_Battery">
+        <Component ID="Lovis_Cold_Ship_Battery">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    0 sp0
+                    (A:ELECTRICAL MASTER BATTERY:'Main_Battery'_n, bool)
+                    (A:ELECTRICAL MASTER BATTERY:'Battery_Cart'_n, bool) ! and
+                    (A:EXTERNAL POWER ON:'External_Power'_n, bool) ! and
+                    (A:ELECTRICAL BATTERY LOAD:'Main_Battery'_n, amperes) 0 &gt; and if{
+                        (A:AMBIENT TEMPERATURE, celsius) sp1
+                        25 l1 - 0 max 25 min 25 / 0.007 *
+                        0 l1 - 0 max 18 min 18 / 0.010 * +
+                        -18 l1 - 0 max 11 min 11 / 0.013 * +
+                        (A:ELECTRICAL BATTERY LOAD:'Main_Battery'_n, amperes) *
+                        25 l1 - 0 max 54 min 0.004 * +
+                        0 max 10 min sp0
+                    }
+                    l0 (&gt;L:Lovis_Cold_Ship_Battery_Drop, volts)
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+
     <Template Name="Lovis_Starter_Load_V2">
         <Component ID="Lovis_Starter_Load_V2">
             <UseTemplate Name="ASOBO_GT_Update">
                 <FREQUENCY>10</FREQUENCY>
                 <UPDATE_CODE>
+                    1 (&gt;L:1:Lovis_Starter_Sound_V2, bool)
                     (L:1:Lovis_Starter_Load_Armed, bool) ! if{
                         0 (&gt;L:Lovis_Starter_Energizer_On, bool)
                         0 (&gt;L:Lovis_Starter_Energizer_Mode, number)
@@ -109,6 +140,49 @@
                     (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and
                     (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 22 &gt; and if{
                         1 (&gt;K:TOGGLE_STARTER2)
+                    }
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+
+    <Template Name="Lovis_Manifold_Line_Moisture">
+        <Component ID="Lovis_Manifold_Line_Moisture_#ID#">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (E:SIMULATION TIME, seconds) (L:1:Lovis_MP#ID#_Clock, seconds) - 0 max 1 min sp0
+                    (E:SIMULATION TIME, seconds) (&gt;L:1:Lovis_MP#ID#_Clock, seconds)
+                    (L:1:Lovis_MP#ID#_Initialized, bool) ! if{
+                        1 (&gt;L:1:Lovis_MP#ID#_Initialized, bool)
+                        0 (&gt;L:1:Lovis_MP#ID#_Moisture, number)
+                        (A:RECIP ENG MANIFOLD PRESSURE:#ID#, inHg) (&gt;L:1:Lovis_MP#ID#_Sensed, number)
+                        0 sp0
+                    }
+                    (L:1:Lovis_MP#ID#_Moisture, number) sp1
+                    (L:DC3_manifold_gauge_select, enum) 0 == if{
+                        l1 l0 5 / - 0 max sp1
+                    } els{
+                        (A:GENERAL ENG COMBUSTION:#ID#, bool) if{
+                            (A:AMBIENT TEMPERATURE, celsius) 5 &lt;=
+                            (A:AMBIENT RELATIVE HUMIDITY, percent) 75 &gt;= and
+                            (A:RECIP ENG MANIFOLD PRESSURE:#ID#, inHg) 25 &lt; and if{
+                                l1 l0 900 / + 1 min sp1
+                            } els{
+                                (A:AMBIENT TEMPERATURE, celsius) 10 &gt;= if{
+                                    l1 l0 600 / - 0 max sp1
+                                }
+                            }
+                        }
+                    }
+                    l1 (&gt;L:1:Lovis_MP#ID#_Moisture, number)
+                    l1 0 &lt;= if{
+                        (A:RECIP ENG MANIFOLD PRESSURE:#ID#, inHg) (&gt;L:1:Lovis_MP#ID#_Sensed, number)
+                    } els{
+                        (L:1:Lovis_MP#ID#_Sensed, number)
+                        (A:RECIP ENG MANIFOLD PRESSURE:#ID#, inHg) (L:1:Lovis_MP#ID#_Sensed, number) -
+                        l0 1 l1 11 * + / 1 min * +
+                        (&gt;L:1:Lovis_MP#ID#_Sensed, number)
                     }
                 </UPDATE_CODE>
             </UseTemplate>
@@ -262,7 +336,7 @@
                 </DOWN_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Anim_Code">
-                <ANIM_LAG>100</ANIM_LAG>
+                <ANIM_LAG>400</ANIM_LAG>
                 <ANIM_CODE>(L:DUCKWORKS_THROTTLE#ID#_SET) 100 *</ANIM_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_Interaction_Base_Template">
@@ -272,15 +346,36 @@
                 <FREQUENCY>25</FREQUENCY>
                 <UPDATE_CODE>
                     (L:DUCKWORKS_THROTTLE#ID#_SET)
-                    (L:C47_supercharger_eng#ID#, bool) ! if{ 0.6798 * }
-                    (L:Lovis_Carb_Ice_#ID#, number) 15 &gt; if{
+                    (L:C47_supercharger_eng#ID#, bool) ! (L:Lovis_Airframe_Civil, bool) or if{ 0.6798 * }
+                    (L:Lovis_Carb_Ice_#ID#, number) 15 &gt; (L:Lovis_FailureEffects_Disabled, bool) ! and if{
                         1 (L:Lovis_Carb_Ice_#ID#, number) 15 - 0.004 * - 0.65 max *
                     }
-                    (L:Lovis_Plug_Foul_#ID#, number) 25 &gt;
+                    (L:Lovis_Plug_Foul_#ID#, number) 25 &gt; (L:Lovis_FailureEffects_Disabled, bool) ! and
                     (A:RECIP ENG LEFT MAGNETO:#ID#, bool) (A:RECIP ENG RIGHT MAGNETO:#ID#, bool) != and if{
                         0.82 *
                     }
                     16384 * 0 max 16384 min (&gt;K:THROTTLE#ID#_SET)
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+
+    <Template Name="Lovis_Supercharger_Levers">
+        <UseTemplate Name="Duckworks_Supercharger_Levers">
+            <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
+            <TOOLTIP_TITLE>'Engine #ID# Blower'</TOOLTIP_TITLE>
+            <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+            <TT_DESCRIPTION>'Select blower speed'</TT_DESCRIPTION>
+            <TT_DESCRIPTION_ID/>
+            <ONVAR>(L:Lovis_Airframe_Civil, bool) ! if{ 1 (&gt;L:C47_supercharger_eng#ID#, bool) }</ONVAR>
+        </UseTemplate>
+        <Component ID="Lovis_Supercharger_#ID#_Lockout">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (L:Lovis_Airframe_Civil, bool) (L:C47_supercharger_eng#ID#, bool) and if{
+                        0 (&gt;L:C47_supercharger_eng#ID#, bool)
+                    }
                 </UPDATE_CODE>
             </UseTemplate>
         </Component>
@@ -297,16 +392,18 @@
             <UseTemplate Name="ASOBO_GT_Update">
                 <FREQUENCY>10</FREQUENCY>
                 <UPDATE_CODE>
+                    (L:Lovis_FailureEffects_Freeze, bool) (&gt;L:Lovis_FailureEffects_Eng#ID#_Ack, bool)
                     (L:Lovis_Fail_Eng#ID#, bool) (L:Lovis_Fire_Eng#ID#, bool) or
                     (L:Lovis_Fail_EngFPump#ID#, bool)
                     (A:GENERAL ENG FUEL PUMP ON:#ID#, bool) (L:Duckworks_Switch_Fuel_Pump_#ID#, bool) or
                     #BOOST_BUS_VOLTAGE# #BOOST_THRESHOLD# &gt; #BOOST_EXTRA# and and ! and or if{
-                        (A:ENG FAILED:#ID#, bool) ! if{
+                        (A:ENG FAILED:#ID#, bool) ! (L:Lovis_FailureEffects_Disabled, bool) ! and
+                        (L:Lovis_FailureEffects_Freeze, bool) ! and if{
                             1 (&gt;K:TOGGLE_ENGINE#ID#_FAILURE)
                             1 (&gt;L:Lovis_Eng#ID#_Failure_Owned, bool)
                         }
                     } els{
-                        (L:Lovis_Eng#ID#_Failure_Owned, bool) if{
+                        (L:Lovis_Eng#ID#_Failure_Owned, bool) (L:Lovis_FailureEffects_Freeze, bool) ! and if{
                             (A:ENG FAILED:#ID#, bool) if{ 1 (&gt;K:TOGGLE_ENGINE#ID#_FAILURE) }
                             0 (&gt;L:Lovis_Eng#ID#_Failure_Owned, bool)
                         }
@@ -345,6 +442,7 @@
                             (A:GENERAL ENG MASTER ALTERNATOR:#ID#, bool) #GENERATOR_INDEX# (&gt;K:2:ALTERNATOR_SET)
                         }
                         (L:Lovis_Fail_Gen#ID#, bool) (L:Lovis_Fail_GenReg#ID#, bool) or
+                        (L:Lovis_FailureEffects_Disabled, bool) ! and
                         (L:Lovis_Gen#ID#_Relay_Tripped, bool) or
                         (A:GENERAL ENG MASTER ALTERNATOR:#ID#, bool)
                         (L:1:Lovis_Gen#ID#_CutIn_Latched, bool) ! and or sp0

@@ -122,6 +122,7 @@ function setup(t,options={},shared) {
         start:mode=>{
             const mapping=meta.mappings.find(entry=>entry.title===title);
             gauge.aircraftVariant=mapping?mapping.variant.toLowerCase():null;
+            gauge.airframe=mapping?mapping.airframe:null;
             return owner.start({enable:true,confirmSingleWriter:true,confirmProjection:true,
                 title,incarnation,mode,initial},gauge);
         },
@@ -1137,6 +1138,8 @@ function browserSetup(t,options={},existingFixture) {
             SimVar:{
                 GetSimVarValue:(name,unit)=>nativeValue(name),
                 SetSimVarValue:(name,unit,value)=>{
+                    if(options.failureEffectsVars && name.startsWith("L:") && !a.vars.has(name.slice(2)))
+                        a.vars.set(name.slice(2),{id:1000000+a.vars.size,value:0});
                     if(a.vars.has(name.slice(2)))a.vars.get(name.slice(2)).value=value;
                     return Promise.resolve();
                 }
@@ -1145,7 +1148,8 @@ function browserSetup(t,options={},existingFixture) {
                 ready();
                 return {on:(event,callback)=>{listeners.push(callback);}};
             },
-            Coherent:{call:(event,name,raw)=>{
+            Coherent:{on:()=>{},off:()=>{},call:(event,name,raw)=>{
+                if(event==="INTERCEPT_KEY_EVENT")return Promise.resolve();
                 const request=JSON.parse(raw);requests.push(request);
                 if(options.beforeRequest)options.beforeRequest(request);
                 const receipt=a.sendRaw(request);
@@ -1153,6 +1157,8 @@ function browserSetup(t,options={},existingFixture) {
             }}
         });
         context.window=context;
+        vm.runInContext(fs.readFileSync(path.resolve(__dirname,"..","html_ui","Pages","VCockpit",
+            "Instruments","LovisDC3","LovisSperry.js"),"utf8"),context);
         for(const file of ["LovisAutomaticOwner20261122-runtime.js"])
             vm.runInContext(fs.readFileSync(path.join(generatedDirectory,file),"utf8"),context);
         programs.metadata.fuelSelectorRestoreEnabled=options.fuelSelectorRestoreEnabled!==false;
@@ -1362,13 +1368,21 @@ test("browser generator-test preparation is read-only and execution requires exp
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
-    const before=JSON.stringify(driver.owner.state),prepared=driver.prepareGeneratorIsolationTest(1);
+    const before=JSON.stringify(driver.owner.state);
+    e.a.vars.set("Lovis_FailureEffects_Disabled",{id:1001000,value:1});
+    assert.throws(()=>driver.prepareGeneratorIsolationTest(1),/requires_failure_effects_on/);
+    e.a.vars.get("Lovis_FailureEffects_Disabled").value=0;
+    const prepared=driver.prepareGeneratorIsolationTest(1);
     assert.equal(prepared.confirm,false);
     assert.equal(prepared.action,"apply");
     assert.match(prepared.testId,/^[a-f0-9]{32}$/);
     assert.equal(prepared.incarnation,driver.owner.incarnation);
     assert.equal(JSON.stringify(driver.owner.state),before);
     await assert.rejects(driver.runGeneratorIsolationTest(prepared),/explicit_current_generator_test_authorization_required/);
+    const blocked=driver.prepareGeneratorIsolationTest(1);
+    blocked.confirm=true;
+    e.a.vars.set("Lovis_FailureEffects_Freeze",{id:1001001,value:1});
+    await assert.rejects(driver.runGeneratorIsolationTest(blocked),/requires_failure_effects_on/);
     assert.equal(driver.owner.phase,"ready");
     assert.equal(JSON.stringify(driver.owner.state),before);
     assert.ok(e.diagnostics.some(entry=>String(entry).includes("generator test rejected")));
@@ -2289,6 +2303,88 @@ test("browser reopens its saved record after SDK reset without saving reset nati
     assert.equal(driver.owner.state.values[0],12);
     assert.equal(e.a.vars.get("Lovis_Eng1_Oil_Gal").value,12);
     assert.ok(driver.owner.state.log.includes("saved before reset"));
+});
+test("NATS cargo title starts the Classic owner only after explicit record initialization",async t=>{
+    const e=browserSetup(t);
+    e.title("Douglas DC-3 JK_C-47_NATS");
+    await e.tick();
+    await e.tick();
+    assert.equal(e.driver().owner.phase,"fenced");
+    const client=e.view().LovisAutomaticOwnerBrowser20261122.createLogClient();
+    assert.equal((await client.read()).status,"log_unavailable");
+    assert.equal((await client.initialize()).status,"record_initialized");
+    await e.tick();
+    assert.equal(e.driver().owner.phase,"ready",e.driver().owner.reason);
+    assert.equal(e.gauge.aircraftVariant,"classic");
+    assert.equal(e.driver().owner.title,"Douglas DC-3 JK_C-47_NATS");
+});
+test("imported livery identity starts only after explicit initialization and remains title-fenced",async t=>{
+    const e=browserSetup(t);
+    const imported="LOVIS_IMPORT_V1_DC3_RETROFIT_"+"a".repeat(64);
+    e.title(imported);
+    await e.tick();await e.tick();
+    assert.equal(e.driver().owner.phase,"fenced");
+    const client=e.view().LovisAutomaticOwnerBrowser20261122.createLogClient();
+    assert.equal((await client.read()).status,"log_unavailable");
+    assert.equal((await client.initialize()).status,"record_initialized");
+    await e.tick();
+    assert.equal(e.driver().owner.phase,"ready",e.driver().owner.reason);
+    assert.equal(e.gauge.aircraftVariant,"retrofit");
+    assert.equal(e.gauge.airframe,"DC-3");
+    e.title("LOVIS_IMPORT_V1_DC3_RETROFIT_"+"b".repeat(64));
+    await e.tick();
+    assert.equal(e.driver().owner.phase,"fenced");
+});
+test("readable imported livery titles have separate explicitly initialized records",async t=>{
+    const e=browserSetup(t);
+    e.title("LoVis C-47 - NATS - Classic");
+    await e.tick();await e.tick();
+    assert.equal(e.driver().owner.phase,"fenced");
+    const client=e.view().LovisAutomaticOwnerBrowser20261122.createLogClient();
+    assert.equal((await client.initialize()).status,"record_initialized");
+    await e.tick();
+    assert.equal(e.driver().owner.phase,"ready",e.driver().owner.reason);
+    assert.equal(e.gauge.airframe,"C-47");
+    e.title("LOVIS_IMPORT_V1_C47_CLASSIC_"+"a".repeat(64));
+    await e.tick();
+    assert.equal(e.driver().owner.phase,"fenced");
+});
+test("standalone C-47 starts its own owner only after explicit record initialization",async t=>{
+    const e=browserSetup(t);
+    e.title("LoVis C-47 Classic");
+    await e.tick();await e.tick();
+    assert.equal(e.driver().owner.phase,"fenced");
+    const client=e.view().LovisAutomaticOwnerBrowser20261122.createLogClient();
+    assert.equal((await client.read()).status,"log_unavailable");
+    assert.equal((await client.initialize()).status,"record_initialized");
+    await e.tick();
+    assert.equal(e.driver().owner.phase,"ready",e.driver().owner.reason);
+    assert.equal(e.gauge.aircraftVariant,"classic");
+    assert.equal(e.gauge.airframe,"C-47");
+});
+test("failure-effects handshake works through the real owner without changing saved faults",async t=>{
+    const e=browserSetup(t,{failureEffectsVars:true});
+    await e.tick();
+    const driver=e.driver();driver.makeOwner();
+    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        controls:meta.controls.map(()=>0),log:[]};
+    initial.values.splice(0,4,28,28,99,99);
+    initial.values[meta.fields.indexOf("L:Lovis_Fault_Sys")]=16;
+    await driver.start("create",initial);
+    for(let i=0;i<8;++i)await e.tick();
+    e.a.vars.set("Lovis_FailureEffects_Request",{id:1001000,value:2});
+    for(let i=0;i<8;++i) {
+        await e.tick();
+        if(e.a.vars.get("Lovis_FailureEffects_Freeze")?.value===1) {
+            for(const name of ["Eng1","Eng2"])
+                e.a.vars.set("Lovis_FailureEffects_"+name+"_Ack",{id:1001001+(name==="Eng2"?1:0),value:1});
+        }
+    }
+    assert.equal(e.a.vars.get("Lovis_FailureEffects_Disabled").value,1);
+    assert.equal(e.a.vars.get("Lovis_FailureEffects_Status").value,2);
+    assert.equal(e.stores.get("LOVIS_FAILURE_EFFECTS_DISABLED"),"1");
+    assert.equal(driver.owner.state.values[meta.fields.indexOf("L:Lovis_Fault_Sys")],16);
+    assert.equal(driver.owner.phase,"ready",driver.owner.reason);
 });
 test("EFB client explicitly initializes a new record and clears only through its active owner",async t=>{
     const e=browserSetup(t);await e.tick();

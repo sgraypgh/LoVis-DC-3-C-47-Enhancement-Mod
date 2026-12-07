@@ -1,0 +1,24 @@
+<ModelBehaviors>
+    <Template Name="Lovis_Airframe_Identity">
+        <Component ID="Lovis_Airframe_Identity">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    0
+                    (A:TITLE, string) 'Douglas DC-3 Eastern N18124 - Pax Classic' scmp 0 == or
+                    (A:TITLE, string) 'Douglas DC-3 Eastern N18124 - Pax Retrofit' scmp 0 == or
+                    (A:TITLE, string) 'Douglas DC-3 Northwest Airlines 1945' scmp 0 == or
+                    (A:TITLE, string) 'Douglas DC-3 Northwest Airlines 1945 Retrofit' scmp 0 == or
+                    (A:TITLE, string) 'Douglas DC-3 Pennsylvania Central NC25693 - Pax Classic' scmp 0 == or
+                    (A:TITLE, string) 'Douglas DC-3 Pennsylvania Central NC25693 - Pax Retrofit' scmp 0 == or
+                    (A:TITLE, string) 'LoVis DC-3 Classic' scmp 0 == or
+                    (A:TITLE, string) 'LoVis DC-3 Retrofit' scmp 0 == or
+                    (A:TITLE, string) 'LOVIS_IMPORT_V1_DC3_CLASSIC_' sstr 0 == or
+                    (A:TITLE, string) 'LOVIS_IMPORT_V1_DC3_RETROFIT_' sstr 0 == or
+                    (A:TITLE, string) 'LoVis DC-3 - ' sstr 0 == or
+                    (&gt;L:Lovis_Airframe_Civil, bool)
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+</ModelBehaviors>

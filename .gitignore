@@ -1,2 +1,4 @@
 /.build/
 /tests/fixtures/LovisAutomaticOwner20261122-test-*/
+/SimObjects/Airplanes/lovis-dc3/cockpit.cfg
+/SimObjects/Airplanes/lovis-c47/cockpit.cfg

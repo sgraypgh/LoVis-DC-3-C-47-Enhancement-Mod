@@ -1,0 +1,668 @@
+LOVIS DC-3 CLASSIC - OUTSTANDING WORK SUMMARY
+Status: December 7, 2026
+
+CHECKPOINT - heater / oxygen visual validation still pending
+- Latest installed candidate links modern/Lock-mode heater and oxygen
+  tooltip values to input-event entries and increases heater-lamp emissive
+  intensity. Pilot confirmation of state text, brightness and hold/release
+  behavior remains outstanding; installation is not visual acceptance.
+- Latest focused validation: 289 engine/integration, EFB and model tests
+  passed. Package build, XML parsing, installation hashes, layout and
+  manifest checks passed. Accepted audio and model geometry were preserved.
+- This checkpoint preserves the accumulated aircraft, engine, Sperry,
+  livery/loading, preheater and crew-system work since commit 9588d90.
+  Prior pilot acceptance below remains valid. Retrofit-specific checks
+  and unmeasured icing items are not newly claimed complete.
+
+LATEST PILOT ACCEPTANCE - supersedes older pending-test labels below
+- The pilot confirmed that the last flight covered normal Classic engine
+  temperatures/oil/cowl/power checks, propeller governing, blower operation
+  and normal airborne system checks. These groups are accepted; do not
+  schedule another flight simply to repeat them.
+- The pilot confirmed today's loading/CG checks are complete and accepted
+  for the configurations tested. This is not aircraft-specific structural
+  certification or proof that every variant was tested.
+- Sperry is accepted as-is unless its earlier disconnect issue reappears.
+  Liveries, continuous heater smoke and heater sound are accepted.
+- Earlier detailed observations and unmeasured reference points below are
+  historical evidence or possible refinements, not automatic completion
+  gates. No duplicate DC-3 test campaign is required.
+- Remaining observations include natural icing recovery/independent prop-ice
+  removal and manifold-line moisture buildup/bleeding when conditions permit.
+  Further cold-weather characterization and new enhancements are separate
+  follow-up work. Oil dilution and differential-power taxi investigation
+  remain set aside. Maintenance/fault expansion requires separate approval.
+
+OVERNIGHT COLD-WEATHER / CABIN-HEAT CANDIDATE - December 6, 2026
+- C-47 Classic grouped cabin-heat and spill controls, independent powered
+  232 C warning lamps, exhaust-derived cabin/cockpit temperature trends.
+- Bounded cold-fluid hydraulic response for all aircraft configurations;
+  pump ratings, reservoir, health and fault records are unchanged.
+- Read-only EFB COLD WEATHER / ICING diagnostics expose the new heat/fluid
+  states and existing MP moisture, preheat, cold SHIP and de-ice indications.
+- Ready for the master protocol's new morning checks after deployment.
+  Offline validation does not certify native flow response or lamp rendering.
+- Offline focused checks: 279 passed. Broader maintenance-owner checks:
+  126/134 passed; the same eight fixture/status failures reproduce with
+  the previously installed EFB. No maintenance-algorithm changes were made.
+- No heater/fire-test linkage. No deliberate overheat or fault injection.
+  Oil dilution stays set aside. See the morning normal oxygen candidate below.
+  Native icing/thermal behavior and later cold-weather fault candidates are
+  not newly replaced or implemented by this package.
+
+MORNING HEATER / CREW OXYGEN ADDITIONS - December 7, 2026
+- Reviewed the browser heater discussion against local manuals. Retained
+  the documented 232 C threshold, not Google's suggested 300-350 F.
+- Independent powered heater-lamp holds: short click retains control,
+  hold over 0.5 seconds tests only that side until release without toggling.
+  Native lit-overlay picking/rendering still needs pilot acceptance.
+- Cabin delivery now needs ram airflow and has an assumed 35 C maximum
+  rise / 20 C comfort ceiling; it does not heat a stationary cabin or
+  guarantee comfort in severe cold. Thermal coefficients remain provisional.
+- Wheel on the left warning lens adjusts both mixing controls in 10%
+  steps; short click sets full heat/OFF. EFB displays the selected setting.
+- Normal C-47 Classic pilot/copilot demand oxygen implemented: isolated
+  one/four G-1 banks, mask shortcut, supply isolation, proper AUTO-MIX
+  OFF = pure demand, pressure/quantity/depletion and read-only EFB page.
+  Consumption is anchored to the manual's 4.75 man-hours per G-1 at 20k ft;
+  interpolation and breathing timing are explicitly documented assumptions.
+- Fresh-session full supplies only, no archive changes or service/refill.
+  No physiological effect, troop supply or Retrofit implementation is
+  claimed. New control animations and emergency bypass (assumed 6 L/min)
+  are implemented but need pilot visual and flow validation.
+  Oxygen is ready for normal cockpit validation, not yet pilot accepted.
+- Morning focused validation: 288 engine/integration, EFB and model tests
+  pass. The prior eight broader owner-fixture failures are unchanged in scope.
+
+Scope: Classic cockpit. This summary answers three questions: which flight
+tests remain open and why, what the maintenance/fault model does now and what
+it still lacks, and which enhancements are still waiting. Section 4 covers
+cold weather and icing; section 5 lists further real-world realism
+candidates. Section 6 records a full comparison against the reference
+library, including conflicts between the mod and the references.
+All speeds are in mph IAS, matching the cockpit airspeed indicator; values
+taken from knot sources are converted at 1 kt = 1.150779 mph. Retrofit is
+listed only where it needs its own work.
+
+Applicability: the references cover several DC-3/C-47/R4D variants, weights
+and eras, and they do not always agree. The working baseline is a C-47
+airframe with R-1830-90C engines. Separate LoVis C-47 and civilian DC-3
+configurations are installed: the C-47 has LOW/HIGH blower selection and
+the DC-3 locks HIGH out. Civilian oxygen-INOP tags remain presentation;
+the normal oxygen candidate explicitly gates civilian supply off. Exact equipment,
+weights and limitations remain to be established from applicable references;
+factory DC-3 limits do not automatically apply to the conversion. Shared
+engine limits are subject to the applicable installation and operating rating.
+See the companion OCR review for unresolved conflicts.
+
+Ground rules for every item below: the pilot operates the aircraft, startup
+uses CART, and no fault injection, servicing or maintenance-record changes
+are made without separate approval.
+
+CURRENT HANDOFF
+- The pilot reported that the revised fire lettering is much better. The
+  previous installed texture and layout are backed up in the session files:
+  fire-lettering-backup-20261204-205536688.
+- Validation order is C-47 Classic, then DC-3 Classic. Do not test Retrofit
+  until Classic is complete. The pilot operates the aircraft; use CART for
+  startup. Do not inject faults, service or change records without approval.
+- On the pilot's explicit approval a separate new maintenance record was
+  initialized for "LoVis C-47 - NATS - Classic"; the old NATS records were
+  not migrated or changed. Two read-only samples confirmed Ready=2, stop
+  reason 0, 29 gal oil per engine and 100% engine health.
+- 173 engine/cockpit integration tests passed for the current fire-lettering
+  candidate; offline tests do not replace the pending visual check.
+
+======================================================================
+1. OUTSTANDING FLIGHT TEST ITEMS
+======================================================================
+
+TOP PRIORITY - can mostly be covered in one flight
+(CART start, normal takeoff and climb, settled closed-cowl cruise, brief prop
+and blower checks, approach and landing with flaps)
+
+1. Cruise drag (parasite_drag_scalar 1.15, installed)
+   C-47 Classic NATS flew at approximately 1,730 RPM / 27 inHg, Auto Lean
+   and closed cowls. About five settled minutes averaged 139.1 mph IAS at
+   roughly 22,200 lb and 3,400 ft; the provisional chart comparison was
+   about 134 mph. The result was accepted as a reasonable working baseline;
+   no further drag change is justified by that difference alone. Further
+   matched-condition and DC-3 comparisons remain useful, not a flight gate.
+
+2. Takeoff and climb with the higher drag
+   C-47 Classic takeoff and climb were flown. Further matched observations of
+   climb rate and DC-3 performance remain open; the cruise result alone does
+   not establish all climb performance.
+
+3. METO power
+   Why: the current engine configuration has never had a measured METO run.
+   Climb and cruise numbers depend on that power being right, so it underpins
+   the drag decision too. A-669 lists maximum continuous at 41.5 inHg /
+   2,550 RPM (1,050 hp) and takeoff at 48 inHg / 2,700 RPM or 47 inHg /
+   2,750 RPM (1,200 hp), depending on the approved configuration. Do not
+   apply these ratings to the -90C without confirming applicability; the
+   Dakota IV -90C notes distinguish climb and continuous ratings.
+
+4. Engine temperatures and oil
+   C-47 Classic flight samples peaked around 208.6/209.0 C CHT and
+   89.0/85.8 C oil; these do not establish all thermal limits or cowl
+   response. More sustained temperature, cowl and oil-pressure observations
+   remain useful, especially for DC-3 Classic. Cold-start oil pressure needs
+   a cold-versus-warm comparison at matched RPM. The new high-RPM oil-factor
+   and native cold-pressure table candidates require observation together.
+   Before starting, check for sustained false pressure on stationary engines;
+   if present, do not start and report it for rollback.
+   Dakota IV -90C notes give
+   CHT 230 C maximum continuous and 260 C for takeoff/climb, oil temperature
+   95 C maximum continuous and 100 C for a short period, and oil pressure
+   75-90 psi normal, 60 psi minimum cruise and 15 psi minimum idle. Other
+   references differ; verify applicability and the actual gauge markings.
+   Candidate EFB references now show the 120-205 C pre-takeoff and below
+   175 C shutdown guidance, plus modeled takeoff-power exposure; confirm
+   actual cockpit-versus-native indications in normal operation.
+
+4a. Warm-up and run-up (ground, no flight needed)
+   C-47 run-up showed about 100-120 RPM magneto drops, carb temperature
+   approximately 6 to 29 C and back, and propeller response. Exact
+   acceptance values remain unsettled. References: warm up
+   below 1,000 RPM until oil is at least 40 C (50 C for the power check in
+   one manual); magneto drop typically 50-100 RPM, no more than 100 RPM on
+   either magneto and no more than 40 RPM difference between them; oil
+   pressure at least 55 psi at the power check. Record magneto drop,
+   carb-heat drop and prop-exercise response against these.
+
+5. Propeller governing
+   Why: modest RPM reduction/recovery and blade response were seen, but not
+   stable governing across a range of power and airspeed. An older report of
+   an extreme RPM drop remains unexplained.
+
+6. LOW/HIGH blower
+   In C-47 Classic at about 7,550 ft / 2,200 RPM, selection of HIGH on each
+   engine raised MP from about 23.1 to 30.0/29.9 inHg; both returned LOW.
+   Sustained performance and fuel flow remain unverified. Native active-gear
+   readback stayed zero and does not prove the custom selection. Civilian
+   DC-3 HIGH is intentionally locked out; confirm its LOW behavior. The
+   Operations Manual also describes
+   a blower-clutch check at about 1,700 RPM and 30 inHg, with at least
+   45 psi oil pressure and a manifold-pressure drop when shifting HIGH to
+   LOW; include it if the pilot approves the power setting.
+
+7. Flaps in flight (relief valve and overspeed squawk)
+   The new 485-PSI relief estimate uses assumed IAS/deflection calibration
+   points; excess flap is commanded back toward equilibrium, including in
+   NEUTRAL. Retraction remains available. It does not simulate actual fluid
+   return. The earlier approach observation does not validate this new model.
+   Confirm normal flap timing, pressure and indications without deliberately
+   overspeeding or triggering a squawk.
+   The December 5 C-47 flight exercised normal movement and recorded a flap
+   fault during approach; sampled positions suggest the quarter-flap wear
+   boundary was too narrow. The correction widens its positioning
+   tolerance; the recorded fault and wear are not automatically changed.
+   Note: the A-618 approach schedule is 1/4 flap 155 mph, 1/2 flap 114 mph,
+   3/4 and full 112 mph. Operate within that schedule during the test; see
+   the flap conflict in section 6.
+
+7a. Gear extension speed
+   The common installed working limit is 160 mph for extension and extended
+   flight. The Ground Training Manual instead gives VLO 145 and VLE 170 mph;
+   applicability remains unresolved. Routine extension can remain at or
+   below the more conservative 145 mph. Do not approach a limit deliberately.
+
+7b. Stall and slow-flight reference points (pilot discretion, at altitude)
+   Why: stall behavior is unvalidated. Ground Training Manual values:
+   VSO 64 kt = 74 mph, VS1 68 kt = 78 mph, VMC 76 kt = 87 mph, VY 91 kt =
+   105 mph. Expected cues: general buffet before the stall, little roll
+   tendency power-off, possible wing drop power-on. Weight and variant
+   affect these, so they are comparison points, not exact targets.
+
+SYSTEMS WITH GROUND CHECKS DONE - flight confirmation still needed
+
+8. Hydraulics, gear and cowl flaps
+   Ground checks and limited airborne gear/flap observations exist; broader
+   flight confirmation of gear, flaps, cowl operation and pressure (675-925
+   PSI normal) remains. Gear NEUTRAL stops
+   movement with a delay; the pilot chose to leave that as-is. Also confirm
+   the Classic selector-dependent gear lights and horn in normal use.
+   With power, both mains down and the handle in NEUTRAL, green does not
+   independently confirm latch security or mechanical down-lock.
+   Retrofit retains its two-position behavior; live checks remain pending.
+
+9. Fuel
+   Why: in-flight selector use, tank switching and stable fuel pressure have
+   not been checked. References: boost pumps on for takeoff, landing and
+   tank changes (one manual also below 1,000 ft and above 10,000 ft); mains
+   for takeoff and landing, auxiliaries in cruise. Boosted fuel pressure
+   was last seen near 19 psi; references give 14-16 psi normal, a
+   16-18 psi green arc on one placard, and a 10-12 psi low-pressure warning.
+   The new 1.5 psi running indication increment needs live confirmation.
+
+10. Vacuum and radio altimeter
+    Why: ground checks passed, but gyro behavior and radio-altimeter
+    indications across flight conditions are unchecked. The Operations
+    Manual gives 3.75-4.25 inHg as the Sperry suction check range; the
+    checklist now identifies it as a reference, pending gauge-face verification.
+
+11. Electrical
+    Why: the hybrid ammeter behavior and dial calibration, charging, battery
+    behavior and source changes have not been checked in normal flight.
+
+12. Sperry gyro pilot
+    The pilot reported satisfactory C-47 Classic rudder and aileron
+    operation in flight. Broader tracking, servo calibration and the
+    trim-associated disconnect remain unisolated.
+
+13. Carb heat and de-icing
+    Why: natural carb-icing recovery, carb-temperature calibration and
+    propeller-ice removal have not been measured on their own.
+
+LATER OR SEPARATE
+
+14. Ground handling
+    The pilot reported satisfactory unlocked turns without continued braking,
+    normal braking and locked-wheel tracking in C-47 Classic. Differential-
+    power-only steering was set aside at the pilot's direction; do not resume
+    that investigation without a new request. Earlier tail lift under heavy
+    braking and crosswind handling remain separate observations.
+
+15. Retrofit variant
+    Deferred until Classic is complete. It has its own ground and flight
+    checks; Classic results do not cover it.
+
+16. Approval-only tests
+    Why: wear and fault rules, maintenance records, feathering and further
+    full-decrease prop tests stay out of normal testing unless approved.
+    Reference-based abnormal tests also belong here: single-engine handling,
+    emergency descent configurations, emergency gear and brakes, and the
+    fire panel procedure.
+
+17. Handling qualities matrix (later)
+    Why: the NACA flying-qualities report found the DC-3 longitudinally
+    unstable stick-fixed below about 150 mph in clean climb power and
+    near-neutral in power approach below 100 mph, worse at aft CG. Sample
+    trim speed, stick response, control forces and configuration changes at
+    known CG to compare. These are test points, not universal targets.
+
+======================================================================
+2. MAINTENANCE AND FAULT MODEL
+======================================================================
+
+CURRENT TRACKING
+- Time and counters: engine Hobbs meters, last-leg time, hours since the
+  10-hour inspection (drives the random-failure curve), landing cycles.
+- Line servicing: oil, hydraulic and battery reserves; single-shot CO2 bottle.
+- Component health: engines, propellers, generators, flaps, gear,
+  hydraulics, vacuum and brakes.
+- Repairs: 10-hour inspection, engine overhaul and airframe overhaul.
+
+CURRENT SQUAWKS (all speed limits in mph IAS)
+Engine
+- PROP: more than five continuous seconds above 2,750 RPM (modeled tolerance
+  and delay). The operating reference remains 2,700 RPM; the extra 50 RPM is
+  not a certified rating. Existing wear and squawks were not automatically cleared.
+- ENG: more than 35 inHg with oil below 40 C; above 2,450 RPM with less
+  than 15 inHg in flight; excessive takeoff-power exposure; hot oil; carb
+  temperature above 40 C at high power; or a random engine failure.
+- CHT: cylinder-head temperature above 260 C (can start an engine fire once
+  engine health falls to 15%), or shock cooling: CHT falling faster than
+  15 C per minute in flight above 155 mph at less than 18 inHg with the
+  cowl lever in position 3.
+- GEN: generator offline.
+- FIRE: engine fire, extinguished from the floor fire panel.
+- PMP: engine-driven fuel pump failure; the electric boost pump can still
+  supply fuel.
+- PLG: plug fouling. Existing values still reduce power; new fouling no
+  longer builds up automatically.
+Airframe and systems
+- FLAP: above the separate structural speed schedule (155 mph through
+  quarter flap, 114 through half, 112 beyond half), with flap deflection
+  over 5%; relief operation alone does not set the fault.
+- GEAR: either main gear extended above 160 mph.
+- HYD: hydraulic leak or pressure loss. A normal stop at the assumed flap
+  relief limit does not trigger hydraulic bypass wear.
+- VAC: vacuum pump failure.
+- BRK: hard landing below -450 fpm, or heavy braking above 52 mph (29 mph
+  with the tailwheel unlocked).
+Other active items
+- Carb ice builds up and costs power.
+- Random failures follow the inspection-hours curve: hydraulic leak,
+  engine-driven fuel pump, vacuum pump, brake (on the ground) or engine
+  (in flight). The random generator branch is suspended.
+
+SUSPENDED RULES (old flags kept, no new triggers)
+- Random generator and regulator faults, regulator runaway, invented relay
+  trips.
+- Single-generator overload wear.
+- Cold-cranking battery sag and the external-power conflict trip.
+- Automatic plug-fouling buildup.
+- Pitot-heat trip on a warm ground.
+
+RULES THAT STILL NEED REVIEW (reference conflicts are detailed in section 6)
+1. FLAP: the structural speed schedule is separate from the assumed 485-PSI
+   relief curve. Applicability and normal live operation need confirmation.
+2. GEAR: the common working limit is 160 mph for extension and extended
+   operation; live validation remains pending.
+3. PROP: the installed model uses >2,750 RPM for five seconds, allowing a
+   provisional 50 RPM simulation tolerance above the 2,700 RPM operating
+   reference. Verify normal governor excursions without deliberate overspeed.
+4. CHT: the squawk starts at 260 C. References give 232 C for level flight,
+   a 245 C redline (Ground Training Manual) and 260 C absolute maximum.
+5. HIGH blower: the unsupported altitude-based ENG rule was removed; the
+   power-exposure timer remains a modeled approximation requiring validation.
+6. Carb-temperature ENG wear now uses CAT above 40 C and MP above 32 inHg.
+   The power gate and wear rate are approximations, not proof of detonation.
+7. Oil wear now covers above 35 inHg below 40 C, above 100 C, and more than
+   five consecutive minutes above 95 C. The five-minute rule is an assumed
+   short-period allowance, not a documented damage threshold. Low pressure
+   and a run-up with oil below 40 C are not separately flagged.
+8. The 10-hour inspection is a simulator device. Real practice is daily and
+   preflight checks, 25/50/100-hour service tasks and phased inspections.
+   The random-failure curve built on it is a gameplay choice, not DC-3
+   reliability data; consider making it optional.
+9. BRK limits (-450 fpm hard landing, 52/29 mph braking) have no reference
+   source. The maintenance manual's documented caution is setting the
+   parking brake while brakes are hot after landing (drum/shoe damage).
+10. Oil reserve: 29 gal is the tank capacity; the system holds about 34 gal
+    with the engine and lines. The Ground Training Manual lists 2.8 gal as
+    the minimum for feathering; no minimum-for-dispatch is enforced.
+11. Whether the generator and vacuum failure flags actually drive the
+    simulator's own failures is unverified. The shock-cooling rule depends
+    on cowl lever position 3; which cockpit cowl setting that represents
+    should be confirmed.
+12. Repeated alternating carb-heat event entries in the log need
+    investigation.
+13. Maintenance entries recorded before December 3 show speeds in knots; new
+    entries are in mph.
+
+INSPECTIONS AND SERVICING NOT YET MODELED (from the maintenance references)
+- Daily/preflight, between-flight and after-flight inspections.
+- 25/50/100-hour lubrication and service tasks with due tracking.
+- Spark plugs: replace every 100 engine hours or sooner.
+- Engine and propeller time since overhaul with a due status (the exact TBO
+  for this R-1830-90C/Hydromatic installation still needs a source).
+- Hydraulic accumulator air precharge (250 psi) tracked apart from fluid.
+- Tire pressure and wear: mains 55-60 psi, tailwheel 45-50 psi.
+- Fuel tank sump and carburetor strainer draining for water and sediment.
+- Propeller and windshield anti-icing alcohol quantity and refill.
+- Oxygen cylinder pressure and recharge (with the oxygen system).
+- Battery electrolyte level and specific gravity.
+- Oil dilution and engine preheat as cold-weather servicing.
+
+CANDIDATE ADDITIONS (later work; normal operation comes first)
+Ranked by realism and how well the simulator can support them. The pilot
+should be able to detect each one from cockpit indications.
+1. Propeller: governor failure or runaway overspeed (RPM will not settle
+   or rises; may come with an oil-pressure problem, since the governor
+   uses engine oil); feathering-pump failure tied to its electrical load.
+2. Engine: magneto or ignition fault (roughness and excessive drop on the
+   magneto check); oil-pressure loss or leak (falling pressure, low-pressure
+   light, rising temperature); oil-cooler or high-oil-temperature fault.
+3. Hydraulics: engine-driven pump failure separate from leaks; accumulator
+   precharge loss (pressure falls quickly, weak emergency braking); flap
+   relief valve sticking.
+4. Gear and brakes: heat-related brake fade or uneven braking (longer
+   stops or a pull to one side); gear latch or down-lock fault (no green
+   light, unsafe light or horn); tailwheel lock failing to engage.
+5. Instruments: pitot or static blockage (check native coverage first).
+   Manifold-pressure sense-line faults for the existing 4-position
+   selector, which today only routes readings and has no fault states:
+   moisture or fuel/oil collecting in a line (slow, erratic or offset
+   reading, worse in cold, humid or long low-power running) and cleared by
+   BLEED ENG LINES; ice in a line (needle stuck); a leak or broken line
+   (needle drifts toward ambient pressure); and a gauge capsule error
+   (needle does not read ambient on BLEED INSTRUMENTS). OPPOSITE would then
+   show whether a fault follows the gauge or the engine side. The bleed
+   procedure and limits need reference data first.
+6. Fuel: blocked fuel vent; selector or crossfeed leak; water or blocked
+   strainer (pressure drop, roughness or stoppage that the fuel quantity
+   does not explain); a broken fuel-pressure gauge line, which the
+   references treat separately from pump failure: the engine runs normally
+   but pressure reads zero, and it is a fire hazard.
+7. De-icing: boot or distributor faults; propeller de-ice fluid exhaustion.
+8. Smoke and fire beyond the engine: electrical smoke or fire with power
+   isolation and selective restoration, and cabin smoke or fire.
+9. Retrofit: reconcile its fault behavior with Classic.
+
+======================================================================
+3. ENHANCEMENTS STILL WAITING
+======================================================================
+
+IN PROGRESS - implemented candidates awaiting validation or a decision
+- Cruise drag follow-up (1.15 working baseline) and broader airframe work:
+  loaded CG/MAC, weight applicability, control elasticity and inertia
+  (see LoVis DC-3 Airframe Reference Review.txt).
+- Engine: observe oil temperature and pressure with the new high-RPM
+  adjustment; native active-blower-gear indication remains unresolved.
+- Propellers: broader governing behavior; feathering behavior and pump loads.
+- Hydraulics: hand-pump effort, hydraulic servicing/persistence, and precise
+  pressure and sight-glass calibration.
+- Electrical: ammeter calibration; charging, battery, starter-sag and
+  source-transition characterization.
+- Sperry gyro pilot: the pilot reported satisfactory C-47 rudder and aileron
+  flight operation; broader validation, servo calibration and the trim-
+  associated disconnect remain. It has no altitude hold, auto-trim, turn
+  coordination or stall protection.
+- Instruments: precise gauge calibration and remaining panel details.
+- Fire warning: both Classic aircraft's test buttons and lights were reported
+  working; C-47 lights went out on release. Check DC-3 release behavior and
+  retain the accepted lettering. Actual fire-indication testing requires
+  separate approval; do not inject a fire for a lamp test.
+- Liveries: the pilot confirmed the previews appeared. North Island Navy
+  remains unimported because its texture fallback could not be resolved safely.
+- De-icing and carb heat: propeller-ice removal, the gauge-only de-ice
+  pulse, native/custom icing overlap, carb-temperature calibration.
+
+SET ASIDE
+- Low-speed differential-power taxi steering. Several contact, friction and
+  steering trials failed and were reversed. Revisit only on a new request.
+
+NOT STARTED
+- Oxygen extensions beyond the new pilot/copilot candidate:
+  troop supply, servicing/persistence and Retrofit remain
+  unimplemented. Civilian oxygen-INOP tags' appearance still needs checking.
+  A reference is at
+  C:\Users\Scott\OneDrive\DC3-C47\LoVis pilot oxygen regulator reference.png.
+  Normal C-47 Classic demand operation now awaits cockpit validation above.
+- Fault-model additions listed in section 2.
+- Retrofit variant: ground and flight checks, and fault-behavior alignment
+  with Classic.
+- Cold-weather operation (see section 4).
+- Further real-world realism candidates (see section 5).
+
+======================================================================
+4. COLD WEATHER AND ICING
+======================================================================
+
+ALREADY MODELED
+- Carb ice: the custom LoVis buildup model (carb-air temperature, manifold
+  pressure, humidity and visible moisture) reduces power, plus the native
+  carb-icing setting (engines.cfg carb_icing_sensiblity 0.25).
+- Airframe ice: native structural icing at icing_scalar 4, pneumatic boot
+  de-icing (systems.cfg [DEICE_SYSTEM]), electric prop de-ice circuit and
+  native windshield de-ice and pitot heat switches.
+- Cold-oil abuse: more than 35 inHg with oil below 40 C sets an ENG squawk.
+- Shock cooling: the CHT rule in section 2.
+- Oil temperature warms up from ambient through the native engine model.
+
+ALREADY ON THE LIST (validation only)
+- Cold-start oil pressure: compare cold and warm readings at matched RPM.
+- Natural carb-ice recovery, carb-temperature calibration and native/custom
+  carb-icing overlap.
+- Propeller-ice removal and the de-ice pressure pulse.
+
+NOT YET ON THE LIST - candidate cold-weather enhancements
+Each needs reference data and a check of what MSFS already does natively
+before any change. Normal operation comes first.
+1. Cold oil pressure and warm-up: a native cold-pressure table candidate is
+   prepared; its response and stopped-engine behavior need live verification.
+   Warm-up time before run-up is not independently represented.
+2. Oil dilution: the fuel-dilution procedure used before a cold shutdown.
+   First confirm whether the cockpit has dilution switches.
+3. Oil cooler congealing: oil that is too cold to flow through the cooler,
+   giving high oil temperature in cold air. A surge/congeal fault is a
+   possible later fault candidate.
+4. Cold-soak starting: more priming and slower cranking after a cold soak;
+   preheat as a ground-crew service.
+5. Battery in the cold: reduced capacity and voltage at low temperature,
+   affecting SHIP starts (CART remains the standard start).
+6. Hydraulic fluid in the cold: slower gear, flap and cowl movement and
+   slower pressure build until the fluid warms.
+7. Ground icing: frost or ice on the airframe before takeoff (needs a
+   deicing ground service), and brakes or the tailwheel lock freezing.
+8. Induction ice: impact ice on the air intake, separate from carb ice,
+   cleared by carb heat or alternate air.
+9. Instruments: pitot or static icing when the heat is off (check native
+   coverage first); slow vacuum gyros in cold-soaked conditions.
+10. Fuel: water in the fuel freezing in lines or strainers (later fault
+    candidate).
+11. Cold CHT: low cylinder-head temperature in long cold descents, beyond
+    the existing shock-cooling rule.
+
+======================================================================
+5. ADDITIONAL REAL-WORLD REALISM CANDIDATES
+======================================================================
+
+Items not covered elsewhere in this document. Each needs reference data
+(DC-3/C-47 manuals, R-1830 manual, A-669 type certificate) and a check of
+native MSFS behavior before any change. Nothing here is authorized yet.
+
+HIGH VALUE - affects how the aircraft flies and is operated
+1. Single-engine performance: climb, ceiling and minimum control speed;
+   rudder force and trim needed; feathered versus windmilling drag. This
+   depends on the feathering validation already listed and needs your
+   approval before any engine-out test.
+2. Stall and slow flight: clean and landing-flap stall speeds in mph,
+   buffet warning before the stall, wing-drop tendency and power-on stall
+   behavior.
+3. Trim and control forces: pitch changes with flaps, gear and power; trim
+   authority; controls getting heavier at higher speed.
+4. Run-up checks: realistic magneto-check RPM drop, carb-heat check drop
+   and prop exercise response, so the standard run-up gives normal readings.
+5. Cruise control and power settings: an EFB page with standard climb and
+   cruise RPM/MP settings and expected fuel flow by altitude, used by the
+   pilot and as the reference for flight tests.
+6. Weight and balance: an EFB loading planner with CG in % MAC, plus CG
+   movement as fuel burns. Links to the CG/MAC follow-up in the airframe
+   review.
+7. Fuel management procedures: tank use for takeoff, cruise and landing,
+   crossfeed validation, fuel-quantity indications and low fuel-pressure
+   warnings.
+8. Hot weather: vapor lock, high CHT in hot-day climbs and density-altitude
+   takeoff performance; the hot-weather counterpart to section 4.
+
+MEDIUM VALUE - systems and abnormal procedures
+9. Emergency gear extension and brakes: emergency gear lowering and
+   accumulator-only braking when hydraulic pressure is lost.
+10. Engine fire warning: the separate Classic test button and lamps work by
+    pilot report; validate actual fire indication only with separate approval.
+11. Cabin heating and ventilation: cabin heater, windshield defrost and
+    the associated carbon monoxide hazard as a later fault candidate.
+12. Manual prop sync by ear: an audible beat when engine RPMs differ
+    slightly, since there is no synchronizer.
+13. Mixture leaning: validate Auto Lean fuel economy and the CHT response
+    to leaning against cruise-control data.
+14. Avionics: period radio and navigation fit (ADF, low-frequency range,
+    marker beacons) and how it matches the installed panel.
+
+LOWER VALUE - immersion and ground operations
+15. Ground equipment and preflight: chocks, pitot covers, engine covers and
+    control locks, with consequences if left on (for example, a blocked
+    pitot).
+16. Sound: blower shift, backfire with poor mixture or cold starts,
+    hydraulic pump and gear sounds.
+17. Lighting: period cockpit instrument lighting and cabin sign behavior.
+18. Component life: tire wear and engine time between overhaul tied to
+    operating history.
+
+ADDED FROM THE REFERENCE REVIEW (not previously listed)
+19. Oil-cooler shutters: a separate oil-temperature control from the cowl
+    flaps in the references; confirm whether the cockpit has one and whether
+    oil temperature responds to it.
+20. Warning lights: red low-oil-quantity lights and low-fuel-pressure
+    warning lights appear in the references; confirm what the panel has and
+    whether each light is driven.
+21. Engine-out procedure path: reject versus continue on takeoff, identify,
+    feather, single-engine approach and go-around, and air restart. This
+    turns item 1 into a structured abnormal procedure.
+22. Emergency descent: the referenced configurations (power, gear and flap
+    use, speed limits) as a checklist and test reference.
+23. Power-handling technique: slow, staged throttle and RPM changes; RPM
+    not reduced below manifold pressure (except in the flare); idling near
+    1,000 RPM during delays to limit plug fouling. Plug-fouling buildup is
+    currently suspended; it would give this technique a purpose.
+24. Fuel tank sequencing: mains for takeoff and landing, auxiliaries after
+    about the first hour, back to mains with enough reserve; boost pumps on
+    for every tank change. Needs a matching fuel-quantity check in flight.
+25. Undocumented cockpit controls: the inverter switch, the "qcold" switch
+    and the engine and pump de-ice switches are clickable but not described
+    in the readme or checklist. Confirm what each does and document it.
+
+Sources: LoVis DC-3 Classic - Enhancements and Open Work.txt, readme.txt,
+LoVis DC-3 Master Flight Test Protocol.txt, the electrical test protocol,
+src\maintenance\LovisAutomaticOwner20261122-gauge.js, the installed
+flight_model.cfg, engines.cfg and systems.cfg, and the reference library
+listed in section 6.
+
+======================================================================
+6. REFERENCE COMPARISON AND CONFLICTS
+======================================================================
+
+The mod and its documents were compared with the DC-3/C-47 reference
+library in C:\Users\Scott\OneDrive\DC3-C47. Some candidate changes followed
+the review; their implementation and validation are stated separately.
+Items are grouped by whether further review is needed.
+
+DECISIONS NEEDED FROM THE PILOT
+A. Partial flap above 112 mph. The new assumed 485-PSI relief curve uses
+   different speeds from the separate A-618 structural schedule: 1/4 at
+   155 mph, 1/2 at 114 mph and 3/4 or full at 112 mph. The C-47/R4D
+   checklists use a slightly different schedule (about 150/121/114/112 mph).
+   Applicability and live operation remain open.
+B. Gear limits. The common working baseline is 160 mph for both operation
+   and extended flight; applicability and live behavior remain unverified.
+C. Propeller overspeed. The installed >2,750 RPM / five-second modeled
+   trigger allows 50 RPM above the 2,700 RPM operating reference. Its
+   tolerance is an assumption, not a documented rating.
+D. CHT limits. Choose between the 245 C redline (Ground Training Manual)
+   and the 232 C level-flight / 260 C absolute values (Operations Manual).
+   The checklist's 232 C ground note is confirmed by the R-1830
+   maintenance manual and S1C3-G instructions (see the OCR review, R-06).
+E. VNE and Va. References give 207, 250 and 262.5 mph for the never-exceed
+   speed and 138-150 mph for maneuvering speed. The checklist table is
+   still marked pending.
+
+CONFLICTS TO CORRECT ONCE CONFIRMED
+- HIGH-blower power exposure and continuous-operation guidance need validation.
+- Boost pumps: sources differ on climb, cruise and altitude use; the
+  checklist was updated with Dakota guidance, while applicable procedures
+  and in-flight operation still need review.
+- Sperry suction: 3.75-4.25 inHg is now in the checklist; confirm gauge
+  markings and flight indication.
+- Boosted fuel pressure near 19 psi was observed on an older build; the
+  new 1.5 psi running indication increment needs live confirmation.
+- Oil capacity 29 versus 34 gal (tank versus system).
+- De-ice pressure remains an RPM proxy; its new 8.0 psi normal cap and
+  gauge markings need live confirmation.
+- Low-oil-pressure warning: references give 10 psi in one source and
+  50 psi elsewhere.
+
+KEPT AS DELIBERATE CHOICES
+- Hydraulic normal range 675-925 psi from the cockpit gauge green arc.
+  References give 850-900 psi (C-47), 950 +/- 50 psi with 1,100 psi relief
+  (Ground Training Manual) and emergency below 600-675 psi.
+- The 10-hour inspection cycle as a simulator device (section 2, rule 8).
+- Native MSFS physics approximations where the observed behavior is
+  believable.
+
+SCANNED REFERENCES (text recognition review)
+The focused review included the Dakota IV pilot's notes (R-1830-90C) and
+other selected aircraft and engine sources. The resulting conflicts and
+affected files are in "LoVis DC-3 Classic - Reference Conflicts (OCR
+Review).txt" (R-01 to R-27). Some C-47 manuals were scanned before the scope
+was narrowed; additional C-47 sources remain to be reviewed. Airline
+maintenance manuals, Quebecair checklists, LMAN and parts books were not
+scanned in the focused review.
+
+Reference sources used: FAA type certificate data A-618 and A-669; DC-3
+Ground Training Manual; DC-3 Operations Manual; C-47B maintenance manual;
+C-47/R4D checklists and limitations; JD run-up checklist; NACA DC-3
+flying-qualities report; dc3airways.net Pan Am instructions (flap valves).

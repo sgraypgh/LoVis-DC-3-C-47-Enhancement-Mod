@@ -73,8 +73,8 @@ function Assert-FuelStationary($Samples, [bool]$CartOn) {
                 throw "Fuel preflight refused: unexpected $name state."
             }
         }
-        if ([Math]::Abs([double](Get-Reading $r 'indicated_airspeed_knots')) -gt 1 -or
-            [double](Get-Reading $r 'hydraulic_ground_speed_knots') -ge 0.1) {
+        if ([Math]::Abs([double](Get-Reading $r 'indicated_airspeed_mph')) -gt 1 -or
+            [double](Get-Reading $r 'hydraulic_ground_speed_mph') -ge 0.1) {
             throw 'Fuel preflight refused: aircraft is not stationary within the CART interlock.'
         }
         if ($CartOn) {
@@ -174,9 +174,8 @@ function Assert-RoutingStage($Samples, [int]$ActiveEngine, [int]$Position) {
             }
             if ($route.tank) {
                 $quantity = [double](Get-Reading $r $route.tank)
-                $selected = [double](Get-Reading $r "engine${engine}_selected_fuel_gallons")
-                if ($quantity -le 0 -or [Math]::Abs($quantity - $selected) -gt 0.1) {
-                    throw "Engine $engine selected quantity $selected does not match $($route.tank) quantity $quantity."
+                if ([double]::IsNaN($quantity) -or [double]::IsInfinity($quantity) -or $quantity -le 0) {
+                    throw "Engine $engine reported source $($route.tank) must contain a finite positive quantity."
                 }
             }
         }
@@ -194,7 +193,7 @@ function Get-IndicatedFuelPressure($Readings, [int]$Engine) {
         [double](Get-Reading $Readings "engine${Engine}_custom_boost_on") -eq 1
     $lineConnected = [double](Get-Reading $Readings "engine${Engine}_fuel_pump_line_connected") -eq 1
     $fuelSelected = [double](Get-Reading $Readings "engine${Engine}_native_fuel_selector") -ne 0
-    $fuelPresent = [double](Get-Reading $Readings "engine${Engine}_selected_fuel_gallons") -gt 0
+    $fuelPresent = [double](Get-Reading $Readings "engine${Engine}_fuel_available") -eq 1
     if ($pumpOn -and $bus -gt 14.5 -and $lineConnected -and $fuelSelected -and $fuelPresent) {
         if ([double](Get-Reading $Readings "engine${Engine}_combustion") -eq 1) {
             $pressure += 2.5
@@ -213,7 +212,6 @@ function New-StageSummary([string]$Stage, $Samples) {
         mainBusVolts = $r.main_bus_volts
         cockpitSelectors = "$($r.fuel_selector_left)/$($r.fuel_selector_right)"
         nativeSelectors = "$($r.engine1_native_fuel_selector)/$($r.engine2_native_fuel_selector)"
-        selectedGallons = "$($r.engine1_selected_fuel_gallons)/$($r.engine2_selected_fuel_gallons)"
         fuelAvailable = "$($r.engine1_fuel_available)/$($r.engine2_fuel_available)"
         boostSwitches = "$($r.engine1_boost_switch)/$($r.engine2_boost_switch)"
         boostPumps = "$($r.engine1_native_boost_on)/$($r.engine2_native_boost_on)"

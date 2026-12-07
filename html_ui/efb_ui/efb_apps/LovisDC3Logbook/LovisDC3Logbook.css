@@ -18,29 +18,104 @@
     background-color: #e4d5b7; padding: 6px 10px; border: 1px solid #8c7353; margin-bottom: 10px;
 }
 .lovis-tabs { display: flex; margin-bottom: 10px; }
-.lovis-tab-btn, .lovis-system-btn {
+.lovis-tab-btn, .lovis-system-btn, .lovis-avionics-btn {
     flex: 1; padding: 7px 6px; margin-right: 4px; font-family: inherit; font-size: 12px; font-weight: bold;
     background-color: #dfd0b2; color: #2b2116; border: 1px solid #7d6548; cursor: pointer;
 }
 .lovis-tab-btn:last-child { margin-right: 0; }
-.lovis-tab-btn.active, .lovis-system-btn.active { background-color: #2b2116; color: #f4ebd4; }
-.lovis-system-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
-.lovis-system-btn { margin-right: 0; padding: 6px 3px; font-size: 11px; }
-.lovis-system-btn:focus-visible { outline: 2px solid #16324a; outline-offset: 1px; }
+.lovis-tab-btn { min-width: 0; overflow-wrap: anywhere; }
+.lovis-tab-btn.active, .lovis-system-btn.active, .lovis-avionics-btn.active { background-color: #2b2116; color: #f4ebd4; }
+.lovis-system-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
+.lovis-system-btn, .lovis-avionics-btn { margin-right: 0; padding: 6px 3px; font-size: 11px; }
+.lovis-system-btn:focus-visible, .lovis-avionics-btn:focus-visible { outline: 2px solid #16324a; outline-offset: 1px; }
+.lovis-avionics-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
+.lovis-avionics-tabs[hidden] { display: none; }
 .lovis-diagnostic-limits { font-size: 11px; color: #4a3826; margin-bottom: 8px; }
 .lovis-diagnostic-limits summary { cursor: pointer; font-weight: bold; }
 .lovis-diagnostic-limits .lovis-note { margin: 6px 0 0; }
 #generator-preparation-snapshot { max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 #tab-diagnostics { min-height: 0; overflow-y: auto; }
+#tab-settings { min-height: 0; overflow-y: auto; }
+#tab-settings > * { flex-shrink: 0; }
+#tab-planning { min-height: 0; overflow-y: auto; }
+#tab-planning > * { flex-shrink: 0; }
+.lovis-planning-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+.lovis-planning-page[hidden] { display: none; }
+.lovis-planning-page select { display: block; max-width: 100%; margin: 4px 0 10px; }
+.lovis-plan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin-bottom: 10px; }
+.lovis-plan-field { display: flex; flex-direction: column; font-size: 11px; font-weight: bold; }
+.lovis-plan-field input { box-sizing: border-box; width: 100%; padding: 4px; font: inherit; }
+#plan-diagram[hidden] { display: none; }
+.lovis-cargo-direction { display: flex; justify-content: center; font-size: 10px; font-weight: bold; margin-bottom: 4px; }
+.lovis-cargo-diagram {
+    display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; margin-bottom: 6px;
+    padding: 8px 12px; border: 2px solid #7d6548; border-radius: 35px 20px 20px 35px;
+    background: #efe3c8;
+}
+.lovis-cargo-zone {
+    min-width: 0; min-height: 48px; padding: 3px 1px; border: 1px solid #7d6548;
+    background: #dfd0b2; color: #2b2116; font: bold 10px "Courier New", Courier, monospace;
+    white-space: pre-line; overflow-wrap: anywhere; cursor: pointer;
+}
+.lovis-cargo-zone.active { background: #2b2116; color: #f4ebd4; }
+.lovis-cargo-zone.over { border: 2px solid #a11616; color: #a11616; }
+.lovis-cargo-zone.active.over { color: #ffd2c9; }
+.lovis-cargo-zone:disabled { opacity: 0.45; cursor: not-allowed; }
+.lovis-cargo-zone:focus-visible { outline: 2px solid #16324a; outline-offset: 1px; }
+#plan-passenger-diagram[hidden] { display: none; }
+.lovis-passenger-diagram {
+    display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; margin-bottom: 6px;
+    padding: 8px; border: 2px solid #7d6548; border-radius: 35px 20px 20px 35px; background: #efe3c8;
+}
+.lovis-passenger-row, .lovis-passenger-baggage {
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    min-width: 0; min-height: 74px; padding: 3px 1px; border: 1px solid #7d6548;
+    background: #dfd0b2; color: #2b2116; font: bold 9px "Courier New", Courier, monospace;
+    overflow-wrap: anywhere; cursor: pointer;
+}
+.lovis-passenger-row.active, .lovis-passenger-baggage.active { background: #2b2116; color: #f4ebd4; }
+.lovis-passenger-row:disabled, .lovis-passenger-baggage:disabled { opacity: 0.45; cursor: not-allowed; }
+.lovis-passenger-row:focus-visible, .lovis-passenger-baggage:focus-visible { outline: 2px solid #16324a; outline-offset: 1px; }
+.lovis-passenger-seats { display: grid; grid-template: 8px 8px 5px 8px 8px / 9px; gap: 2px; }
+.lovis-passenger-seat { display: block; border: 1px solid currentColor; border-radius: 2px; background: #a68d6c; }
+.lovis-passenger-seat[hidden] { display: none; }
+.lovis-passenger-seats > :nth-child(1) { grid-area: 1 / 1; }
+.lovis-passenger-seats > :nth-child(2) { grid-area: 2 / 1; }
+.lovis-passenger-seats > :nth-child(3) { grid-area: 3 / 1; }
+.lovis-passenger-seats > :nth-child(4) { grid-area: 4 / 1; }
+.lovis-passenger-seats > :nth-child(5) { grid-area: 5 / 1; }
+#balance-result { margin-top: 10px; }
+#default-tab {
+    align-self: flex-start; max-width: 100%; margin-bottom: 8px; padding: 4px 8px;
+    font: bold 12px "Courier New", Courier, monospace; color: #1b140d;
+    background-color: #efe3c8; border: 1px solid #7d6548;
+}
 #diagnostics-scroll { min-height: 140px; }
 @media (max-width: 600px) {
     .lovis-system-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+    .lovis-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+    .lovis-tab-btn { margin-right: 0; }
 }
 @media (max-height: 700px) {
     .lovis-efb-cover.lovis-diagnostics-open { padding-top: 14px; padding-bottom: 14px; }
 }
 .lovis-pane { display: none; flex: 1; flex-direction: column; overflow: hidden; }
 .lovis-pane.active { display: flex; }
+#tab-service { min-height: 0; overflow-y: auto; }
+#tab-service .lovis-stamp-box { flex-shrink: 0; margin-top: 12px; }
+.lovis-preheat-controls {
+    display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 8px 0;
+}
+.lovis-preheat-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.lovis-preheat-mode {
+    padding: 7px 8px; font: bold 11px "Courier New", Courier, monospace;
+    color: #2b2116; background-color: #dfd0b2; border: 1px solid #7d6548; cursor: pointer;
+}
+.lovis-preheat-mode.active { color: #f4ebd4; background-color: #2b2116; }
+.lovis-preheat-mode:disabled { opacity: 0.6; cursor: not-allowed; }
+.lovis-preheat-controls .lovis-stamp-btn { flex: 0 1 auto; margin: 0; }
 .lovis-sec-hdr {
     font-size: 12px; font-weight: bold; letter-spacing: 1px; color: #16324a;
     border-bottom: 1px solid #5c4630; padding-bottom: 2px; margin: 4px 0 8px 0;
@@ -75,6 +150,10 @@
 .lovis-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
 .lovis-tbl th { background-color: #dfd0b2; text-align: left; padding: 5px 8px; border-bottom: 1px solid #5c4630; }
 .lovis-tbl td { padding: 5px 8px; border-bottom: 1px solid #c9b99a; font-weight: bold; }
+.lovis-log-table { table-layout: fixed; }
+.lovis-log-table th:first-child { width: 20%; }
+.lovis-log-table th:last-child { width: 25%; }
+.lovis-log-table td { overflow-wrap: break-word; word-break: break-all; }
 .lovis-diagnostics { table-layout: fixed; }
 .lovis-diagnostics th:nth-child(2), .lovis-diagnostics th:nth-child(3) { width: 15%; }
 .lovis-diagnostics th:last-child { width: 35%; }

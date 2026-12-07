@@ -1,0 +1,264 @@
+LOVIS DC-3 CLASSIC - ENHANCEMENTS AND OPEN WORK
+Status: December 5, 2026
+
+Scope: Classic cockpit and its supporting systems. This is a project status
+summary, not an operating checklist or an assertion of real-world aircraft
+certification. LoVis builds on the default aircraft and Duckworks; some items
+below integrate or refine existing functionality rather than replace it.
+
+"Completed" below means the enhancement has been implemented. Ground or flight
+validation is stated separately: implementation does not imply every operating
+condition has passed. Retrofit is deferred until Classic is complete.
+
+CURRENT HANDOFF
+- The pilot reported the revised fire lettering is much better. The prior
+  texture and layout remain backed up in session files under
+  fire-lettering-backup-20261204-205536688.
+- C-47 Classic flight has been flown; continue remaining Classic checks,
+  including DC-3 Classic, before any Retrofit testing.
+- The pilot operates the aircraft; use CART for startup. No fault injection,
+  servicing or maintenance-record change without separate approval.
+
+======================================================================
+1. COMPLETED ENHANCEMENTS
+======================================================================
+
+ELECTRICAL POWER AND LIGHTING
+- Migrated the shared electrical network to the MSFS 2024 electrical model,
+  retaining the aircraft's buses and circuits.
+- Integrated SHIP battery, CART and generator operation with cockpit voltage
+  and electrical-system indications.
+- Added the requested hybrid ammeter behavior: both needles show the same
+  total SHIP discharge when the battery is supplying power; otherwise each
+  shows its own generator's positive output. Negative readings are not added.
+- Tied avionics power to the avionics master and reduced spurious electrical
+  loads for hydraulically driven gear and flaps.
+- Added voltage-dependent exterior and cockpit lighting behavior and preserved
+  pilot dimmer settings across power changes.
+- Normal Classic checks have included CART, SHIP, individual and paired
+  generators, avionics switching, landing-light and rear-spot dimming.
+
+ENGINES, MIXTURE AND STARTING
+- Consolidated the reviewed engine configuration into LoVis while retaining
+  Duckworks' engine-start behavior and separate engine controls.
+- Combined LOW/HIGH blower throttle mapping and applicable icing/fouling
+  penalties into one throttle writer per engine, avoiding competing writers.
+- Both engines have started on CART before selecting Auto Rich, including the
+  December 2 combined METO/prop/mixture correction flight. Startup recheck
+  passed at that observed point; all-condition certification is not implied.
+- Removed unsupported instantaneous temperature offsets from the CHT and oil
+  indications; powered CHT and oil temperature now follow native readings.
+- Removed artificial oil-pressure indication boosts and caps; adjusted the
+  native oil-pressure curve and oil-temperature tuning for ground testing.
+- Removed an unsupported duration-based takeoff-RPM wear rule and the former
+  cowl-open airspeed wear rule. Existing records were not automatically cleared.
+- Increased only the cockpit throttle-animation speed to match the mixture
+  lever; the pilot reported that it works well with the Bravo.
+
+PROPELLERS
+- Retained the native propeller controls and governing behavior while removing
+  unsupported fabricated feather-pump current and voltage transients.
+- Ground and C-47 Classic flight checks recorded both propellers responding
+  and recovering. The flight check was a modest 100-120 RPM reduction, not
+  full governor certification.
+
+FUEL SYSTEM
+- Retained the Duckworks fuel-selector and boost-pump/priming behavior and
+  integrated LoVis fuel-pressure indications and related electrical gating.
+- Normal Classic fuel operation has been checked on the ground; fuel routing
+  and operation still require flight validation.
+
+HYDRAULICS, LANDING GEAR, FLAPS AND COWL FLAPS
+- Implemented the core hydraulic system with engine-driven and hand-pump
+  sources, a shared reservoir and accumulator, and connected hydraulic users.
+- Added a reservoir sight-glass approximation and separate Classic system and
+  gear down-line pressure indications.
+- Integrated landing gear, flaps, brakes, cowl flaps and wipers with the
+  hydraulic system. Classic ground checks have covered several of these users.
+- Changed the Classic cockpit flap handle to command continuous UP or DOWN
+  until NEUTRAL, and adjusted the actuator speed threshold; ground checks
+  confirmed movement, neutral hold, and normal speed and sound at the
+  observed pressure.
+- Normal ground checks confirmed both cowl flaps close and reopen and the
+  gear latch permits DOWN/NEUTRAL when locked and UP when unlocked.
+
+VACUUM, GYROS AND FLIGHT INSTRUMENTS
+- Added an RPM-dependent Sperry differential-suction indication based on
+  native suction, rather than claiming to model independent pump physics.
+- Retained simulated air-driven gyro erection and coast-down behavior.
+- Corrected the Classic radio-altimeter decision-height pointer scaling and
+  removed a conflicting barometric animation from the radio-altitude needle.
+- Added electrical power dependence for the carburetor-air and cylinder-head
+  temperature gauges and corrected instrument animation syntax.
+- Set the cockpit clock to simulation Zulu time and connected the four-position
+  manifold-pressure selector to its normal, cross-feed and bleed indications.
+- Classic vacuum and radar-altimeter ground checks have been completed;
+  flight checks remain.
+
+SPERRY GYRO PILOT
+- Implemented a Classic independent-servo candidate for course/rudder,
+  bank/aileron and pitch/elevator, with separate speed valves and follow-up
+  indications; it does not use native autopilot modes.
+- Connected normal engagement and release to the blue pedestal lever, with
+  independent oil/vacuum indications, isolation controls and pilot override.
+- Added the integrated panel-control artwork, tooltips and EFB diagnostics.
+- Bounded parked checks covered all three servo responses and release.
+  The pilot later reported satisfactory C-47 Classic rudder and aileron
+  operation in flight; this does not certify every operating condition.
+
+DE-ICING AND CARBURETOR HEAT
+- Incorporated the former standalone icing configuration into the LoVis
+  flight model; retained the existing icing scalar and tailwheel setup.
+- Implemented the de-ice pressure indication as an RPM-based gauge proxy,
+  not a claim of a fully modeled pneumatic distributor.
+- Replaced competing carburetor-temperature needle writers with one powered
+  native-temperature indication per engine; removed the extra heat offset.
+- Updated the custom carb-ice approximation to use native carburetor-air
+  temperature as a risk and melting input.
+- Normal de-icing checks are complete; propeller-ice removal was not
+  independently measured. Both carb heaters showed a normal ground response.
+
+MAINTENANCE AND EFB
+- Added the DC-3 Logbook for servicing, component condition, discrepancies,
+  continuous event history and system diagnostics.
+- Implemented persistent aircraft maintenance data, oil consumption, native
+  SHIP charge synchronization and guarded servicing/overhaul controls.
+- Removed a duplicate oil-consumption writer; ground and one cruise interval
+  showed consumption close to the intended modeled rate.
+- Corrected COPY LOG for the simulator's clipboard limitations and fixed the
+  Continuous Log layout so long entries do not hide descriptions and sign-offs.
+- Suspended several unsupported automatic wear/failure rules rather than
+  presenting them as validated aircraft behavior.
+- Added an EFB weight/balance diagnostic with maximum and current gross
+  weight. Prop wear starts after more than five continuous seconds above
+  2,750 RPM: the extra 50 RPM is a simulator tolerance, not a change to
+  the 2,700 RPM operating reference.
+- A new readable NATS title has its own record. With pilot approval, the new
+  record was initialized; the earlier NATS records were not migrated or changed.
+
+AIRCRAFT, LIVERIES AND COCKPIT
+- Separate LoVis DC-3 and C-47 selections and readable imported liveries are
+  installed; the pilot confirmed that the imported liveries appear.
+- Both Classic copilot altimeters and their independent pressure adjustment
+  were reported working after the complete cockpit configuration was restored.
+- The shared Duckworks-based sound overlay restored both energizer and mesh
+  sounds; the pilot confirmed them in the Classic DC-3.
+- Broad cockpit tooltip corrections and the fire-test button/lights were
+  reported working on both Classic aircraft. C-47 lamps went out on release.
+
+GROUND HANDLING
+- Retained the free-castering tailwheel and tailwheel lock configuration.
+  Earlier pilot-operated taxi confirmed unlocked turning and locked tracking.
+
+======================================================================
+2. ENHANCEMENTS AND VALIDATION STILL IN PROGRESS
+======================================================================
+
+ENGINE / MIXTURE
+- The installed complete correction candidate restores the previously successful
+  no-override mixture behavior while preserving the tested METO/prop fit.
+  Source and current METO candidate agree. December 2 Rich/Lean/Rich recovery
+  and CART startup were observed; a matched current METO power point remains open.
+- C-47 Classic NATS cruise at about 1,730 RPM / 27 inHg, Auto Lean and
+  closed cowls averaged 139.1 mph IAS over about five minutes, versus an
+  approximate 134-mph provisional reference. This was accepted as a reasonable
+  working match for drag 1.15; do not retune on that difference alone.
+- At about 7,550 ft / 2,200 RPM, C-47 HIGH raised MP from about 23.1 to
+  30.0/29.9 inHg; both engines returned LOW. Sustained performance and fuel
+  flow remain follow-ups; native active-gear readback remained zero and does
+  not establish custom blower selection. The civilian HIGH lockout needs
+  its own normal-operation confirmation.
+- The high-RPM oil-temperature and native cold-pressure table candidates
+  require combined normal observations. Check stopped-engine pressure before
+  startup; if sustained pressure appears, do not start and report it for rollback.
+  Compare cold and warm pressure at matched RPM using CART for startup.
+
+PROPELLERS
+- Modest in-flight RPM reduction/recovery and blade response were observed
+  on both engines, including the C-47 Classic flight. Broader governing
+  behavior remains unvalidated; the older reported extreme RPM-drop mismatch
+  is unresolved.
+- Feathering behavior and pump loads are not independently validated; no
+  further full-decrease or feathering test is currently authorized.
+
+GROUND HANDLING / TAILWHEEL
+- The pilot reported satisfactory C-47 Classic unlocked turns without
+  continued braking, normal braking, and locked-wheel tracking. A subsequent
+  normal flight was completed.
+- Earlier differential-power-only steering trials failed; the pilot asked to
+  set that investigation aside. Do not restart it without a new request.
+  Tail lift under heavy braking and crosswind handling remain separate
+  observations; earlier trials are retained in the master flight protocol.
+
+HYDRAULICS, GEAR AND FLAPS
+- Validate normal hydraulic, gear, flap and cowl operation in flight, including
+  the new 485-PSI flap relief approximation and pressure indications.
+- Gear NEUTRAL did not stop movement immediately in the observed flight;
+  the pilot chose to leave the delayed stopping behavior as-is for now.
+- Hand-pump effort, hydraulic servicing/persistence and precise pressure and
+  sight-glass calibration need further review.
+
+FUEL
+- Complete normal in-flight fuel-system and selector validation.
+
+ELECTRICAL / LIGHTING
+- Verify the current hybrid ammeter behavior and dial calibration in normal
+  operation; earlier independent-generator ground checks used the preceding
+  generator-only indication.
+- Further characterize charging, battery and starter-sag indications, source
+  transitions and load realism. Approximate values are not certified ratings.
+
+SPERRY / VACUUM / INSTRUMENTS
+- Pilot-approved removal of the unverified heading-error/reduced-authority
+  rudder cap restores normal feedback and hydraulic authority. Course and
+  bank remain independent; the pilot uses both knobs for larger turns.
+  Earlier non-saturating rudder observations describe the capped version,
+  not validation of the current controller. Bank-knob response was observed.
+  Servo calibration and the trim-associated disconnect remain unisolated.
+- Continue broader flight validation despite the satisfactory C-47 rudder and
+  aileron report; there is no altitude hold, auto-trim, turn coordination or
+  stall protection.
+- Check vacuum/gyro behavior and radio-altimeter indication across flight
+  conditions. Precise gauge calibration and remaining panel details are open.
+
+DE-ICING / CARBURETOR HEAT
+- Independently assess propeller-ice removal and the gauge-only de-ice pulse.
+- Validate natural carb-icing recovery, native/custom icing overlap, and
+  carb-temperature calibration and power dependence in flight.
+
+MAINTENANCE AND FAULT MODEL
+- The active carb-temperature wear rule uses CAT above 40 C and MP above
+  32 inHg, not heat-lever position. The unsupported altitude-based HIGH-
+  blower wear rule was removed; takeoff-power exposure remains an
+  approximation requiring validation.
+- Investigate repeated alternating carb-heat event entries and remaining
+  persistence, servicing and fault-protection behavior separately from normal
+  aircraft operation. Do not clear records or induce faults without approval.
+
+FUTURE OXYGEN SYSTEM
+- Civilian INOPERATIVE tags are installed near both regulators; their revised
+  appearance still needs checking. No functional oxygen operation was found
+  in the inspected behavior, so the tags are not proof of simulated shutdown.
+  A reference for a future enhancement is saved at:
+  C:\Users\Scott\OneDrive\DC3-C47\LoVis pilot oxygen regulator reference.png
+
+FIRE PANEL AND LIVERY PREVIEWS
+- The pilot accepted the revised enlarged fire labels. DC-3 lamp release
+  behavior and actual fire indication remain unverified; fault injection
+  requires separate approval.
+- The pilot confirmed the livery previews appeared. North Island Navy remains
+  unimported because its source texture fallback is unresolved.
+
+GENERAL
+- Airframe configuration/reference review is recorded in
+  LoVis DC-3 Airframe Reference Review.txt. Primary geometry matches closely;
+  loaded CG/MAC, weight applicability, drag calibration, control elasticity
+  and inertia remain follow-ups. No broad aerodynamic retune is included.
+- Continue normal Classic validation before treating individual candidates
+  as complete across all flight conditions. Retrofit is deferred until Classic
+  is complete; it has its own ground and flight checks.
+- The pilot operates aircraft controls. Use CART for startup; no fault
+  injection, maintenance-record changes or servicing without separate approval.
+
+Sources: readme.txt, LoVis DC-3 Master Flight Test Protocol.txt, the electrical
+test protocol, and the recorded Classic tests and temporary comparisons.

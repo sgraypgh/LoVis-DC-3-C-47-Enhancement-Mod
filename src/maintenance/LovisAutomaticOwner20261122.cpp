@@ -59,8 +59,29 @@ bool supported(const std::string& value) {
         "Douglas DC-3 Eastern N18124 - Pax Classic","Douglas DC-3 Eastern N18124 - Pax Retrofit",
         "Douglas DC-3 Northwest Airlines 1945","Douglas DC-3 Northwest Airlines 1945 Retrofit",
         "Douglas DC-3 Pennsylvania Central NC25693 - Pax Classic",
-        "Douglas DC-3 Pennsylvania Central NC25693 - Pax Retrofit"};
+        "Douglas DC-3 Pennsylvania Central NC25693 - Pax Retrofit",
+        "Douglas DC-3 JK_C-47_NATS","LoVis DC-3 Classic","LoVis DC-3 Retrofit",
+        "LoVis C-47 Classic","LoVis C-47 Retrofit"};
     for(auto name:names)if(value==name)return true;
+    for(auto prefix:{"LoVis DC-3 - ","LoVis C-47 - "}) {
+        const size_t length=std::strlen(prefix);
+        if(value.compare(0,length,prefix)!=0)continue;
+        for(auto suffix:{" - Classic"," - Retrofit"}) {
+            const size_t endLength=std::strlen(suffix);
+            if(value.size()>length+endLength&&
+                value.compare(value.size()-endLength,endLength,suffix)==0)return true;
+        }
+    }
+    const char* imported[]={
+        "LOVIS_IMPORT_V1_DC3_CLASSIC_","LOVIS_IMPORT_V1_DC3_RETROFIT_",
+        "LOVIS_IMPORT_V1_C47_CLASSIC_","LOVIS_IMPORT_V1_C47_RETROFIT_"};
+    for(auto prefix:imported) {
+        const size_t length=std::strlen(prefix);
+        if(value.size()!=length+64||value.compare(0,length,prefix)!=0)continue;
+        if(std::all_of(value.begin()+length,value.end(),[](char c) {
+            return (c>='0'&&c<='9')||(c>='a'&&c<='f');
+        }))return true;
+    }
     return false;
 }
 std::string text(const rapidjson::Value& value) {
@@ -150,7 +171,7 @@ bool fuelRestoreConditions(Context& context) {
     if(!readAVar("MOTION SIMULATION","bool",-1,-1,value)||value!=1||
        !readAVar("SIM ON GROUND","bool",-1,-1,value)||value!=1||
        !readAVar("BRAKE PARKING INDICATOR","bool",-1,-1,value)||value!=1||
-       !readAVar("GROUND VELOCITY","knots",-1,-1,value)||std::abs(value)>1)return false;
+       !readAVar("GROUND VELOCITY","mph",-1,-1,value)||std::abs(value)>1)return false;
     for(int engine=1;engine<=2;++engine) {
         if(!readAVar("GENERAL ENG RPM","rpm",engine,-1,value)||value!=0||
            !readAVar("GENERAL ENG COMBUSTION","bool",engine,-1,value)||value!=0||

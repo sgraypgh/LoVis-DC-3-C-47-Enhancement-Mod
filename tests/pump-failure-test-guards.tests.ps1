@@ -8,7 +8,7 @@ function New-BaselineSnapshot {
         on_ground = 1
         parking_brake = 1
         parking_brake_indicator = 1
-        indicated_airspeed_knots = 0
+        indicated_airspeed_mph = 0
         absolute_time_seconds = 100
         main_bus_volts = 24
         overhaul_engine_command = 0
@@ -280,7 +280,7 @@ try {
 }
 
 foreach ($change in @(
-    @('on_ground',0), @('parking_brake',0), @('indicated_airspeed_knots',2),
+    @('on_ground',0), @('parking_brake',0), @('indicated_airspeed_mph',2),
     @('engine1_rpm',50), @('engine2_combustion',1)
 )) {
     $snapshot = New-BaselineSnapshot

@@ -62,32 +62,68 @@
       "Douglas DC-3 Northwest Airlines 1945",
       "Douglas DC-3 Northwest Airlines 1945 Retrofit",
       "Douglas DC-3 Pennsylvania Central NC25693 - Pax Classic",
-      "Douglas DC-3 Pennsylvania Central NC25693 - Pax Retrofit"
+      "Douglas DC-3 Pennsylvania Central NC25693 - Pax Retrofit",
+      "Douglas DC-3 JK_C-47_NATS",
+      "LoVis DC-3 Classic",
+      "LoVis DC-3 Retrofit",
+      "LoVis C-47 Classic",
+      "LoVis C-47 Retrofit"
     ],
     "mappings": [
       {
         "title": "Douglas DC-3 Eastern N18124 - Pax Classic",
-        "variant": "Classic"
+        "variant": "Classic",
+        "airframe": "DC-3"
       },
       {
         "title": "Douglas DC-3 Eastern N18124 - Pax Retrofit",
-        "variant": "Retrofit"
+        "variant": "Retrofit",
+        "airframe": "DC-3"
       },
       {
         "title": "Douglas DC-3 Northwest Airlines 1945",
-        "variant": "Classic"
+        "variant": "Classic",
+        "airframe": "DC-3"
       },
       {
         "title": "Douglas DC-3 Northwest Airlines 1945 Retrofit",
-        "variant": "Retrofit"
+        "variant": "Retrofit",
+        "airframe": "DC-3"
       },
       {
         "title": "Douglas DC-3 Pennsylvania Central NC25693 - Pax Classic",
-        "variant": "Classic"
+        "variant": "Classic",
+        "airframe": "DC-3"
       },
       {
         "title": "Douglas DC-3 Pennsylvania Central NC25693 - Pax Retrofit",
-        "variant": "Retrofit"
+        "variant": "Retrofit",
+        "airframe": "DC-3"
+      },
+      {
+        "title": "Douglas DC-3 JK_C-47_NATS",
+        "variant": "Classic",
+        "airframe": "C-47"
+      },
+      {
+        "title": "LoVis DC-3 Classic",
+        "variant": "Classic",
+        "airframe": "DC-3"
+      },
+      {
+        "title": "LoVis DC-3 Retrofit",
+        "variant": "Retrofit",
+        "airframe": "DC-3"
+      },
+      {
+        "title": "LoVis C-47 Classic",
+        "variant": "Classic",
+        "airframe": "C-47"
+      },
+      {
+        "title": "LoVis C-47 Retrofit",
+        "variant": "Retrofit",
+        "airframe": "C-47"
       }
     ]
   },

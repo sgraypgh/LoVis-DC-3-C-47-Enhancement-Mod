@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModelInfo guid="{4de9c8fb-fb52-45db-989a-9c9644a268fd}" version="1.1">
+  <LODS><LOD minSize="0" ModelFile="LovisPreheater.gltf"/></LODS>
+  <Behaviors>
+    <Include ModelBehaviorFile="Asobo\Generic.xml"/>
+    <Include ModelBehaviorFile="Asobo\Generic\FX.xml"/>
+    <Component ID="Lovis_Preheater_Visibility" Node="Lovis_Preheater_Equipment">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Exhaust_0" Node="Lovis_Preheater_Exhaust_0">
+      <UseTemplate Name="ASOBO_GT_FX">
+        <FX_GUID>{07E2893C-247A-4A87-B857-5B56BCCDEF54}</FX_GUID>
+        <FX_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and</FX_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Exhaust_1" Node="Lovis_Preheater_Exhaust_1">
+      <UseTemplate Name="ASOBO_GT_FX">
+        <FX_GUID>{07E2893C-247A-4A87-B857-5B56BCCDEF54}</FX_GUID>
+        <FX_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and</FX_CODE>
+      </UseTemplate>
+    </Component>
+  </Behaviors>
+</ModelInfo>

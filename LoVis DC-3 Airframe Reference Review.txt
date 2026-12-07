@@ -1,0 +1,445 @@
+LOVIS DC-3 - AIRFRAME REFERENCE REVIEW
+Date: 2026-12-02 UTC
+
+SCOPE AND CONCLUSION
+--------------------
+Reviewed the actual LoVis landplane flight_model.cfg and installed engine
+geometry, not just the operating checklist. Compared geometry, loading,
+controls, contact points, drag/lift and stability tuning with the references
+below and the MSFS 2024 SDK's parameter definitions.
+
+The main dimensions and surface areas are broadly consistent with the
+documented DC-3/C-47B airframe. Several apparent discrepancies disappear when
+fixed and moving surfaces are distinguished. No broad geometry, thrust, yaw,
+CG or aerodynamic retune is justified by this review alone.
+
+This is a configuration/reference review, not a flight-model certification,
+an exhaustive review of every manual, or proof that all coefficients reproduce
+the real aircraft. Significant remaining uncertainties are loaded CG/MAC
+mapping, clean drag calibration, control elasticity and inertia.
+
+REFERENCE BASIS
+---------------
+R1. National Advisory Committee for Aeronautics Determination of the Flying
+    Qualites of the Douglas DC-3 Airplane.pdf
+    NACA TN 3088, December 1953; tested aircraft is a C-47B with R-1830-90C.
+    PDF 21-23 / printed 20-22: Table I, specifications.
+    PDF 29 / printed 28: Figure 2, dimensional drawing.
+    PDF 30 / printed 29: Figure 3, no-load control-position curves.
+    PDF 4 / printed 3: 360-degree swiveling/lockable tailwheel and controls.
+    PDF 6-10 / printed 5-9: longitudinal stability and control observations.
+    Original: C:\Users\Scott\OneDrive\DC3-C47
+    Scanned geometry tables and control/dimensional drawings were inspected
+    visually as well as through their searchable text.
+
+R2. DC-3 Ground Training Manual.pdf
+    The Aviator Network, 2005. Supporting modern training reference, not
+    evidence of one exact historical installation.
+    PDF 7 / GTM 1.4: dimensions and areas.
+    PDF 6 / GTM 1.3: propeller clearance and landing-gear extension.
+    PDF 77 / GTM 15.3: trim/loading limitations.
+    PDF 88 / GTM 18.2: loading procedures and weight applicability.
+
+R3. Federal Aviation Agency Aircraft Specifications A-669.pdf
+    Revision 30, July 27, 1999. Model/operation-specific approvals, not a
+    universal weight schedule for all aircraft called DC-3.
+    PDF 3: civilian P&W model weight/CG conditions.
+    PDF 7: military-derived model weight/CG and 804-gallon fuel capacities.
+    PDF 14: multiple approved automatic-pilot installations; their forces
+    cannot be assumed to describe the selected historical hydraulic Sperry.
+
+R4. MSFS 2024 SDK, flight_model.cfg and additional flight-model information:
+    https://docs.flightsimulator.com/msfs2024/flighting/content-configuration/cfg-files/flight_model.cfg/
+    https://docs.flightsimulator.com/msfs2024/flighting/content-configuration/cfg-files/flight-model/additional-flight-model-information/
+    Definitions checked for fixed/control areas, datum, chord, CG, inertia,
+    control-angle scaling, clean induced drag and free castering.
+
+R5. Determination of the Oswald efficiency factor at the aeroplane design
+    preliminary stage, O. Samoylovitch and D. Strelets, Aircraft Design 3
+    (2000), 167-174. Retained pdfslide.net copy in the reference directory.
+    Reviewed after the pilot identified it during drag-trial preparation.
+    PDF 3 / printed 169, Table 1, visually verified DC-3 row:
+    Cd0=0.0249, AR=9.140, e=0.75, maximum L/D=14.7.
+    The article treats steady linear-lift flight and generalized whole-aircraft
+    efficiency; its method omits tailplane/canard lift and is preliminary-design
+    guidance, not installation-specific cruise certification.
+
+ACTUAL CONFIGURATION COMPARISON
+------------------------------
+1. Wing dimensions
+   LoVis: span 95 ft, area 987 sq ft, root chord 14.25 ft.
+   R1: span 95 ft, area 988.9 sq ft, root chord 170 in (14.167 ft).
+   R2: span 95 ft, area 987 sq ft.
+   Span agrees exactly. Area differs from R1 by approximately 0.19% and agrees
+   with R2. Root chord is approximately 1 in longer than R1's quoted chord.
+   These are small differences, not an explanation for severe power loss.
+   Keep the existing geometry pending measured performance/CG checks.
+
+2. Mean aerodynamic chord and datum
+   R1/R2: MAC 138.1 in (11.508 ft).
+   LoVis: datum position 21.58 ft forward of model center, empty CG
+   (-20.3, 0, -4) ft relative to that datum; wing apex longitudinal -13.35 ft.
+   No explicit wing_cg_refchord is set. The SDK computes a mean chord from
+   geometry when it is absent; wing_cg_refchord itself only sets the EFB
+   visual mass/balance reference, not aerodynamic geometry.
+   The reference aircraft has a nonuniform center/outer-wing planform; a
+   simple simulator wing need not reproduce its MAC merely because span and
+   area agree. Source comments mentioning 11.51 ft do not prove the simulator
+   uses that MAC. Verify loaded CG and the SDK/debug reference before changing
+   datum, CG or chord. Do not copy approval-sheet CG inches directly into
+   model coordinates without reconciling the datums.
+
+3. Wing angles and section approximation
+   LoVis: incidence 2 deg, outer sweep 15.5 deg, dihedral 4 deg,
+   washout -1 deg, thickness ratio 0.1, camber 1 deg.
+   R1: incidence 2 deg, outer sweep 15.5 deg, dihedral 5 deg measured at the
+   tip of the front beam, NACA 2215 root and NACA 2206 tip.
+   Incidence/sweep match. A uniform 0.1 thickness is an approximation between
+   the documented root/tip sections, not either exact airfoil.
+   The dihedral measurement and simulator effective single-wing angle are
+   not interchangeable without checking the modeled surfaces. Do not change
+   lateral stability solely to force the displayed angle to 5.
+
+4. Horizontal tail
+   LoVis fixed stabilizer 95.8 sq ft + elevator 83.4 = 179.2 sq ft;
+   span 26.67 ft.
+   R1/R2 total horizontal area 179.2 sq ft; R1 elevator area 83.4 sq ft,
+   span 320 in (26.667 ft).
+   These agree. The SDK explicitly excludes elevator area from htail_area.
+   Replacing 95.8 with the total 179.2 would incorrectly double-count it.
+   Tail incidence is 2 deg in LoVis versus 0 deg in R1. Treat this as an
+   inherited trim/calibration difference, not a proven physical match.
+
+5. Vertical tail
+   LoVis fixed fin 37.9 sq ft + rudder 46.7 = 84.6 sq ft.
+   R1 total 84.5 and rudder 46.6 sq ft; R2 total 84.6 sq ft.
+   Agreement is within rounding. The SDK excludes rudder area from vtail_area.
+   Do not replace 37.9 with total area or enlarge the fin to cure taxiing.
+   Span/position and sweep still need comparison with the actual model/debug
+   surfaces; total-area agreement does not validate every geometric detail.
+
+6. Fuselage and ground attitude
+   LoVis length 63.75 ft, static pitch 11.5 deg.
+   R1 Figure 2: 765 in (63.75 ft), landing attitude 11.5 deg.
+   Both match that primary drawing. R2 quotes length 64 ft 5 in, illustrating
+   that reference editions/measurement conventions differ.
+   Retain the primary-drawing match rather than applying the secondary value.
+   The aerodynamic fuselage diameter 8.5 ft and center -30 ft have not been
+   independently calibrated to a matching structural/section drawing.
+
+7. Control surfaces and movement
+   LoVis aileron area 102.9 versus R1 104.7 sq ft (about 1.7% less).
+   Elevator area 83.4 matches; rudder differs only by 0.1 sq ft.
+   Configured travel: elevator 30 up/20 down; aileron 27 up/18 down;
+   rudder 30 each way; trim limits 12 deg.
+   R1 Figure 3 provides measured no-load control-position curves, not a
+   universal one-number stop schedule. These were inspected, not precisely
+   digitized or treated as a maintenance rigging specification.
+   LoVis additionally applies angle scalars (elevator 0.58, rudder 0.9),
+   effectiveness scalars and airspeed-dependent elasticity. SDK angle scalars
+   account for the combined fixed/moving-surface chord; they must not be
+   interpreted as mechanical stop angles or simply reset to 1.
+   Confirm actual deflections and handling before any control-authority retune.
+
+8. Flaps
+   LoVis split trailing-edge flaps use 0/11.25/22.5/33.75/45 deg positions,
+   hydraulic actuation and an 18-second nominal extension time.
+   R1 maximum flap angle 45 deg, area 82 sq ft; R2 area 83.5 sq ft.
+   Maximum angle agrees. LoVis models flap area/effects through wing span
+   fraction and aerodynamic/scalar tables, so the angle alone does not
+   validate flap lift, drag, travel rate or pressure relief.
+
+9. Weight, CG and inertia
+   LoVis empty weight 18,135 lb; max gross 26,400 lb; CG limits 11-27% MAC.
+   R1 military test-aircraft envelope is 11-28% MAC; tested weights differ
+   between forward/rear CG cases and are not civilian approval limits.
+   R3 contains 25,200-lb normal civilian schedules plus model/operation-
+   specific increases, including 26,200 takeoff/26,000 landing cases.
+   The source's 26,400 value is not validated as a universal passenger limit.
+   Empty weight requires an equipment/loading basis, not a generic DC-3
+   number. Current test weight near 20,500 lb does not validate maximum weight.
+   Keep the narrower modeled CG range for now; its physical mapping is open.
+   Empty inertias: pitch 148,330, roll 118,481, yaw 175,805 slug sq ft;
+   predicted fuselage/wing inertia density scalars 0.6. No matching measured
+   inertia dataset was established in the passages reviewed. Do not invent
+   new inertias or change yaw inertia to make taxi turns faster.
+   G-limit settings also differ from R1's weight-dependent limits and require
+   separate applicability review; no deliberate structural/wear test is included.
+
+10. Lift, drag and performance calibration
+    LoVis zero-lift drag coefficient 0.020, Oswald factor 0.83,
+    clean induced-drag scalar 1.4, cruise-lift scalar 0.945.
+    SDK clean induced-drag target is Cl^2/(pi*AR*e), multiplied by the clean
+    scalar. Thus 0.83 with scalar 1.4 has the same ideal induced-drag factor
+    as e approximately 0.593 with scalar 1, not an unqualified e=0.83.
+    This is a significant calibration choice, not proof it is wrong.
+    CFD, normalization, propwash, control deflection and configuration drag
+    mean a simple analytic polar is not a verified simulator performance curve.
+    Flap/gear drag, lift/stall tables, damping, elasticity and stability scalars
+    are inherited tuning values, not independently validated reference data.
+    R1 documents some power-on longitudinal instability at aft CG and low
+    speed. R2's general statement of stability must not be used to force all
+    conditions to behave as a modern, always-stable aircraft.
+    Establish mixture/rated power first, then use matched weight/CG, TAS,
+    altitude, temperature, power and configuration for cruise/climb/glide
+    comparisons. Do not compensate for a mixture power defect by reducing drag.
+
+11. Tailwheel, contacts and asymmetric thrust
+    LoVis steering field 180 is the free-caster configuration, not a travel
+    stop. Lock capability is retained; caster limits do not restrict movement
+    below the configured 20 ft/s (~13.7 mph).
+    R1 describes a 360-degree swiveling wheel, lockable in trail.
+    Engine lateral positions +/-9.25 ft imply 222 in engine separation,
+    agreeing with R1 Figure 2. Do not move engines outward to increase taxi yaw.
+    The original companion's steering-wheel friction 0.2 has been restored;
+    main-wheel friction, geometry and flight yaw are unchanged.
+    Friction/contact-force response still requires live validation.
+    R2 propeller clearance is about 16 in. Installed prop diameter 11.5 ft
+    differs from R1 11.58 ft by about 1 in overall, and was selected through
+    prior physical-prop/rating tests. Retain that tested baseline, not the
+    older candidate wholesale.
+
+ACTIONABLE OUTCOME
+------------------
+Installed corrections should remain limited to the recovered caster friction,
+compatible Auto Lean mixture interpretation and bounded Sperry rudder demand.
+No additional airframe numerical change is justified by this review alone.
+
+Highest-value airframe follow-ups after normal power is restored:
+1. Confirm loaded CG/MAC and model/debug surface locations.
+2. Measure sustained cruise/climb, then an approved normal glide comparison,
+   at matched conditions to assess clean induced drag.
+3. Confirm actual control deflections and normal pitch/roll/yaw response.
+4. Establish the chosen weight/equipment schedule before declaring max limits.
+
+The pilot operates the aircraft. No control operation, induced fault, overload
+or maintenance-record change is authorized by this report. CART remains the
+standard startup source. Historical manuals and SDK parameters are evidence,
+not automatic permission to alter the aircraft.
+
+LIVE CRUISE-SPEED FOLLOW-UP (2026-12-02 03:16 UTC)
+------------------------------------------------
+Pilot queried whether Auto Lean cruise speed was excessive. Read-only samples:
+IAS 172.38 MPH; TAS 185.11 MPH;
+pressure altitude about 2,398 ft, true altitude 2,395 ft, OAT 20.76 C;
+weight 20,603 lb, native CG 12.35% MAC, vertical speed -36 ft/min,
+bank about 0.20 degree; 549/546 HP, 2,256/2,258 RPM, 30.50/30.37 inHg.
+
+Canadian Pacific DC-3 Flight Manual.pdf, PDF 88 / printed 22-4, provides
+550/600-BHP speed columns and OAT/pressure-altitude conversion to density
+altitude. The scanned chart was visually checked. Current density altitude
+is approximately 3,700 ft; the 550-BHP column is about 170 MPH TAS / 158 MPH
+IAS there. The observed speed is roughly 15 MPH TAS above that planning chart.
+
+Important qualifications: the chart says gross weight over 23,000 lb and
+explicitly states that its tabulated speeds are lower than observed operating
+speeds. The adjacent power chart is for R-1830-92, not this selected -90C.
+Current aircraft is at least 2,400 lb lighter and slightly descending.
+Do not apply the different long-range chart's 3-MPH/1,000-lb correction to this
+550-BHP chart without evidence that it is transferable.
+
+The result is on the fast side of this comparison, not proof of an exact
+15-MPH error or an accepted performance calibration. These 2,250-RPM/30.5-inHg
+settings are not the manual's approximate long-range 1,700-RPM/25.5-inHg point,
+which uses only about 380 BHP per engine near 3,000 ft.
+No drag, thrust, power or airframe change was made during flight. A matched,
+level-flight, weight/CG/temperature/power comparison is required before tuning.
+
+Pilot supplied a separate "LONG RANGE LEVEL CRUISING CHART" screenshot at
+03:18 UTC. Its 23,000-to-19,000-lb column covers the recorded 20,603-lb weight.
+For 2,000-to-4,000 ft it lists IAS 134, 1,700 RPM, 27.0 inHg and total fuel
+366 lb/hr / 61 gal/hr. IAS is provisionally interpreted as MPH, consistent
+with the period references; the screenshot does not explicitly label its
+airspeed units or identify its engine installation or temperature conditions.
+
+This is a useful weight-specific long-range target, not a predicted speed at
+the recorded 2,250-RPM/30.5-inHg setting. Observed IAS about 172 MPH and total
+flow about 92 GPH were at substantially higher RPM/MP than that chart point.
+Do not subtract 134 from 172 and call the difference an aerodynamic error.
+The supplied chart's 27.0-inHg setting supersedes the other manual's 25.5-inHg
+example only for a comparison against this particular chart; neither is a
+universal setting independent of engine installation and reference conditions.
+No additional pilot maneuver or aircraft configuration change was requested.
+
+MATCHED-SETTING INVESTIGATION (2026-12-02 03:20-03:30 UTC)
+--------------------------------------------------------
+The pilot voluntarily selected approximately 1,700 RPM / 27 inHg Auto Lean,
+then closed the cowl flaps. These were pilot actions, not assistant control
+commands. Source and installed engine/flight-model hashes still agree.
+
+1. Sustained comparison, not the initial deceleration
+   Retained correction-validation-20261202.jsonl, 03:22:00.363-03:26:19.797:
+   478 samples, 259.4 seconds, cowl levers TRAIL (2/2).
+   Mean IAS 143.05 MPH; range 141.84-144.16 MPH.
+   Mean altitude 2,364 ft; net altitude trend -1.20 ft/min.
+   Mean weight 20,543 lb, RPM 1,714, MP 26.913 inHg.
+   Total shaft power 741.82 HP; native mixture ratio 0.060194.
+   OAT 20.63 C; carburetor air about 9.23 C; engine fault bits zero.
+   Separate native fuel-flow samples give 61.91-61.94 GPH total versus the
+   supplied chart's 61 GPH. Fuel-flow agreement is not independent proof
+   of exact real shaft power, because power and flow share the engine model.
+
+   With pilot cowl levers CLOSED (0/0), 03:28:30.366-03:29:59.037:
+   164 samples, 88.7 seconds; mean IAS 146.54 MPH, range 145.86-147.31.
+   Net altitude trend +13.40 ft/min; mean altitude 2,424 ft.
+   RPM 1,714, MP 26.926, total shaft power 742.47 HP, faults zero.
+   Native RECIP ENG COWL FLAP POSITION:1/2 both read 0% at 03:29:26.
+   Closure gained about 3.5 MPH without a meaningful engine-power increase.
+   This is the expected direction of response to less cooling drag, not an
+   explanation that removes the excessive-speed concern.
+
+   A read-only 03:28:03 configuration probe confirms gear/flaps fully UP,
+   bank 0.15 degree, sideslip -0.16 degree, AoA 2.33 degrees, elevator
+   deflection 3.85 degrees and trim -0.56 degree. Wind was only about
+   1.7 mph in the retained trace. Groundspeed/tailwind confusion or a
+   sustained descent does not explain the recorded IAS comparison.
+
+2. Engine/propeller force and power accounting
+   Pilot's 1,700-RPM screenshot: engine shaft power 370/372 HP.
+   Modern propeller absorbed power 369.7/371.4 HP; modern thrust
+   713.4/719.9 lb; modern thrust power 293.0/295.7 HP.
+   Total modern thrust power / absorbed power = 79.44%.
+   The modern absorbed-power result agrees with the engine shaft output;
+   there is no demonstrated extra propulsive energy or doubled horsepower.
+   These values imply about 154.0 MPH TAS, consistent with the live probes.
+   Prop RPM about 962/966 agrees with the installed 1.7778 reduction.
+   Beta about 33-34 degrees is between the 16/45-degree stops, not governor
+   saturation. The 11.5-ft diameter remains the verified physical baseline.
+
+   The summary's 554-HP propulsive output and 1,348-lb thrust use the legacy
+   calculation; modern surface thrust/power are the relevant force evidence.
+   SDK engines.cfg and Aircraft Engine Variables explicitly document that
+   PROP THRUST uses the legacy calculation for prop_mod_version <2.
+   LoVis omits that version and uses prop_mod_use_modern=1, selecting V1.
+   Do not use the legacy native thrust sample as an exact modern drag force.
+   Changing the version just to expose telemetry is not a validated flight fix.
+
+3. Reference and indicated-airspeed qualifications
+   The supplied chart is also reproduced on PDF/printed 39, Appendix F,
+   Flying the C-47v3.14.pdf. Pages 5-6 identify an FSX/P3D C-47 project,
+   not original flight-test provenance for every chart condition.
+   Original chart installation/temperature/cowl conditions remain unverified.
+   MPH is the working IAS interpretation, not a new confirmed unit label.
+
+   NACA TN 3088 Figure 4, PDF 31 / printed 30, was visually inspected:
+   the real C-47B's calibrated airspeed is several MPH above indicated
+   airspeed near 130-140 MPH. A chart IAS of 134 corresponds approximately
+   to 137-138 MPH calibrated, depending on the plotted configuration.
+   Both LoVis panels directly animate AIRSPEED INDICATED in MPH, without a
+   DC-3-specific position-error table. This does not establish that native
+   MSFS IAS is perfectly calibrated; do not blindly subtract this correction
+   from the gauge or treat the full literal IAS difference as an aero error.
+   The calibration issue could explain part, not all, of the discrepancy.
+
+4. Drag hypothesis and bounded next comparison
+   Current clean target Cd0=0.020, parasite scalar=1, induced scalar=1.4,
+   e=0.83 and AR=9.1439 give a nominal induced factor k=0.058718
+   (effective e approximately 0.593). These are inherited calibration values,
+   not newly proven low drag. The SDK defines both as clean, no-propwash,
+   no-control-deflection targets normalized across modern aerodynamic surfaces.
+
+   An illustrative clean polar at 20,550 lb and the screenshot-derived
+   154-MPH TAS gives about 1,073 lb parasite plus 462 lb induced drag,
+   versus 1,433 lb modern thrust. The approximately 7% difference is NOT a
+   measured drag defect: the simple polar omits CFD/propwash, tail loading,
+   trim, cooling drag and instantaneous acceleration, and uses approximate
+   density rather than a synchronized screenshot measurement.
+
+   A fixed-propulsive-power, equilibrium-normalized sensitivity calculation
+   suggests about +11% parasite drag to move 143.7 to 138 MPH, or +19.5%
+   to move it literally to 134. These are trial estimates, not certified
+   corrections; the faster CLOSED-cowl point would require a larger change.
+   A small single-parameter parasite-drag comparison is the next useful
+   isolating experiment if further tuning is approved, with engine power,
+   mixture scheduling and physical propeller geometry unchanged.
+   It must also preserve takeoff/climb behavior; do not globally reduce
+   horsepower/thrust, change induced drag/geometry, or add an IAS correction
+   simply to force agreement with one unqualified chart.
+
+Conclusion: the sustained cruise mismatch is real relative to the supplied
+chart, but its exact aerodynamic component remains unisolated. Engine power
+and propeller governing/energy accounting show no obvious runaway condition.
+Effective cruise-drag calibration is the leading test hypothesis, with
+airspeed-reference calibration and chart applicability still material.
+No aircraft configuration, control, fault or maintenance state was changed.
+
+APPROVED SINGLE-PARAMETER COMPARISON (2026-12-02 UTC)
+--------------------------------------------------
+After normal shutdown and verified MSFS exit, the pilot approved a 15%
+parasite-drag comparison through the approval form. Source flight_model.cfg
+changes only parasite_drag_scalar from 1.00 to 1.15; prior engine/mixture/
+physical-prop settings, induced drag, controls and caster friction 0.2 remain.
+Scoped source and installed backups plus the complete before-deployment
+package hash inventory were retained before editing.
+
+This is a conservative isolating trial, not a proven cure. Compare settled
+CLOSED-cowl Auto Lean cruise at about 1,700 RPM / 27 inHg with similar weight,
+altitude and temperature, and verify normal takeoff/climb are not degraded.
+Do not adjust engine power or gauges to achieve one chart number.
+The user operates the aircraft, uses CART startup, and has not authorized
+fault injection, servicing or maintenance-record alterations.
+
+R5 gives additional support and a material qualification for this comparison.
+The reference DC-3 induced factor 1/(pi*9.140*0.75) is 0.046435, whereas
+LoVis's 0.83 Oswald value with induced scalar 1.4 gives 0.058718. Thus the
+old nominal polar has LESS parasite but MORE lift-dependent drag than the
+paper's DC-3 polar. Setting e to 0.75 while retaining scalar 1.4 would increase
+induced drag further; it would not reproduce that reference polar.
+
+At illustrative cruise Cl=0.383, baseline Cd is 0.02862, the approved
+parasite trial (equivalent clean Cd0=0.023) gives 0.03162, and R5's DC-3
+polar gives 0.03171. This close one-point agreement is supporting evidence,
+not proof of the native CFD result or the entire drag curve.
+
+The same ideal polar predicts maximum L/D 14.59 before the trial and 13.61
+after it, compared with R5's 14.7. Cruise agreement therefore cannot establish
+correct climb/glide performance. Retain the isolated approved comparison,
+do not quietly retune both coefficients, and reject or refine it if normal
+climb/overall efficiency is materially degraded. Engine/propeller settings
+remain unchanged; the complete native drag polar is still not validated.
+
+APPROVED NATIVE GROUND-CONTACT CORRECTION (2026-12-02 UTC)
+--------------------------------------------------------
+Further flight validation is on hold until useful differential-power turns,
+normal braking and locked tracking pass a pilot-operated ground check.
+Restored high-speed caster friction0.2 did not cure low-speed response.
+The failed trace rules out indicated brake/rudder input, tailwheel lock and
+Sperry ownership at the observed point and shows 57.6/431.1 HP asymmetry.
+This supports investigating ground-contact resistance, not increasing power.
+
+The SDK Wheels And Contact Points tutorial provides a native compliant
+contact setup: gear flex approximately1/weight, damping approximately1% of
+weight, high-accuracy integration and rolling stickiness starting at0.5.
+For nominal20000-lb taxi weight the correction uses0.00005 ft/lb and
+200 lb/(ft/s). Slip thresholds are5 ft/s lateral on non-steering wheels,
+10 ft/s lateral on steering wheels and20 ft/s longitudinal.
+These bounded-slip thresholds are explicit simulator tuning choices instead
+of the SDK tutorial's always-new-model10000 starting thresholds. They do not
+guarantee a global reversion at a specific forward speed; axes can transition
+independently. Live ground stability/braking checks remain essential.
+
+allow_stopped_steering=1 is explicitly set. Free caster180, contact geometry,
+tailwheel lock, caster20/40 limits, friction0.2/1, engine/propeller settings,
+flight yaw and parasite-drag1.15 trial are retained. The correction adds no
+manual-control interception or artificial brake/rudder/yaw assistance.
+Deployment/offline checks alone cannot verify the native physics result.
+
+The pasted steering recipe was not copied wholesale: its example contact
+and engine coordinates use another datum;15/30 lowers LoVis's caster speed
+thresholds;0.8 would raise existing tailwheel friction fourfold; the proposed
+friction curve replaces the tested2700-RPM endpoint and changes engine power.
+Lower flight yaw stability affects airborne aerodynamics as well as ground
+response. Its cited engine forum discusses a65-HP single-engine fixed-pitch
+configuration, not a validated DC-3 differential-power correction.
+
+PILOT-APPROVED SPERRY CAP REMOVAL (2026-12-02 UTC)
+------------------------------------------------
+The pilot rejected the additional5-degree heading-error/reduced-rudder target
+cap because no manufacturer evidence established those numbers. The clip and
+approximately42% authority cap are removed. Ordinary hydraulic authority,
+native control stops, rate valves, feedback and yaw damping remain.
+The pilot explicitly chose independent course/bank knobs, not automatic bank
+coupling. Large turns require pilot bank input and smooth course adjustment;
+the separate engagement card-alignment guard is unchanged.
+Earlier capped-rudder flight results do not validate this revised controller.
+Ground-contact/cruise-drag settings and the pre-flight ground-only gate remain.

@@ -35,7 +35,7 @@
     <!-- Spatial configuration -->
     <AcousticParameters>
         <Parameter Name="ReverberationPreset" ShareSetInside="rev_inside_t6_texan"/>
-        <Parameter Name="Insulation_ExitClosed" Value="0"/>
+        <Parameter Name="Insulation_ExitClosed" Value="-12"/>
         <Parameter Name="Insulation_ExitOpen" Value="0"/>
     </AcousticParameters>
 
@@ -217,10 +217,18 @@
         <!-- Landing gear warning horn -->
         <Sound WwiseData="true" WwiseEvent="aural_landing_gear_warning_horn" NodeName="HANDLING_YOKE_Lever_StickForeAft" SimVar="GEAR HANDLE POSITION" Units="BOOLEAN" Index="0" Continuous="true" FadeOutType="2" FadeOutTime="0.1" ViewPoint="Both">
             <Range UpperBound="0"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range UpperBound="0"/></Requires>
             <Requires SimVar="ELECTRICAL MASTER BATTERY" Units="BOOLEAN" Index="0">
                 <Range LowerBound="1"/>
             </Requires>
             <Requires LocalVar="throttlewarn" Units="BOOL" Index="1">
+                <Range LowerBound="1"/>
+            </Requires>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="aural_landing_gear_warning_horn" NodeName="HANDLING_YOKE_Lever_StickForeAft" LocalVar="throttlewarn" Units="BOOL" Index="1" Continuous="true" FadeOutType="2" FadeOutTime="0.1" ViewPoint="Both">
+            <Range LowerBound="1"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="ELECTRICAL MASTER BATTERY" Units="BOOLEAN" Index="0">
                 <Range LowerBound="1"/>
             </Requires>
         </Sound>
@@ -328,10 +336,10 @@
         <Sound WwiseData="true" WwiseEvent="equipment_master_battery_relay_on"  NodeName="fusejunctionbox" SimVar="ELECTRICAL MASTER BATTERY" Units="BOOLEAN" Index="1" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
        
         <!-- Starter energizer motors -->
-        <!-- LoVis V2: native MAIN_DC_BUS is bus.1; legacy main-bus voltage reads zero. -->
         <Sound WwiseData="true" WwiseEvent="eng1_starter_energizer_motor" NodeName="Prop1" LocalVar="SWITCH_starter" Continuous="true" FadeOutType="2" FadeOutTime="10">
 			<Range UpperBound="0"/>
-			<Requires SimVar="ELECTRICAL BUS VOLTAGE" Units="VOLTS" Index="1">
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range UpperBound="0"/></Requires>
+			<Requires SimVar="ELECTRICAL MAIN BUS VOLTAGE" Units="BOOLEAN" Index="0">
                 <Range LowerBound="21"/>
             </Requires>
             <WwiseRTPC LocalVar="DC3_Pilot_window"              RTPCName="SIMVAR_WINDOW_FRONT_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
@@ -339,7 +347,8 @@
         </Sound>
         <Sound WwiseData="true" WwiseEvent="eng2_starter_energizer_motor" NodeName="Prop2" LocalVar="SWITCH_starter" Continuous="true" FadeOutType="2" FadeOutTime="10">
 			<Range LowerBound="2"/>
-			<Requires SimVar="ELECTRICAL BUS VOLTAGE" Units="VOLTS" Index="1">
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range UpperBound="0"/></Requires>
+			<Requires SimVar="ELECTRICAL MAIN BUS VOLTAGE" Units="BOOLEAN" Index="0">
                 <Range LowerBound="21"/>
             </Requires>
             <WwiseRTPC LocalVar="DC3_CoPilot_window"            RTPCName="SIMVAR_WINDOW_FRONT_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
@@ -349,10 +358,11 @@
         <!-- Starter motor mesh -->
         <Sound WwiseData="true" WwiseEvent="eng1_starter_mesh" NodeName="Prop1" LocalVar="mesh_Starter" Continuous="true" FadeOutType="2" FadeOutTime="0.5">
             <Range UpperBound="0"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range UpperBound="0"/></Requires>
 			<Requires LocalVar="SWITCH_starter" Index="0">
                 <Range UpperBound="0"/>
             </Requires>
-            <Requires SimVar="ELECTRICAL BUS VOLTAGE" Units="VOLTS" Index="1">
+            <Requires SimVar="ELECTRICAL MAIN BUS VOLTAGE" Units="BOOLEAN" Index="0">
                 <Range LowerBound="21"/>
             </Requires>
             <WwiseRTPC LocalVar="DC3_Pilot_window"           Units="BOOLEAN" Index="0" RTPCName="SIMVAR_WINDOW_FRONT_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
@@ -360,13 +370,46 @@
         </Sound>
         <Sound WwiseData="true" WwiseEvent="eng2_starter_mesh" NodeName="Prop2" LocalVar="mesh_Starter" Continuous="true" FadeOutType="2" FadeOutTime="0.5">
             <Range LowerBound="2"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range UpperBound="0"/></Requires>
 			<Requires LocalVar="SWITCH_starter" Index="0">
                 <Range LowerBound="2"/>
             </Requires>
-            <Requires SimVar="ELECTRICAL BUS VOLTAGE" Units="VOLTS" Index="1">
+            <Requires SimVar="ELECTRICAL MAIN BUS VOLTAGE" Units="BOOLEAN" Index="0">
                 <Range LowerBound="21"/>
             </Requires>
             <WwiseRTPC LocalVar="DC3_CoPilot_window"         Units="BOOLEAN" Index="0" RTPCName="SIMVAR_WINDOW_FRONT_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_CoPilot_sliding_window" Units="BOOLEAN" Index="0" RTPCName="SIMVAR_WINDOW_SIDE_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+
+        <!-- LoVis uses the V2 bus; the original conditions above remain for Duckworks. -->
+        <Sound WwiseData="true" WwiseEvent="eng1_starter_energizer_motor" NodeName="Prop1" LocalVar="SWITCH_starter" Continuous="true" FadeOutType="2" FadeOutTime="10">
+            <Range UpperBound="0"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="ELECTRICAL BUS VOLTAGE" Units="VOLTS" Index="1"><Range LowerBound="21"/></Requires>
+            <WwiseRTPC LocalVar="DC3_Pilot_window" RTPCName="SIMVAR_WINDOW_FRONT_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_Pilot_sliding_window" RTPCName="SIMVAR_WINDOW_SIDE_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="eng2_starter_energizer_motor" NodeName="Prop2" LocalVar="SWITCH_starter" Continuous="true" FadeOutType="2" FadeOutTime="10">
+            <Range LowerBound="2"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="ELECTRICAL BUS VOLTAGE" Units="VOLTS" Index="1"><Range LowerBound="21"/></Requires>
+            <WwiseRTPC LocalVar="DC3_CoPilot_window" RTPCName="SIMVAR_WINDOW_FRONT_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_CoPilot_sliding_window" RTPCName="SIMVAR_WINDOW_SIDE_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="eng1_starter_mesh" NodeName="Prop1" LocalVar="mesh_Starter" Continuous="true" FadeOutType="2" FadeOutTime="0.5">
+            <Range UpperBound="0"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range LowerBound="1"/></Requires>
+            <Requires LocalVar="SWITCH_starter" Index="0"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="ELECTRICAL BUS VOLTAGE" Units="VOLTS" Index="1"><Range LowerBound="21"/></Requires>
+            <WwiseRTPC LocalVar="DC3_Pilot_window" Units="BOOLEAN" Index="0" RTPCName="SIMVAR_WINDOW_FRONT_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_Pilot_sliding_window" Units="BOOLEAN" Index="0" RTPCName="SIMVAR_WINDOW_SIDE_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="eng2_starter_mesh" NodeName="Prop2" LocalVar="mesh_Starter" Continuous="true" FadeOutType="2" FadeOutTime="0.5">
+            <Range LowerBound="2"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range LowerBound="1"/></Requires>
+            <Requires LocalVar="SWITCH_starter" Index="0"><Range LowerBound="2"/></Requires>
+            <Requires SimVar="ELECTRICAL BUS VOLTAGE" Units="VOLTS" Index="1"><Range LowerBound="21"/></Requires>
+            <WwiseRTPC LocalVar="DC3_CoPilot_window" Units="BOOLEAN" Index="0" RTPCName="SIMVAR_WINDOW_FRONT_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
             <WwiseRTPC LocalVar="DC3_CoPilot_sliding_window" Units="BOOLEAN" Index="0" RTPCName="SIMVAR_WINDOW_SIDE_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
         </Sound>
 
@@ -1054,6 +1097,82 @@
             <Range LowerBound="0.1"/>
             <WwiseRTPC SimVar="AIRSPEED TRUE" Units="KNOTS" Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
             <WwiseRTPC SimVar="TRAILING EDGE FLAPS RIGHT PERCENT" Units="PERCENT" Index="0" RTPCName="SIMVAR_TRAILING_EDGE_FLAPS_RIGHT_PERCENT"/>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_ground_sound_01" FileName="LovisPreheaterEngine_0" PositionX="-4.7194" PositionY="-3.946789357270106" PositionZ="3.5356159999999996" LocalVar="Lovis_Preheat_Connected" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.25" ViewPoint="Outside" FullScaleDistance="6" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires SimVar="CAMERA STATE" Units="ENUM"><Range LowerBound="3"/></Requires>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="1" UpperBound="2"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="BRAKE PARKING INDICATOR" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range UpperBound="0.499"/></Requires>
+            <Requires SimVar="GENERAL ENG RPM" Units="RPM" Index="1"><Range UpperBound="0.999"/></Requires>
+            <Requires SimVar="GENERAL ENG COMBUSTION" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER ACTIVE" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG RPM" Units="RPM" Index="2"><Range UpperBound="0.999"/></Requires>
+            <Requires SimVar="GENERAL ENG COMBUSTION" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER ACTIVE" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="SIM ON GROUND" Units="BOOLEAN">
+                <Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/>
+            </VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_ground_sound_02" FileName="LovisPreheaterEngine_1" PositionX="4.7194" PositionY="-3.946789357270106" PositionZ="3.5356159999999996" LocalVar="Lovis_Preheat_Connected" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.25" ViewPoint="Outside" FullScaleDistance="6" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires SimVar="CAMERA STATE" Units="ENUM"><Range LowerBound="3"/></Requires>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="1" UpperBound="2"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="BRAKE PARKING INDICATOR" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range UpperBound="0.499"/></Requires>
+            <Requires SimVar="GENERAL ENG RPM" Units="RPM" Index="1"><Range UpperBound="0.999"/></Requires>
+            <Requires SimVar="GENERAL ENG COMBUSTION" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER ACTIVE" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG RPM" Units="RPM" Index="2"><Range UpperBound="0.999"/></Requires>
+            <Requires SimVar="GENERAL ENG COMBUSTION" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER ACTIVE" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="SIM ON GROUND" Units="BOOLEAN">
+                <Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/>
+            </VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_ground_sound_03" FileName="LovisPreheaterEngineInside_0" PositionX="-4.7194" PositionY="-3.946789357270106" PositionZ="3.5356159999999996" LocalVar="Lovis_Preheat_Connected" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.25" ViewPoint="Inside" FullScaleDistance="2.5" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires SimVar="CAMERA STATE" Units="ENUM"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="1" UpperBound="2"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="BRAKE PARKING INDICATOR" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range UpperBound="0.499"/></Requires>
+            <Requires SimVar="GENERAL ENG RPM" Units="RPM" Index="1"><Range UpperBound="0.999"/></Requires>
+            <Requires SimVar="GENERAL ENG COMBUSTION" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER ACTIVE" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG RPM" Units="RPM" Index="2"><Range UpperBound="0.999"/></Requires>
+            <Requires SimVar="GENERAL ENG COMBUSTION" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER ACTIVE" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="SIM ON GROUND" Units="BOOLEAN">
+                <Point SimValue="0" Output="0"/><Point SimValue="1" Output="12"/>
+            </VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_ground_sound_04" FileName="LovisPreheaterEngineInside_1" PositionX="4.7194" PositionY="-3.946789357270106" PositionZ="3.5356159999999996" LocalVar="Lovis_Preheat_Connected" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.25" ViewPoint="Inside" FullScaleDistance="2.5" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires SimVar="CAMERA STATE" Units="ENUM"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="1" UpperBound="2"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="BRAKE PARKING INDICATOR" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range UpperBound="0.499"/></Requires>
+            <Requires SimVar="GENERAL ENG RPM" Units="RPM" Index="1"><Range UpperBound="0.999"/></Requires>
+            <Requires SimVar="GENERAL ENG COMBUSTION" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER ACTIVE" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG RPM" Units="RPM" Index="2"><Range UpperBound="0.999"/></Requires>
+            <Requires SimVar="GENERAL ENG COMBUSTION" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER ACTIVE" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="SIM ON GROUND" Units="BOOLEAN">
+                <Point SimValue="0" Output="0"/><Point SimValue="1" Output="12"/>
+            </VolumeCurve>
         </Sound>
     </SimVarSounds>
 

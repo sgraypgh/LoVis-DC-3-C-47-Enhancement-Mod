@@ -15,6 +15,8 @@ param(
 
     [switch]$ModularHydraulicDetail,
 
+    [switch]$TaxiDetail,
+
     [string]$SimConnectDllPath
 )
 
@@ -49,7 +51,13 @@ $fields = @(
     @('parking_brake', 'BRAKE PARKING POSITION', 'bool'),
     @('parking_brake_indicator', 'BRAKE PARKING INDICATOR', 'bool'),
     @('indicated_altitude_feet', 'INDICATED ALTITUDE', 'feet'),
-    @('indicated_airspeed_knots', 'AIRSPEED INDICATED', 'knots'),
+    @('indicated_airspeed_mph', 'AIRSPEED INDICATED', 'mph'),
+    @('ambient_temperature_celsius', 'AMBIENT TEMPERATURE', 'celsius'),
+    @('ambient_pressure_inhg', 'AMBIENT PRESSURE', 'inHg'),
+    @('manifold_selector', 'L:DC3_manifold_gauge_select', 'number'),
+    @('preheat_status', 'L:Lovis_Preheat_Status', 'number'),
+    @('preheat_connected', 'L:Lovis_Preheat_Connected', 'number'),
+    @('preheat_remaining_seconds', 'L:Lovis_Preheat_Remaining', 'number'),
     @('main_bus_volts', 'ELECTRICAL BUS VOLTAGE:1', 'volts'),
     @('ship_battery_master', 'ELECTRICAL MASTER BATTERY:1', 'bool'),
     @('cart_battery_master', 'ELECTRICAL MASTER BATTERY:2', 'bool'),
@@ -83,8 +91,49 @@ $fields = @(
     @('cowl_right_target', 'L:Duckworks_Cowl_Position_2', 'number'),
     @('overhaul_engine_command', 'L:Lovis_Cmd_Overhaul_Eng', 'number')
 )
+if ($TaxiDetail) {
+    $fields += ,@('ground_speed_mph', 'GROUND VELOCITY', 'mph')
+    $fields += ,@('heading_true_degrees', 'PLANE HEADING DEGREES TRUE', 'degrees')
+    $fields += ,@('tailwheel_locked', 'TAILWHEEL LOCK ON', 'bool')
+    $fields += ,@('tailwheel_angle_degrees', 'CONTACT POINT STEER ANGLE:0', 'degrees')
+    $fields += ,@('center_gear_angle_degrees', 'GEAR CENTER STEER ANGLE', 'degrees')
+    $fields += ,@('total_weight_lb', 'TOTAL WEIGHT', 'pounds')
+    $fields += ,@('wind_speed_mph', 'AMBIENT WIND VELOCITY', 'mph')
+    $fields += ,@('wind_direction_degrees', 'AMBIENT WIND DIRECTION', 'degrees')
+    $fields += ,@('body_lateral_velocity_fps', 'VELOCITY BODY X', 'feet per second')
+    $fields += ,@('body_forward_velocity_fps', 'VELOCITY BODY Z', 'feet per second')
+    $fields += ,@('body_yaw_rate_radians_per_second', 'ROTATION VELOCITY BODY Y', 'radians per second')
+    foreach ($index in 0..2) {
+        $fields += ,@("contact${index}_on_ground", "CONTACT POINT IS ON GROUND:$index", 'bool')
+        $fields += ,@("contact${index}_skidding", "CONTACT POINT IS SKIDDING:$index", 'bool')
+        $fields += ,@("contact${index}_skidding_factor", "CONTACT POINT SKIDDING FACTOR:$index", 'percent over 100')
+    }
+    $fields += ,@('center_wheel_rpm', 'CENTER WHEEL RPM', 'rpm')
+    $fields += ,@('left_wheel_rpm', 'LEFT WHEEL RPM', 'rpm')
+    $fields += ,@('right_wheel_rpm', 'RIGHT WHEEL RPM', 'rpm')
+}
+if ($TaxiDetail -or $HydraulicDetail) {
+    $fields += ,@('hydraulic_brake_left_pct', 'BRAKE LEFT POSITION', 'percent')
+    $fields += ,@('hydraulic_brake_right_pct', 'BRAKE RIGHT POSITION', 'percent')
+}
+foreach ($field in 'Installed','Ready','Engaged','Input_Ready') {
+    $fields += ,@("sperry_$field", "L:Lovis_Sperry_$field", 'bool')
+}
+foreach ($field in 'Status','Gyro_Spin') {
+    $fields += ,@("sperry_$field", "L:Lovis_Sperry_$field", 'number')
+}
+$fields += ,@('sperry_vacuum_inhg','L:Lovis_Sperry_Vacuum','inHg')
+$fields += ,@('sperry_oil_psi','L:Lovis_Sperry_Oil_Psi','psi')
+foreach ($axis in 'Rudder','Aileron','Elevator') {
+    $fields += ,@("sperry_${axis}_speed","L:Lovis_Sperry_${axis}_Speed",'number')
+    $fields += ,@("sperry_${axis}_input_pct","L:Lovis_Sperry_${axis}_Position",'number')
+    $fields += ,@("sperry_${axis}_followup_deg","L:Lovis_Sperry_${axis}_Followup",'degrees')
+    $fields += ,@("native_${axis}_input_16k","$($axis.ToUpperInvariant()) POSITION",'position 16k')
+}
 if ($ElectricalDetail) {
     $fields += ,@('ship_battery_native_capacity_pct', 'ELECTRICAL BATTERY ESTIMATED CAPACITY PCT:1', 'percent')
+    $fields += ,@('ship_battery_volts', 'ELECTRICAL BATTERY VOLTAGE:1', 'volts')
+    $fields += ,@('ship_battery_cold_drop_volts', 'L:Lovis_Cold_Ship_Battery_Drop', 'volts')
     $fields += ,@('ship_selector_position', 'L:DUCKWORKS_SWITCH_BAT_Position', 'number')
     $fields += ,@('cart_selector_position', 'L:DUCKWORKS_SWITCH_BATCART_Position', 'number')
     $fields += ,@('master_ignition', 'MASTER IGNITION SWITCH', 'bool')
@@ -135,9 +184,7 @@ if ($HydraulicDetail) {
     $fields += ,@('hydraulic_gear_right_pct', 'GEAR RIGHT POSITION', 'percent')
     $fields += ,@('hydraulic_cowl_left_pct', 'RECIP ENG COWL FLAP POSITION:1', 'percent')
     $fields += ,@('hydraulic_cowl_right_pct', 'RECIP ENG COWL FLAP POSITION:2', 'percent')
-    $fields += ,@('hydraulic_brake_left_pct', 'BRAKE LEFT POSITION', 'percent')
-    $fields += ,@('hydraulic_brake_right_pct', 'BRAKE RIGHT POSITION', 'percent')
-    $fields += ,@('hydraulic_ground_speed_knots', 'GPS GROUND SPEED', 'knots')
+    $fields += ,@('hydraulic_ground_speed_mph', 'GPS GROUND SPEED', 'mph')
 }
 if ($ModularHydraulicDetail) {
     $fields += ,@('modular_reservoir_ratio', "HYDRAULIC RESERVOIR PERCENT:'MainReservoir'_n", 'percent over 100')
@@ -169,9 +216,15 @@ if ($ModularHydraulicDetail) {
 foreach ($engine in 1,2) {
     $fields += ,@("engine${engine}_rpm", "GENERAL ENG RPM:$engine", 'rpm')
     $fields += ,@("engine${engine}_combustion", "GENERAL ENG COMBUSTION:$engine", 'bool')
+    $fields += ,@("engine${engine}_brake_power_watts", "RECIP ENG BRAKE POWER:$engine", 'watts')
     $fields += ,@("engine${engine}_hydraulic_pressure_psi", "ENG HYDRAULIC PRESSURE:$engine", 'psi')
     $fields += ,@("engine${engine}_throttle_pct", "GENERAL ENG THROTTLE LEVER POSITION:$engine", 'percent')
     $fields += ,@("engine${engine}_manifold_inhg", "RECIP ENG MANIFOLD PRESSURE:$engine", 'inHg')
+    $fields += ,@("engine${engine}_manifold_sensed_inhg", "L:1:Lovis_MP${engine}_Sensed", 'number')
+    $fields += ,@("engine${engine}_manifold_moisture", "L:1:Lovis_MP${engine}_Moisture", 'number')
+    $fields += ,@("engine${engine}_supercharger_active_gear", "RECIP ENG SUPERCHARGER ACTIVE GEAR:$engine", 'number')
+    $fields += ,@("engine${engine}_prop_rpm", "PROP RPM:$engine", 'rpm')
+    $fields += ,@("engine${engine}_carb_celsius", "RECIP CARBURETOR TEMPERATURE:$engine", 'celsius')
     $fields += ,@("engine${engine}_oil_pressure_psi", "ENG OIL PRESSURE:$engine", 'psi')
     $fields += ,@("engine${engine}_oil_celsius", "ENG OIL TEMPERATURE:$engine", 'celsius')
     $fields += ,@("engine${engine}_native_cht_celsius", "ENG CYLINDER HEAD TEMPERATURE:$engine", 'celsius')
@@ -186,7 +239,12 @@ foreach ($engine in 1,2) {
     $fields += ,@("engine${engine}_left_magneto", "RECIP ENG LEFT MAGNETO:$engine", 'bool')
     $fields += ,@("engine${engine}_right_magneto", "RECIP ENG RIGHT MAGNETO:$engine", 'bool')
     $fields += ,@("engine${engine}_pilot_throttle_ratio", "L:DUCKWORKS_THROTTLE${engine}_SET", 'number')
+    if ($TaxiDetail) {
+        $fields += ,@("engine${engine}_carb_heat_pct", "GENERAL ENG ANTI ICE POSITION:$engine", 'percent')
+    }
     $fields += ,@("engine${engine}_pilot_mixture_ratio", "L:DUCKWORKS_MIXTURE${engine}_SET", 'number')
+    $fields += ,@("engine${engine}_native_mixture_lever_pct", "GENERAL ENG MIXTURE LEVER POSITION:$engine", 'percent')
+    $fields += ,@("engine${engine}_native_mixture_ratio", "RECIP MIXTURE RATIO:$engine", 'ratio')
     $fields += ,@("engine${engine}_high_blower", "L:C47_supercharger_eng$engine", 'number')
     $fields += ,@("engine${engine}_oil_gallons", "L:Lovis_Eng${engine}_Oil_Gal", 'number')
     $fields += ,@("engine${engine}_health_pct", "L:Lovis_Wear_Eng${engine}_Health", 'number')
@@ -214,7 +272,6 @@ foreach ($engine in 1,2) {
         $fields += ,@("engine${engine}_fuel_valve", "GENERAL ENG FUEL VALVE:$engine", 'bool')
         $fields += ,@("engine${engine}_fuel_available", "RECIP ENG FUEL AVAILABLE:$engine", 'bool')
         $fields += ,@("engine${engine}_native_fuel_selector", "FUEL TANK SELECTOR:$engine", 'number')
-        $fields += ,@("engine${engine}_selected_fuel_gallons", "FUEL SELECTED QUANTITY:$engine", 'gallons')
         $fuelPumpLine = if ($engine -eq 1) { 5 } else { 6 }
         $fields += ,@("engine${engine}_fuel_pressure_gauge", "L:DUCKWORKS_FUEL${engine}_PRESSURE_ANIM", 'number')
         $fields += ,@("engine${engine}_fuel_pump_line_connected", "LINE CONNECTION ON:'Fuel_Pump_${fuelPumpLine}_Line'_n", 'bool')

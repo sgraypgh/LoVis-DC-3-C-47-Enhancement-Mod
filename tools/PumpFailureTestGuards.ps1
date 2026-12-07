@@ -6,7 +6,7 @@ function Assert-PumpTestLocation {
     }
     $r = $Snapshot.readings
     if ($r.on_ground -ne 1 -or $r.parking_brake -ne 1 -or
-        [Math]::Abs($r.indicated_airspeed_knots) -gt 1) {
+        [Math]::Abs($r.indicated_airspeed_mph) -gt 1) {
         throw 'The aircraft must be stationary on the ground with parking brake set.'
     }
     foreach ($engine in 1,2) {

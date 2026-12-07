@@ -79,10 +79,10 @@ function Assert-FuelStationary($Samples, [bool]$CartOn) {
 }
 foreach ($engine in 1,2) {
     foreach ($case in @(
-        @{ position = 1; native = 6; quantity = 100 },
-        @{ position = 2; native = 19; quantity = 101 },
-        @{ position = 3; native = 20; quantity = 102 },
-        @{ position = 4; native = 7; quantity = 103 }
+        @{ position = 1; native = 6 },
+        @{ position = 2; native = 19 },
+        @{ position = 3; native = 20 },
+        @{ position = 4; native = 7 }
     )) {
         $r = @{
             fuel_selector_left = 0; fuel_selector_right = 0
@@ -92,7 +92,6 @@ foreach ($engine in 1,2) {
         foreach ($index in 1,2) {
             $r["engine${index}_native_fuel_selector"] = 0
             $r["engine${index}_fuel_available"] = 0
-            $r["engine${index}_selected_fuel_gallons"] = 0
             foreach ($suffix in 'boost_switch','native_boost_on','custom_boost_on') {
                 $r["engine${index}_$suffix"] = 0
             }
@@ -101,24 +100,27 @@ foreach ($engine in 1,2) {
         $r[$selector] = $case.position
         $r["engine${engine}_native_fuel_selector"] = $case.native
         $r["engine${engine}_fuel_available"] = 1
-        $r["engine${engine}_selected_fuel_gallons"] = $case.quantity
         $pair = @([pscustomobject]@{ readings = [pscustomobject]$r })
         Assert-RoutingStage $pair $engine $case.position
-        $r["engine${engine}_selected_fuel_gallons"] = $case.quantity + 2
-        $rejected = $false
-        try { Assert-RoutingStage @([pscustomobject]@{ readings = [pscustomobject]$r }) $engine $case.position }
-        catch { $rejected = $true }
-        if (-not $rejected) { throw "Routing check accepted the wrong quantity for engine $engine." }
+        $tank = @{ 1='fuel_center_gallons'; 2='fuel_left_main_gallons';
+            3='fuel_right_main_gallons'; 4='fuel_center2_gallons' }[$case.position]
+        foreach ($invalid in 0,[double]::NaN,[double]::PositiveInfinity) {
+            $r[$tank] = $invalid
+            $rejected = $false
+            try { Assert-RoutingStage @([pscustomobject]@{ readings = [pscustomobject]$r }) $engine $case.position }
+            catch { $rejected = $true }
+            if (-not $rejected) { throw "Routing check accepted invalid source fuel for engine $engine." }
+        }
     }
 }
-'PASS: routing checks match selected tank and reject incorrect quantities.'
+'PASS: routing checks use selector, native availability and named tank quantity without engine-indexed selected quantity.'
 
 foreach ($engine in 1,2) {
     foreach ($case in @(
-        @{ quantity = 0; combustion = 0; raw = 0; expected = 0 },
-        @{ quantity = 0; combustion = 1; raw = 15.5; expected = 15.5 },
-        @{ quantity = 0.001; combustion = 0; raw = 0; expected = 14.5 },
-        @{ quantity = 0.001; combustion = 1; raw = 15.5; expected = 18 }
+        @{ available = 0; combustion = 0; raw = 0; expected = 0 },
+        @{ available = 0; combustion = 1; raw = 15.5; expected = 15.5 },
+        @{ available = 1; combustion = 0; raw = 0; expected = 14.5 },
+        @{ available = 1; combustion = 1; raw = 15.5; expected = 18 }
     )) {
         $r = @{
             maintenance_ready = 2
@@ -128,7 +130,7 @@ foreach ($engine in 1,2) {
         $r["engine${engine}_native_boost_on"] = 1
         $r["engine${engine}_fuel_pump_line_connected"] = 1
         $r["engine${engine}_native_fuel_selector"] = 7
-        $r["engine${engine}_selected_fuel_gallons"] = $case.quantity
+        $r["engine${engine}_fuel_available"] = $case.available
         $r["engine${engine}_combustion"] = $case.combustion
         $actual = Get-IndicatedFuelPressure ([pscustomobject]$r) $engine
         if ([Math]::Abs($actual - $case.expected) -gt 0.0001) {
@@ -136,4 +138,4 @@ foreach ($engine in 1,2) {
         }
     }
 }
-'PASS: modeled boost pressure requires fuel in the selected tank.'
+'PASS: boost-pressure estimate uses native engine fuel availability.'

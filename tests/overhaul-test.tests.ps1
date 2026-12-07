@@ -59,7 +59,7 @@ if ([Lovis.MsfsPumpFailureWriter]::Pump -eq 1) {
 }
 $r = [ordered]@{
     absolute_time_seconds = [DateTime]::UtcNow.Ticks / 10000000.0
-    on_ground = 1; parking_brake = 1; parking_brake_indicator = 1; indicated_airspeed_knots = 0
+    on_ground = 1; parking_brake = 1; parking_brake_indicator = 1; indicated_airspeed_mph = 0
     overhaul_engine_command = 0
 }
 foreach ($engine in 1,2) {

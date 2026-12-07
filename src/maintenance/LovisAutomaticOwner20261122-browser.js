@@ -92,6 +92,9 @@
         if(api.current!==driver||driver.owner.phase!=="ready"||
             driver.gauge.aircraftVariant!=="classic"||(generator!==1&&generator!==2))
             error("generator_test_owner_not_idle");
+        if(testId===undefined&&(driver.read("L:Lovis_FailureEffects_Disabled","bool")!==0||
+            driver.read("L:Lovis_FailureEffects_Freeze","bool")!==0))
+            error("generator_test_requires_failure_effects_on");
         return {title:driver.owner.title,incarnation:driver.token,generator:generator,
             testId:testId===undefined?secureId():testId,action:testId===undefined?"apply":"recover",confirm:false};
     }
@@ -130,6 +133,9 @@
             if(!Number.isSafeInteger(confirmationTime)||now-confirmationTime < -10||now-confirmationTime>2000)
                 error("generator_test_confirmation_expired");
             if(self.read("MOTION SIMULATION","bool")!==1)error("simulation_not_running");
+            if(options.action==="apply"&&(self.read("L:Lovis_FailureEffects_Disabled","bool")!==0||
+                self.read("L:Lovis_FailureEffects_Freeze","bool")!==0))
+                error("generator_test_requires_failure_effects_on");
         }
         try {
             if(api.current!==this)error("generator_test_owner_replaced");
@@ -219,7 +225,7 @@
         if(this.controlReady)return true;
         if(this.fuelRestorePending) {
             if(!owner.get("SIM ON GROUND","bool")||!owner.get("BRAKE PARKING INDICATOR","bool")||
-                Math.abs(owner.get("GROUND VELOCITY","knots"))>1||
+                Math.abs(owner.get("GROUND VELOCITY","mph"))>1||
                 owner.get("GENERAL ENG RPM:1","rpm")!==0||owner.get("GENERAL ENG RPM:2","rpm")!==0||
                 owner.get("GENERAL ENG STARTER:1","bool")||owner.get("GENERAL ENG STARTER:2","bool")||
                 owner.get("GENERAL ENG STARTER ACTIVE:1","bool")||owner.get("GENERAL ENG STARTER ACTIVE:2","bool")||
@@ -278,7 +284,7 @@
             this.controlTimer+=dt;
             if(this.controlTimer>=1.5) {
                 var safeFuelRestore=owner.get("BRAKE PARKING INDICATOR","bool")&&
-                    Math.abs(owner.get("GROUND VELOCITY","knots"))<=1&&
+                    Math.abs(owner.get("GROUND VELOCITY","mph"))<=1&&
                     owner.get("GENERAL ENG RPM:1","rpm")===0&&owner.get("GENERAL ENG RPM:2","rpm")===0&&
                     !owner.get("GENERAL ENG STARTER:1","bool")&&!owner.get("GENERAL ENG STARTER:2","bool")&&
                     !owner.get("GENERAL ENG STARTER ACTIVE:1","bool")&&!owner.get("GENERAL ENG STARTER ACTIVE:2","bool");
@@ -516,9 +522,11 @@
             await root.SimVar.SetSimVarValue("L:Lovis_Persistence_Stop_Reason","number",0);
             this.token=secureId();
             var title=root.SimVar.GetSimVarValue("TITLE","string");
-            var mapping=this.programs.metadata.mappings.find(function(entry){return entry.title===title;});
+            var mapping=root.LovisAircraftIdentity20261204.resolve(this.programs.metadata,title);
             if(!mapping)error("unsupported_aircraft_title");
+            if(mapping.airframe!=="C-47"&&mapping.airframe!=="DC-3")error("unsupported_airframe_configuration");
             this.gauge.aircraftVariant=mapping.variant.toLowerCase();
+            this.gauge.airframe=mapping.airframe;
             this.scheduler=new root.LovisAutomaticOwnerRpn20261122.Scheduler(
                 this.programs.variants[mapping.variant.toLowerCase()].programs);
             await this.owner.start({enable:true,confirmSingleWriter:true,confirmProjection:true,

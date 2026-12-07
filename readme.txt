@@ -5,6 +5,664 @@ This mod was developed using VS Code Studio with GitHub and AI.
 Version x.x.x - 11/24/2026
 ================================================================================
 
+EFB Planning (offline validation only):
+The Planning tab contains Cruise Settings and a Weight / Balance
+what-if planner. Cruise uses the long-range chart in Flying the C-47 v3.14,
+Appendix F, as a provisional simulator reference for both airframes: charted
+RPM, manifold pressure and total two-engine fuel flow are selected by weight
+and altitude band or manually. Live selection uses pressure altitude; the
+source chart does not identify its altitude type, engine installation,
+temperature or cowl conditions. It is not approved operating data. A separate
+pilot-supplied climb point is labeled as a working reference. Live engine
+readings are shown for comparison, not automatically controlled.
+
+The weight planner reads current station loads, fuel, gross weight and native
+CG. Blank inputs track the live load; entered station weights and tank
+quantities remain hypothetical until APPLY LOADING TO AIRCRAFT is pressed.
+Apply changes only entered fields, on the ground with parking brake set and
+both engines stopped. An invalid or over-model-maximum plan is rejected.
+Each write requires readback confirmation; a failure can leave a partially
+applied load, so check live loading before retrying. Fuel writes require the
+legacy fuel system. This functionality requires live MSFS validation.
+Cargo models map the existing station positions to reference compartments
+using station arms (inches aft of the datum). C-47 AN 01-40NC-60, p. 20,
+provides assumed capacities: A 600, B 800, D 3,000, E 3,000, F 2,400 and
+G 1,300 lb. Multiple fields in a compartment are added together and apply
+is blocked if the total exceeds its reference limit. Cargo field labels show
+the compartment limit and mark it SHARED when other fields use that same
+allowance; crew fields share the compartment A limit. The nose-to-tail cargo
+diagram is schematic, not to scale: selecting a compartment focuses its first
+field, and its displayed weight combines all fields in that compartment.
+Every field remains active, including fields for other compartments.
+C and H have no station in the original standard model; dedicated C-47 cargo
+and troop models include C but not H. The manual gives C 1,000 lb and H
+350 lb plus one man. These
+C-47 capacities are also a provisional proxy for civilian cargo models.
+They do not validate actual cargo footprint, floor loading, tie-downs or
+aircraft-specific structural approval. Passenger and mixed models retain the
+configured station names without these cargo-model checks. The projection
+uses configured longitudinal arms and live CG, with an assumed
+11.508-ft reference chord for CG changes. The simulator's actual CG/chord
+mapping is unverified; this is not an approved loading envelope. A mismatch
+between live station/fuel totals and gross weight prevents a projection.
+Simulator readings, projected CG, chart applicability and page layout require
+live validation.
+
+C-47 cargo configuration (offline prototype):
+The separate "LoVis C-47 - Cargo Configuration" Classic and Retrofit aircraft use a
+cargo interior and dedicated native payload stations. Compartments B-G use
+the centroids from AN 01-40NC-60 p. 19; D, E and G each have two fields at
+the same centroid, with combined compartment limits. Compartment C includes
+any personnel or equipment loaded there. H is not modeled because its
+reference limit includes a separate person. Empty weight, empty CG, inertia
+and maximum weight remain the existing C-47 simulator baseline, not a
+verified cargo-specific weighing. Station-to-simulator datum conversion and
+native CG behavior are assumptions requiring a pilot-operated simulator
+check. The existing aircraft and its maintenance record remain separate;
+selecting this new title uses a distinct record. The livery importer can
+create Cargo and Troop configurations. Retrofit has not been validated in MSFS.
+
+C-47 troop configuration (offline prototype):
+Separate Classic and Retrofit entries use the cargo visual and 27 nominal
+personnel positions: 10 in D, 10 in E and 7 in F, following the distribution
+in AN 01-40NC-60 p. 19. The simulator accepts combined weight, not a counted
+number of occupants, so the EFB does not enforce the nominal headcount.
+Each group is placed at its compartment's reference cargo centroid as a
+working approximation; actual individual passenger arms and seat positions
+are not modeled. Personnel and other loads share the compartment limits.
+The empty-aircraft baseline and datum limitations are the same as the cargo
+configuration. Both cockpits and their loading require MSFS validation.
+
+DC-3 loading configurations (offline prototypes):
+Separate Cargo, 21-Seat, 28-Seat and Sleeper entries each offer Classic and
+Retrofit. Cargo uses C-47 compartment centroids and limits as provisional
+proxies. Passenger configurations use seven rows with three seats, four seats
+or two sleeper berths per row. A reconstructed manifest suggests 38-inch
+21-seat pitch and 37-inch 28-seat pitch, with the 28-seat first row 18 inches
+forward. Both use the old simulator first row as an unverified anchor. The
+sleeper retains 39-inch spacing. These are working approximations, not
+verified aircraft-specific seat or berth arms;
+weights, rather than actual occupants, are entered and headcounts are not
+enforced. Each uses the existing civilian empty weight, CG, inertia and
+maximum gross weight, not a configuration-specific weighing. The passenger
+visual is reused for all three passenger layouts and does not depict their
+actual interiors. These new titles have separate maintenance records and
+their native loading, datum mapping and CG require simulator validation.
+The 21- and 28-seat EFB diagrams show a schematic two-plus-one or two-plus-two
+layout, with each row's seats aligned across the cabin width (nose to tail
+runs left to right, starboard above and port below). Selecting a row or
+baggage area focuses its combined weight field;
+individual seat weights are not modeled and all fields remain editable. The
+21-seat arrangement follows the TWA DC-3-209 cabin diagram; the diagrams do
+not establish aircraft-specific station arms or baggage compartment limits.
+Sleeper also displays seven clickable two-berth loading groups, one symbol on
+each side of the aisle. This provisional loading schematic is not a verified
+DST cabin plan; it uses the existing combined berth-group weights and arms.
+
+Exterior preheater equipment (visible; disconnect/hide confirmed):
+The shared model.Preheater assembly adds two period-style skid heaters,
+corrugated hot-air ducts and insulated cowling covers with straps/hardware.
+All seven shared LoVis cockpit models embed the equipment nodes and reference
+the same geometry buffer; no titles, paint folders or maintenance identities
+are changed. The initial additional-model.cfg attachment test was not visible
+with connected preheat. The replacement uses direct model integration and
+keeps the highest-detail cockpit model visible externally, which may increase
+exterior rendering cost. Its first live check was also missing. The revised geometry uses the
+existing MSFS optimized 36-byte VTX format, packed normals/UVs/colors and
+clockwise faces, and expands the aircraft model bounds to include the ground
+equipment. Pilot screenshots on 6 December 2026 confirm both heater units,
+cowling covers and connecting ducts are visible on Buffalo 21-seat Classic.
+The pilot also confirmed disconnect removes the equipment. Other variants and
+rendering cost remain unverified. A reported split in the right-hand hose was
+reproduced as an abrupt tube-frame rotation; the revised generator carries
+its frame continuously through bends. The dark quilted blanket now extends
+aft to a provisional overlap at the wing junction, with a red insulated front
+panel and a smaller propeller-hub opening following the supplied photographs.
+The front panel consists of separate left/right halves with a narrow vertical
+seam around the hub, representing removable sections rather than a solid plug.
+Pilot views showed the extended blanket too low and forward. A provisional
+visual correction raises it 0.40 m and moves it aft 0.25 m relative to the
+configured thrust center; the hose connection follows while ground heaters
+remain in place. Corrected fit and hose continuity require live confirmation. The later pilot
+view showed a gap at the aft edge; the next revision adds 0.50 m of length
+and tapers the aft collar inward instead of flaring away from the nacelle.
+Two chimney helpers now trigger the native startup-smoke effect already used
+by Duckworks, through ASOBO_GT_FX. Exhaust now stays enabled continuously
+while the equipment's existing safety/connection guard is true; the
+initial puff timer was removed after pilot feedback about repeated gaps.
+Disconnect stops new emissions; existing particles can dissipate.
+The first live trial had no smoke. The cockpit model now explicitly includes
+Asobo\Generic\FX.xml, which is not included by the generic template index.
+The pilot confirmed smoke is continuous after removal of the puff timer.
+Plume size/direction and other variants remain unverified.
+Heater sound resolved: pilot accepted the final balance on 6 December 2026
+in Buffalo 21-seat Classic. Other variants remain unverified.
+Known limitation: the pilot observed that opening either cockpit window
+does not increase heater volume as it does engine volume. Heater interior
+attenuation is fixed, not linked to window position. This is a possible
+future refinement; the accepted heater sound remains resolved.
+Original synthesized eight-second PCM loops add heater-engine rumble and
+fan/airflow noise at each ground unit. The two loops differ slightly to avoid
+perfect synchronization. The first live trial played inside but not outside.
+The revision uses supported WaveData custom_ground_sound_01/02 slots outside
+and 03/04 inside, with one active source per heater and explicit positions
+instead of cockpit helper nodes, distance attenuation and a short shutdown
+fade. Exterior volume is set to 75%; separate cockpit-only loops retain 12%,
+without changing native insulation. Exterior distance attenuation begins
+at 6 m, while interior sources retain their previous 2.5 m setting.
+Cockpit loops now use distinct LovisPreheaterEngineInside_0/1 WAV files with
+PCM amplitudes reduced to one-fifth of the original exterior loops,
+in addition to the XML setting. Exterior WAVs remain unchanged.
+Existing Wwise engine events and
+soundbanks are unchanged. Audio reads preheat connection,
+readiness and parked/stopped-engine conditions; it does not write aircraft
+or maintenance state. The pilot accepted final audibility and cockpit/cabin
+balance, and confirmed disconnect stops the heater noise.
+Initial pilot feedback reported cockpit-only audio even with all-view,
+datum-positioned sources. Later camera checks confirmed exterior playback,
+with the strongest sound in the belly/flaps view aft of the visible heaters.
+Read-only DevMode inspection confirmed the native listener reports Outside.
+The console's sound filter showed no heater-specific loading errors; it did
+not expose the heater playback route. The SimObject editor was unavailable
+without a loaded SDK project. These tools did not expose emitter positions.
+The pilot confirmed normal exterior aircraft sounds work, narrowing the
+reported problem to heater playback rather than a total exterior-audio loss.
+Read-only audio-settings inspection showed Master, Aircraft Engines,
+Aircraft Miscellaneous, Cockpit, Other Aircraft and Environment volumes
+at 100%, with background muting disabled. No settings were changed.
+The placement candidate now uses modeled ground directly beneath each
+heater, rather than its 0.48 m-high body center, without the previous 6.58 m
+datum subtraction. This is a legacy DC-3 WaveData
+placement assumption based on the live camera checks, not a general change
+to the SDK's documented datum-relative convention. The pilot confirmed
+exterior audio is louder near the engines and fades with distance, but the
+lower-volume cockpit loops did not reduce perceived cockpit/cabin volume.
+The native sound monitor correctly reports Cockpit in the pilot view.
+The pilot requested the ground-level source test; its effect on interior
+volume did not resolve the reported excessive interior sound. Read-only
+SimConnect checks verified camera state 2 in both pilot and rear-cabin views,
+and state 5 in the exterior heater view, with preheat connected throughout.
+An intermediate revision added explicit CAMERA STATE requirements: cockpit sources
+require state 2; exterior sources require state 3 or higher. This prevents
+the loud exterior sources from qualifying in cockpit/cabin views without
+relying only on the ViewPoint tag. These conditions alone did not resolve
+the interior balance; the source height and exterior level were unchanged.
+Pilot feedback found no interior reduction from camera-state gating and
+confirmed the noise stops when preheat is disconnected. Exterior sound grows
+louder near the ground-level heater origin and fades with distance. The
+pilot confirmed the distinct attenuated interior WAVs make both cockpit
+and cabin much quieter, with an acceptable interior level. The final
+exterior-only tuning increased configured volume from 60% to 75% and the
+full-scale distance from 2.5 m to 6 m to improve Spot-view audibility.
+The pilot reported nearly inaudible exterior sound at about 25 ft (7.6 m)
+before this tuning; no separate distance-specific measurement was recorded.
+Interior audio files, level, distance setting and source positions remain
+unchanged. The pilot accepted the final heater sound and marked it resolved.
+C-47 cabin heating and normal cold-weather candidate - December 6, 2026
+- This is separate from the accepted exterior preheater. The C-47 Classic
+  uses two exhaust-shroud hot-air supplies. Click the LEFT red lens to
+  toggle both warm-air mixing controls between full heat and OFF; mouse
+  wheel on LEFT adjusts both together in 10% steps. Click RIGHT to toggle both spill
+  valves OPEN/CLOSED. These cockpit shortcuts represent the actual remote
+  radio-compartment controls, not historical switches built into the lamps.
+  The civilian DC-3 does not acquire a fictional exhaust-shroud installation;
+  its tooltip/diagnostics identify these C-47 controls as not fitted.
+- Red lamps remain independent LEFT/RIGHT critical-temperature warnings,
+  never heater-ON indicators. The Douglas C47B Maintenance Manual, Section
+  IV paragraph 18.c.(6), printed page 541, specifies switches in the two
+  emergency spill valves operating above 232 C (450 F). Warning illumination
+  also requires electrical supply. The existing landing-gear warning-light
+  ON material is reused on cloned native heater lenses, with an increased
+  emissive intensity to improve visibility; brightness needs pilot checking.
+  Heater and oxygen modern/Lock-mode tooltips expose settings through
+  dynamic input-event value fields; legacy-mode tooltip text is descriptive.
+  Short clicks retain
+  their grouped controls; hold either lens for over 0.5 seconds to test only
+  that lamp until release (10 Hz timing). A hold does not toggle the control.
+  Tests require electrical supply and do not set an overheat. No fire-test
+  link, exhaust leak, CO effect or fault is introduced. Original OFF lenses
+  remain stable pick targets; lit overlays sit 0.5 mm aft to avoid z-fighting.
+  Hold/release picking and illuminated rendering still need pilot validation.
+- The Pilot Training Manual C-47, printed page 30, identifies right-exhaust
+  heat for the cockpit and left-exhaust heat for cabin/cargo compartments.
+  Those supplies and temperatures are modeled separately. Spill OPEN
+  diverts both supplies overboard; heat OFF stops warm-air delivery, but
+  cannot turn off exhaust heat while engines are running.
+- Explicit thermal assumptions, not measured installation specifications:
+  duct excess temperature uses 42% of exhaust excess temperature, reduced
+  by ram airflow (1 + IAS/100 kt), with a healthy supply capped at 210 C.
+  Normal-operation approximations therefore do not manufacture overheats
+  simply to light the warnings; actual lamp rendering remains unverified.
+  Duct response time is 20 seconds. Spill
+  OPEN leaves 15% of the modeled duct heating. Zone heat transfer is 35% of
+  available duct excess, multiplied by the selected 0-100% mixing setting
+  and IAS/75 kt clamped to 0..1. There is
+  no whole-cabin ground blower in this dual-shroud approximation: stationary
+  cabin heating is zero even though exhaust ducts remain hot. The emergency
+  defrost blower described for another installation is not added as a
+  fictional cabin blower. Zone rise is capped at 35 C above ambient and a
+  20 C comfort ceiling, not a guarantee of 20 C in severe cold; cockpit
+  and cabin response times are 180 and 600 seconds respectively. Stopped
+  engines and the ground preheater cannot supply cabin heat. Temperatures
+  stop advancing during pause. These are trend models, not cabin thermal
+  certification, and need pilot observation before acceptance.
+- Cold hydraulic fluid starts at ambient and slowly warms toward halfway
+  between ambient and the warmest running engine's oil, using a 900-second
+  response time. An internal, non-historical suction restriction represents
+  viscosity without changing pump pressure ratings, actuator integrity,
+  reservoir quantity or maintenance state. It is fully open at 20 C and
+  above; opening is bounded from 90% to 100% (92% at -20 C).
+  Engine and hand-pump suction both use it. Native pressure and actual
+  movement remain authoritative; no exact movement-delay ratio is claimed.
+  The writable HYDRAULIC VALVE TARGET POS SimVar (percent over 100) is used,
+  not the historically broken integer HYDRAULIC_VALVE_SET event.
+  SDK confirmation: https://devsupport.flightsimulator.com/t/k-hydraulic-valve-set-not-working-as-expected-and-documented/17376
+- EFB DIAGNOSTICS / COLD WEATHER / ICING now shows heat/spill states,
+  cabin/cockpit and duct temperatures, warnings, hydraulic fluid temperature,
+  restriction command/native valve position, SHIP cold drop and both MP
+  line moisture/sensed readings, alongside the existing de-ice readbacks.
+  These are read-only. The existing MP moisture model is retained: running
+  engine, ambient at/below 5 C, humidity at/above 75%, MP below 25 inHg,
+  approximately 15 minutes to full moisture; BLEED LINES clears it in
+  five seconds, whereas BLEED INSTRUMENTS does not clear the engine lines.
+  Warm ambient at/above 10 C clears moisture gradually over ten minutes.
+  Moisture affects indication lag only, not engine power or maintenance.
+- Existing cold oil, rough cold-start/priming, preheat retention and SHIP
+  cold-voltage work remains in place. Native icing/temperatures are not
+  replaced. Oil dilution, fuel-water freezing, congealing faults, frozen
+  brakes and new damage are not part of this candidate. Crew oxygen is
+  described separately below.
+  Follow the current master protocol's morning ground checks. Do not
+  deliberately overheat a duct just to illuminate a lamp.
+- Browser research review: the Google AI Mode heater discussion supplied
+  useful ram-air/thermal-lag suggestions, not certified data. Its suggested
+  300-350 F warning setting conflicts with the manual's 450 F threshold;
+  its illuminated heater-ON/spill reminders are not adopted. Neither its
+  claimed press-to-test installation nor cabin temperature figures are
+  treated as verified aircraft specifications. Hold tests are approved
+  simulator conveniences. The thermal constants above remain assumptions.
+
+C-47 Classic normal crew oxygen candidate - December 7, 2026
+- Pilot and copilot only: one isolated G-1 pilot cylinder; the copilot draws
+  from four G-1 other-crew cylinders, with the other three outlets unused.
+  No troop supply/crossfeed, hypoxia
+  effects/protection, refill, service or maintenance persistence is added.
+  The lower emergency knobs operate continuous-flow bypasses; they are
+  normally CLOSED, not normal oxygen shutoffs. Civilian DC-3 oxygen remains NOT FITTED; Retrofit
+  implementation/validation remains deferred.
+- Click each regulator BODY to don/remove that simulated mask (approved
+  convenience, no visible mask). Click AUTO-MIX lever to change mode.
+  AUTO-MIX OFF means PURE OXYGEN ON DEMAND, not oxygen off. Click the
+  corresponding upstream pipe valve to open/isolate its supply. Controls
+  show current mask, AUTO-MIX, valve and emergency settings in their tooltip
+  titles. AUTO-MIX levers, pipe valves and emergency knobs have new assumed
+  rotational animations that need pilot visual validation; masks are not
+  visible and no pressure-needle movement is invented.
+  EFB DIAGNOSTICS / CREW OXYGEN gives pilot/copilot pressure, usable quantity,
+  mask/valve/mix state, average oxygen consumption and modeled breathing pulse.
+- C47B Maintenance Manual paragraph 20, printed pages 590, 594 and 597:
+  low-pressure demand regulation, isolated pilot/four-cylinder crew bank,
+  400-50 PSI usable range, 29 cubic feet usable per G-1, and approximately
+  4.75 man-hours per cylinder at 20,000 ft with AUTO-MIX ON.
+  Thus each cylinder starts with 821.18855232 standard litres usable.
+  Gauge pressure is 50 + 350 * usable fraction; 50 PSI means no usable gas.
+  A read-only low-supply diagnostic is true below 100 PSI, not a new lamp.
+- Explicit consumption assumptions: AUTO-MIX oxygen flow increases linearly
+  from zero at 8,000 ft pressure altitude to pure demand at 30,000 ft.
+  It equals 821.18855232 / 285 L/min at 20,000 ft; pure demand is this flow
+  multiplied by 22000/12000. OFF supplies pure demand at every altitude.
+  This approximates the A-12 enrichment schedule, not certified regulator
+  performance or a measured human respiration model. The display pulse uses
+  a five-second breathing period with 1.5 seconds inhaling; consumption is
+  the mean flow, not multiplied by pulse duty cycle.
+- Supplies initialize full once per aircraft session, valves open,
+  AUTO-MIX ON, masks OFF and emergency bypasses CLOSED. Normal demand
+  consumption requires the corresponding mask and open valve. An OPEN
+  emergency bypass draws a provisional 6 L/min continuously, whether or
+  not the mask is connected, and overrides demand flow; closing the supply
+  valve stops it. The rate and animation travel are assumptions, not manual
+  calibrations. Pausing stops depletion; electricity is not required for
+  pneumatic demand supply. Closing a valve preserves bank pressure but
+  drops the modeled downstream line pressure to zero. No leak is invented.
+  These transient states do not modify any existing maintenance archive.
+  This is implemented/offline tested, not yet accepted in the cockpit.
+- Offline validation: 288 focused engine/integration, EFB and equipment
+  tests pass with the morning additions. Earlier broader maintenance-owner
+  validation passed 126/134; the same
+  eight failures reproduce using the previously installed EFB (older test
+  fixtures lack airframe/DOM state and expect an obsolete initial status).
+  They are not fixed or hidden by this systems candidate. The native WASM
+  module and maintenance algorithms were not changed for this update.
+
+Visibility reads the existing preheat connection and readiness states and
+requires ground, parking brake, speed below 0.5 kt and both engines stopped
+without starter activity. Connected hold keeps the equipment visible;
+disconnect, cranking, engine rotation or movement are designed to hide it. These are display
+guards only, not a new starter interlock or a second heating model.
+The engine/datum coordinates and static ground pitch come from the aircraft
+configuration. Cowling diameter, cover length, duct routing and heater size
+are provisional modeling assumptions based on the supplied reference photos.
+Covers stay at least 0.30 m aft of the configured propeller planes. Ground
+placement is fixed relative to the aircraft and may float or sink on slopes
+or as suspension changes. This first version uses simple materials and has
+no personnel, cloth animation, collision or service vehicle.
+Build-PreheaterModel.cjs regenerates the glTF/binary/XML and idempotent
+exterior attachments; the normal package build invokes it as well.
+Pilot validation: with a ready parked aircraft, connect preheat through the
+EFB and inspect both engines from outside. Check cart ground contact, duct/
+cover placement, clearance and visibility during hold and after disconnect.
+Do not start with equipment connected merely to test the display safeguards.
+
+CART availability setting (limited ground validation):
+Settings offers Always Available (default), Unavailable and Random.
+The selection is saved separately from maintenance records. Random makes an
+equal-chance draw on aircraft load and each airborne-to-ground transition;
+changing modes or reopening the EFB does not redraw the current visit. This
+simulates line-service uncertainty, not actual airport-service detection.
+An unavailable selection rejects a new CART connection and returns the
+switch to OFF. Changing availability never disconnects an already-connected
+CART; normal SHIP and flight interlocks still apply. The EFB reports the
+connected state separately from availability for the next connection.
+CART remains the recommended startup source when available. On 2026-12-06,
+the pilot reported the ground check passed: unavailable selection was rejected,
+restoring availability did not connect without reselection, and an already
+connected CART remained connected when made unavailable. The pilot also
+reported that Random stayed stable across mode changes and
+remained selected after aircraft reload. A new random draw after reload or
+landing, and Retrofit behavior, remain unverified in the simulator.
+
+Cold SHIP battery voltage candidate (limited ground validation):
+An ambient-temperature approximation adds a load-dependent voltage drop in
+the SHIP battery supply line, using additional resistance of 0, 0.007,
+0.017 and 0.030 ohm at 25, 0, -18 and -29 C respectively, with linear
+interpolation and a small cold open-circuit correction. This is added to
+the native lead-acid behavior, rather than replacing it with the supplied
+reference table. The table's absolute voltage values are not guaranteed. CART and
+external power disable the additional drop and have separate supply lines.
+No frozen-battery damage, cold capacity reduction or charge-acceptance change
+is implemented. Ambient temperature is only a battery-temperature proxy.
+On 2026-12-06, a C-47 Classic ground check at about -10 C showed 24.43 V
+on SHIP at 22.4 A, with a 0.42 V added drop, stable over 14 seconds.
+With navigation lights on, SHIP current rose to 24.4 A and the added drop
+to 0.45 V; the bus was approximately 24.39 V.
+CART alone held 29.62 V with zero added drop and zero SHIP current before
+and after the check. Higher loads, charging, external power, other temperatures
+and Retrofit remain unverified; this is not a cold-start performance test.
+
+Manifold sense-line moisture candidate (limited ground validation):
+Cold, humid, low-manifold-pressure operation can gradually increase a
+per-engine indication lag. The model assumes buildup over 15 minutes at
+5 C or colder, at least 75% relative humidity, with the engine running below
+25 inHg; these are simulation assumptions, not measured DC-3 limits.
+BLEED ENG LINES clears the accumulated moisture over about five seconds.
+At 10 C or warmer with the engine running, it also gradually dries over
+about ten minutes. The moisture state is transient and does not change
+engine power, maintenance records, or native manifold pressure. NORMAL
+shows each engine's sensed pressure, OPPOSITE swaps the sensed lines, and
+both bleed positions show ambient pressure. BLEED INSTRUMENTS does not
+clear the engine lines. In a C-47 Classic ground check, both bleed positions
+indicated ambient pressure and OPPOSITE visibly swapped the needles when
+engine pressures differed. Moisture remained zero during the check, so
+buildup and clearing remain unverified in the simulator.
+
+Engine preheat candidate (offline validation only):
+Line Servicing offers Immediate, Accelerated (approximately 5 minutes), and
+Normal (approximately 15 minutes) external engine preheat. Timed choices assume
+the heaters were already running before the session; they represent remaining
+service time, not a complete cold-soak heating period. These durations and the
+30 C oil and cylinder-head target are practical assumptions, not published
+ground-crew procedures or a verified minimum starting temperature. The page
+shows remaining time and native oil and cylinder-head temperatures; the
+complete status requires temperature confirmation. Preheat begins only when
+requested. Already warmer temperatures are never deliberately reduced. Once
+the target is reached, heat is maintained until the pilot explicitly
+disconnects it. Disconnect before starting: there is no starter interlock.
+Timed preheat pauses with simulation motion; starting either engine, rolling
+at 0.5 knots or faster, releasing the parking brake, leaving the ground, or
+losing aircraft readiness stops heating as a safety fallback. Equipment remains
+marked connected until explicitly disconnected, even after heating stops.
+Preheat does not change maintenance records. A write or temperature
+confirmation error is displayed.
+An experimental retained-heat candidate follows pilot disconnection of an
+active heater. Per-engine, per-temperature floors decay toward ambient using
+assumed 20-minute CHT and 90-minute oil time constants, representing covers
+removed. They only apply to temperatures the heater actually raised; warmer
+native temperatures are never reduced. The model may write native temperatures
+during cranking and early running. It releases each temperature when native
+heating overtakes the floor, or after two minutes of combustion, and releases
+an engine if it stops or fails. All retained heat expires after three hours or
+if ground, parking-brake, motion-speed or readiness safeguards are lost.
+Simulation pause pauses decay. The model is transient, not a maintenance record;
+its running-engine handoff needs further validation. At -10 C in a C-47
+Classic ground test, oil fell from about 29.5 to 27.3 C and CHT from 29.6
+to 21.2 C over five minutes after disconnect, with engines stopped.
+The right engine then started normally and its oil rose smoothly; the
+exact left-engine start was not captured. The earlier implementation relied
+on native cooling after disconnect. No
+heat-retention claim is made for oil in individual lines or the cooler.
+An earlier one-engine, engines-off probe confirmed that individual native oil
+and cylinder-head temperature writes affected the gauges. On 2026-12-06 a
+Classic C-47 test at -10 C ambient showed the five-minute mode raise both
+engines' oil and cylinder-head temperatures to about 30 C. After that earlier
+version stopped heating, native oil fell to about 23 C within roughly 20 seconds.
+In a subsequent Classic test the pilot selected the new timing buttons and
+used Immediate; both engines' oil and CHT stayed near 30 C for at least a
+minute until manually disconnected, then cooled naturally. The explicit
+connected-state warning and manual disconnect were verified while both engines
+were stopped. The connected-state warning after an unsafe start and the effect
+on cold starting still require simulator validation.
+
+EFB settings candidate (offline validation only):
+The Settings tab lets the user choose the initial logbook page. This preference
+is stored separately on the device and applies when the logbook is reinitialized;
+it does not alter aircraft controls or maintenance records. A storage error is
+reported in the tab. The failure-effects candidate is described below;
+automatic maintenance is not implemented.
+
+Flap relief, oil-temperature and cold-pressure candidates (offline validation only):
+Both aircraft use an assumed 485 PSI flap down-line relief setting. Estimated
+aerodynamic back-pressure varies with IAS squared and a piecewise-linear
+deflection/load curve calibrated to relief at 25%/155 mph, 50%/132 mph,
+75%/118 mph and 100%/112 mph. These are assumed blowback points, not
+operating limits or measured valve behavior. Cockpit and external commands
+limit extension to the estimated equilibrium; excess extension is commanded
+back, including in NEUTRAL. Retraction remains available. A held DOWN command
+resumes as speed falls. At full down with DOWN selected, the estimate also
+uses native flap actuator supply pressure to represent a stop against pressure.
+The estimated down-line PSI is capped at 485 when relief opens; it does not
+simulate actual line pressure, fluid flow, thermal expansion or reservoir return.
+The main hydraulic gauge is unchanged. Normal relief and end stops do not
+trigger hydraulic bypass wear. Separate structural flap wear uses 155 mph
+through quarter flap, 114 through half, and 112 beyond half, with five
+percentage points of modeled positioning tolerance at those boundaries.
+This is a wear-classification approximation, not an increase to operating
+limits. During a Classic approach, quarter flap settled at 28.1%; the previous
+0.1-point tolerance appears to have recorded a flap fault during normal
+extension. The revised runtime takes effect after a simulator restart;
+it does not clear or repair existing maintenance records.
+
+The shared oil-temperature RPM factor is unchanged through 2350 RPM and is
+0.945 at 2550 / 0.975 at 2700, instead of 0.97 / 1.0. Both aircraft use
+the same curve. Simulator oil pressure may also change; verify oil temperature
+and pressure in normal operation. No exact transient temperature is promised.
+The native oil-temperature-to-pressure table now adds an estimated 11.25 PSI
+at cold temperatures, fading to the original table by approximately 60 C.
+This assumes the temperature table uses degrees Rankine and the SDK's
+published additive-pressure formula applies; neither is established by these
+offline checks. Warm-table values are unchanged. The gauge continues to show
+native pressure, not an added indication offset. Stopped-engine behavior is
+unknown: before starting, check both native and cockpit oil pressures after
+they have settled. If either shows sustained pressure with a stationary
+engine, do not start; report it so this candidate can be reverted. Then compare
+cold and warm readings at matched RPM during normal CART-powered operation.
+This is not an idle minimum, a 100-PSI cap, or a verified pressure prediction.
+
+Two-aircraft and livery-import candidate (offline validation only):
+LoVis DC-3 and LoVis C-47 each offer Classic and Retrofit cockpit entries.
+The C-47 uses a distinct ICAO model name for MSFS aircraft-gallery grouping.
+The pilot reported separate DC-3 and C-47 tiles with their respective paints.
+The separate lovis-dc3 and lovis-c47 containers use 26,200 lb and 31,100 lb
+flight-model candidates respectively. They share LoVis cockpit assets and
+reference installed default/Duckworks exterior models and textures. Original
+Duckworks liveries no longer receive the former aircraft-folder overrides;
+import a paint to use it with LoVis.
+The EFB displays the relevant working limits. The speed and landing-weight
+references are guidance, not dynamically enforced limits. Mapped DC-3 titles
+lock HIGH blower LOW; C-47 titles retain LOW/HIGH. Model loading, the selected
+flight models, blower behavior and all flight characteristics still require
+MSFS validation. Oxygen was not verified.
+
+Civilian cockpit placard candidate: both HIGH blower selectors remain locked
+in LOW; a red warning placard and securing wires are provided, along with red
+OXYGEN SYSTEM INOPERATIVE tags at both regulators. These additions are hidden
+for C-47 aircraft. The pilot confirmed the blower placard; revised wires and
+oxygen tags require in-simulator verification. The new normal crew oxygen
+candidate is C-47 Classic only and is explicitly disabled on civilian
+aircraft; the red tags themselves remain presentation, not system logic.
+
+Fire warning panel candidate: both aircraft have separate engine fire lamps
+and a non-destructive lamp-test button above the Sperry. The pilot confirmed
+that the button and lamps work in the Classic DC-3 and C-47 after the panel
+template was placed inside an inherited component; the C-47 lamps went out
+on release. The lamps depend on DC bus power and indicate the corresponding
+native fire-detected state or active LoVis fire flag. Button appearance,
+DC-3 release behavior, Retrofit checks, and
+actual fire indications remain unverified.
+The lettering has been enlarged and reshaped; its new appearance requires an
+in-simulator check.
+
+Duckworks tooltips: the pilot reported the inherited cockpit labels working
+again in the Classic DC-3 and C-47 after the English-literal update. Retrofit
+checks remain pending.
+
+Throttle animation: the pilot observed sluggish cockpit throttle levers with
+Bravo hardware. Raising the inherited 100-frame-per-second limit to 400,
+matching the Duckworks mixture lever, changed only the visual animation. The
+pilot reported the installed Classic update works well.
+
+Copilot altimeter candidate (2026-12-04): both standalone aircraft now use
+the complete original DC-3 cockpit configuration, including both independent
+altimeters. The local source was SHA-256-identical to the projected stock
+DC-3 configuration. This candidate and other cockpit instruments require
+live verification. The local stock-derived files are not tracked in Git;
+when absent, build with -StockCockpitConfigPath pointing to a readable local
+copy of the original DC-3 cockpit.cfg.
+After installation, the pilot reported the DC-3 copilot altimeter working
+and its pressure adjustment independent; both indexed ground altitudes
+initially read 25.13 ft. The pilot also reported the C-47 check worked;
+both indexed altitudes read 27.12 ft on the ground.
+
+Importing a livery:
+1. Close MSFS. Install LoVis and Duckworks, and keep the original livery.
+2. Double-click Import-LovisLivery.cmd in the LoVis package. Select the
+   original livery package folder containing SimObjects\Airplanes (or a root
+   aircraft.cfg), then select C-47 or DC-3. Answer any model or cockpit
+   questions shown by the importer. Select an inactive staging directory
+   outside the active MSFS Community folder as the destination. Choose a
+   loading configuration; cargo and troop use the cargo visual, while DC-3
+   passenger configurations use the passenger visual.
+3. The importer adds the paint to lovis-livery-dc3 or lovis-livery-c47 in the
+   chosen staging directory. Keep the original livery active. Standard
+   aircraft-folder imports reference the original paint and its texture
+   fallbacks; only their small selection thumbnails are copied. A JPEG-only
+   main thumbnail is also converted to PNG; missing button or side images use
+   the main preview. Root-layout imports without a normal
+   aircraft VFS path copy the required textures instead. The source livery is
+   not edited; LoVis supplies the selected aircraft model.
+4. With MSFS closed, run Install-LovisLiveries.ps1 using the paths described
+   below to integrate the generated package into the main LoVis package.
+   Then select the imported paint under LoVis DC-3 or LoVis C-47. Its title and
+   maintenance record are separate from the original livery. An existing
+   record is not migrated, serviced or overwritten. Follow the normal explicit
+   record-initialization procedure only when you choose to initialize it.
+   New imports use readable titles such as "LoVis C-47 - NATS - Classic";
+   that title remains the record identity. Existing hash-based imports remain
+   supported. Reimporting with the new title creates a separate record identity;
+   previous records are not deleted or migrated.
+
+MSFS 2024 legacy livery grouping (pilot-confirmed Buffalo test):
+The separate imported package did not show Buffalo under the base 21-seat
+configuration's Livery tab. Moving only its two-entry Classic/Retrofit
+container into the main LoVis package's SimObjects\Airplanes directory,
+updating both layouts and removing the old aircraft.cfg registration made
+both Buffalo paints appear alongside the unpainted 21-seat entries.
+Titles, model/panel references and texture content were preserved. This
+confirms visibility for that installation, not successful airport loading or
+other configurations. Classic and Retrofit still share one Livery list.
+The importer creates separate livery packages as staging output. Use
+Install-LovisLiveries.ps1 to merge them into the main LoVis aircraft package
+with MSFS closed. Specify -BasePackagePath as the real installed LoVis folder
+(not its Community junction), -LiveryPackagePath as the full paths of
+lovis-livery-dc3 and/or lovis-livery-c47, and -BackupRoot as an existing
+directory outside all affected packages and the active Community folder.
+The installer verifies backups and file hashes, preserves titles and the base
+manifest, merges paint/display-name assets, regenerates layout metadata and
+removes only the separate imported packages after verification. Conflicting
+files, duplicate titles and invalid layouts are rejected before deployment.
+For future imports, choose an inactive staging directory instead of Community,
+then run the installer on that generated package. Existing integrated titles
+will be rejected; this is not a paint-update or record-migration command.
+Do not copy registrations into both active packages or rename titles to
+change grouping. Keep the original paint dependencies active.
+
+Loading/view-switch validation remains blocked by two MSFS hangs. The
+Pennsylvania Central Standard Classic and Buffalo 21-seat Classic reports
+both show HangDetector code 0xC0000194 and the same CP/CPLifetimeHost stack
+sequence. Their symbol identifiers match the installed ChasePlane DLLs
+exactly. This identifies the captured camera-integration stack, not a proven
+root cause. Isolate ChasePlane with pilot approval before further paint/model
+changes or repeated loading tests; do not reset camera profiles or records.
+Further loading/view-switch tests remain pending; livery integration does
+not change ChasePlane settings or claim to fix that hang.
+
+For Standard configurations, the importer supports the Duckworks DC-3 passenger-left-door, cargo and
+passenger/cargo models with Classic or Retrofit cockpits, and the passenger
+right-door model with the Classic cockpit. It rejects missing or unrecognized
+texture dependencies and does not import separate third-party douglas-c47
+models or a right-door Retrofit cockpit.
+Non-standard configurations use the corresponding cargo or passenger visual
+and do not require identifying the original cabin model. Explicit Classic or
+Retrofit names take precedence over
+generic UI model metadata; conflicting names require an explicit cockpit.
+When it cannot identify a model or cockpit, select it deliberately rather than
+assuming a different model is equivalent. For command-line use, run
+Import-LovisLivery.ps1 with -LiveryPath, -DestinationRoot for an inactive
+staging directory, -Airframe DC3 or C47 and, if needed,
+-Body Pax, PaxRight, PaxCargo or Cargo and -Cockpit Classic or Retrofit. An existing
+title is rejected without changing the consolidated package. Preserve the
+same displayed variation, airframe and cockpit to retain a new-format title.
+For C-47 cargo or troop loading, pass -Configuration Cargo or Troop. For DC-3,
+use Cargo, 21-Seat, 28-Seat or Sleeper. These produce new titles and separate
+records rather than changing existing imports.
+Imports made before the standalone DC-3 conversion must be
+removed and reimported to use the new parent and shared assets; their existing
+records are not deleted or migrated. The former PLmetal and JK_C-47_NATS LoVis overlays have
+been retired; import those paints for the new LoVis aircraft configurations.
+Existing standalone imports that still point to lovis-dc3\sound must instead
+point to douglas-dc3\sound to use the shared sound overlay.
+Original titles and their existing records are not migrated or deleted, but
+the original paints no longer receive those livery-specific LoVis overrides.
+The imported Pennsylvania Central Classic selection loaded its correct cockpit
+in MSFS; other selections and the readable-name metadata remain unverified.
+
+Failure-effects setting candidate (offline validation only):
+Settings offers ON (default) or OFF for LoVis-owned flight-affecting
+failure effects. OFF preserves the maintenance record, wear and fault
+tracking; it suppresses LoVis engine/pump, generator fault, flap, hydraulic
+reserve, prop-feather, fire-cue, carb-ice and plug-fouling effects. Native
+simulator failures and normal generator overcurrent protection remain active.
+OFF waits if an already-applied shared native brake, vacuum or engine failure
+cannot be safely distinguished from another source. ON waits while recorded
+brake/vacuum faults would require an ambiguous native toggle. The pending
+selection can be cancelled by selecting the opposite setting; pending requests
+are not saved across reloads. No service or repair is performed by this switch.
+The preference is saved separately from airframe maintenance records. A
+settings error or a timeout is displayed rather than claiming success.
+Generator fault-test application requires effects ON and cannot be started
+while a setting transition is in progress; recovery remains available.
+The switch, startup ordering and shared native failure handling require MSFS
+validation; do not inject failures without pilot approval.
+
 REQUIREMENTS AND TESTED SETUP
 MSFS 2024 build: 1.9.20.0
 Aircraft variant: Both Classic and Retrofit
@@ -23,7 +681,7 @@ Mod name: Duckworks Engine Starting Mod
   Community package folder: E:\Microsoft Flight Simulator\MSFS Addons\Aircraft\zzz-duckworks-enh-dc-3_engine_mod
   Download: Obtain from the original mod source; temporary Discord link removed.
   Purpose: Simulates corrected engine start procedures not requiring Auto-Rich mixture setting before engine start.
-  Status: Used in conjuction with the Lovis DC-3 Mod
+  Status: Incorporated into LoVis engines.cfg; standalone package removed.
 
 Mod name: Duckworks Icing Mod
   Author: Duckworks
@@ -31,7 +689,49 @@ Mod name: Duckworks Icing Mod
   Community package folder: E:\Microsoft Flight Simulator\MSFS Addons\Aircraft\zzzz-duckworks-icing-dc-3
   Download: Obtain from the original mod source; temporary Discord link removed.
   Purpose: Standalone icing changes; tailwheel caster settings are supplied by Duckworks DC-3.
-  Status: Used in conjunction with the Lovis DC-3 Mod.
+  Status: Incorporated into LoVis flight_model.cfg; standalone package removed.
+
+Reference-alignment candidate (2026-12-04; live validation pending):
+The Dakota IV -90C climb and continuous ratings replace the old checklist
+cruise table. Classic Sperry oil regulation targets about 120 PSI at 1,000
+left-engine RPM with existing isolation and reservoir gates; readiness and
+servo authority retain their previous RPM relationship. The gauge animation
+clips at 200 frames (about 119 PSI). Fuel boost adds 1.5 PSI to the existing
+running gauge input, not a fixed 17 PSI or a native fuel-delivery change.
+De-ice indication peaks at 8 PSI and retains the 1.5 PSI stage dip; duplicate
+needle drivers were removed. Both cockpit variants need live confirmation.
+Dakota/other references give 3.75-4.25 inHg normal Sperry suction; gauge
+markings and in-flight behavior remain to be checked.
+Cold-oil wear applies above 35 inHg below 40 C; the -90C takeoff oil minimum
+is 60 C. Hot-oil wear starts above 100 C or after more than 5 consecutive
+minutes above 95 C. Carb-temperature wear starts above 40 C and 32 inHg,
+independently of heat-lever position. Five minutes and the wear thresholds/
+rates are simulation assumptions, not documented damage criteria. Timers
+reset on cooling or engine stop; existing saved faults are not cleared.
+These reference-alignment changes alone did not implement separate configurations.
+
+NATS cargo cockpit candidate (2026-12-04; live validation pending):
+The installed JK_C-47_NATS livery uses Duckworks' Old Dusty cargo exterior
+and Classic cargo interior. LoVis admits its exact title, Douglas DC-3
+JK_C-47_NATS, to the Classic owner and provides cargo-specific gear selector,
+hydraulic indication, sight-glass and Sperry model animations. The livery,
+its textures and the Duckworks package remain separate dependencies; neither
+is copied into LoVis. Cargo interior LOD00 uses a generated override based on
+the installed Duckworks model; lower LODs and the original cargo binary remain
+dependencies. The cargo model override also affects other cargo liveries, but
+does not authorize their titles in the maintenance owner. Offline checks pass;
+the visible cockpit, interaction, EFB and startup need in-simulator validation.
+Initial live check: the pilot loaded NATS and explicitly initialized its new
+record. With engines stopped, SHIP off and CART on, the owner reported ready,
+the bus measured 29.6 V, and both engines showed 29 gal oil and 100% health.
+The pilot reported green gear light on, red off and complete-looking Sperry
+and hydraulic instruments; both main gears read down and selector NEUTRAL.
+This does not validate instrument motion, startup, flight or other cargo titles.
+The separate NATS flight-model overlay has been retired; use the importer for
+the standalone LoVis C-47. The original NATS has its own title-keyed maintenance
+record. Do not initialize, migrate or alter a record without pilot approval;
+if absent, the EFB LOG tab offers explicit INITIALIZE NEW RECORD confirmation
+(29 gal oil each, 100% health and fluids, zero hours/faults and an empty log).
 
 Livery:
   Name and author: DC-3 PCA NC25693 by jamespejam
@@ -39,10 +739,387 @@ Livery:
   Community folder: E:\Microsoft Flight Simulator\MSFS Addons\Liveries\Aircraft Liveries\DC-3\DC3-PennsylvaniaCentral_NC25693
   Download page: https://flightsim.to/addon/69681/douglas-dc-3-pennsylvania-central-airlines
 
-Dependency status: Duckworks DC-3, Engine Starting, standalone Icing and LoVis are used
-together. The Duckworks base already supplies the tailwheel caster settings; the
-standalone Icing package remains installed. The combined castering/icing package
-has been removed. The standalone Icing package has not been live-tested separately.
+Dependency status (2026-11-28 consolidation): Microsoft DC-3, Duckworks DC-3
+and LoVis are required. The pilot removed the standalone Engine Starting and
+Icing packages; do not reinstall them alongside this consolidated configuration.
+Their original authors are credited above. LoVis owns engines.cfg based on
+the reviewed Duckworks configuration and tested METO/physical-prop candidate.
+Duckworks retains mixture scheduling; the three incompatible engine-start
+add-on mixture/fuel-flow overrides are omitted. Tested power_scalar 1.0,
+efficiency/friction tables, 11.5-ft prop diameter, 45-degree coarse stop and
+1.7778 reduction are preserved, along with all other installed thermal,
+starting and propeller settings. Source and current METO candidate now agree.
+Post-flight investigation (2026-12-02 UTC): the installed METO/physical-prop
+candidate reintroduced those three mixture/fuel-flow entries after an earlier
+successful comparison had omitted them. The latest rich/lean/rich flight
+averaged about 482/478 -> 191/189 -> 482/477 HP at essentially unchanged
+throttle and about 30 inHg. This is a known Auto Lean regression, not an
+accepted operating baseline. The correction restores the earlier successful
+no-override mixture behavior without rolling back the tested engine/prop fit.
+Changed mixture interpretation requires focused startup, cruise and rating-
+power revalidation; preserving curve values does not guarantee identical HP.
+Initial correction set installed with pilot approval and MSFS closed
+(2026-12-02 UTC): compatible mixture/METO engine configuration and bounded
+Classic Sperry controller, alongside the already installed caster friction 0.2.
+That additional rudder cap is superseded by the removal described below.
+Verified engine SHA-256:
+48389175983DBD960C4B1BA623F55D74FA2CC68C1A783D41CCBF541F3C076D0F.
+Verified current uncapped Sperry SHA-256:
+0252874C7E7E10BE4D8BDAC19090A1B9D0CE2822A4A0149100746AD006BC1105.
+Only these code/configuration files, related documentation and corresponding
+layout metadata were deployed; no full rebuild, controls, faults or maintenance
+record changes. Offline checks pass; live behavior remains to be revalidated.
+LoVis also owns the previously installed flight_model.cfg, retaining the icing
+scalar of 4, hydraulic gear/flap integration, 18-second flap travel, fuel and
+aerodynamic settings, and the pilot's tailwheel override. This replaces the
+standalone Icing package for Classic/Retrofit; no floatplane payload is included.
+The earlier combined castering/icing package remains removed.
+Taxi correction candidate (2026-12-02 UTC; installed with pilot approval):
+the retained original castering/icing add-on's landplane flight model uses
+ground_high_speed_steeringwheel_static_friction_scalar=0.2. Consolidated LoVis
+instead inherited Duckworks' value 2; the installed comparison reduced it only
+to 1. The source now restores 0.2 without changing engine thrust, flight yaw,
+main-wheel friction, contact geometry, free castering or tailwheel lock.
+This recovers a lost companion setting, not a proven low-speed handling fix:
+the SDK describes this scalar as high-speed lateral/rotational resistance.
+Require pilot-operated brake-free turning in both directions, normal braking,
+and locked straight tracking before accepting it; takeoff/landing crosswind
+stability also needs revalidation. The initial taxi-only installation avoided
+a full rebuild because engine source had not yet been reconciled; the complete
+correction set above subsequently reconciles and installs that engine source.
+Only flight_model.cfg and its installed layout entry were deployed with MSFS
+closed; the METO engine candidate and maintenance records were left untouched.
+Taxi-only baseline SHA-256 (superseded by the cruise-drag trial below):
+18BF8FF7BD107893453D4B96C9B3BAEE728EB4A708C42D702C412BFB4FCFC6A9.
+Approved cruise-drag trial (2026-12-02 UTC; live validation pending):
+parasite_drag_scalar increases from 1.00 to 1.15. At that deployment this was
+the only active aircraft-setting change; caster friction remains 0.2,
+and engine power, mixture scheduling, thermal/starting behavior, physical
+propeller geometry, governor, induced drag and control settings are unchanged.
+The previous flight's matched Auto Lean point averaged 143.05 mph IAS with
+TRAIL cowls, then 146.54 MPH with CLOSED cowls at about 20,500 lb,
+1,714 RPM / 26.9 inHg and 742 HP total shaft power. Fuel flow was 61.9 GPH.
+This isolated trial tests effective cruise drag, not an established root cause
+or a certified correction. Reference IAS calibration and chart applicability
+remain qualifications; do not force literal 134-MPH agreement by changing
+horsepower or adding a gauge offset. Compare settled CLOSED-cowl cruise near
+1,700 RPM / 27 inHg, similar weight/temperature, and normal takeoff/climb
+before accepting the trial. The pilot operates all controls; use CART startup.
+Source/installed scoped backups precede deployment, with MSFS fully closed.
+Additional reference: Samoylovitch/Strelets (Aircraft Design, 2000), Table 1
+lists DC-3 Cd0 0.0249, e 0.75, AR 9.140 and maximum L/D 14.7. The trial's
+nominal cruise polar is close to that reference, but its predicted maximum
+L/D drops from 14.59 to 13.61 because existing induced drag is retained.
+This is a reason to check climb/overall efficiency, not accept cruise alone
+or silently change the Oswald/induced-drag settings during this comparison.
+Approved native ground-contact correction (2026-12-02 UTC; deployed, then
+rolled back in source and installed package after 2026-12-03 evidence):
+The 0.2 caster-friction restoration did not resolve differential-power turns.
+The failed taxi recording confirms substantial differential power, no brake
+or rudder input, unlocked tailwheel and disengaged Sperry. Native compliant
+ground contacts were deployed instead of repeating high-speed friction trials
+or changing engine power, engine positions or flight yaw.
+allow_stopped_steering=1 explicitly enabled stopped steering; point.0=180
+separately enables free castering. The SDK says 180 allows a full 360-degree
+free wheel at low speed. DevSupport clarifies that min/max_castering_angle
+limits apply to the speed-dependent range, while the contact-point value
+defines the low-speed range. This rollback preserves 180; changing to a
+limited free-caster range is a separate experiment, not part of this test.
+The SDK's nominal 20,000-lb starting values are used: high-accuracy integration,
+gear flex 0.00005 ft/lb, damping 200 lb/(ft/s), rolling stickiness 0.5.
+The initial lateral/non-steering, lateral/steering and longitudinal slip
+thresholds were 5, 10 and 20 ft/s respectively. These are modeling choices,
+not manufacturer values or a guarantee that all contact behavior above a
+particular forward speed remains unchanged; different friction axes may
+transition independently. Gear geometry, caster 20/40-ft/s limits, hydraulic
+actuation, existing friction scalars, engine/propeller settings, flight yaw,
+Sperry and the approved cruise-drag trial remain unchanged.
+No automatic brake, rudder or yaw assistance is added. GROUND CHECKS FIRST:
+pilot-operated brake-free turns both directions, normal braking and locked
+straight tracking must be satisfactory before further flight validation.
+This initial contact correction did not resolve the pilot's taxi concern.
+The approved one-setting comparison lowered the lateral/steering threshold
+from 10 to 1.5 ft/s; it did not resolve the pilot's differential-power
+steering concern. After the trial, the threshold was restored to 10 ft/s with
+MSFS closed. No other contact setting changed. The comparison was experimental,
+not a proven fix or DC-3-specific value. Ground turns, braking and locked
+straight tracking remain the flight gate; crosswind/takeoff/landing handling
+may also be affected.
+The pilot subsequently supplied a DevMode Ground screenshot: all three wheel
+contacts were on ground, with displayed forces 21,221 lb tailwheel and
+89,561/93,121 lb mains (203,903 lb total), and maximum compression
+0.21/1.76/1.76 ft. This single frame lacks motion/loading context and is not a
+calibrated diagnosis, but the pilot approved reverting the eight native
+overrides together. The rollback flight_model.cfg
+omit allow_stopped_steering, enable_high_accuracy_integration and the six
+ground_new_contact_model_* values, preserving point.0=180, caster friction
+0.2/1 and all other contact, engine, brake, hydraulic and flight-yaw settings.
+The pilot reported unchanged handling after the rollback.
+Approved follow-up candidate: restore the same contact bundle but reduce
+rolling stickiness from 0.5 to 0.2 to target rolling sideways friction.
+The value is a simulator assumption, not a verified fix. The earlier high
+wheel-force screenshot remains unexplained. Ground turning, braking and
+locked tracking remain unvalidated; crosswind and takeoff/landing behavior
+may change. Flight remains on hold pending satisfactory ground handling.
+The pilot approved a separate main-wheel lateral-friction candidate:
+ground_high_speed_otherwheel_static_friction_scalar 1.0 -> 0.5. The SDK
+describes this as a high-speed lateral-friction scalar, so its effect at
+taxi speed is not established. Reduced main-wheel grip may adversely affect
+crosswind, takeoff and landing stability. This is not a validated fix.
+Rollback restores the scalar to 1.0; the other contact and aircraft settings
+are unchanged. Flight remains on hold for ground-handling validation.
+After the pilot reported only a minor turn and worse handling, the pilot approved
+removing the unaccepted contact bundle and restoring main-wheel friction to 1.0.
+This returns the flight model to the pre-contact-trial configuration, not a
+proven steering fix. The earlier test of that configuration did not improve
+the pilot's assessment. Braking and tail lift remain unresolved; flight is on
+hold until ground handling is satisfactory.
+https://devsupport.flightsimulator.com/t/new-ground-physics-handling-issues/8800
+SDK basis:
+https://docs.flightsimulator.com/msfs2024/retail/samples-tutorials/tutorials/tuning-the-flight-model/wheels-and-contact-points/
+Read-MsfsTelemetry.ps1 -TaxiDetail adds read-only speed, heading, individual
+brakes, tailwheel lock/angle, weight, wind, carb-heat position, body velocity
+and yaw rate, wheel RPM, and contact-point ground/skid indications to the usual
+engine/Sperry readings. These indications are not wheel contact-force
+measurements, and their behavior during turns remains to be validated.
+For example:
+  powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Read-MsfsTelemetry.ps1 -TaxiDetail -Samples 120 -IntervalMilliseconds 500
+PROP THRUST is deliberately not used as a modern-prop force measurement here;
+its applicability depends on prop_mod_version, which is not explicitly set.
+Build-MaintenancePackage.ps1 registers both owned native configurations in
+layout.json. Build-HydraulicTestPackage.cjs prefers the source package's owned
+flight model, preserving these settings; its external flight-model argument
+is a fallback for older source packages that do not include that file.
+
+Classic Sperry independent-servo candidate (2026-11-28):
+Rudder/course and aileron/bank command knobs now explicitly share the elevator
+knob's rotation icon and locked horizontal-drag hover cues.
+The rotary hover cursors also reference their generated rotation animations,
+not the original two-position push/pull tracks. Those obsolete tracks remain
+pinned at zero separately; course/bank values, travel and limits are unchanged.
+The full-circle rudder/course animation is explicitly wrapped, with the SDK's
+unbounded cursor limits (-1/-1); it must not be treated as a finite knob with
+coincident end stops. Recheck its hover arrow in the cockpit.
+The bank follow-up's native paired top marker uses its local Z rotation axis.
+The earlier local Y axis ran along the marker's radius and left its position
+effectively unchanged; the corrected axis moves it around the dial face.
+The live startup
+status-9 failure was traced to Promise.allSettled being unavailable in MSFS's
+Coherent instrument runtime. Input registration now uses compatible Promise.all
+with per-request rejection collection, still waiting for every setup request
+before restoring keys on failure. Recheck controller startup and follow-up
+displays after reloading; the hover correction alone did not fix this failure.
+LovisSperry.js drives separate rudder, aileron and elevator control inputs,
+with mechanical-follow-up feedback and three independent speed valves.
+It does not enable native AP master, heading, bank, pitch or altitude modes.
+The blue pedestal engine pump selector is the normal engagement/bypass
+control: moving forward to GYRO PILOT engages; moving aft releases all
+three axes without commanding them to center. Normally leave the red OFF/ON
+AUTOMATIC PILOT isolation control ON and the panel AP valve open. Either
+isolation control can shut off supply and release the AP, but restoring it
+does not engage while the blue lever remains forward. The extra Sperry
+panel-master switch is hidden/inert. Loading with the blue lever forward
+does not engage. Recycle aft/forward after an override or rejected engagement.
+The ON light follows actual custom engagement, not isolation-switch position.
+Forward selection queues engagement until the model's blue-lever animation
+reaches its full-forward frame. During travel there is no servo ownership.
+Aft selection releases immediately, without waiting for the return animation.
+AP oil pressure is modeled separately and can remain indicated with the
+lever aft; it is not proof of servo engagement. Isolation, disconnect or deliberate pilot input cancels
+a pending engagement; startup with blue already forward still cannot engage.
+The Classic selector retains the native hub sequence and lever travel rate,
+but publishes the exact animation frame for the controller instead of using
+an additional hidden animation lag. Retrofit retains its original selector.
+Read-only diagnostics are under Avionics/AP > Sperry, with blue command and
+travel, isolation states, readiness, engagement, supplies and separate servos.
+Native AP activation or auto-rudder assistance releases custom ownership.
+Retrofit/KAP140 retain their existing controller; input interception is
+removed when leaving Classic.
+
+Rudder/course drives heading error through the rudder servo; aileron/bank
+independently commands up to +/-30 degrees; elevator/pitch commands up to
++/-20 degrees. These automatic attitude bounds come from printed page 54
+of Sperry instruction 15-728C, September 1944. There is no altitude hold,
+auto-trim, turn coordination or airspeed/stall protection. Trim manually
+before engagement. Do not substitute this candidate for a validated AP.
+Pilot-approved rudder cap removal (2026-12-02 UTC): the additional +/-5-degree
+heading-error clip and approximately41.7% rudder target cap are removed.
+They were unverified simulator assumptions, not documented real Sperry limits.
+Rudder again uses the normal feedback/yaw-damping loop and available hydraulic
+authority, with native control stops. Speed valves still limit piston rate;
+closed valves hold. Selected references, follow-ups, override and release
+behavior are retained. No automatic bank coupling, course capture or trim
+is added: the pilot selects both course and bank for larger turns.
+The manufacturer instructions, printed page 52 / PDF 8, call for slow,
+smooth rudder-knob movement and bank input for large turns. Do not demand a
+large turn through the course knob alone; without bank the aileron servo
+continues trying to hold wings level. Removing the added cap does not certify
+servo calibration or validate large turns for unattended use.
+The separate5-degree rudder-card alignment check before engagement remains;
+it is not the removed in-flight heading-error/authority limiter.
+All24 focused Sperry regressions passed offline; flight behavior is not yet
+validated. Complete the native-contact ground gate before any flight checks.
+The reported trim-associated disconnect remains unisolated; no speculative
+change to trim interception/disconnect behavior is included.
+
+Airframe review (2026-12-02 UTC): see LoVis DC-3 Airframe Reference Review.txt.
+Primary geometry and fixed-plus-moving tail areas match the selected DC-3/
+C-47B references closely. CG/MAC mapping, weight/equipment applicability,
+drag calibration, control elasticity and inertia are not fully validated.
+No broad airframe/aerodynamic retune is included in these corrections.
+
+Synchronize the DG with the compass only while caged and disengaged, then
+uncage; uncaging retains the displayed reference, not an automatic magnetic
+resynchronization. Align the rudder cards and the aileron/elevator follow-up
+indices before moving the blue lever forward. Engagement does not capture
+new references. The simulator guards allow 5 degrees between rudder cards,
+2 degrees aileron-index displacement and 2 degrees elevator-index error;
+these tolerances are assumptions, not original mechanical interlocks.
+
+The three integrated under-panel speed valves accept wheel/click changes,
+0-6, with default 3. Each changes only its servo rate; 0 closes that valve
+and retains the current input, rather than disconnecting the other axes.
+The pilot's historical panel photograph supports the integrated layout and
+SENSITIVITY INCREASE markings; these are retained, not replaced by a separate
+SERVO SPEED box. Reconstructed knurled rims and numbered faces rotate at the
+original three mounting positions. Numerals are near the outer rim so they
+clear the panel lip, with their tops pointing inward to read upright from
+the pilot's view of the horizontal face at every setting. The added stationary
+knob pointers are hidden; use
+the existing printed panel arrows as references. The
+photographed six marking supersedes the initial provisional 0-5 limit.
+The 0-6 endpoints and 300-degree usable travel remain simulator assumptions,
+not a verified valve-stop/turns calibration. The manual describes servo-speed
+valves, not a calibrated 0-6 pressure/force selector; fully closing a valve
+locks that servo rather than merely giving gentle corrections. EFB engine diagnostics show each
+setting, measured input and follow-up index. Rudder and aileron controls,
+the aileron follow-up and all three speed valves have generated rotary curves.
+In-cockpit visibility, rotation directions and tooltip rendering still require
+pilot validation after installation.
+
+The first cockpit visual check exposed reversed faces on the generated
+valve geometry, fixed indices and master-switch blank. The optimized native
+MSFS model uses clockwise triangle indices, unlike standard glTF. The
+builder now matches that native convention, and the regression compares
+generated faces against an original Sperry mesh. Cockpit reinspection is
+still required; offline geometry checks are not proof of visual completion.
+
+Classic-only artwork removes ALT/HOLD while retaining genuine cage and
+attitude-adjustment controls. Although native panel triangles span the former
+master-switch position, hiding every overlay left a dark opening in the cockpit.
+The obsolete switch and bezel remain hidden; a smaller 16 mm painted plug now
+covers the opening, replacing the conspicuous 38 mm disk. Its face stands only
+0.4 mm above the panel and samples nearby panel paint. Reinspect it in MSFS;
+geometry checks alone do not establish the rendered appearance.
+The original Sperry texture is not overridden globally:
+the Classic PaxLeftDoor
+model references LOVIS_SPERRY_ALB and LOVIS_SPERRY_VALVE_ALB. Retrofit model,
+controller and textures are unchanged. The repaired native RGBA16 UNORM KTX2
+retains its header/metadata, original alpha, 12 mip levels and every pixel
+outside the two paint repairs and their affected mip footprints. Neighboring
+paint is color-matched and feathered; the original source file is untouched.
+The original Sperry material has no emissive texture, and its normal/COMP
+maps have no ALT/HOLD lettering relief to remove. Those maps are retained.
+To regenerate artwork with Node: node tools\Build-SperryArtwork.cjs
+"<original-sperry-alb.png.ktx2>". The ordinary maintenance build regenerates
+geometry/animations and registers the already generated textures in layout.
+
+DG caging while engaged freezes its reference without releasing the servos.
+Rudder offset therefore continues to command a turn. Removing the bank
+command alone does not remove that offset. Follow the manual's deliberate
+rudder/bank rollout and uncaging sequence only AFTER ordinary holding and
+disconnection are validated. Bank/climb caging locks its displayed references
+at zero but leaves follow-up servos operating; do not use it as a disconnect
+or test it in flight in this initial validation.
+
+Oil and vacuum indications use the controller's separate supply estimates.
+With the red AP isolation ON, the panel AP valve open and reservoir above
+30%, left engine RPM 600-1000 ramps the AP oil indication from zero to a
+approximately 120 PSI; the right engine alone cannot supply modeled AP oil.
+Pressure depends on those isolation controls and left RPM, not blue lever
+position or servo engagement. Closing either isolation control removes oil.
+Per pilot request, this pressure behavior is a simulator approximation: the
+cockpit placard assigns the left engine to GYRO PILOT in the selector's
+forward position and both pumps to the hydraulic system in TAKE-OFF. The
+C-47 flight manual printed page 4 describes a different selector arrangement
+(right pump to autopilot aft, left forward). The precise aft-position gauge
+plumbing of this simulated aircraft remains unverified; do not mistake the
+user-selected indication for verified military plumbing. Vacuum retains its
+existing higher-of-both-engine RPM estimate.
+The generic
+manual specifies aircraft-manufacturer oil pressure, not a confirmed DC-3
+75-PSI calibration. Engagement requires >=60 PSI; zero oil releases ownership.
+Vacuum is native suction minus 0.9 inHg, limited by idle RPM (1.5 at 500,
+2.5 at 800, 3.75 at 1000, 4 at 1400) and capped at 5. Printed pages 46/60
+give 3.75-5 inHg normal vacuum; the earlier pilot green-arc estimate was
+approximate. Neither hydraulic bypass nor electrical power governs vacuum.
+No native electrical AP circuit is required by the custom servos.
+
+Numerical assumptions requiring flight calibration: feedback gearing is
+12/20/10 equivalent degrees at full rudder/aileron/elevator input; rate damping
+uses 0.12/0.08/0.12 normalized input / (deg/sec); pick-off
+gain is 2/sec, maximum stroke rate 0.6 full-scale units/sec at dial 6
+(0.3 at dial 3, 0.5 at dial 5). Extending the rate curve to six preserves
+the existing 0-5 response calibration; these are not measured hydraulic
+rates. Oil/75 bounds available authority. Feedback uses native
+control INPUTS in position 16k units, not calibrated piston stroke or actual
+surface deflection. Gyro spin is a first-order approximation: 10s spin-up,
+25s coast-down, >=90% for engagement, release below 50%. This is not the
+manual's 1-2 minute oil-pump priming allowance, nor a complete drift/toppling
+model. Ground warm-up at normal vacuum takes approximately 24 seconds.
+
+The input bridge passes ordinary pilot keys unchanged when disengaged.
+While engaged it suppresses stationary axis noise; >=30% of one-direction
+full-scale travel from the engagement hardware position, incremental controls or the AP
+disconnect release ownership. A hardware AP toggle disconnects the custom
+pilot without turning native AP on underneath. This is a joystick-compatible
+override approximation, not force feedback. The pilot selected 30% after
+trials at 4% and 20%; the revised threshold is provisional and awaits live
+ground validation. The same threshold cancels
+pending forward engagement; lever aft or isolation closure still releases
+immediately. Validate every installed device's
+input path on the ground; gyro-input/MSFS assistance and other intercepting
+add-ons can conflict. Missing/malformed axis data fences the controller,
+and setup/teardown restore native key handling before removing the listener.
+Pause prevents servo advancement; a clock gap over 0.5s releases ownership.
+Pre-test safeguards also reject malformed/out-of-range 32-bit key packets,
+fence synchronous input-forwarding failures and clear input readiness on
+controller error. A lingering callback is disabled before listener removal
+so an unsubscribe error cannot duplicate a native key toggle. Model rebuilds
+reject duplicate or competing rotary channels, including already-owned ones.
+The earlier visual deferral was superseded by the completed integrated
+speed-valve geometry; its appearance and wheel/click operation await pilot checks.
+
+Offline checks include independent speed/closed-valve behavior, bounded
+surface events, caged turns, overrides, input cleanup, a simple dynamic
+surrogate and idempotent model generation. They do NOT establish stability
+in the actual DC-3 flight model, force override or visual calibration.
+Live testing remains paused. Use the staged pilot-only sequence in the flight
+protocol before flight engagement. No new wear, faults or saved maintenance
+records are introduced.
+
+Installed LoVis tailwheel override (2026-11-28): in flight_model.cfg,
+[CONTACT_POINTS] point.0 uses 180 rather than 85 for its eighth value, as
+requested by the pilot to address tailwheel steering. All other contact-point
+values are unchanged. On 2026-11-28 the pilot confirmed unlocked turning and
+locked straight tracking both worked during taxi. This file exists
+in the installed LoVis package and is now tracked in this repository; preserve
+the override when replacing that installed file. The Duckworks dependency was
+not modified.
+Classic passenger radio-altimeter correction (2026-11-28, deployed):
+the LOD00 RadAltNeedle was targeted by both the radio-altimeter animation and
+the copilot barometric 1,000-ft needle animation. The unintended barometric
+channel is removed; the copilot needle, radio height calculation, SET pointer
+and warning behavior are preserved. This addresses an observed altimeter-key
+interaction. With MSFS closed, the corrected model and only its installed
+layout entry were deployed and hash-verified; other layout-listed payloads
+and the 180 tailwheel override were preserved. Visual altitude-scale and
+barometric-input independence checks remain pending.
+2026-12-04 follow-up: the correction was originally applied only to the
+Classic passenger LOD00. The build now removes the same competing radio-needle
+channel from all seven local Classic and Retrofit cockpit LOD00 models while
+retaining their copilot barometric needles. Visual checks are still required;
+this does not resolve a zero native second-altimeter reading.
 
 CURRENT ELECTRICAL SOURCE STATUS - V2 MIGRATION CANDIDATE
 The repository systems.cfg has been migrated to MSFS 2024 modular electrical
@@ -81,24 +1158,81 @@ starters and power sources were off afterward, with native and LoVis charge
 matching at 89.78%. This verifies one Classic SHIP case, not gauge calibration,
 source transfer or Retrofit behavior.
 
-Classic and Retrofit ammeter candidate: both center-zero cockpit ammeters
-mirror the same SHIP battery current, negative for discharge and positive for
-charging, limited to the -80/+80 A scale. With SHIP off both show zero; CART
-and individual generator output are not measured by these needles. Generator
-readings remain in EFB diagnostics. Discharge uses native battery load; charge
-is a modeled estimate, not calibrated native charging current. This user-chosen
-civilian-style indication is an approximation: the precise modeled aircraft's
-shunt wiring is not verified, and civilian manuals also describe generator
-loadmeters. Battery discharge alone does not identify a failed generator.
-Retrofit behavior has not been live-tested. Live Classic check: both
-needles moved negative on SHIP and were reported near -50 A with both landing
-lights on; a subsequent lights-on snapshot read 49.72 A discharge. Both
-returned to zero with SHIP off. After a normal CART start, GEN 2 and SHIP
-produced a modeled charge current near 4.57 A and the user saw both needles
-slightly positive. Switching GEN 2 off moved both negative; a later off-state
-snapshot read 25.65 A SHIP discharge. These are separate observations, not
-precise dial calibration or proof of failure diagnosis. The aircraft was shut
-down with SHIP and CART off; native and LoVis charge matched near 93.98%.
+Classic and Retrofit hybrid ammeters (2026-11-28, user-approved simulator
+approximation; offline validated, live check pending). This replaces the
+installed generator-only display, deliberately departing from historical
+shunt wiring rather than claiming the original meters worked this way.
+When SHIP is connected and supplies current, both needles show the same full
+bank discharge as a negative value. Two readings of -30 A mean 30 A total,
+not 60 A; they must not be added. Battery discharge takes precedence even if
+a generator is producing part of the aircraft's demand.
+Otherwise left GAUGE_ndl_ampsB reads positive LH generator output and right
+GAUGE_ndl_ampsA reads positive RH generator output, including loads and charging.
+Each generator still requires master/switch ON, positive RPM and source voltage,
+a connected line, no LoVis trip/failure and, with the owner ready, its existing
+cut-in latch. An unavailable generator then reads zero. If one generator is
+off and the other is below cut-in, a connected discharging SHIP bank makes both
+needles negative. If the remaining generator covers demand, its needle is
+positive and the unavailable side is zero.
+The continuous display range is -80 to +80 A, saturating at either end.
+Positive native Main_Battery load is the existing SHIP discharge input;
+the needles invert its sign. Zero or negative battery load selects the
+generator-output display. This also works when the owner stops, without using
+stale owner-current fields. Battery master OFF prevents a stale battery-load
+reading from producing a negative indication. Native reverse-generator current
+is not separately displayed in this intentional hybrid mapping.
+Full batteries do not imply zero positive readings: generator output still
+supplies aircraft loads. Independent animation lag is removed so mode changes
+cannot temporarily leave one needle positive and the other negative due to
+different starting positions. No electrical loads, charging, saved records,
+protection, cut-in thresholds or source controls are changed. EFB diagnostics
+retain separate native source readings and explain the hybrid convention.
+Numeric accuracy and cockpit appearance require live validation; Retrofit
+has not been live-tested. Each animation retains one LoVis writer.
+
+Reference check (2026-11-28): Canadian Pacific DC-3 Flight Manual, electrical
+system pages 3-3 and 3-5 (PDF pages 11-12), identifies generator-load meters
+and places each ammeter shunt in its generator line above the reverse-current
+relay. The battery/ground-power feeds and nacelle loads are separate branches.
+With the generator cutouts open, battery discharge does not pass through these
+shunts. Negative generator current can precede reverse-current cutout; it is
+not a steady battery-discharge indication. This verifies that documented DC-3
+installation, not the precise shunt installation of every simulated livery.
+The original Douglas DC3-277B handbook for American Airlines, printed page
+126 (PDF page 181), independently describes each generator's positive lead
+running to its ammeter shunt and main line switch/fuse. A signed-generator-only
+follow-up was prepared from these references but superseded before installation
+by the user-selected hybrid display above. No reverse-current behavior or new
+cutout thresholds are modeled.
+
+Military reference check: Douglas C47B Maintenance Manual, 24-volt C-47A/
+C-47B electrical section, printed pages 442, 445 and 446A (PDF pages 530,
+533 and 535). Page 442 describes the two generator circuits and reverse-
+current protection. Page 445 compares the two ammeter generator-current
+readings under electrical load to check load sharing, not battery equilibrium.
+Page 446A calls for a center-reading ammeter when slowing the generator:
+positive output decreases to zero, becomes reverse current, then returns to
+zero after relay cutout; that test specifies -8 to -20 A before release.
+Figure 472 sheet 2, printed 466 (PDF 562), explicitly labels the C-47A's
+ammeter shunts as item 7, between each reverse-current relay and its firewall
+bus connection. Sheet 1, printed 465 (PDF 561), shows the battery/cart feeds
+separately. These generator shunts cannot measure ordinary battery discharge
+after their generator cutouts open. The C-47B-specific generator diagram,
+sheet 8B, printed 472B (PDF 570), also shows separate meter connections to
+the respective generator relay circuits.
+These are military reference values, not new LoVis cutout settings. This
+supports signed generator-current indication but does not certify the exact
+factory instrument range or shunt configuration of the MSFS cockpit. The
+general battery-shunt explanation (positive charging, zero equilibrium,
+negative discharge) applies to a different shunt location and cannot be
+inferred from a center-zero scale alone.
+
+Historical mirrored-battery-current checks (superseded): both needles moved
+negative on SHIP, near -50 A with both landing lights on, and returned to zero
+with SHIP off. After a CART start, GEN 2 and SHIP produced a modeled battery
+charge near 4.57 A and both needles moved slightly positive; GEN 2 OFF moved
+both negative. Those observations do not validate independent generator load
+indications. Native and LoVis charge matched near 93.98% at shutdown.
 
 An additional user-approved SHIP starter characterization at about 94% charge
 measured 24.934 V before loading, 24.509 V minimum during energizing and
@@ -288,18 +1422,23 @@ A CART-only check on 2026-11-24 read 29.620 V on the V2 main bus, but zero
 from the legacy main-bus voltage in both volts and boolean units. The inherited
 energizer and mesh sound conditions require that legacy value to be at least
 21, so their power gates fail despite the powered V2 bus.
-LoVis now carries a sound.xml override based on the installed Castering/Icing
-sound configuration. Only the four energizer/mesh voltage conditions change:
-ELECTRICAL BUS VOLTAGE, VOLTS, index 1 (MAIN_DC_BUS), retaining the 21 V gate.
-The Wwise package, events, selector conditions and all other sound behavior
-are preserved; no sound banks or third-party package files are modified.
-Sound XML uses the numeric bus index; keep it consistent with systems.cfg.
-After reload in Eastern N18124 Classic, the user confirmed right mesh sound
-returned during a brief test with CART on, ignition/magnetos off, mixture at
-cutoff and boost off. Energizer audio was tentatively heard, not separately
-confirmed; left-side audio is not yet tested. Both engines were stopped in the
-post-test snapshot, owner Ready=2. This does not resolve the fuel/no-combustion
-issue.
+The earlier shared-aircraft override was tested in Eastern N18124 Classic:
+the user confirmed right mesh sound, while energizer audio was tentative and
+left-side audio was not tested. After the standalone split the original sound
+path restored general sounds but not energizer or mesh.
+
+The current candidate restores a sound-only douglas-dc3 overlay, allowing
+LoVis DC-3 and C-47 to use the existing default Wwise bank without copying it.
+The shared definition is based on Duckworks, with scoped LoVis-only starter
+and gear-warning entries and guarded original entries. LoVis starter entries
+use ELECTRICAL BUS VOLTAGE, VOLTS, index 1 (MAIN_DC_BUS), at 21 V. The
+shared XML overrides Duckworks' sound definition while LoVis is installed;
+the shared definition uses Duckworks' cockpit insulation rather than the
+previous LoVis sound XML's setting. No sound bank or third-party package file
+is modified. On 2026-12-04 the pilot confirmed both energizer and mesh sounds
+on each side in the imported Pennsylvania Central Classic with CART, and
+reported original Duckworks sounds behaved as before. Other LoVis selections
+have not yet been validated.
 
 V2 PRIMING COMPATIBILITY AND PARKED FUEL OBSERVATIONS
 In Eastern N18124 Classic, CART/right boost with RIGHT MAIN selected read
@@ -545,7 +1684,7 @@ used.
 
 A subsequent normal flight check kept both generators Online and the bus at
 28 V with CART off and SHIP on. During a roughly 60-second shallow-climb/
-cruise sample near 1,975-2,060 ft and 119-122 kt, pitot heat, NAV and beacon
+cruise sample near 1,975-2,060 ft and 137-140 mph, pitot heat, NAV and beacon
 were on and landing lights were off. Native battery current read -149.91 A
 while native capacity showed 100%; LoVis reserve rose from 83.636% to 83.799%.
 This confirms bus stability in the sampled airborne condition, not calibrated
@@ -761,6 +1900,14 @@ verified complete cause. Do not start until native routing and cockpit
 indications are reconciled. The earlier engine-labelled FUEL SELECTED
 QUANTITY fields were removed: the SDK indexes them by tank selection, not
 engine, so their zero readings were not per-engine selected fuel quantities.
+The pre-test correction also removes this legacy field from the fuel runner.
+Routing checks use cockpit/native selector agreement, native engine fuel
+availability and finite positive quantity in the explicitly named source tank.
+They do not independently prove delivery or tank depletion. Stage summaries
+no longer report the invalid selectedGallons pair. The runner's modeledGaugePsi
+uses native fuel availability to gate its boost-pressure estimate; it is not a
+measurement of the cockpit needle and can differ from inherited gauge code.
+No cockpit fuel-pressure formulas or aircraft fuel configuration are changed.
 To check one engine's main-tank routing as part of the read-only stopped
 preflight, add -CheckStartMainFuelEngine 1 or 2 to
 tools\Test-MsfsElectricalPreflight.ps1. It checks both snapshots for matching
@@ -971,12 +2118,15 @@ Electrical remains the active system until its outstanding work is resolved.
 
 SYSTEM DIAGNOSTICS SUBTABS (DEPLOYED; LIVE RENDER CHECK PASSED)
 Under IV. DIAGNOSTICS, select ENGINE / PROP, ELECTRICAL, HYDRAULICS, FUEL,
-AVIONICS or ICING. Engine remains the default; the chosen system is retained
+AVIONICS, ICING or WEIGHT / BALANCE. Engine remains the default; the chosen system is retained
 while this EFB page instance is open. Only the displayed system is polled,
 using the existing half-second refresh. Diagnostics never write controls,
 service commands, failures or maintenance records.
+WEIGHT / BALANCE shows native maximum and current gross weight; it does not
+calculate center of gravity. The failure-effects switch remains under V. SETTINGS.
 ENGINE / PROP includes native suction and a separately labeled estimate of
-the Sperry vacuum gauge. The estimate follows the cockpit animation formula;
+the Sperry vacuum gauge. Classic shares the controller's vacuum LVar;
+Retrofit retains the inherited cockpit animation formula.
 it is not a measurement of needle position or native instrument supply. Both
 rows rendered during a Classic ground test.
 Icing includes native wing, windshield, and propeller de-ice switch readbacks,
@@ -1216,8 +2366,8 @@ are 1 (it reports Engine 1's active flag first). Source review confirms these
 are persisted maintenance-owner values; the electrical callback sets them
 when sampled generator current exceeds its RPM-derived limit and clears them
 only at the generator selector's explicit RESET position. They were not reset.
-The earlier 1.05-1.09 kt indicated-airspeed readings have settled; the latest
-two samples were 0.62 kt, within the guard's 1 kt stationary limit. No
+The earlier 1.21-1.25 mph indicated-airspeed readings have settled; the latest
+two samples were 0.71 mph, within the guard's 1 mph stationary limit. No
 selector event, pump operation, relay reset, engine start or maintenance-record
 change was made. Do not start until routing and fuel availability are verified;
 do not bypass the guard or clear relay flags as part of this fuel test.
@@ -1375,6 +2525,13 @@ are outside this normal-operation completion scope.
 ================================================================================
 READ-ONLY LIVE TEST TELEMETRY (DEVELOPMENT TOOL)
 ================================================================================
+Checklist review (2026-11-28): see LoVis DC-3 Checklist - Review Draft.txt.
+It reconciles the pilot's LoVis v1.0 checklist with current Classic behavior,
+separates operating steps from test recording, and flags unresolved airspeed,
+power, governor and emergency-procedure questions. It is a simulator review
+draft, not a cleared flight-test checklist or an approved aircraft manual.
+The original PDF and Word checklist are unchanged.
+
 With the Classic aircraft loaded, run from the Git workspace:
   powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Read-MsfsTelemetry.ps1
 For a short sequence of snapshots:
@@ -1395,8 +2552,10 @@ RemoteSigned applies only to that PowerShell process, allowing these locally
 created scripts without changing the saved Windows execution policy.
 
 This local, read-only SimConnect client returns timestamped JSON snapshots
-of both engines, throttle inputs/outputs, hydraulic pressure and LoVis hydraulic
-state, oil, health, failures and bus voltage.
+of both engines, ambient and carburetor air temperatures, native oil and
+cylinder-head temperatures, engine and propeller RPM, manifold pressure,
+blower selection, throttle inputs/outputs, hydraulic pressure and LoVis
+hydraulic state, oil quantity, health, failures and bus voltage.
 Propeller readings also distinguish the LoVis feather button, native propeller
 lever, blade beta, feather switch and feathered state. These fields are prepared
 for future observation; their behavior has not been validated in MSFS.
@@ -1583,16 +2742,16 @@ corrected before the later shared-pressure trial described in Modification 6.
     0.05135 expected. Both engines had ENG fault bit 2 before this interval;
     no native or LoVis engine failures were active during the samples.
     The EFB log subsequently showed COWL1_IAS and COWL2_IAS entries,
-    including displayed values of 143-150 KIAS, confirming that the former
+    including displayed values of 165-173 mph IAS, confirming that the former
     cowl airspeed rule triggered on both sides. Flaps were moved to TRAIL
     before the oil measurement. After landing, a user-authorized engine
     overhaul cleared both squawks and restored engine, propeller and
     generator health to 100%; native failure flags remained clear.
   - In a subsequent Classic flight, each throttle responded independently
     to small cruise adjustments. Both cowl selectors were OPEN for six
-    samples at 138.1-139.2 KIAS, with no new squawks or accelerated wear
+    samples at 158.9-160.2 mph IAS, with no new squawks or accelerated wear
     observed in those samples. This attempt did not reach the former
-    >140 KIAS trigger; a later brief above-threshold check is noted below.
+    >161 mph IAS trigger; a later brief above-threshold check is noted below.
     The EFB logged PROP1_RPM:2698 after departure, and no new entries were
     reported at the later cruise check. After landing, native and LoVis
     engine-failure flags were clear, the left PROP squawk remained, and
@@ -1606,10 +2765,26 @@ corrected before the later shared-pressure trial described in Modification 6.
     Pilot's Notes, PDF page 32, list 2700 RPM at the specified takeoff
     rating with a five-minute limit. That military installation and its
     100-octane fuel are not automatically identical to the simulator.
-  - No replacement duration-based damage rule has been added. This is not
-    permission to exceed applicable operating limits. The existing immediate
-    >2755 RPM wear and PROP rule remains unchanged but is not validated for
-    this installation. Existing squawks, wear and log entries are preserved.
+  - Candidate replacement: each running engine accumulates simulated time
+    above 41 inHg in LOW or 40 inHg in HIGH. After 300 seconds it loses
+    0.04 percentage points of engine health per excess second, sets the ENG
+    fault and logs the first exceedance. Only excess time is charged. These
+    pressure gates, wear rate and recovery are simulator assumptions, not
+    certified power ratings. Exposure remains through brief power reductions;
+    five continuous minutes at or below the applicable gate reset it. Engine
+    stop or owner reload also resets it; exposure is not persisted. Pausing
+    does not advance it. The EFB engine diagnostics display exposure and CHT
+    takeoff/shutdown references using native CHT; they do not inhibit controls.
+    The unsupported altitude-based HIGH-blower wear rule has been removed.
+    Do not intentionally exceed limits for a live test.
+    Both variants are offline-tested, not yet live-validated.
+  - This is not permission to exceed applicable operating limits. Propeller
+    wear begins after five continuous seconds above 2750 RPM, at 0.08 health
+    points per excess second. The 50-RPM tolerance accommodates observed
+    full-forward indication overshoot; it does not change the 2700-RPM rating.
+    The tolerance, delay and wear rate are modeled assumptions;
+    time resets at or below 2750 RPM or on owner reload. Existing squawks,
+    wear and log entries are preserved.
     Both variants use the shared rule; Retrofit live checks are pending.
   - A subsequent Classic takeoff sampled about every two seconds showed both
     engines above 2650 RPM for approximately 36.7 seconds between adjacent
@@ -1619,7 +2794,7 @@ corrected before the later shared-pressure trial described in Modification 6.
     After landing, modeled plug fouling read 13.68%/12.16% left/right;
     its cause and onset were not continuously sampled. Nothing was cleared.
   - In the same flight, five samples spanning about 4.2 simulation seconds
-    showed both cowl selectors OPEN at 141.06-141.17 KIAS. Engine health
+    showed both cowl selectors OPEN at 162.33-162.46 mph IAS. Engine health
     changed by approximately 0.000067 percentage points per side, consistent
     with normal runtime wear; ENG bits remained clear and no new EFB entries
     were reported. The retained physical animation was not independently
@@ -1714,7 +2889,7 @@ reference comparator, not confirmation of the P&W-powered simulator fit.
   - Cruise Power (~2100 RPM)   : ~7.9 PSI (Needle centers perfectly in green arc)
 
 * GAUGE REDLINE CAP
-  The indication is capped at 9.0 PSI, matching the cockpit gauge's redline.
+  The indication is capped at 8.0 PSI, below the cockpit gauge's redline.
   This display cap does not simulate a pressure-relief valve.
 
 * EIGHT-SECOND GAUGE STAGE PROXY
@@ -1759,7 +2934,7 @@ where 10 animation index steps represent exactly 1.0 PSI on the physical face:
 - 75 Steps  = 7.5 PSI (Green Operational Arc Minimum)
 - 80 Steps  = 8.0 PSI (Green Operational Arc Target)
 - 85 Steps  = 8.5 PSI (Green Operational Arc Maximum)
-- 90 Steps  = 9.0 PSI (Safety Valve Cap / Redline Hard Target)
+- 90 Steps  = 9.0 PSI (Redline; normal proxy is capped at 80 steps)
 - 100 Steps = 10.0 PSI(Vertical Index Line)
 
 
@@ -1767,7 +2942,7 @@ where 10 animation index steps represent exactly 1.0 PSI on the physical face:
 DOUGLAS DC-3 MODIFICATION 3: SPERRY DIFFERENTIAL SUCTION INDICATION
 ================================================================================
 Target System  : SPERRY_gauge_vacuum_needle
-  - Corrected installed candidate: the Sperry "DIFF. GAGE" uses the Duckworks native
+  - Earlier ground-validated candidate: the Sperry "DIFF. GAGE" uses the Duckworks native
     SUCTION PRESSURE minus 0.90 inHg, bounded below at zero. Below 1,400 RPM
     of the faster engine, a provisional RPM-dependent cap approximates the
     requested idle response: 1.5 inHg at 500 RPM, 2.5 at 800, 3.25 at 1,000,
@@ -1777,6 +2952,11 @@ Target System  : SPERRY_gauge_vacuum_needle
   - This is a display approximation, not measured pump or regulator physics.
     A high native suction can show above green, but the configured native
     maximum and the 0.90 offset do not guarantee an over-range indication.
+  - The independent Classic-servo candidate now reaches 3.75 at 1000 RPM
+    and caps maximum at 5 inHg, using one shared gauge/EFB LVar. This follows
+    the primary Sperry manual's 3.75-5 normal range but is not live-validated.
+    Retrofit retains the earlier formula; preceding observations remain
+    evidence about that earlier candidate only.
   - A C-47B reference checks 3.75-4.25 inHg at about 1,000 RPM with the
     pedestal engaging lever off; the exact simulated installation is not
     established. The pilot estimates the gauge's green arc at 3.25-5 inHg.
@@ -1863,7 +3043,16 @@ The complete system is not validated. Current assumptions and limits:
   NEUTRAL for all starts without changing the native gear handle; initial
   down-line indication is approximated from system pressure for a gear-down
   start and zero for a gear-up start. The Retrofit selector remains native
-  two-position, with the gear valve initialized open. Do not rely on neutral
+  two-position, with the gear valve initialized open.
+  Candidate Classic lights: with indication power, green requires both main
+  gear down and selector NEUTRAL; red indicates transit/asymmetry or a
+  non-NEUTRAL selector; both are dark when fully up and NEUTRAL. Red for a
+  fully up gear with the selector still UP is an assumed selector indication.
+  The horn sounds, subject to its existing battery and mute switch, when
+  either gear is not down and either throttle is below 20%, or when both are
+  down but the selector is not NEUTRAL. Retrofit keeps its prior two-position
+  light and horn logic. These changes have not yet been checked in MSFS.
+  Do not rely on neutral
   travel isolation or assume the selector/indications are validated. The first
   v28 live check showed the selector update did not initialize; the workspace
   moves its template into a component; v29 initialized on the ground. V30
@@ -2411,15 +3600,11 @@ The complete system is not validated. Current assumptions and limits:
   gear authority or cockpit input-event behavior. No gear retraction was
   tested on the ground, and the inherited times are not validated DC-3
   specifications.
-* 375 PSI is a cylinder relief/back-pressure fact for preventing flap lowering
-  beyond quarter at speeds above about 112 mph in the cited operating manual;
-  it is not the main-system operating pressure or a universal fixed-speed flap
-  cutoff. The user-provided FAA A-618 limits (1/4 at 155 mph, 1/2 at 114 mph,
-  3/4/full at 112 mph) are operating limits. As an explicit approximation to the
-  relief, above 112 mph indicated commands cannot extend beyond quarter flap
-  or farther than an already extended position; retraction remains available.
-  This is a fixed-speed approximation, not the actual cylinder
-  back-pressure calculation. The short live target-limit check above does not
+* The earlier flap gates have been replaced by the estimated 485-PSI relief
+  model described at the start of this readme. The user-provided FAA A-618
+  limits (1/4 at 155 mph, 1/2 at 114 mph, 3/4/full at 112 mph) remain
+  separate structural operating references.
+  The short live target-limit check above does not
   validate sustained physical relief. The cited
   ~18-second up-to-full figure lacks test conditions, and the SDK has no separate
   flap retracting-time setting; independent up/down timing has not been implemented
@@ -2456,7 +3641,8 @@ Applicability to this aircraft and simulator behavior remain to be established.
   - The workspace AP oil needle uses approximately 1.6783 frames/PSI against
     the custom 0-150-300 PSI dial. Its 200-frame animation reaches only
     approximately 119 PSI; dial calibration still requires live validation.
-    Provisional two-stage Sperry A-3 regulator indication:
+    Earlier provisional two-stage regulator indication (retained on Retrofit,
+    superseded on Classic by the independent controller described above):
     - AP Shut-Off/Regulator Valve Closed ('L:APhydroValve == 0') : 0 PSI.
     - AP Shut-Off Valve Open ('1') & Pedestal Lever OFF ('0')   : 60 PSI 
       initial regulator setup pressure.
@@ -2572,7 +3758,7 @@ Component ID   : Lovis_Temp_Gauge_Power_Overrides (Appended to interior XMLs)
 * 24V DC BUS POWER DEPENDENCY
   - Models authentic electrical resistance-bulb gauge behavior by gating both 
     Carburetor Air Temperature (CAT) and Cylinder Head Temperature (CHT) 
-    indicators behind main DC bus voltage (>18V).
+    indicators behind main DC bus voltage (>15.5V).
   - With Battery and Generators OFF (Cold & Dark), CAT and CHT needles drop to 
     their unpowered resting stops (-10°C / 0°C) while the mechanical capillary 
     Oil Temperature gauges continue reading live oil temperature.
@@ -2593,23 +3779,44 @@ Component ID   : Lovis_Temp_Gauge_Power_Overrides (Appended to interior XMLs)
 
 
 ================================================================================
-DOUGLAS DC-3 MODIFICATION 8: R-1830 RADIAL ENGINE OIL PRESSURE VISCOSITY
+DOUGLAS DC-3 MODIFICATION 8: R-1830 OIL INDICATIONS
 ================================================================================
 Target Systems : GAUGE_ndl_eng1_oilpress, GAUGE_ndl_eng2_oilpress
-Component ID   : Lovis_Radial_Oil_Pressure_Overrides (Appended to interior XMLs)
+Component ID   : Oil gauge animation drivers in both cockpit XMLs
 
-* TEMPERATURE, RPM & OIL QUANTITY VISCOSITY CURVE
-  - Models heavy 120-weight radial aviation oil behavior across all operating 
-    regimes of both Pratt & Whitney R-1830 Twin Wasp engines:
-  - Cold Start Surge (< 30°C Oil Temp): Thick oil pushes pressure up near the 
-    85-95 PSI relief range until oil warms up into the 65-75 PSI green arc.
-  - Hot Idle Sag (> 75°C Oil Temp at < 1,500 RPM): Thinned hot oil sags 
-    realistically down toward 35-45 PSI at low taxi/rollout RPM, recovering 
-    immediately into the green arc when power is applied.
-  - Symmetrical Low Oil Quantity Pressure Drop (< 20 Gallons): Progressively 
-    reduces oil pressure on both Engine 1 and Engine 2 as persisted oil 
-    quantity ('L:Lovis_Eng1_Oil_Gal' / 'L:Lovis_Eng2_Oil_Gal') burns below 
-    20 gallons.
+* OIL-PRESSURE NEEDLE APPROXIMATION
+  - Both cockpit variants use native engine oil pressure when the oil cutoff
+    is open. The former cold-oil indication boost, 15-PSI floor and 200-RPM
+    gate have been removed. The model's animation still has its physical range.
+  - The former 85-PSI base and 98-PSI total display caps were removed, so
+    the needle can indicate through the pilot-reported 75-90 PSI green arc
+    and 100 PSI redline. A parked Classic screenshot showed overlapping
+    needles around 90–95 PSI with native readings of 93.9/94.5 PSI. Precise
+    calibration, cold-start and flight behavior still require validation.
+    The installed indication update does not itself change native pressure.
+    An installed candidate changes engines.cfg's native oil pressure
+    tuning scalar from 1.0 to 0.90 after a warm ground run-up reached 97 PSI.
+    The pilot-reported green arc is 75-90 PSI; the S1C3-G manual gives 85 +/- 5
+    PSI at 2000 RPM and 140 F oil, but its exact applicability to this -90C
+    installation is unconfirmed. The scalar is a provisional regulation
+    adjustment, not an indication cap; actual pressure, idle behavior and
+    propeller governing must be checked after deployment. At 1700 RPM the
+    installed candidate read 87.6 PSI, but at 1000 RPM it read 61-62 PSI and
+    lit both oil-pressure warning lamps. A follow-up candidate raises the
+    native RPM-to-pressure curve near 1000 RPM while retaining the run-up
+    plateau, and reduces the native oil-temperature tuning scalar from 1.035
+    to 1.02 after oil reached 84-85 C above the gauge's green arc in a held
+    ground run-up. In Classic ground checks of the installed follow-up,
+    pressure was approximately 67 PSI at 970 RPM, 71.5 PSI at 1035 RPM,
+    and 87.7 PSI at 1700 RPM. Oil reached about 79 C in a brief run-up; the
+    pilot reported normal propeller cycles, supported by RPM and blade-beta
+    telemetry.     The subsequent cold-pressure table candidate and stopped-engine behavior
+    need live verification as described above. Cold-soaked starting, sustained thermal equilibrium, Retrofit
+    and flight cooling/governing remain unvalidated. The oil-temperature needle now uses native
+    temperature with its existing 50-frame origin, without the prior
+    -12°C indication offset. The SDK does not identify the native measurement
+    as the aircraft's oil-in sensor; actual indication and thermal behavior
+    require cold-soak, ground and flight validation.
 
 
 ================================================================================
@@ -2625,8 +3832,8 @@ Component ID   : Lovis_Fuel_Boost_Overrides (Appended to interior XMLs)
 * PRE-START MIXTURE PRIMING & IN-FLIGHT BOOST DELTA
   - Preserves Duckworks' realistic pre-start boost pump and mixture priming 
     progression (7.5 PSI cutoff, 11 PSI cracked, 15 PSI Auto-Rich, 17 PSI 
-    Full Rich) while adding +2.5 PSI of positive boost indication in flight
-    when electric fuel boost pumps are active on main DC bus power (>18V).
+    Full Rich) while adding +1.5 PSI to the running indication when an
+    electric boost pump is powered and connected to fuel.
 
 
 ================================================================================
@@ -2662,8 +3869,8 @@ Component ID   : Lovis_Manifold_Selector_Overrides (Appended to interior XMLs)
   - OPPOSITE INST & ENG (State 1): Cross-feeds the pneumatic sense lines so 
     Pointer 1 reads Right Engine MAP and Pointer 2 reads Left Engine MAP, 
     allowing flight crews to isolate gauge faults from induction issues.
-  - BLEED ENG LINES (State 0): Vents the engine sense tubes to ambient 
-    pressure to clear condensed oil and fuel vapor from the lines.
+  - BLEED ENG LINES (State 0): Shows ambient pressure and clears the modeled
+    cold-weather moisture lag; see the candidate description above.
 
 
 ================================================================================
@@ -2789,19 +3996,20 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
     < 15" MP), or the modeled cylinder temperature above 260°C. The former
     245°C wear trigger penalized documented -90C climb operation. This is
     not a regime-aware 230°C continuous-limit warning; damage rates and the
-    custom temperature offset remain unvalidated. Degraded engines
-    run hotter on CHT (+0.25°C per % lost) and burn oil twice as fast (< 75%).
+    thresholds remain unvalidated. Degraded engines burn oil twice as fast
+    below 75% health; health no longer adds an artificial CHT needle offset.
   - Per-Engine Prop Overspeed ('Lovis_Wear_Prop1_Health', '_Prop2_Health'):
-    Exceeding the retained, unvalidated 2,755 RPM threshold degrades
-    propeller governor/hub health and logs 'PROP'.
+    More than five continuous seconds above 2,750 RPM degrades propeller
+    governor/hub health and logs 'PROP'; the delay and wear rate are assumptions.
   - Flap & Landing Gear Overspeed ('Lovis_Wear_Flap_Health', '_Gear_Health'): 
-    Two-stage DC-3 flap protection degrades structural health above 135 KIAS 
-    for approach flaps (<= 50%) or above 112 KIAS for full landing flaps 
-    (> 50%), and above 135 KIAS for landing gear. Flap health below 40% jams 
+    The separate structural speed schedule defines flap-wear thresholds;
+    gear wear starts above 160 mph IAS. All
+    speed limits are evaluated in MPH to match the cockpit airspeed indicator.
+    Flap health below 40% jams
     flaps retracted ('0 > K:FLAPS_SET') until overhauled.
  - Landing Cycles & Brake Wear ('Lovis_Landing_Cycles', '_Brakes_Health'): 
     Counts every airborne-to-touchdown cycle and degrades brake/gear health 
-    on hard landings (> -450 fpm) or high-speed toe braking (> 45 KIAS).
+    on hard landings (> -450 fpm) or high-speed toe braking (> 52 mph IAS).
 
 * 3-PHASE BATHTUB CURVE & ENGINE-DRIVEN FUEL PUMP FAILURES
   - Tracks engine runtime since last inspection ('L:Lovis_Hours_Since_Insp') 
@@ -2855,13 +4063,24 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
     automatically recording every completed flight leg ('FLT +x.xH'), every
     inspection/overhaul/servicing sign-off, and every in-flight squawk, with
     category filters, 'COPY LOG' clipboard export, and 'CLEAR'.
+    Log-column correction (2026-11-28, installed and hash-verified): long
+    saved test markers previously expanded the metadata column, moving entry
+    descriptions and sign-offs outside the visible log area. The log table
+    now uses fixed column widths and wraps long cells. The pilot's COPY LOG
+    export confirmed the apparently missing ENG1_BLOWER_DET:34 entry was
+    stored correctly. Browser checks at 340, 550 and 900 pixels kept all
+    columns visible. Read-only Classic cockpit inspection after the 2026-11-28
+    reload confirmed event descriptions and sign-offs, including the retained
+    ENG1_BLOWER_DET:34 entry, are visible. Retrofit display remains unverified.
+    This changes layout only, not entries, filters, clear behavior or faults.
   - Tab IV (Diagnostics): Optional read-only live engine, electrical, and
     icing readings, including precise oil and health values, boost and failure
     flags, native failure ownership, RPM and throttle. The view requests
     readings approximately twice per second while open; paused values may
     remain unchanged. N/A means a reading could not be obtained, while zero
     alone does not establish that the LoVis gauges are initialized. Native
-    CHT is not necessarily the modified cockpit indication. The diagnostics
+    CHT corresponds to the powered normal CHT indication before animation lag
+    and the retained fire cue. The diagnostics
     Icing view shows native wing, windshield, and prop de-ice switch states and
     prop circuit power alongside the modeled steady wing pressure-gauge
     estimate. These readings do not prove boot inflation, windshield heating,
@@ -2885,26 +4104,27 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
     flight with cowl OPEN and MP < 18" Hg; it clears PLG at <= 25%. Engine
     overhaul also resets fouling. Cleanup rate and thresholds are unvalidated.
   - Unlocked Tailwheel Brake Wear: Taxiing or applying differential toe brakes
-    above 25 KIAS with the tailwheel unlocked ('TAILWHEEL LOCK ON:1 == 0')
+    above 29 mph IAS with the tailwheel unlocked ('TAILWHEEL LOCK ON:1 == 0')
     accelerates brake lining wear ('Lovis_Wear_Brakes_Health' on Pos 1).
 
 ================================================================================
-DOUGLAS DC-3 MODIFICATION 14: COWL FLAP CHT THERMAL COUPLING
+DOUGLAS DC-3 MODIFICATION 14: COWL FLAPS AND CHT INDICATION
 ================================================================================
 Target Systems : GAUGE_ndl_cyltemp, GAUGE_ndl_cyltemp2 (CHT), 
                  DC3_lever_cowl_flaps0/1, Lovis_Plug_Foul_1/2
 Component ID   : Lovis_Temp_Gauge_Power_Overrides (XML) & LovisPersistence (JS)
 
-* 4-POSITION COWL FLAP THERMAL COUPLING
-  - Connects the 4-position cockpit Cowl Flap levers ('0' = CLOSE, '1' = OFF,
-    '2' = TRAIL, '3' = OPEN) directly to Cylinder Head Temperature (CHT):
-  - High-Power Climb with Cowl Flaps CLOSED (Pos 0, MP > 30" Hg): Adds up to
-    +25°C to the indicated CHT, an unvalidated display approximation
-    unless opened to TRAIL (Pos 2) or OPEN (Pos 3).
-  - Standard Trail / Off (Pos 2 / Pos 1): Neutral baseline (0°C offset),
-    centering cruise CHT around 185-195°C.
-  - Low-Power Cruise / Descent with Cowl Flaps OPEN (Pos 3, MP < 28" Hg):
-    Pulls CHT down by up to -22°C to reflect high-airflow cylinder cooling.
+* 4-POSITION COWL FLAPS AND CYLINDER TEMPERATURE
+  - The hydraulic actuator commands the native cowl-flap position. Each CHT
+    needle now has one powered native-temperature driver; lever position, MP,
+    blower, carb heat and health no longer apply instant display offsets.
+    The maintenance owner's CHT and cooling-rate checks also use native CHT
+    without the closed-cowl offset. Existing power-off and fire cues remain.
+  - Native CHT evolves with the simulator's thermal model. How strongly it
+    responds to actual cowl position, especially in flight, remains unverified;
+    no claimed physical cowl-flap correction has been added.
+    The normal CHT and oil indications are workspace candidates, not yet
+    validated in either cockpit.
 
 * SPARK PLUG FOULING
   - The former cowl-open/low-power buildup rule is suspended, along with the
@@ -2918,24 +4138,39 @@ Target Systems : GAUGE_ndl_carbtemp, GAUGE_ndl_carbtemp2 (CAT),
                  Lovis_Carb_Icing_Power_Sag (XML) & LovisPersistence (JS)
 
 * ATMOSPHERIC & THROTTLE-BASED INDUCTION ICING ('L:Lovis_Carb_Ice_1' / '_2')
-  - Models gradual induction throat ice accumulation (0% - 100%) driven by
-    outside air temperature, visible moisture/humidity, and manifold pressure:
-  - High Icing Risk (+0.45%/sec): OAT -8°C to +16°C in clouds, rain or snow
-    with reduced throttle (MP < 25" Hg). The no-precipitation mask is not
-    treated as precipitation.
-  - Moderate Icing Risk (+0.20%/sec): OAT -5°C to +18°C with relative humidity
-    above 65% and reduced throttle (MP < 23" Hg).
+  - The candidate uses each engine's native carburetor air temperature as an
+    approximate icing-risk proxy, together with moisture and manifold pressure.
+    At 15°C or below, ice accumulates at 0.45%/sec in cloud, rain or snow
+    below 25" Hg, or at 0.20%/sec above 65% humidity below 23" Hg.
+    The no-precipitation mask is not treated as precipitation.
   - Progressive Power & Manifold Pressure Sag: Above 15% ice, induction throat
     restriction progressively reduces effective throttle and manifold pressure
     (up to 35% power loss at 100% ice).
-  - The accumulation rates and simulator humidity input still require
-    validation; current ice percentages do not establish actual icing.
+  - The temperature threshold, rates and simulator humidity input are
+    approximations requiring validation. CAT is not a measured ice-surface
+    temperature, and the indicated ice percentage does not establish actual
+    icing. Check for overlap with native simulator icing in flight.
 
 * MANUAL CARBURETOR HEAT RECOVERY & CAT TEMPERATURE RISE
-  - Applying Carburetor Heat ('GENERAL ENG ANTI ICE POSITION:1/2 > 20%') raises
-    the bus-powered Carburetor Air Temperature (CAT) gauge needles by up to
-    +32°C out of the yellow icing arc and melts accumulated induction ice at
-    -2.5%/sec, restoring full manifold pressure and engine power.
+  - With an engine running and native CAT above 15°C, modeled ice melts
+    gradually, reaching a provisional maximum rate of 2.5%/sec at 30°C.
+    The threshold and rate are modeling assumptions, not measured ice
+    temperatures or verified real-world melting rates.
+  - Each powered CAT needle now has one native-temperature driver; the
+    additional lever-position temperature offset has been removed. The
+    existing gauge animation calibration and native temperature's dependence
+    on engine power remain unverified. In a prior parked Classic check, native
+    temperatures rose from about 11°C to 31°C with full heat, while the pilot
+    observed a gauge rise from about 10°C to 45–50°C. Modeled ice stayed zero.
+    The SDK lists native carburetor temperature as not settable. A separate
+    power-dependent gauge adjustment would disagree with native induction
+    temperature and engine power, so no such offset has been added.
+  - The pilot-supplied gauge markings show yellow -10°C to +15°C, green
+    +15°C to +38°C, and a +40°C redline. The needle is not capped at the
+    redline; the pilot controls heat. A subsequent Classic ground check of
+    the candidate showed approximate agreement between the needle and native
+    CAT at cold, half and full left heat; both engines responded to heat.
+    Ice removal, precise calibration and flight behavior remain unvalidated.
 
 ================================================================================
 DOUGLAS DC-3 MODIFICATION 16: 24V DC BUS, INDICATIONS & LIGHT DIMMING
@@ -3007,18 +4242,21 @@ Target Systems : GAUGE_ndl_cyltemp/2, DC3_propfeather1/2, Lovis_Electrical_Overr
                  DC3_lever_cowl_flaps0/1, Lovis_Fuel_Boost_Overrides, LovisPersistence
 Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, LovisPersistence.js
 
-* LOW-ALTITUDE HIGH-BLOWER DETONATION & CHT SPIKE
-  - Critical Altitude Protection (< 6,500 ft): Engaging High Blower 
-    ('L:C47_supercharger_eng1/2 == 1') below 6,500 ft indicated altitude while 
-    advancing manifold pressure above 34.0" Hg over-compresses dense low-altitude 
-    charge air, spiking indicated Cylinder Head Temperature ('GAUGE_ndl_cyltemp/2') 
-    by +30°C toward redline.
-  - Detonation Wear & Squawk Logging: Operating High Blower below 6,500 ft above 
-    34.0" Hg degrades 'L:Lovis_Wear_Eng1/2_Health' at 0.06%/sec, sets the 'ENG' 
-    fault flag (Bit 2), and logs 'ENG1_BLOWER_DET' / 'ENG2_BLOWER_DET' in the 
-    EFB DC-3 Continuous Log until blowers are returned to LOW or throttle
-    is reduced below 34.0" Hg. (Ground run-up blower checks at 30" Hg remain 
-    unaffected.)
+* HIGH BLOWER
+  - The unsupported low-altitude, above-34-inHg wear and detonation squawk
+    are removed. HIGH climb and takeoff exposure use the same per-engine
+    power timer described above; normal continuous-power discipline remains
+    pilot guidance. Historical blower log entries and faults are not cleared.
+  - EFB engine diagnostics time continuous running-engine CHT above 230 C
+    for the C-47 or 232 C for the DC-3 conversion. The references are advisory,
+    including during permitted climb; they cause no additional wear and reset
+    on cooling, engine stop or owner reload. These are working assumptions;
+    configuration-specific native flight models remain unfinished.
+  - The EFB launcher label and logbook heading identify mapped C-47 and DC-3
+    aircraft separately. NATS is mapped as C-47; the existing Eastern,
+    Northwest and Pennsylvania Central titles are mapped as DC-3 conversions.
+    Unsupported titles show an unavailable label. Launcher refresh when
+    switching aircraft remains unverified in MSFS.
 
 * PROPELLER FEATHERING LIMITATIONS
   - The Classic feather button sends a propeller-lever command only when the
@@ -3029,14 +4267,14 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, LovisPersistence.j
   - The former invented feather-pump current and voltage transients were
     removed; actual pump electrical load and cold-oil transit remain open.
 
-* COWL FLAP HIGH-SPEED AIRFLOW BUFFET (> 140 KIAS)
-  - The existing Classic cowl-flap animation above 140 KIAS is retained as
+* COWL FLAP HIGH-SPEED AIRFLOW BUFFET (> 161 mph IAS)
+  - The existing Classic cowl-flap animation above 161 mph IAS is retained as
     an approximation; its threshold and motion are not historically
     validated. The MSFS DC-3 Operations Manual mentions possible buffet
     with open cowl flaps but does not establish this threshold.
   - The former cowl-airspeed engine wear and ENG squawk were removed from
     the shared persistence instrument for both Classic and Retrofit. The
-    prior 140-KIAS threshold and 0.05%/sec engine wear rate lack supporting
+    prior 161-mph IAS threshold and 0.05%/sec engine wear rate lack supporting
     evidence. Existing squawks and log entries are not automatically cleared.
     Dakota IV R-1830-90C Pilot's Notes, PDF page 18, recommend TRAIL for
     takeoff and climb and OPEN for ground running; their military equipment
@@ -3060,20 +4298,19 @@ Target Systems : GAUGE_ndl_cyltemp/2, Lovis_Asymmetric_Windmill_Drag (XML),
                  LovisPersistence.js (Thermal Drop Rate & Carb Detonation)
 Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, LovisPersistence.js
 
-* HIGH-POWER CARBURETOR HEAT DETONATION & CHT SPIKE
-  - Takeoff / Climb Pre-Heat Protection (> 32.0" Hg): Applying Carburetor Heat 
-    (> 50%) while operating at high manifold pressure (> 32.0" Hg) overheats 
-    the induction charge air, raising indicated Cylinder Head Temperature 
-    ('GAUGE_ndl_cyltemp/2') by +18°C toward redline.
-  - Detonation Wear & Squawk Logging: Leaving Carb Heat HOT above 32.0" Hg 
-    degrades 'L:Lovis_Wear_Eng1/2_Health' at 0.04%/sec, sets the 'ENG' fault 
-    flag (Bit 2), and logs 'ENG1_CARB_DET' / 'ENG2_CARB_DET' in the EFB Form 
-    41-B Continuous Log until Carb Heat is returned to COLD.
+* HIGH-POWER CARBURETOR TEMPERATURE WEAR
+  - The former instant +18°C CHT needle offset has been removed. Native
+    temperature changes and the existing separate wear rule are not proof
+    that this condition causes actual detonation.
+  - Modeled wear occurs at CAT above 40 C and manifold pressure above 32 inHg,
+    irrespective of lever position. It degrades engine health at 0.04%/sec,
+    sets ENG fault bit 2 and logs ENG1_CARB_TEMP / ENG2_CARB_TEMP. The power
+    gate and wear rate are assumptions, not proof of detonation.
 
 * RAPID DESCENT CYLINDER HEAD SHOCK COOLING (> 15°C/MIN DROP)
   - Thermal Shock Monitoring: Tracks live Cylinder Head Temperature rate-of-
     change across flights. Chopping throttles below 18.0" Hg in flight with 
-    Cowl Flaps FULL OPEN (Pos 3) above 135 KIAS cools the aluminum cylinder 
+    Cowl Flaps FULL OPEN (Pos 3) above 155 mph IAS cools the aluminum cylinder
     heads too rapidly (> 15.0°C/min drop), degrading 'L:Lovis_Wear_Eng1/2_Health' 
     at 0.03%/sec, setting the 'CHT' fault flag (Bit 4), and logging 
     'ENG1_SHOCK_COOL' / 'ENG2_SHOCK_COOL' in the Continuous Log.
@@ -3148,14 +4385,13 @@ De-icing boots are listed as NOT TRACKED; no boot health or wear model is define
   - Left & Right R-1830 engine cylinder, piston ring, and bearing health.
   - Degrades at 0.08%/hr normal runtime, plus modeled wear from > 35" MP with
     cold oil (< 30°C), closed-throttle dives (> 2,450 RPM / < 15" MP), or
-    modeled CHT > 260°C. Rates and temperature offsets are unvalidated.
-    Adds +0.25°C indicated CHT per % lost; doubles oil burn below 75%;
+    native CHT > 260°C. Rates and thresholds are unvalidated.
+    Doubles oil burn below 75%;
     triggers an engine fire at <= 15% health if CHT exceeds 260°C.
 
 * L:Lovis_Wear_Prop1_Health / L:Lovis_Wear_Prop2_Health (10.0 - 100.0)
   - Left & Right Hamilton Standard Hydromatic propeller governor/hub health.
-  - Degrades if engine speed exceeds the retained, unvalidated 2,755 RPM
-    threshold.
+  - Degrades after more than five continuous seconds above 2,750 RPM.
 
 * L:Lovis_Wear_Gen1_Health / L:Lovis_Wear_Gen2_Health (10.0 - 100.0)
   - Left & Right DC generator brush, commutator, and carbon-pile voltage 
@@ -3166,13 +4402,13 @@ De-icing boots are listed as NOT TRACKED; no boot health or wear model is define
 
 [Displayed on Manifold Selector Pos 1: OPPOSITE INST & ENG — Systems Page]
 * L:Lovis_Wear_Flap_Health (10.0 - 100.0)
-  - Wing flap structural and linkage integrity. Degrades above 135 KIAS for
-    approach flaps (<= 50%) or above 112 KIAS for full landing flaps (> 50%).
+  - Wing flap structural and linkage integrity. Degrades above the separate
+    structural speed schedule described at the start of this readme.
     Below 40%, flaps jam retracted (0%).
 
 * L:Lovis_Wear_Gear_Health (10.0 - 100.0)
-  - Landing gear struts, uplocks, and retraction linkage. Degrades if gear
-    is operated above 135 KIAS or on hard landings (< -450 fpm).
+  - Landing gear struts, uplocks, and retraction linkage. Degrades if either
+    main gear is extended above 160 mph IAS or on hard landings (< -450 fpm).
 
 * L:Lovis_Wear_Hyd_Health (10.0 - 100.0)
   - Hydraulic pump seals, O-rings, and lines. The approximate bypass rule
@@ -3187,7 +4423,7 @@ De-icing boots are listed as NOT TRACKED; no boot health or wear model is define
 
 * L:Lovis_Wear_Brakes_Health (10.0 - 100.0)
   - Expander-tube wheel brake linings. Degrades on hard touchdowns (< -450 fpm)
-    or heavy toe braking (> 35%) on the ground above 45 KIAS.
+    or heavy toe braking (> 35%) on the ground above 52 mph IAS.
 
 --------------------------------------------------------------------------------
 3. HOBBS METERS, INSPECTION TIMER, CYCLES, FIRE & ACTIVE FAILURE FLAGS
@@ -3208,10 +4444,10 @@ De-icing boots are listed as NOT TRACKED; no boot health or wear model is define
     cleanup conditions and their unvalidated rate are described above.
 
 * L:Lovis_Carb_Ice_1 / L:Lovis_Carb_Ice_2 (0.0 - 100.0)
-  - Per-engine induction carburetor ice percentage. Accumulates in moist or
-    humid conditions (-8°C to +18°C OAT) at reduced manifold pressure (< 25" Hg),
-    progressively sagging manifold pressure and power above 15%. Melted by
-    applying Carburetor Heat (> 20%, raising CAT needles by up to +32°C).
+  - Per-engine modeled ice percentage, using native carburetor temperature,
+    moisture and manifold pressure as described in modification 15. It
+    progressively restricts power above 15% and melts when native CAT exceeds
+    15°C. Native/custom icing overlap remains unvalidated.
 
 * L:Lovis_Hours_Since_Insp (0.0 - 999.0) — Displayed on Pos 0 (INSP / DUE)
   - Tracks engine runtime since last 10-hour inspection (Pos 0 + Left Boost
@@ -3270,14 +4506,14 @@ De-icing boots are listed as NOT TRACKED; no boot health or wear model is define
 
 * L:Lovis_Log_Code / L:Lovis_Log_Val (SPAD.neXt Diagnostic Event Recorder)
   - Logs the most recent wear/fault trigger code and exact value:
-    1 = Flap Overspeed (KIAS)
-	2 = Gear Overspeed (KIAS)
+    1 = Flap Overspeed (mph IAS; entries before the MPH conversion are knots)
+	2 = Gear Overspeed (mph IAS; entries before the MPH conversion are knots)
 	3 = Prop RPM
     4 = Engine Abuse (MP / Carb Heat >32" MP; older logs may include cowl IAS)
     5 = CHT Over-Temp (°C) or Rapid Descent Shock Cooling (°C/min)
 	6 = Plug Foul (%)
 	7 = High-Blower Detonation (MP)
-    8 = Hard Landing (fpm) or High-Speed/Unlocked-Tailwheel Braking (KIAS).
+    8 = Hard Landing (fpm) or High-Speed/Unlocked-Tailwheel Braking (mph IAS).
 
 --------------------------------------------------------------------------------
 4. MULTI-FAULT BITMASK CODES (CYCLES EVERY 2.5 SECONDS ON COMM 2 / NAV 2)
@@ -3286,8 +4522,9 @@ Multiple active faults add together using bitwise flags so no fault ever
 overwrites another.
 
 * Per-Engine Fault Bitmasks: L:Lovis_Fault_Eng1 & L:Lovis_Fault_Eng2
-  - Bit 1  : PROP — Retained propeller RPM rule (> 2,755 RPM; unvalidated).
-    Older squawks may also come from the removed 90-second takeoff-RPM rule.
+  - Bit 1  : PROP — Modeled overspeed after five seconds above 2,750 RPM.
+    Older squawks may also come from the prior 2,700-RPM threshold or the
+    removed 90-second takeoff-RPM rule.
   - Bit 2  : ENG  — Cold-oil over-boost, closed-throttle dive, or engine failure
   - Bit 4  : CHT  — modeled CHT above 260°C or shock-cooling squawk
   - Bit 8  : GEN  — Generator offline squawk
@@ -3296,8 +4533,8 @@ overwrites another.
   - Bit 64 : PLG  — Existing spark plug fouling squawk; automatic buildup suspended.
 
 * Airframe & Systems Fault Bitmask: L:Lovis_Fault_Sys
-  - Bit 1  : FLAP — Flap overspeed (> 135 KIAS <= 50% flaps, > 112 KIAS > 50% flaps)
-  - Bit 2  : GEAR — Landing gear overspeed (> 135 KIAS)
+  - Bit 1  : FLAP — Flap overspeed (separate structural speed schedule)
+  - Bit 2  : GEAR — Landing gear overspeed (> 160 mph IAS)
   - Bit 4  : HYD  — Hydraulic system leak / pressure loss
   - Bit 8  : VAC  — Carbon-vane vacuum pump failure
   - Bit 16 : BRK  — Hard touchdown (< -450 fpm) or high-speed/unlocked-TW braking

@@ -50,7 +50,7 @@ $engine = [Lovis.MsfsPumpFailureWriter]::Engine
     aircraftTitle = 'Mock Classic'
     readings = [ordered]@{
         absolute_time_seconds = [DateTime]::UtcNow.Ticks / 10000000.0
-        on_ground = 1; parking_brake = 1; indicated_airspeed_knots = 0
+        on_ground = 1; parking_brake = 1; indicated_airspeed_mph = 0
         engine1_rpm = 0; engine2_rpm = 0; engine1_combustion = 0; engine2_combustion = 0
         main_bus_volts = 24; engine1_boost_switch = 1
         engine1_native_boost_on = 1; engine1_custom_boost_on = 0; engine1_fire = 0

@@ -3,7 +3,8 @@ function Assert-ElectricalPreflight {
         [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
         [ValidateSet(0,1,2)][int]$ExpectedEnergizeSelector = 1)
 
-    if ([string]::IsNullOrWhiteSpace($ExpectedTitle) -or $ExpectedTitle -notmatch '\bClassic\b' -or
+    if ([string]::IsNullOrWhiteSpace($ExpectedTitle) -or
+        ($ExpectedTitle -notmatch '\bClassic\b' -and $ExpectedTitle -cne 'Douglas DC-3 JK_C-47_NATS') -or
         $Mode -notin 'Stopped', 'Ship', 'Cart', 'Powered' -or
         ($ExpectedEnergizeSelector -ne 1 -and $Mode -ne 'Ship')) {
         throw 'An exact Classic aircraft title and a valid preflight mode are required.'
@@ -29,7 +30,7 @@ function Assert-ElectricalPreflight {
         $previousReceived = $received
         $r = $snapshot.readings
         $fields = @('absolute_time_seconds', 'motion_simulation', 'on_ground', 'parking_brake',
-            'parking_brake_indicator', 'indicated_airspeed_knots', 'maintenance_ready',
+            'parking_brake_indicator', 'indicated_airspeed_mph', 'maintenance_ready',
             'maintenance_stop_reason', 'ship_battery_master', 'cart_battery_master',
             'external_power_on', 'main_bus_volts', 'battery_charge_pct', 'ship_battery_load_amps',
             'starter_energize_selector', 'starter_mesh_selector')
@@ -56,7 +57,7 @@ function Assert-ElectricalPreflight {
         }
         if ($r.motion_simulation -ne 1 -or $r.on_ground -ne 1 -or
             $r.parking_brake -ne 1 -or $r.parking_brake_indicator -ne 1 -or
-            [Math]::Abs($r.indicated_airspeed_knots) -gt 1 -or
+            [Math]::Abs($r.indicated_airspeed_mph) -gt 1 -or
             $r.maintenance_ready -ne 2 -or $r.maintenance_stop_reason -ne 0) {
             throw 'Aircraft must be stationary, unpaused, brake-set, and have a ready owner.'
         }

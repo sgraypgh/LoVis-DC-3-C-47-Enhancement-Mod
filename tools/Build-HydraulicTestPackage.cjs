@@ -9,7 +9,7 @@ const flightStates = [
     ["apron.flt", false], ["runway.FLT", true], ["Approach.flt", true],
     ["Cruise.flt", true], ["Final.flt", true]
 ];
-const aircraftPath = "SimObjects/Airplanes/douglas-dc3/";
+const aircraftPath = "SimObjects/Airplanes/lovis-dc3/";
 
 function packagePath(value) {
     assert.equal(typeof value, "string", "Layout path must be a string");
@@ -39,11 +39,19 @@ function build(root, flightModelPath, flightStateDirectory, destination, install
         assert.equal(data.length, entry.size, `Stale layout size: ${name}`);
         add(name, data);
     }
-    const model = fs.readFileSync(flightModelPath, "utf8");
-    add(`${aircraftPath}flight_model.cfg`, Buffer.from(configureFlightModel(model)));
+    const modelName = `${aircraftPath}flight_model.cfg`;
+    const sourceModel = files.get(modelName.toLowerCase());
+    const model = sourceModel ? sourceModel.data.toString("utf8") : fs.readFileSync(flightModelPath, "utf8");
+    const configuredModel = Buffer.from(configureFlightModel(model));
+    if (sourceModel) sourceModel.data = configuredModel;
+    else add(modelName, configuredModel);
     for (const [name, running] of flightStates) {
         const text = fs.readFileSync(path.join(flightStateDirectory, name), "utf8");
-        add(`${aircraftPath}${name}`, Buffer.from(configureFlightState(text, running)));
+        const target = `${aircraftPath}${name}`;
+        const data = Buffer.from(configureFlightState(text, running));
+        const existing = files.get(target.toLowerCase());
+        if (existing) existing.data = data;
+        else add(target, data);
     }
     if (installedRoot) {
         const installed = path.resolve(installedRoot);

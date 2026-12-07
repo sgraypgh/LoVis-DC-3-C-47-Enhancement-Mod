@@ -4,15 +4,14 @@ LOVIS SIMULATION DUCKWORKS DC-3 — MASTER TEST FLIGHT PROTOCOL (PART 1 OF 2)
 Aircraft Variants : Classic (dc3_interior.xml) & Retrofit (dc3_interior_retrofit.xml)
 Standard Route    : KNZY (NAS North Island, 26 ft) -> KNTD (NAS Point Mugu, 13 ft)
                     (~145 NM coastal route via OCN -> SLI -> LAX -> VTU; sea-level
-                    departure lets you test low-altitude High-Blower detonation
-                    immediately after climb, marine-layer carb icing, and rapid
-                    descent into KNTD)
+                    departure supports ordinary coastal climb and cruise observation;
+                    do not pursue the legacy detonation, icing or rapid-descent drills)
 Weather Setup     : Dusk or Night (to observe 24V vs. 28V light dimming); Custom Weather
                     with OAT +18°C at KNZY & KNTD and scattered coastal stratus clouds (-2°C to +12°C
                     between 3,000–7,000 ft for atmospheric carb icing).
 Fuel & Payload    : Left Main: 100 gal | Right Main: 100 gal | Center1 (Aux L): 12 gal |
                     Center2 (Aux R): 12 gal (pre-sets <15 gal for Aux unporting test).
-
+﻿
 --------------------------------------------------------------------------------
 FOCUSED ENGINE INTEGRATION CHECKS (BEFORE THE FULL PROTOCOL)
 --------------------------------------------------------------------------------
@@ -24,11 +23,1313 @@ drills elsewhere in this older protocol are not authorized by this document.
 Do not run them, or service/reset persisted state, without separate approval
 and a reviewed recovery plan.
 
+2026-12-06 CLASSIC VALIDATION ACCEPTANCE
+- The pilot confirmed the last flight covered the normal engine, propeller,
+  blower and airborne-system check groups. These are accepted for the tested
+  Classic configurations; older pending labels below do not require a
+  duplicate flight campaign.
+- Today's loading/CG checks are accepted by the pilot. Specific historical
+  measurements remain recorded below without implying every variant or
+  reference limit was independently measured.
+- Sperry remains accepted as-is unless its earlier disconnect issue returns.
+  Heater sound and continuous smoke are accepted; cockpit-window-dependent
+  heater volume is only a possible future refinement.
+- Natural icing and manifold-line moisture observations remain follow-ups
+  when conditions permit, not instructions to inject faults or induce damage.
+
+MORNING COLD-WEATHER / CABIN-HEAT CANDIDATE - 2026-12-07
+Pilot-operated Classic ground check; use CART startup. No fault injection,
+record changes, deliberate overheat, dilution or new emergency drills.
+1. Load a C-47 Classic in a cold ambient condition of your choice. In EFB
+   DIAGNOSTICS / COLD WEATHER / ICING, note hydraulic fluid temperature,
+   cold-fluid restriction command and native valve opening before startup.
+   At -20 C, the modeled command should be 92%; at/above 20 C it is 100%.
+   Native opening must follow the command. Report mismatch rather than
+   accepting the command alone as evidence of actual cold response.
+2. With engines stopped, exterior preheat may warm the engines but must not
+   warm modeled cabin/cockpit temperatures. Check the accepted equipment,
+   smoke and audio remain unchanged; this is not a new audio campaign.
+3. Use CART for normal startup. Click the LEFT copilot heat-warning lens:
+   its tooltip should toggle heat ON/OFF. Click the RIGHT lens: both spill
+   valves should toggle OPEN/CLOSED. These are grouped remote-control
+   shortcuts, not historical lamp-mounted heater switches.
+   Wheel over LEFT adjusts both mixing controls in 10% steps; check the
+   selected percentage in EFB. Short click selects OFF or full heat.
+4. With heat ON, spills CLOSED and engines running, cabin/cockpit modeled
+   temperatures need ram airflow to rise: they should not warm while
+   stationary. In normal taxi/flight they should gradually rise, with
+   limited cold-weather capability, not a guaranteed 20 C. No special
+   flight or high-power ground run is required just for this observation.
+   Right engine heats cockpit; left
+   engine heats cabin. Cockpit responds faster. Observe from EFB; no cabin
+   sensation or native environmental-control simulation is implied.
+   Open spills and watch duct temperatures fall and both zones cool.
+   Close spills and confirm delivery resumes; heat OFF should stop delivery.
+5. Red lenses are independent overheat warnings, not ON indicators. They
+   should normally stay dark. Electrical supply and duct temperature above
+   232 C are required. No fire-test linkage was added. Do not overheat an
+   engine to test a lamp: the healthy duct model is capped below its warning
+   threshold. Lit-material geometry and threshold logic are offline-tested,
+   but illuminated appearance has not been validated in MSFS.
+   With electrical supply, HOLD each lens for over 0.5 seconds: only that
+   lamp should light until release, without toggling heat/spill. Check both
+   sides separately. They must stay dark without power and on civilian
+   aircraft. If the light flickers or the click releases itself, report it;
+   do not accept offline logic as proof of stable native mouse picking.
+6. Observe native hydraulic pressure and ordinary flap/cowl/ground movement
+   only when safe and within the existing procedure. Cold fluid must not
+   create stationary-engine pressure or change pump ratings. As engine oil
+   warms, fluid temperature/restriction should recover gradually.
+   If actuators stop or pressure becomes abnormal, stop this check and report
+   it for rollback; do not use repeated or airborne cycles to force success.
+7. Moisture observation, only if natural conditions permit: running engine,
+   ambient <=5 C, RH >=75%, MP <25 inHg. EFB MP line moisture should rise
+   over about 15 minutes. BLEED INSTRUMENTS should not empty engine lines;
+   BLEED LINES for at least five seconds should clear them. NORMAL restores
+   normal routing; compare sensed MP and actual engine response. Do not
+   sustain an unsuitable engine setting merely to complete this observation.
+8. A warm comparison should have full cold-fluid valve opening. Confirm the
+   civilian DC-3 reports C-47 heat NOT FITTED without repeating accepted
+   flight checks. Retrofit remains deferred. No maintenance service/reset is
+   required or authorized by these checks.
+
+NORMAL CREW OXYGEN CANDIDATE - 2026-12-07
+Pilot-operated C-47 Classic check; do not run emergency/hypoxia drills.
+1. EFB DIAGNOSTICS / CREW OXYGEN should show full 400 PSI pilot/copilot
+   banks, valves OPEN, AUTO-MIX ON and masks OFF on a fresh aircraft session.
+   Columns are PILOT and COPILOT, not left/right engine.
+2. Click the pilot regulator BODY for mask ON; inspect tooltip/EFB. AUTO-MIX
+   may need no bottle oxygen below 8,000 ft. Click its AUTO-MIX lever OFF:
+   this means PURE OXYGEN ON DEMAND; average flow should exceed zero.
+   Copilot quantity must not decline while its mask is OFF.
+3. Close pilot upstream pipe valve: downstream line pressure/flow should
+   fall to zero, bank pressure retained. Reopen, confirm demand resumes;
+   return AUTO-MIX ON and remove mask with another regulator-body click.
+   Repeat normal control checks on copilot. Observe AUTO-MIX lever and pipe
+   valve animation and tooltip settings; motion angles are assumed.
+4. On a later ordinary flight, observe gradual independent consumption
+   with masks ON and AUTO-MIX ON above 8,000 ft. At 20,000 ft modeled demand
+   is about 2.881 L/min each; copilot percentage declines one-quarter as
+   fast because its bank has four cylinders. Do not fly to that altitude
+   simply to complete this test or assume simulated physiological protection.
+   Pressure/flow here are modeled EFB readings, not animated cockpit gauges.
+5. If the pilot chooses, briefly open and close each emergency knob: it
+   should animate and show OPEN/CLOSED; with its supply valve open, EFB
+   flow should show the assumed 6 L/min even without a mask. Close it
+   immediately after checking; this is a control/flow check, not a fault
+   injection or hypoxia drill. Verify the other bank remains independent.
+6. Civilian DC-3 must show NOT FITTED. No servicing/reset, troop oxygen or
+   persistent bottle accounting is part of this normal-system candidate.
+
+CART AVAILABILITY SETTING (limited ground validation)
+- In Settings, pilot-operated ground check: verify Always Available retains normal CART
+  operation; with CART disconnected, Unavailable rejects a selection and
+  returns the switch to OFF. Restoring availability must not connect CART
+  until the pilot reselects it.
+- With CART already connected, changing the setting must not interrupt power.
+  The EFB should show connected and unavailable for a new connection.
+- Random is a simulated equal-chance draw on aircraft load and each landing,
+  not airport-service detection. Mode changes and reopening the EFB do not
+  reroll. Check persistence on reload; airborne-to-ground behavior and Retrofit
+  require separate live validation. Return to Always Available after the test
+  if desired. CART remains the recommended startup source when available.
+- On 2026-12-06 the pilot reported this ground check passed, including the
+  connected-CART protection. The pilot also reported Random stayed stable
+  across mode changes and remained selected after aircraft reload. A fresh
+  random draw after reload or landing and Retrofit remain unverified.
+
+COLD SHIP BATTERY CANDIDATE (limited ground validation)
+- On 2026-12-06 at about -10 C, C-47 Classic SHIP-only operation showed
+  24.43 V bus voltage at 22.4 A with 0.42 V added drop, stable over 14
+  seconds. Navigation lights increased current to 24.4 A and added drop to
+  0.45 V, with 24.39 V on the bus. CART alone held 29.62 V with zero added
+  drop and SHIP current before and after the check; both engines remained
+  stopped.
+- Higher loads, charging, external power, other temperatures and Retrofit
+  remain unverified. Do not change battery state of charge to emulate
+  temperature and do not induce battery damage.
+- Temperature-based capacity and charge acceptance are not yet modeled.
+
+MANIFOLD SENSE-LINE MOISTURE CANDIDATE (limited ground validation)
+- Cold, humid, low-power operation can gradually slow the corresponding
+  manifold indication. BLEED ENG LINES clears the modeled moisture in
+  approximately five seconds; BLEED INSTRUMENTS does not. Both bleed
+  positions show ambient pressure and OPPOSITE swaps the sensed engine
+  lines. The 15-minute buildup and weather thresholds are assumptions.
+- If suitable conditions occur naturally, observe moisture response and
+  bleed recovery. The model affects indications only, not engine power or
+  maintenance.
+- On 2026-12-06 in C-47 Classic, both bleed positions showed approximately
+  30 inHg against 29.9 inHg ambient. With the selector NORMAL, native and
+  sensed engine pressures were approximately 13.8/10.4 inHg; the pilot
+  confirmed the numbered needles swapped on OPPOSITE and returned NORMAL.
+  Moisture remained zero, so moisture buildup and clearing were not tested.
+
+2026-12-06 AIRPORT SERVICES COMPARISON
+- With the historical 1944 navaids add-on disabled, the pilot found no
+  service requests at KNZY, but fuel and passenger boarding were offered
+  at KSAN. After re-enabling the add-on and reloading KSAN, the pilot
+  reported no service options. CART supplied power in all observed states;
+  no service vehicle was requested.
+- The add-on source contains global navigation-deletion directives, including
+  deleteAllFrequencies. The comparison associates the add-on with the menu
+  difference; it does not identify which directive causes it or prove that
+  every physical service is unavailable. Do not use the aircraft's external
+  power flag as an airport-service availability test.
+
+2026-12-06 C-47 CLASSIC PREHEAT OBSERVATIONS
+- At -10 C ambient, Accelerated preheat raised both engines' oil and CHT
+  to approximately 30 C in about five minutes. The earlier automatic
+  disconnect let native oil cool rapidly.
+- With the revised hold, Immediate preheat maintained both oils and CHTs
+  near 30 C for at least one minute. After the pilot disconnected it, both
+  oils cooled naturally and engine fault bits remained clear.
+- The pilot selected the timing buttons. A later test showed the connected
+  warning and disconnect button, with both engines stopped; after manual
+  disconnect, the connected indication cleared and oil cooled naturally.
+  There is no starter interlock. The stop-heating fallback on an unexpected
+  start was tested offline, not induced in the simulator.
+- In a later CART start at -10 C, both oils reached about 30 C before
+  disconnect, but cooled quickly: approximately 13 C at the first right
+  combustion and 4 C at the left start roughly 72 seconds later. The pilot
+  reported both engines running normally. Preheat effectiveness during a
+  start versus an unheated start is not established by this observation.
+- Right oil pressure was approximately 82 PSI at 1095 RPM and 37 C oil,
+  then 76 PSI at approximately 1115 RPM and 68 C. This is consistent with
+  a modest cold-pressure increase, but is not a controlled validation of
+  the table or a prediction of pressure near 100 PSI.
+- A pilot screenshot taken after startup showed one oil-pressure needle
+  near zero and the other near 80 PSI. The exact capture time is unknown.
+  Telemetry showed left pressure rising from about 6 to 75 PSI during the
+  start, and the pilot later confirmed both needles around 75-80 PSI.
+  The discrepancy and the gauge's startup response need further observation.
+- A subsequent experimental retained-heat candidate uses assumed exponential
+  20-minute CHT and 90-minute oil cooling time constants after pilot
+  disconnect, representing cover removal. It can write native temperatures
+  during cranking and early running, but never lowers a native temperature.
+  Each temperature hands back when native heating overtakes its floor; each
+  engine expires after two minutes of combustion, on engine stop or failure,
+  after three hours, or upon loss of the ground, brake, speed or readiness
+  safeguards. Pause stops the decay.
+- In an approved C-47 Classic check at -10 C, both engines remained stopped
+  for five minutes after disconnect: oil fell from approximately 29.5 to
+  27.3 C and CHT from 29.6 to 21.2 C, while oil pressure stayed zero. The
+  pilot started the right engine on CART; oil rose from about 27 C to 37 C
+  over the first 30 seconds, while the stopped left retained its heat.
+  The left start occurred after the recording ended; both engines later ran
+  with rising temperatures and clear engine fault bits. The pilot confirmed
+  both cockpit CHT needles moved after starting. Exact handoff timing and
+  broader effects on starting, oil pressure and normal warm-up remain open.
+
+2026-12-05 OIL AND FLAP CHANGE BATCH (live validation pending)
+- The high-RPM oil-temperature factor is reduced above 2350 RPM in both
+  aircraft; check oil pressure as well as temperature during normal operation.
+- The native cold-oil pressure table is an unverified candidate. Before any
+  start, allow indications to settle and check both stationary engines' native
+  and cockpit pressures. If either shows sustained pressure, do not start;
+  report it for rollback. With CART, compare cold and warm pressures at matched
+  RPM during ordinary operation; do not impose the normal run-up range at idle.
+  The assumed cold increment fades by about 60 C, but the SDK table-input units
+  and actual simulator response remain unverified.
+- The new 485-PSI flap relief estimate uses assumed blowback calibration
+  points. It does not simulate physical line fluid return or thermal
+  expansion. Flap wear uses separate structural speed limits; relief
+  alone is not a wear trigger. See readme.txt for details.
+- Combine normal observations into the planned Classic flights. Do not
+  deliberately exceed operating limits or induce wear to test relief.
+- The pilot accepted the revised fire lettering and confirmed that the
+  livery previews appeared.
+
+2026-12-05 C-47 CLASSIC FLIGHT OBSERVATIONS
+- Before start, both stationary engines read 0 PSI at approximately 18 C.
+  At about 1056 RPM, oil pressure fell from 78 PSI at 44 C to about 73 PSI
+  at 60 C; warm run-up near 1700 RPM read 87.7 PSI on both engines.
+- At 1700 RPM / 25.5 inHg, Auto Lean, closed cowls, about 7750 ft and
+  20537 lb, IAS settled near 133 mph. The long-range chart gives about
+  132 mph and 63 gal/hr total for 6000-8000 ft / 19000-23000 lb;
+  measured fuel flow was 62.2 gal/hr. The existing drag remains accepted.
+- Gear and all flap positions were exercised normally. During a later
+  approach a flap fault appeared: one five-second sample showed 25.1% flap
+  at 117.5 mph, followed by 28.1% at 111 mph and a set fault bit. The exact
+  triggering instant is not sampled; the 0.1-point wear boundary is the
+  likely cause. The correction allows five percentage points of
+  positioning tolerance at the quarter and half boundaries. It does not
+  change the structural limits or clear the recorded fault or wear.
+- CHT reached about 228 C with cowls closed at approximately 2550 RPM;
+  opening the cowls and reducing power produced gradual cooling. Normal
+  relief-threshold behavior was not deliberately exercised.
+
+REFERENCE-ALIGNMENT CANDIDATE (2026-12-04; live validation pending)
+Historical status at the time of this candidate: use revised -90C checklist
+ratings. The aircraft configurations have since been split. The AP oil
+estimate targets 120 PSI (gauge animation clips
+near 119 PSI); boosted fuel indication adds 1.5 PSI to its variable base and
+de-ice indication peaks at 8 PSI. Check normal indications without inducing
+faults. The new temperature wear rules can record faults under their stated
+conditions; they are simulator approximations, not flight-test objectives.
+Earlier measurements and 75 PSI/2.5 PSI values below describe older builds.
+
 FOCUSED FOLLOW-UP AFTER ELECTRICAL
 Classic first. Reuse earlier observations; the unchecked legacy checklist
 below is a source of candidate checks, not a set of mandatory pass criteria.
 The user operates the aircraft; record existing maintenance state first.
 No induced fault, deliberate damage, servicing or record reset is included.
+
+C-47 CLASSIC NATS TAXI OBSERVATION (2026-12-04)
+- Read-only trace from 14:42:08 to 14:47:34 local captured moving turns in
+  both directions with the tailwheel unlocked, including brake-free intervals
+  of 3.3 seconds / -3.2 degrees and 3.8 seconds / +5.8 degrees. Other
+  intervals included brake application; pilot impressions remain to be noted.
+- The trace contained no moving samples with the tailwheel locked; the pilot
+  subsequently reported satisfactory unlocked turns in both directions
+  without continued braking, locked-wheel tracking, and completed run-up.
+  The ground-handling assessment relies on those pilot reports as well as
+  the trace; the trace alone does not establish all of these conditions.
+- The pilot noticed the tailwheel returning straight after a braked turn.
+  At 14:44:18.450-14:44:24.438, the unlocked wheel read -50.7 to -3.1 degrees
+  while speed increased 1.2 to 3.0 mph; both brakes and native rudder read
+  zero, with nearly steady pilot throttle. The aircraft was moving: the trace
+  does not distinguish natural caster alignment from simulator behavior.
+- Estimated tail-contact travel direction from body velocities and yaw rate,
+  using a provisional 35.23-ft CG-to-tail arm, changed from -49.6 to -3.1
+  degrees during that interval. This closely tracks the reported wheel angle;
+  it does not independently establish realistic caster friction or damping.
+
+C-47 CLASSIC NATS FLIGHT OBSERVATIONS (2026-12-04)
+- Pilot-operated normal run-up: each magneto selection reduced RPM roughly
+  100-120; carb temperature rose about 6 to 29 C on each engine and returned.
+  Both propeller cycles produced RPM and blade-angle responses.
+- Takeoff at the 2700-RPM reference peaked at 2713/2712 indicated engine RPM.
+  The installed >2700-RPM wear rule set both PROP bits and prop health fell to
+  about 98.93%. A workspace-only candidate adds 50 RPM of modeled tolerance;
+  no records were reset or serviced.
+- After closed-cowl LOW/Auto Lean cruise at approximately 1723/1737 RPM and
+  27.2/27.1 inHg stabilized for five minutes, 96 samples averaged 139.1 mph
+  IAS while altitude rose about 41 ft/min, at roughly 22,200 lb and 3,400 ft.
+  The earlier 146.54-mph observation used approximately 20,500 lb and 2,400 ft;
+  the two are not precisely matched. The approximate 134-mph chart value is
+  a provisional reference. This result is sufficiently close for the current
+  working baseline; no additional drag adjustment is justified by it alone.
+- At about 2200 RPM / 30 inHg, each propeller reduction produced an
+  approximately 100-120 RPM drop and increased blade angle; RPM recovered.
+  This is a limited response check, not full governor certification.
+- At approximately 7550 ft, 2200 RPM / 23.1 inHg in LOW, each engine was
+  selected HIGH individually: MP rose to about 30.0/29.9 inHg and indicated
+  shaft power to about 625/624 HP from 400 HP. Both returned to LOW with MP
+  about 23.0 inHg. Native active-gear readbacks stayed zero; do not treat them
+  as proof of the custom blower selection. CHT was approximately 204 C.
+- The copilot altimeter remained at zero and 29.92; read-only SimConnect
+  showed indexed altitude 1 about 3225 ft and indexed altitude 2 zero. Both
+  LoVis aircraft folders lack cockpit.cfg, a likely cause pending verification.
+  The imported Pennsylvania Central DC-3 Classic also showed zero for
+  indexed altitude 2, and the pilot reported no response from the copilot
+  altimeter. The stock DC-3 cockpit.cfg defines two independent altimeters;
+  a byte-identical complete configuration is now a candidate for both LoVis
+  aircraft. Verify both altimeters and other cockpit indications after install.
+  After installation, the pilot reported the DC-3 copilot altimeter working;
+  a ground snapshot showed both indexed altitudes at 25.13 ft with both
+  pressure settings at 29.92 inHg. The pilot also reported that the copilot
+  pressure adjustment worked independently. The pilot reported the C-47
+  check worked as well; both indexed ground altitudes read 27.12 ft.
+  The pilot reported separate DC-3 and C-47 aircraft tiles with their
+  respective paints after the gallery-grouping change.
+  The earlier radar-needle animation correction was passenger-only; the cargo
+  model still had the competing barometric animation. A build correction now
+  removes that channel across all local cockpit LOD00 models, but does not fix
+  or explain the zero native second-altimeter readback. Live checks are pending.
+- Civilian cockpit candidate: the pilot reported the blower warning placard
+  acceptable, but the original securing wires and pilot oxygen placard needed
+  revision. Inspect the revised wires and red oxygen INOPERATIVE tags at both
+  regulators after installation. Verify both civilian selectors
+  stay LOW and that the C-47 retains LOW/HIGH without the new placards or wires.
+  Inspect both Classic and Retrofit as available. The oxygen placard represents
+  the intended unavailable configuration. The new C-47 Classic normal
+  oxygen model explicitly disables civilian supply; verify the NOT FITTED
+  readbacks using the normal oxygen checks above.
+- Fire warning panel candidate: with DC power, the test button should illuminate
+  both engine lamps only while pressed, without injecting a fire or changing
+  records. The initial plate was visible, but its button and lamps were not.
+  The first revision made the controls and lettering visible, but the test
+  button did not respond and its component and mouserect were absent in the
+  cockpit debugger. After the component hierarchy was corrected and installed,
+  the pilot reported that the button and lamps work in the Classic DC-3 and
+  C-47; the C-47 lamps go out on release. Confirm DC-3 release behavior and
+  button appearance. Retrofit remains deferred until Classic is complete.
+  The revised, enlarged lettering needs visual confirmation after installation.
+  Actual fire-indication validation requires separate approval;
+  no fault injection is authorized by this visual and lamp-test check.
+- Duckworks tooltips: the pilot reported the labels working again after the
+  broader English-literal update in the Classic DC-3 and C-47. Retrofit
+  checks remain deferred until Classic is complete.
+- Throttle animation: the pilot observed slower throttle-lever movement than
+  the Bravo propeller and mixture levers. After installation of the visual
+  animation-speed change, the pilot reported that the Classic update works well.
+- The pilot reported satisfactory Sperry rudder and aileron operation.
+  The recorder captured 1651 engaged samples; six sampled rudder inputs
+  reached at least 95%, peaking at 99.7%. Those samples alone do not establish
+  a fault or characterize the pilot's maneuver.
+- Airborne sampled CHT peaked at 208.6/209.0 C and oil at 89.0/85.8 C.
+  The pilot landed and parked; at shutdown RPM and combustion were zero,
+  CHT about 158/146 C, and native engine failures zero. Existing PROP bits
+  remained 1/1 and prop health 98.93/98.93%; no records were changed.
+
+MATCHED LONG-RANGE CRUISE INVESTIGATION (2026-12-02 UTC)
+- FLIGHT HOLD: the subsequently approved native ground-contact correction
+  must first pass pilot-operated ground turning/braking/locked-tracking
+  checks. Do not spend another flight validating cruise before that gate.
+- NEXT APPROVED COMPARISON: after shutdown and verified MSFS exit, pilot
+  approved parasite_drag_scalar 1.00 -> 1.15. This is the only active
+  configuration change; engine/METO/mixture/physical-prop settings and
+  caster friction 0.2 are retained. Live validation remains pending.
+  Compare settled CLOSED-cowl 1,700-RPM / 27-inHg Auto Lean cruise near
+  the previous 20,500-lb, 2,400-ft, +21-C point, alongside normal takeoff
+  and climb. Previous CLOSED-cowl mean was 146.54 MPH IAS / 742.47 HP total.
+  Do not treat the chart's unqualified 134 IAS as an exact acceptance limit.
+  The pilot operates the aircraft; CART startup and no fault/service changes.
+  Oswald-paper Table 1 supports the nominal cruise-polar comparison, but
+  estimated maximum L/D falls 14.59 -> 13.61 versus reference 14.7.
+  Normal climb/overall efficiency is a required tradeoff check, not optional.
+  FTM-Complete.pdf, PDF 7 / FTM 1.7, recommends waiting at least five minutes
+  after reaching cruise conditions/settings before taking trend readings.
+  Apply that stabilization period to the next comparison, when practical.
+  PDF 75 / FTM 2.8 specifies CLOSED cowls and AUTO LEAN for cruise.
+  PDF 2 / FTM 1.2 explicitly treats settings/speeds as training targets,
+  not universal values. Its SHIP-start and 42-inHg takeoff examples do not
+  replace the approved CART procedure or selected engine rating references.
+- Pilot supplied a long-range chart and selected 1,700 RPM / 27 inHg Auto Lean.
+  At 20,543 lb and about 2,364 ft, 478 settled TRAIL-cowl samples over
+  259 seconds averaged 143.05 MPH IAS, net altitude trend -1.20 ft/min,
+  1,714 RPM / 26.913 inHg and 741.82 HP total shaft power. Native total
+  fuel flow 61.91-61.94 GPH agrees closely with the chart's 61-GPH point.
+  Chart target IAS 134 is provisionally interpreted as MPH; chart conditions
+  and installation are not fully established.
+- Pilot then closed both cowl flaps. 164 samples over 89 seconds averaged
+  146.54 MPH IAS, net climb +13.40 ft/min, essentially unchanged power
+  (742.47 HP). Native cowl positions both verified 0%. Closure increased
+  speed about 3.5 MPH; a descent or increased horsepower does not explain it.
+- Screenshot modern propeller absorbed power agrees with shaft power;
+  total thrust power 588.7 HP / absorbed power 741.1 HP = 79.44%.
+  The 554-HP/1,348-lb summary is legacy propulsive data, not shaft output
+  or the modern force used for this comparison.
+- NACA TN 3088 Figure 4 shows a several-MPH real indicated/calibrated
+  airspeed difference near this point. The literal chart IAS difference
+  must not all be attributed to aerodynamic error. Sustained cruise
+  performance remains unresolved, with effective clean-drag calibration
+  the leading comparison hypothesis, not a proven root cause.
+- Detailed findings, source checks and bounded drag sensitivity are in
+  LoVis DC-3 Airframe Reference Review.txt. No live-package changes,
+  assistant control operations, fault injection or servicing were made.
+- Landing confirmed read-only at 03:38:31 UTC: on ground, effectively
+  stationary, parking brake set; engines still idling at 642/604 RPM.
+  Oil 67.8/66.0 C, CHT 188.8/184.4 C, both engine fault bitfields zero.
+  SHIP on, CART off, bus 24.70 V. Shutdown has not yet been observed.
+- Pilot shutdown confirmed at 03:40:07 UTC: both RPM and combustion zero,
+  SHIP/CART/external power off, native bus 0 V, parking brake set.
+  Both engine fault bitfields zero, reserve 90.23%, maintenance owner ready
+  code 2 / stop reason 0. Oil 46.9/46.2 C, CHT 163.2/159.1 C.
+  Read-only recorder explicitly stopped after this confirmation; retained
+  correction-validation-20261202.jsonl includes startup through shutdown.
+  No assistant control operation, servicing or fault injection occurred.
+
+NATIVE GROUND-CONTACT CORRECTION / GROUND-ONLY GATE (2026-12-02 UTC)
+- Pilot approved explicit stopped-steering support and compliant native
+  contacts after review of the pasted steering advice. Source/installed
+  backups and complete pre-deployment package hash inventory were retained.
+- Failed taxi subwindow 02:52:12.112-02:52:16.988: 10 samples, brakes zero,
+  rudder zero, tailwheel unlocked, Sperry disengaged, engine faults zero.
+  Mean engine power 57.6/431.1 HP, RPM 1206/1527, both beta at 16 degrees.
+  Heading 150.38 -> 148.89 degrees while speed rose 1.43 -> 7.39 mph.
+  Available asymmetric power did not produce useful turning; the caster
+  moved, so a fixed/locked wheel or Sperry ownership is not demonstrated.
+- New contacts follow the SDK Wheels And Contact Points guidance:
+  enable_high_accuracy_integration=1, gear flex=0.00005 ft/lb,
+  damping=200 lb/(ft/s), rolling stickiness=0.5, nominal taxi weight 20000 lb.
+  Slip thresholds lateral/steering/longitudinal = 5/10/20 ft/s.
+  allow_stopped_steering=1; unchanged point.0 steering180, geometry, lock,
+  caster speed limits20/40, friction0.2/1, engine/prop, flight yaw and
+  cruise parasite scalar1.15. No artificial yaw/rudder/brake assistance.
+- Use CART startup. Pilot chooses safe throttle and taxi movement.
+  Before flight, verify sustained useful left AND right turns with unlocked
+  tailwheel, no rudder/brake input and opposite engine truly near idle.
+  Record actual RPM/power rather than assuming cockpit throttle percentage
+  proves idle. The pilot-provided DC-3 taxi account describes normal taxi at
+  about 800-1000 RPM and an adjustment of about 100-200 RPM to start or stop
+  a turn, with modest brake use. These are practical operating references,
+  not an exact fixed yaw-rate specification. Do not accelerate above 5.8 mph
+  or force a power setting merely to reach a target; stop if handling is unsafe.
+  https://www.douglasdc3.com/dc3taxi/dc3taxi.htm
+- Verify normal brake response, parking-brake holding and locked straight
+  tracking without excessive sliding, bouncing or drift. The model changes
+  ground friction and can affect the takeoff/landing roll even though no
+  airborne aerodynamic setting changed in this correction.
+  If any ground check fails, keep flight testing on hold and investigate
+  wheel/contact debug forces; do not promote deployment as a handling pass.
+- 2026-12-03 UTC pilot comparison: pilot reported little improvement in
+  either direction. On the initial left attempt, from 01:39:51.820 to
+  01:39:56.181, tailwheel unlocked, rudder and brakes zero: heading
+  121.13 -> 119.50 degrees while speed rose 0.40 -> 6.62 mph. Left
+  engine stayed near 1115-1118 RPM / 74-75 HP while right rose from
+  1653 RPM / 339 HP to 1966 RPM / 592 HP. This is not a useful sustained
+  brake-free turn, and the left engine was not established at true idle.
+  Later turning used substantial differential braking, with speed reaching
+  about 16.1 mph; it is not a clean brake-free comparison. Do not repeat
+  high-power pivots or infer that the native-contact correction passed.
+  Aircraft subsequently stopped with parking brake set; flight remains held.
+  Read-only trace: ground-contact-validation-20261203.jsonl in session files.
+- Wheels debug screenshots: all three wheel compression readings were about
+  33-36%; one screenshot showed 98.8% of aircraft weight on the wheels and
+  no reported skidding. These are individual snapshots, not a measured force
+  history during a controlled turn. The unbraked tailwheel reports 0% brake;
+  the two main wheels showed 30% with full brake input. The configured
+  toe_brakes_scale is 0.3, a plausible explanation for that numerical match,
+  not a measurement of actual stopping effectiveness.
+- The legacy weight/balance display showed 20,866 lb and loaded CG 12.33%
+  MAC, within its displayed 11-27% range. The wheel debug screen separately
+  flagged current CG height 6.62 ft versus configured static height 9.50 ft.
+  The static value is inherited from Duckworks; the SDK links it to on-ground
+  checks, not specifically taxi yaw. Neither display establishes a cause for
+  the steering issue or justifies changing CG or static height on its own.
+- Pilot approved one-setting comparison after simulator exit: change
+  ground_new_contact_model_up_to_speed_lateral_steering from 10 to 1.5 ft/s.
+  An MSFS developer reported that high values suppressed torque-related
+  turning in an older simulator version. This is a targeted hypothesis, not a
+  documented DC-3 value or proven fix:
+  https://devsupport.flightsimulator.com/t/new-ground-physics-handling-issues/8800
+  Retain all other contact, engine/prop, brake, flight yaw and drag settings.
+  Compare safely at low speed without forcing power; record each direction
+  separately, including true idle, brake and rudder inputs. Check normal
+  braking and locked tracking before flight. Ground stability in crosswind,
+  takeoff and landing may change; a parked or taxi check alone cannot certify it.
+- Follow-up 1.5 comparison, 2026-12-03 UTC: pilot reported better response
+  with brakes but still little differential-power steering. The initial
+  brake-free left run from 02:02:53.127 to 02:03:00.195 turned -2.25 degrees
+  over 7.07 seconds as speed increased 0.12 -> 6.40 mph. Left RPM stayed
+  about 1057-1059 and right rose from 1072 to 1845; right shaft power rose
+  from 66 to 467 HP. These are transient throttle/power conditions, not
+  precisely matched to the prior trial or proof of engine idle.
+  Later turns used substantial differential braking, with left power reaching
+  about 880 HP while moving slowly. This is not a brake-free comparison.
+  Do not repeat high-power braked pivots; flight stays on hold.
+  A subsequent parked snapshot had engines running, parking brake set, no
+  active engine failure or fault bits, oil 71.6/71.7 C and CHT 184.9/172.1 C.
+  Read-only trace: lateral-steering-15-validation-20261203.jsonl in session files.
+  The 1.5 trial is not accepted as a differential-steering fix.
+  Following the unsuccessful comparison, the pilot approved restoring the
+  lateral/steering threshold to 10 ft/s. The source and installed flight model
+  now use 10 ft/s; other contact settings are unchanged.
+- Pilot-provided parked DevMode engine screenshots: at 981/1051 RPM the
+  modern propeller model displayed 452.4/522.0 lb thrust. At 981/1233 RPM
+  it displayed 452.0/715.9 lb, a 263.9-lb differential. Both blade angles
+  were 16 degrees. This establishes an asymmetric modern thrust indication
+  at a modest stationary setting, not the actual wheel contact forces or a
+  dynamic turning result. Do not equate the separate legacy total-thrust
+  summary or PROP THRUST telemetry with this modern force.
+- For a video-free diagnostic, the optional read-only TaxiDetail trace now
+  also samples body velocities, yaw rate, wheel RPM and each of the three
+  wheel contact points' ground/skid indications. During this check, the
+  tailwheel steer angle changed from about -4.9 to +2.2 degrees while moving,
+  then changed further while braking and nearly stopped. This supports that
+  the caster moved and argues against a continuously locked tailwheel in this
+  run. All three skid indicators stayed at zero, but they are not force
+  measurements and do not prove the tires did not scrub.
+- Pilot-operated check on the restored 10-ft/s baseline, 2026-12-03 UTC:
+  with tailwheel unlocked, parking brake off, and both toe brakes at zero,
+  left pilot throttle rose from 0.161 to 0.297 while right stayed at 0.141.
+  From 02:35:02.332 to 02:35:07.786, native throttles were 19.6-20.2%/9.6%,
+  RPM rose 1078->1380/1022->1023, and brake power 115->178/57 HP. Heading
+  changed 121.12->122.54 degrees (+1.42) as speed rose 1.35->4.78 mph.
+  After the left throttle was reduced, heading continued to 124.11 and speed
+  6.95 mph. The right throttle was then raised to 29.8% while already moving
+  at 7.71 mph; this does not isolate a right-power turn. Speed peaked at
+  14.28 mph before braking. The planned 5.8-mph limit was exceeded, so this
+  is not a matched left/right comparison or a handling pass. Contact skid
+  indicators remained zero, but do not measure tire force or prove absence
+  of scrub. Aircraft was subsequently parked, braked and locked with engine
+  fault bits clear. This was not a matched left/right comparison or a handling
+  pass; do not repeat it.
+- Pilot-provided DevMode Ground screenshot (2026-12-03): all three wheel
+  contacts reported HasGnd=1. Displayed GndForce was 21,221 lb at the tailwheel
+  and 89,561/93,121 lb at the mains (203,903 lb total); MaxComp was
+  0.21/1.76/1.76 ft. This is roughly 9.8 times the earlier displayed 20,866-lb
+  aircraft weight. The single frame does not establish motion/acceleration or
+  loading context and is not a calibrated diagnosis, but is a strong reason to
+  test the added native-contact bundle against the earlier configuration.
+- Pilot approved a source rollback of the eight added settings as one bundle:
+  remove allow_stopped_steering, enable_high_accuracy_integration and the six
+  ground_new_contact_model_* settings. Preserve point.0=180, caster friction
+  0.2/1, contact geometry, brakes, hydraulic operation, engine/prop settings
+  and flight yaw. This removes later contact overrides but does not restore the
+  entire configuration from the 2026-11-28 unlocked-turning/locked-tracking
+  check; it tests a regression hypothesis, not a guaranteed fix. The matching
+  source/installed flight model was deployed with MSFS closed.
+- Rollback taxi check (2026-12-03 UTC): the pilot reported no improvement.
+  During the left attempt, with brakes and rudder at zero and the tailwheel
+  unlocked, heading changed 122.86 to 121.59 degrees as speed rose from 2.03
+  to 5.65 mph. The right-power attempt reached about 11.23 mph and 2617 RPM;
+  it exceeded the 5.8-mph limit and is not an acceptable low-speed comparison.
+  Do not repeat high-power taxi maneuvers. Aircraft was subsequently parked
+  with the brake set and tailwheel locked; the read-only recorder was stopped.
+  Trace: contact-rollback-taxi-20261203.jsonl in session files.
+  The earlier 2026-11-28 report confirmed unlocked turning and locked tracking,
+  but did not establish satisfactory differential-power-only turns. It preceded
+  native configuration consolidation; do not treat it as a proven matched
+  differential-power baseline.
+- Pilot-provided DC-3 taxi account: differential power is the primary means
+  of ordinary taxi control and a 100-200 RPM adjustment normally starts or
+  stops a turn. In the rollback trace, RPM split rose from 111 to 174 over
+  0.55 seconds while heading changed 122.79 to 122.73 degrees and speed rose
+  2.84 to 3.18 mph; the split was transient, so this interval alone does not
+  establish the response to a sustained 100-200 RPM adjustment. The pilot's
+  overall unchanged-handling report remains the relevant outcome.
+- Additional pilot-supplied benchmarks describe gentle differential-power turns
+  with the inside engine around 700-800 RPM and modest outside-engine RPM,
+  including a 200-400 RPM split and an approximate 75-120-ft centerline radius.
+  Treat these figures as provisional guidance, not independently verified
+  performance limits. The supplied 5.8-9.2-mph example exceeds this project's
+  5.8-mph ground-test limit; do not increase speed or force power to reproduce
+  an illustrative turn rate or radius. Real operating conditions may vary.
+- The pilot highlighted a possible increase in turn response as the tailwheel
+  swivels beyond 15-20 degrees. In the latest left attempt, recorded tailwheel
+  angle reached only 3.64 degrees before speed reached 5.65 mph. This is a
+  useful observation but neither establishes that a threshold exists nor
+  proves tailwheel resistance caused the weak turn.
+- Pilot approved restoring the previous contact bundle with rolling stickiness
+  reduced from 0.5 to 0.2. The SDK describes this setting as reducing sideways
+  wheel friction due to rolling; 0.2 is a provisional simulator choice, not
+  a proven correction. The earlier high wheel-force screenshot is unresolved.
+  Keep flight on hold; crosswind, braking and takeoff/landing behavior may
+  change. Preserve the previous package as a rollback and do not demand a
+  high-power or above-5.8-mph taxi maneuver.
+- Candidate ground observation (2026-12-03 UTC): the pilot reported nearly no
+  turn without braking. With tailwheel unlocked, rudder and brakes zero,
+  heading changed 120.02 to 118.24 degrees while speed rose 1.71 to 5.33
+  mph and RPM changed from 920/1070 to 921/1371. Tailwheel angle was
+  approximately 3.4 to 2.2 degrees at those samples; later it reached 76.1
+  degrees during braking. These samples do not establish the proposed
+  15-20-degree effect or isolate the source of resistance. Candidate not
+  accepted as a taxi correction; flight remains on hold. Read-only trace:
+  contact-stickiness-02-taxi-20261203.jsonl in session files.
+- Read-only force diagnostic, 2026-12-03 UTC: the pilot reported no turn.
+  At approximately 1010/887 RPM, the Engines debug display showed modern
+  propeller thrust of approximately 469/362 lb while rolling; the nearest
+  telemetry samples show 4.6-4.9 mph and yaw rates of 0.26-0.37 degrees
+  per second, with tailwheel unlocked and brakes released. This establishes
+  a dynamic thrust difference, not the individual contact forces. The Wheels
+  display's force labels and percentages are not yet sufficiently documented
+  to calculate an applied wheel moment from them.
+  The recorder reached 6.89 mph before the aircraft was stopped, exceeding
+  the 5.8-mph limit. The aircraft was subsequently parked with brake set.
+  Do not repeat this over-speed interval. The result is not a handling pass
+  and does not identify a proven corrective setting. Read-only trace:
+  taxi-force-diagnostic-20261203.jsonl in session files.
+- The pilot reported the tail lifting during braking near 5.8 mph. In the
+  most recent trace, both brake inputs reached 100% and the tail contact
+  reported off-ground at 4.27 mph during a stop that began above 5.8 mph.
+  Two further off-ground samples occurred near a stop. Contact flags alone
+  do not measure tail height or establish the response to gentle braking.
+  The earlier displayed loaded CG was 12.33% MAC, within the displayed
+  11-27% range but near its forward end. Weight distribution and braking
+  intensity both warrant investigation; do not change CG or brakes based
+  on this observation alone.
+- The pilot supplied NTSB report AAR-78-10, which quotes the flight manual
+  for that particular 26,900-lb DC-3 as calling 20-23% MAC ideal within its
+  11-28% envelope. The LoVis model currently specifies 11-27% MAC. For a
+  representative ground-handling check, the pilot may load within the
+  simulator's limits to approximately 21-22% MAC and record actual weight
+  and CG; do not alter the configured empty CG or claim this is a universal
+  limit. The earlier approximately 12.33% MAC run is not a matched baseline
+  for an aft-loaded comparison, especially with the new friction candidate.
+  https://www.ntsb.gov/investigations/AccidentReports/Reports/AAR7810.pdf
+- Pilot approved one additional native candidate: reduce
+  ground_high_speed_otherwheel_static_friction_scalar from 1.0 to 0.5,
+  retaining the other contact, engine, brake, aerodynamic and CG settings.
+  The SDK describes this as a high-speed lateral-friction scalar; whether
+  it affects taxi turning below 5.8 mph is unknown. It could reduce lateral
+  stability on takeoff, landing and in crosswinds. This is an experiment,
+  not a demonstrated solution; restore 1.0 to roll back. Ground handling and
+  the reported brake-related tail lift remain open; flight remains on hold.
+- Aft-loaded candidate check: pilot restored the earlier displayed 13.20%
+  empty-CG baseline and reported 21.37% loaded CG at 22,485 lb. During the
+  unlocked, brake-free interval, heading changed 119.91 to 122.15 degrees
+  as speed rose from 0.93 to 5.12 mph; engine RPM rose from 997/995 to
+  1261/997. The pilot reported only a minor turn. This does not pass the
+  ground-handling gate and does not isolate loading from the friction change.
+  At 0.30 mph with both brake-position readings at 100%, tail contact was
+  absent for one recorded sample; the pilot reported a less pronounced
+  lift and thought full braking likely contributed. The contact flag does
+  not quantify tail height. The aircraft was subsequently parked.
+  Trace: main-wheel-05-aft-load-20261203.jsonl in session files.
+- After reporting worse handling, the pilot approved restoring the exact
+  pre-contact-trial flight model: remove the eight added contact settings
+  and restore main-wheel friction to 1.0. The earlier test of this ground
+  configuration did not improve the pilot's assessment; rollback undoes
+  unaccepted changes but is not a steering fix. Normal braking and tail lift
+  remain unresolved; flight remains on hold.
+- Offline kinematic check of the stickiness-0.2 candidate trace: using the
+  configured empty CG at
+  -20.3 ft and tailwheel at -55.53 ft gives an approximate 35.23-ft moment
+  arm. Before braking, yaw rate -0.0082 rad/s and forward velocity 7.65 ft/s
+  imply a tailwheel path angle of about 2.2 degrees, matching the measured
+  2.2 degrees. During braking, yaw rate -0.1405 rad/s and forward velocity
+  1.29 ft/s imply about 75.4 degrees versus 74.8 measured; lateral body
+  velocity was 0.37 ft/s, so this is only an approximation. The large swivel
+  follows the sharp change in aircraft motion; these two samples do not show
+  that a 15-20-degree threshold must be crossed before the aircraft can turn.
+  Nor do they measure wheel resistance or prove the caster is frictionless.
+  The pre-braking 5.70-mph sample had yaw rate about 0.62 degrees per second,
+  corresponding to an instantaneous path-radius estimate of about 760 ft.
+  This is a transient estimate, not a measured steady-turn radius.
+- The pilot supplied the DevSupport report on free-caster limits. Its aircraft
+  developer reply clarifies that min/max_castering_angle control the speed-
+  dependent high-speed range; at low speed, the contact-point steering value
+  defines the free-caster range. The current SDK note says 180 enables a full
+  360-degree free wheel, while a value such as 90 can provide a limited free
+  caster. Keep point.0=180 for this approved rollback; changing that range is a
+  separate experiment and is not included.
+  https://devsupport.flightsimulator.com/t/max-castering-angle-not-working-as-expected-with-free-castering-tailwheel/17956
+- The pilot also supplied the Denarq Twin Beech reference. Its Flightsim.to
+  description advertises an optional "new true free castering wheel." The
+  author's public post says MSFS cannot accurately model a free-castering
+  tailwheel; their approximation favors low-speed behavior but restricts
+  movement above about 17.3-23 mph and offers separate free-castering and
+  steering variants. This is aircraft-specific prior art, not a validated
+  DC-3 setting. No files or settings were copied; consider it only as a
+  separately approved future experiment.
+  https://flightsim.to/addon/51532/denarq-twin-beech
+  https://forums.flightsimulator.com/t/denarq-twin-beech-beech-18-improvements-mod-for-msfs-2020-and-2024-new-update-aug2025/581074/958
+  https://docs.flightsimulator.com/msfs2024/flighting/samples-tutorials/tutorials/tuning-the-flight-model/wheels-and-contact-points/
+
+PILOT-APPROVED SPERRY RUDDER CAP REMOVAL (2026-12-02 UTC)
+- Pilot rejected the unverified additional5-degree heading-error clip and
+  approximately42% target cap. Both are removed; normal hydraulic authority,
+  feedback, yaw damping, native stops and speed-valve travel rate remain.
+- Pilot explicitly chose independent course/bank channels, not automatic
+  aileron coupling. For large turns use the bank knob with slow, smooth
+  course-knob movement, as manufacturer printed52/PDF8 describes.
+  Do not perform another large course-only turn to force rudder saturation.
+- Selected references, alignment/engagement checks, manual override,
+  blue-lever release and trim handling are unchanged. The separate5-degree
+  card-alignment guard is not the removed in-flight command limiter.
+- Regression checks both turn directions, independent bank input, restored
+  normal rudder authority, feedback recovery and manual release. Its
+  fixed-attitude60-degree command is an offline test, not a flight procedure.
+  All24 focused Sperry regressions passed after removal; the new behavior
+  has not been flight-tested.
+  Numerical servo calibration and the trim-associated disconnect remain
+  unvalidated; the previous bounded-rudder flight describes the old version.
+- Ground-contact and cruise-drag configurations are retained. The ground-only
+  turning/braking/locked-tracking gate still precedes any flight validation.
+
+ENGINE / PROPELLER FOLLOW-UP (CLASSIC; GROUND CHECKS PARTIALLY COMPLETE)
+- FAA TCDS A-669 lists the relevant DC-3 ratings as maximum continuous
+  1,050 HP at 2,550 RPM / 41.5 inHg and takeoff 1,200 HP at
+  2,700 RPM / 48.0 inHg (https://www.douglasdc3.com/faa/a-669.pdf).
+- The installed test candidate retains the tested 11.5-ft propeller geometry,
+  16:9 reduction ratio, 2,700-RPM friction endpoint and efficiency table. It
+  adds one provisional friction-table knot at 2,550 RPM to investigate the
+  approximately 996-1,000 HP previously observed at the rated METO point.
+- METO candidate check (2026-12-01): on the ground at about 27 ft and 15 C,
+  low blower, DevMode showed 2,545/2,546 RPM and 1,052/1,055 HP; read-only
+  telemetry captured 2,555.8/2,543.1 RPM and 41.55/41.62 inHg. Native mixture
+  lever read 65.21% and ratio 0.07391 on both engines; the pilot confirmed
+  Auto Rich was selected. The point matched the 1,050-HP rating closely at
+  that measured mixture state.
+  CHT was 229.5/229.7 C, oil temperature 92.1/92.9 C and oil pressure about
+  86 PSI. The 2,700 / 48.0-inHg point was not repeated; it was previously
+  observed near 1,198 HP and the candidate preserves its 2,700-RPM friction
+  endpoint.
+- The pilot reports completing the RIGHT-BOTH-LEFT-BOTH magneto check during
+  each run-up and considers it good. Numerical RPM drops were not captured in
+  this session; the draft's values remain references, not hard limits.
+- Final run-up recheck (2026-12-01): read-only telemetry at about 1,710/1,717
+  RPM and 29.90/29.86 inHg showed oil pressure 81.8 PSI, oil temperature
+  85.3/85.4 C and CHT 195.5/194.9 C. The pilot reported both engines running
+  smoothly; no new failure indication appeared.
+- Carb-heat ground response (2026-12-01): each engine was checked separately
+  at low blower and about 20.6-20.9 inHg. On Engine 1, carb temperature rose
+  from 5.8 to 29.4 C and RPM fell from 1,751 to 1,642; after COLD, RPM returned
+  to 1,742 and carb temperature to 5.8 C. On Engine 2, temperature rose from
+  5.8 to 29.4 C and RPM fell from 1,730 to 1,632; after COLD, RPM returned to
+  1,718 and temperature to 5.8 C. Manifold pressure remained essentially
+  constant and the other engine was unchanged during each hot sample. No new
+  failure indication appeared. This demonstrates ground heat response and
+  recovery, not flight effectiveness or a formal RPM-drop limit.
+- LOW/HIGH/LOW blower selection check (2026-12-01): at about 1,700 RPM /
+  30 inHg, the pilot selected HIGH on each engine separately and returned to
+  LOW. Engine 1 in HIGH read 1,709 RPM / 31.05 inHg; Engine 2 in HIGH read
+  1,717 RPM / 29.81 inHg. LOW recovery was 1,710 / 1,717 RPM and
+  29.90 / 29.86 inHg. Manifold pressure stayed below 34 inHg and no new
+  failure indication appeared. Throttle settings were not matched across the
+  LOW/HIGH samples, so this confirms selection and safe ground response at the
+  tested setting, not a quantified boost or power increase. Native
+  SUPERCHARGER ACTIVE GEAR remained 0 in the snapshots; expected indication
+  behavior is unresolved. Flight/high-altitude blower performance remains
+  pending.
+- Normal ground prop-control range check (2026-12-01), at about 1,720 RPM /
+  20.5 inHg, with one engine changed at a time: both engines moved from about
+  16-degree blade angle at full-forward to the 45-degree coarse stop at
+  full-aft, then recovered to about 16 degrees. Engine 1: 1,719 / 967 RPM
+  (engine / prop) forward, 1,009 / 568 at coarse stop, and 1,724 / 970 on
+  recovery. Engine 2: 1,719 / 967 forward, 1,016 / 571 at coarse stop, and
+  1,711 / 962 on recovery. Reduction remained about 1.778; feather indications
+  stayed off. Oil pressure fell to about 55 PSI at the low governed RPM and
+  recovered to about 87 PSI at full-forward. This confirms observed ground
+  range and recovery, not flight governor certification.
+- Prior brief full power reached about 237 CHT; the METO point reached about
+  230 CHT. The older 232 C reference has unconfirmed applicability to this
+  installed engine and is not an approved limit. Avoid prolonged static
+  high-power operation. The flight observations below cover limited normal
+  conditions, not all engine operating conditions. No fault or maintenance-state
+  changes are part of these tests.
+- Classic flight observations (2026-12-02 UTC; pilot-operated):
+  Auto Lean at about 2,200 RPM / 30 inHg reduced native brake power from
+  roughly 490-500 HP per engine to 181 HP; the pilot reported speed falling
+  below 100 MPH. Auto Rich restored about 483/478 HP at similar MP/RPM.
+  This isolates a strong mixture-related power-loss concern, not a calibrated
+  mixture performance test. Do not repeat the slowdown solely for evidence.
+  With carb heat returned COLD, power rose from 466/462 to 494/489 HP with
+  similar MP/RPM; carb temperature fell from 20.3 to 9.7 C and ice stayed 0.
+  Cruise reached about 158-160 MPH indicated; pilot-reported weight was
+  20,519 lb with no wind. Oil temperature eased to about 74-75 C.
+  Left prop reduction/return: about 2,217 -> 2,061 -> 2,217 RPM, with beta
+  31.2 degrees at reduced RPM and 28.7 on recovery. Right: about
+  2,225 -> 2,086 -> 2,219 RPM, beta 30.5 -> 28.3 degrees. Oil pressure
+  remained about 84-85 PSI; feathering was not used and fault bits stayed 0.
+  These are limited flight governing responses, not full governor certification.
+  Climb in LOW at about 34.5 inHg / 2,230 RPM showed CHT about 190-200 C
+  and oil about 74-79 C through the sampled climb/level-off points.
+  LOW/HIGH/LOW checks near 7,600-8,000 indicated feet: Engine 1 HIGH initially
+  raised MP from 30.4 to 40.3 inHg and power to 607 HP; native throttle
+  readback changed, so this is not a fixed-native-throttle comparison.
+  Pilot reduced MP to 30.24 inHg in HIGH; returning LOW gave 23.29 inHg.
+  Engine 2 was reduced to 23.40 inHg in LOW before HIGH; HIGH gave 30.41
+  inHg and power 193 -> 362 HP at about 2,248 RPM. Returning LOW gave
+  23.21 inHg. Oil was about 79-80 C and CHT about 200 C in the HIGH samples.
+  Native active gear still read 0 despite custom HIGH and observed boost
+  response; that diagnostic remains unresolved. Fault bits stayed clear.
+  At 01:10:08 UTC, both blowers were LOW and MP restored to 29.87/29.87 inHg.
+  Sperry turned with repeated near-full rudder: 12 of 120 sampled inputs
+  exceeded 95%, peak 99.9%. Treat this as an unresolved AP control issue.
+  The pilot reported a trim-associated disconnect, not independently isolated.
+  A subsequent disengaged pitch-knob sweep changed the reference from -19.5
+  to -0.5 degrees with elevator input 0 and initially unchanged trim; later
+  trim changes were observed. No disengaged elevator drive was demonstrated.
+  Landing confirmed at 01:25:21 UTC: on ground, parking brake set, both
+  engines about 1,030 RPM, LOW blowers, native engine failures and fault bits
+  clear. Post-shutdown at 01:26:41 UTC: both RPM 0, CART/SHIP off, bus 0 V,
+  readiness 2/stop reason 0, engine fault bits 0/0, engine health
+  99.893/99.892%, prop health 100/100%, oil 28.584/28.585 gal, hydraulic
+  maintenance fluid 100%. Recording was stopped after shutdown verification;
+  the session flight-validation-20261201.jsonl trace is retained. This
+  snapshot does not prove persistence across reload or all system fault states.
+
+POST-FLIGHT INVESTIGATION (2026-12-02 UTC; OFFLINE, NO DEPLOYMENT)
+- Auto Lean regression: the installed engines.cfg is byte-identical to
+  tools/candidates/meto-rating-1050-fit/engines.cfg (SHA-256
+  AB17C74534078ED980D24AEAB9C67B54DE4589FBF9F5A37E38C19FE1AA345534).
+  It again contains use_intake_density_on_mixture=1,
+  mixture_lever_to_ratio_table=0:0.025, 1:0.10 and use_volumetric_fuel_flow=1.
+  The previously flight-tested no-table comparison omitted all three and
+  supported both CART startup and materially improved Auto Lean power. Later
+  engine-power candidates did not carry that mixture comparison forward.
+  Across this flight's rich/lean/rich windows, average native throttle stayed
+  40.07%/39.81% and MP stayed near 30 inHg. Rich averaged 482/478 HP,
+  Lean 191/189 HP, and recovered Rich 482/477 HP. Carb temperature stayed near
+  20.4 C, so changing carb heat does not explain this comparison.
+  The linear table maps the approximately 25.6% Lean command to ratio 0.0442,
+  matching recorded ratios; Rich was 0.0588. Individual contributions of the
+  density and fuel-flow flags have not been isolated in flight.
+  Proposed correction: carry the previously successful mixture configuration
+  into the tested METO/prop baseline, not roll back the whole engine file.
+  Reconcile canonical source and installed candidate before any later build.
+  Startup, Rich/Lean power and rating outputs need focused live revalidation;
+  unchanged friction/geometry values do not guarantee unchanged horsepower
+  when mixture interpretation changes.
+- Sperry saturation: reconstructing course from the published follow-up and
+  measured rudder input gives 228 -> 279 degrees over roughly ten seconds,
+  with bank command 0. Rudder exceeded 95% in 12 consecutive samples
+  (00:43:23.85-00:43:35.35 UTC), peaking at 99.94%.
+  Controller demand is heading error / 12 minus yaw-rate damping, limited
+  only to full available hydraulic authority. A large heading demand can
+  therefore command full rudder without an accompanying bank command.
+  An offline fixed-heading 51-degree demand reached >99% at speed settings
+  1 and 3: reducing the speed dial changes rate, not the final authority cap.
+  This reproduces the saturation mechanism, not real aircraft turn dynamics.
+  Controller authority/turn-command shaping requires review before retuning.
+  The disengaged controller issued no servo events during an offline pitch
+  sweep; trim keys are not in its explicit intercept/disconnect lists.
+  The reported trim-associated release remains unisolated.
+  Six existing targeted Sperry tests passed; they do not validate live turns.
+- Taxi response: installed flight_model.cfg already has the tested movable-
+  wheel high-speed friction scalar 1; workspace source still has 2. Thus
+  repeating that reduction is not a new remedy. The tailwheel steering field
+  remains the free-caster sentinel 180, with lock capability retained.
+  Today's general recorder lacks individual brakes, tailwheel lock/angle,
+  heading and ground-speed fields required for a quantified taxi diagnosis.
+  Low-speed differential-power handling remains unresolved; do not change
+  global thrust, flight yaw or contact settings from this evidence alone.
+
+TARGETED TAXI CORRECTION (2026-12-02 UTC; OFFLINE SOURCE CANDIDATE)
+- Pilot clarification: with the tailwheel UNLOCKED, opposite engine at idle
+  and approximately 20-30% power on one engine, the aircraft barely turns
+  without continued differential braking, both from rest and while rolling.
+- Found the retained original castering/icing add-on's landplane flight model:
+  C:\Users\Scott\Desktop\zzzzz-duckworks-castering-icing-dc-3\SimObjects\Airplanes\douglas-dc3\flight_model.cfg
+  It sets ground_high_speed_steeringwheel_static_friction_scalar=0.2.
+  LoVis inherited Duckworks' 2, and the installed comparison is still 1.
+  The source correction restores the companion's 0.2; the rest of the source
+  flight model matches the installed file apart from line-ending differences.
+  No engine, yaw, main-wheel friction, contact point, caster limit or lock
+  setting changes are included. No installed package or maintenance records
+  have been changed.
+- Existing brake-free taxi evidence, 2026-11-30 04:40:24.545-04:40:31.582 UTC:
+  7.04 seconds, speed 1.43 -> 8.81 mph, heading -6.13 degrees, rudder 0,
+  unlocked tailwheel, both indicated brakes 0. Mean native throttles
+  11.16%/36.47%, MP 12.07/26.27 inHg, RPM 1,032/1,572; tail angle
+  1.54 -> 5.71 degrees. This was not a matched 20-30% pilot-lever test of
+  today's engine candidate. A small caster angle during a shallow turn
+  is not by itself proof that the wheel is stuck.
+- SDK: this scalar affects movable-wheel lateral/vertical-axis rotational
+  resistance when rolling at higher speeds, not straight rolling/braking
+  friction. Restoring the original add-on value is a supported comparison,
+  not proof of its low-speed effectiveness. Lower lateral resistance may
+  also reduce crosswind tracking stability; do not assume takeoff/landing
+  ground handling is unchanged.
+  https://docs.flightsimulator.com/msfs2024/flighting/content-configuration/cfg-files/flight_model.cfg/#ground_high_speed_steeringwheel_static_friction_scalar
+- Caster range is unrestricted below the existing 20 ft/s (~13.7 mph)
+  threshold. Enlarging the 180 free-caster sentinel or high-speed angle limits
+  is not the low-speed remedy. No advanced contact-model migration is included.
+- Read-only recorder now supports -TaxiDetail, including individual brakes,
+  tailwheel lock and two angle readbacks, speed/heading, weight/wind and heat,
+  alongside pilot/native throttle, MP/RPM/power and native rudder readings.
+  A pilot-operated comparison must use idle on the other engine, the usual
+  20-30% pilot-lever setting, and matched loading/surface/weather. Record
+  from-rest and already-rolling gentle turns in both directions, with brakes
+  released during the observation. Brake use to keep the aircraft safe always
+  takes precedence; record it rather than treating that interval as brake-free.
+  Accept only visibly useful turning without continued braking and without
+  excessive tail drift, then check normal braking and locked straight tracking.
+  No exact real-aircraft yaw-rate claim or brake-free pivot requirement.
+  Use CART for startup, keep Sperry released for the handling comparison, and
+  avoid repeating the carb-heat/high-MP wear condition from earlier taxi tests.
+  Installation and aircraft operation still require approval.
+- Subsequent approved installation: pilot confirmed MSFS closed and approved
+  the single-setting comparison. Copied only flight_model.cfg, updated only
+  its installed layout entry and verified the source/installed file match:
+  SHA-256 18BF8FF7BD107893453D4B96C9B3BAEE728EB4A708C42D702C412BFB4FCFC6A9.
+  Installed engines.cfg retains the recorded METO hash; no engine/Sperry
+  files or maintenance records were changed. The prior scalar-1 flight model
+  and matching layout are backed up in the session files directory:
+  taxi-friction-02-backup-20261202. No full package rebuild was run.
+  Focused telemetry tests passed, including shared brake readings and combined
+  detail switches. Live taxi/braking/locked-tracking validation is pending.
+
+COMPLETE CORRECTION SET (2026-12-02 UTC; INSTALLED WITH PILOT APPROVAL)
+- Pilot requested all identified fixes together and an airframe review.
+- Engine source and current METO candidate now preserve every active installed
+  engine/prop/thermal parameter while omitting only the three incompatible
+  mixture/fuel-flow overrides. This restores the previously successful
+  Duckworks mixture behavior, not an older complete engine file.
+  Source also incorporates the six previously installed METO/prop differences
+  so a later build does not lose them.
+- Sperry now limits effective heading error to +/-5 degrees and final rudder
+  target, including damping, to +/-5/12 full input (about 41.7%) or available
+  hydraulic authority. Five degrees is an explicit simulator assumption,
+  not a manufacturer servo limit. No bank coupling, hidden course capture,
+  auto-trim, new disconnect keys or control operation is introduced.
+  The selected course and published follow-up remain unchanged.
+  A new regression failed with the old controller and passes with this one:
+  +/-51-degree requests at speed settings 1/3/6 cannot demand near-full rudder;
+  yaw damping cannot bypass the bound; independent bank, pilot override and
+  bypass remain intact. All 24 focused Sperry tests pass.
+- Manufacturer Sperry instructions, printed 52 / PDF 8, call for slow,
+  smooth course-knob movement and bank input for a large turn. The correction
+  bounds a bad demand; it does not make a large unbanked turn coordinated.
+- Completed the configuration/reference airframe review recorded in
+  LoVis DC-3 Airframe Reference Review.txt. Main dimensions and summed tail
+  areas agree closely with the primary C-47B survey. No broad geometry or
+  aerodynamic changes are justified from this review alone. Weight/CG/MAC,
+  drag, control elasticity and inertia calibration remain explicit follow-ups.
+- Live checks after deployment: CART startup before Auto Rich, normal warm-up,
+  taxi turns/braking/locked tracking, run-up/rated power, then a brief stabilized
+  Rich/Lean/Rich comparison and normal bank-assisted Sperry response. The
+  pilot operates all controls. No fault, servicing or maintenance-record reset.
+  Abort a Lean comparison on obvious power loss rather than prolonging it.
+- Installed engine SHA-256:
+  48389175983DBD960C4B1BA623F55D74FA2CC68C1A783D41CCBF541F3C076D0F.
+  Installed Sperry SHA-256:
+  A4013C10BE14679315144E58D22D7EA0B7FE906DC350199C41D7D0FF0C645E81.
+  Verified both match workspace source; taxi scalar 0.2 remains installed.
+  MSFS was closed during deployment. Previous installed engine, controller,
+  documentation and matching layout are in session files:
+  complete-corrections-backup-20261202. No full package rebuild or maintenance
+  record modification. Flight effectiveness is not established by offline tests.
+
+LIVE CORRECTION CHECKS (2026-12-02 UTC; PILOT-OPERATED)
+- Classic loaded at 02:42 UTC, engines stopped, CART/SHIP off, parking brake
+  set, prior engine health/oil retained and engine fault bits zero.
+  Read-only correction-validation-20261202.jsonl records startup through the
+  current flight at 500-ms requested intervals, including taxi detail.
+  First recorded combustion: Engine 2 at 02:45:37.008 UTC, pilot mixture
+  0.146/native 34.27%; Engine 1 at 02:46:12.820 UTC, pilot mixture
+  0.124/native 26.29%. CART was on and SHIP off in both samples, and pilot
+  mixture was below Auto Rich. This supports startup without first selecting
+  Auto Rich in this installation; it is not another cold-weather validation.
+- Pilot confirmed warm-up and run-up complete. Post-run-up oil was about
+  76 C, CHT 186 C, heat COLD and engine fault bits zero. No servicing or
+  record reset was performed by the assistant.
+- Taxi scalar 0.2 did not satisfy the pilot's differential-power turning
+  expectation. At 02:52:11.568 UTC, a 5.42-second unlocked/brake-free interval
+  changed heading -1.16 degrees while accelerating 0.96 -> 7.39 mph;
+  mean native throttles 8.2%/37.9%. Other sampled intervals also showed weak
+  turning. This is not a matched force measurement or proof of a particular
+  contact-model defect. Do not promote 0.2 as a demonstrated solution or
+  keep increasing power/repeating the comparison solely to force a turn.
+- Takeoff sample at 02:57:16.907 UTC: tailwheel locked, Sperry released,
+  carb heat COLD, 2,707 RPM / 48.01 inHg, oil about 82/78 C,
+  CHT 200/195 C and engine fault bits zero.
+  Recorded takeoff rating window, 02:57:13.100-02:57:39.261 UTC, 49 samples:
+  mean 2,703 RPM / 48.00 inHg and 1,243 HP per engine, mixture ratio 0.08017.
+  This is about 3.6% above nominal 1,200 HP after the mixture correction;
+  no corrective power adjustment was made during flight. No matched
+  2,550-RPM / 41.5-inHg METO samples were found in this run-up/takeoff trace.
+- Auto Rich cruise baseline, 03:01:13.984 UTC: about 644/639 HP,
+  30.53/30.36 inHg, 2,253/2,259 RPM, ratio 0.07846, heat COLD.
+  Auto Lean, 03:01:52.537 UTC: about 552/547 HP, 30.53/30.36 inHg,
+  2,253/2,257 RPM, ratio 0.06078; latest 16 samples averaged 552/547 HP.
+  Native throttle remained 40.338%/40.070%. The pilot reported Auto Lean
+  seemed good. This is about a 14% power reduction, not the prior collapse.
+  Auto Rich recovery, 03:03:22.210 UTC: 644/639 HP, 30.53/30.36 inHg,
+  2,256/2,259 RPM and unchanged native throttle. Engine fault bits stayed zero.
+  The severe Auto Lean regression is resolved at this observed cruise point;
+  this does not certify fuel flow, all altitudes or absolute rated horsepower.
+  No further Lean slowdown is needed solely to reproduce the old defect.
+- Sperry: pilot initially reported little/slow turning with a large course
+  change and bank command zero. Recorded heading moved left; a read-only
+  attitude probe later showed about 0.88-degree left bank. Aileron feedback
+  was active despite zero bank command, consistent with holding wings level,
+  not automatic bank coordination. The pilot subsequently reported the
+  aileron/bank knob worked. From 03:03:01-03:13:09 UTC, 903 engaged samples
+  showed peak absolute rudder 37.71%, zero samples above 95%, and bank command
+  range 0-24 degrees. This supports bounded rudder and qualitative bank
+  response, not full turn coordination, altitude hold or all-conditions approval.
+- Pilot concluded the planned flight maneuvers at about 03:12 UTC; aircraft
+  was still airborne. The recorder was restarted in append mode before its
+  sample limit and verified advancing at 03:13:10 UTC. A short restart gap
+  exists; earlier startup/taxi/flight evidence was not overwritten.
+- Fuel-flow read-only probe at 03:14:02 UTC, Auto Lean ratio 0.06035:
+  native ENG FUEL FLOW GPH was 46.11/45.72 GPH at 30.54/30.36 inHg.
+  Pilot's Auto Lean DevMode screenshot at about 03:14 UTC corroborates
+  550/546 HP, approximately 46 GPH each, total 91.7 GPH / 550.5 lb per hour,
+  oil about 71.5 C and CHT about 188.6 C. Modern prop surfaces show positive
+  thrust about 878/885 lb; the engine-header 0-lb thrust is not zero propulsion.
+  Prop diameter 11.50 ft and reduction 1.778 match the tested configuration.
+  A matched Auto Rich fuel-flow reading was not captured, so no measured
+  percentage fuel saving is claimed. Native fuel flow is not yet part of the
+  continuous recorder; this observation comes from the probe and screenshot.
+
+Sperry independent-servo candidate (2026-11-28, Classic only; ground testing resumed):
+- The blue pedestal engine pump selector is the normal engagement/bypass
+  control: forward/GYRO PILOT engages; aft/HYDRAULIC releases. Normally leave
+  the red OFF/ON AUTOMATIC PILOT isolation control ON and the panel AP valve
+  open. Either isolation control can shut off the AP for emergency isolation
+  or troubleshooting; they are not the normal engagement procedure.
+  No extra Sperry panel master is required. Start with the blue lever aft.
+  Do not resume these checks
+  until the pilot resumes testing.
+- This replaces native AP modes with independent rudder/aileron/elevator
+  servos. Keep native AP OFF and auto-rudder assistance OFF. It supplies no
+  altitude hold, auto-trim, coordination or airspeed protection. Retrofit
+  retains its original system. Offline plant results are NOT flight approval.
+- Leave the panel AP valve open and the red isolation control ON. Keep the
+  blue lever aft for preparation (HYDRAULIC/TAKE-OFF is code 0; forward/GYRO
+  PILOT is code 1). At normal vacuum
+  (3.75-5 inHg), allow modeled gyro spin to reach >=90%; normal spin-up is
+  approximately 24 seconds, an assumption rather than a manual timing limit.
+  Before engagement, oil must be >=60 PSI; 75 PSI regulated pressure remains
+  provisional. The revised pressure model uses left RPM and both isolation
+  controls independently of blue lever position; closing either isolation
+  control removes pressure. The revised model is offline-tested; live check
+  after installation remains pending.
+  Powered supply check of the previous candidate:
+  selector code 1 produced 75 PSI, about 3.88 inHg and
+  full modeled gyro spin with Ready=1 and Engaged=0. The pilot observed oil
+  pressure. Code 0 subsequently returned modeled oil to zero. Engagement
+  remains pending; the ON light follows actual engagement, not switch position.
+- With the DG caged and the blue lever aft, use the lower alignment knob to
+  synchronize to the compass, then uncage. Align rudder cards and the
+  aileron/elevator FOLLOW-UP indices; the elevator index is not the horizon
+  bar. References are not automatically aligned by engagement. Start all
+  speed controls at 3 using the integrated under-panel valve wheel/click zones.
+- Read-only EFB diagnostics expose input-bridge readiness, gyro spin, oil,
+  vacuum, independent speed settings, measured inputs and follow-up values.
+- After reloading the tooltip fix, hover over the rudder/course, aileron/bank,
+  gyro-alignment, elevator/pitch, both gyro cages and miniature-airplane
+  adjustment. Confirm nonblank titles, action descriptions and current
+  reference values where applicable without changing the controls.
+- First ground check: with the blue lever aft, verify EVERY hardware axis/keyboard
+  path remains normal. Input feedback must span approximately +/-100% at
+  full travel; confirm signs against visible rudder/aileron/elevator movement.
+  Abort further tests if the input bridge is not ready or signs/units disagree.
+  Yoke/pedal check: PASS, engines stopped and Sperry disengaged. The 90-sample
+  read-only capture (2026-11-29 02:06:16-02:07:48 UTC) measured native and
+  controller rudder/aileron inputs at -100%/+100%, elevator approximately
+  -100%/+100%, and all three centered at the end. Input_Ready stayed 1,
+  Engaged stayed 0 and no status-9 errors occurred. The pilot subsequently
+  confirmed all three visible surfaces moved correctly in both directions.
+  Keyboard paths, engagement, override and powered servo response remain pending.
+  Disengaged reference check: native aircraft inputs stayed centered while
+  Course/Bank/Pitch follow-up values reached 10/+2/+2 degrees. Pilot confirmed
+  upper course-card movement and pitch-guide movement. The bank top marker
+  initially did NOT visibly move during a +10-degree check: its generated
+  animation used the radial local Y axis. After installing the corrected local
+  Z axis, the pilot confirmed visible bank-marker movement on 2026-11-28.
+  Bank indication: PASS. References were zero before this retest; verify they
+  are returned to zero before powered checks.
+- Next, safely parked, pilot performs engagement with aligned references.
+  Verify native AP remains OFF while custom status is ENGAGED. Use the blue
+  lever aft for normal release; keyboard disconnect is not a required operating
+  procedure or a substitute for this control. Test immediate aft release and
+  deliberate axis override (the next candidate uses 30% of one-direction
+  full-scale travel from the engagement hardware baseline). No forced centering.
+  Loading with the blue lever forward must not engage. Recycle aft/forward to retry.
+  Corrected blue-lever engagement/release: PASS, 2026-11-28. A 90-sample
+  read-only capture recorded 9 forward samples, all Engaged=1 with 75 PSI.
+  Every aft sample had Engaged=0 and 0 PSI; native AP remained OFF throughout.
+  The red isolation control remained ON and panel AP valve open at completion.
+  The pilot confirmed the light and pressure appeared forward and the light
+  went out and pressure fell to zero aft. Course/Bank/Pitch were aligned to
+  112/0/+12 degrees; the earlier post-reload 0/0/0 references were not aligned
+  to the parked heading/pitch and would block engagement. Deliberate control
+  override remained live-unverified at that time.
+  On 2026-11-29 the pilot confirmed aileron/yoke override; 276 read-only
+  samples recorded ENGAGED then status 4 with the blue lever still forward.
+  The first release sample had aileron input 770/16384 (4.7%); input bridge
+  stayed ready and native AP OFF. The pilot judged this minimal movement too
+  sensitive and selected 20% for the next trial. The 20% change applies to
+  all axes while pending or engaged and does not alter immediate lever/isolation
+  release.
+  Revised threshold ground check, 2026-11-29: the pilot reported small roll,
+  elevator and pedal movements left the ON light on, and larger movements
+  extinguished it on each axis. Read-only capture recorded engagement followed
+  by status 4 with blue forward for each test, with native AP OFF and the
+  input bridge ready. First release samples showed surface positions of
+  3367/16384 roll, 3495/16384 elevator and 4562/16384 rudder. These are
+  sampled surface positions, not direct hardware-axis displacement; the exact
+  20% threshold and noncentered baselines remain unverified live. After this
+  trial the pilot requested at least 30%; the 30% candidate requires a new
+  live ground check and does not change immediate lever/isolation release.
+  Follow-up timing issue: the pilot observed the light at neutral before full
+  forward travel. The corrected Classic selector now publishes its exact
+  animated lever frame; queued engagement waited for full forward, as did
+  AP oil in that previous candidate. Aft release remained immediate.
+  On 2026-11-29 the pilot confirmed visual full-forward light/pressure timing
+  and aft release. In 846 read-only samples: 12 intermediate forward samples
+  had no engagement/oil; 71 full-forward samples had engagement and 75 PSI;
+  763 aft samples had neither. Native AP stayed OFF; input bridge stayed ready.
+  This validates only the old coupled-pressure timing, not the new independent
+  pressure model. The user subsequently specified pressure based on the left
+  engine and both isolation controls, with blue position independent.
+  Cockpit placard says left pump supplies GYRO PILOT forward and both engines
+  supply hydraulics aft; C-47 flight manual printed page 4 describes a different
+  aft assignment. User-selected aft gauge behavior is an explicit simulation
+  assumption, not confirmed plumbing or a change to the engagement procedure.
+  Revised pressure ground check, 2026-11-29: right engine alone at about
+  954 RPM produced zero; adding the left engine gave about 32 PSI at 769 RPM
+  and about 74 PSI at 993 RPM, with blue aft. Closing the panel valve or the
+  red isolation control separately produced zero; pressure returned after each
+  was reopened. After override testing, the pilot returned blue aft and
+  confirmed pressure remained indicated; telemetry showed 75 PSI with both
+  isolation controls open. This is a qualitative Classic ground pass, not
+  a plumbing or flight validation.
+  Read-only Sperry diagnostics have moved to Avionics/AP > Sperry, separate
+  from Engine/Prop, with lever command/travel and isolation status included.
+  The pilot confirmed this subtab was visible on 2026-11-29.
+  Previous red-controlled candidate diagnostic check: PASS, 2026-11-28. With Course
+  112 degrees, Bank 0 and Pitch +12 matching the parked tail-down attitude,
+  the pilot reported the ON light illuminated, then went out at OFF, with
+  no unexpected movement. The read-only capture recorded 18 engaged samples
+  followed by Engaged=0 and Status=0. Input_Ready remained 1 and there were
+  no status-9 errors. Maximum measured input magnitude was below 0.32% on
+  every axis. Optional keyboard compatibility check: PASS using the pilot's A binding,
+  "Toggle Autopilot Disengage". Telemetry recorded release to Status=4 while
+  the red control was still ON, with native AP remaining OFF; returning the
+  red control OFF restored Status=0. The pilot confirmed the light went out.
+  These previous-candidate results are not validation of the corrected normal
+  blue-lever procedure; the pilot requires cockpit operation rather than a
+  keyboard workaround.
+  These override checks are not a flight or commanded-servo response pass.
+- Only after those checks, observe very small independent rudder/bank/pitch
+  commands on the ground. Compare dial 1 versus 3 on ONE axis; the others
+  should be unaffected. Dial 0 retains that servo input, NOT AP OFF. Confirm
+  follow-up responds to measured control movement and release still works.
+  Initial bank command, 2026-11-29: pilot confirmed the bank reference marker
+  moved, but while the +2-degree reference was held for about 13 seconds, sampled
+  aileron position fluctuated near center rather than settling at a sustained
+  displacement. Follow-up remained near +2 degrees; speed was 3, oil 75 PSI,
+  custom status 5, input bridge ready and native AP OFF. The sampling cannot
+  establish the cause or exclude faster behavior. Pilot returned blue aft;
+  telemetry confirmed disengagement. HOLD further commanded-servo and Sperry
+  flight tests pending investigation; this is not a servo-response pass.
+  The next diagnostic candidate exposes the last aileron command, last
+  intercepted aileron input, input-seen flag and cumulative input-event count
+  while engaged. These temporary read-only LVars are sampled with the native
+  input to investigate whether the command is issued and whether pilot-axis
+  events are competing; they do not prove the reason by themselves.
+  Diagnostic retest: during 39 sampled +2-degree holds, measured aileron
+  input exactly matched the negative of the last diagnostic event command
+  in 24 samples; the intercepted aileron event count stayed constant.
+  Sampling was not synchronized, but this strongly suggests opposite event
+  and input polarity. A workspace candidate reverses only the aileron event;
+  an offline plant using the observed polarity now settles in both directions
+  (the old code fails that regression). Rudder and elevator polarity remain
+  unverified. This candidate requires an installed, pilot-operated ground
+  retest; do not infer flight readiness.
+  Further checks with the installed diagnostic candidate: during 41 samples
+  at course 113 degrees, rudder input remained between -148 and +65/16384;
+  during 33 samples at pitch +13 degrees, elevator input remained between
+  -127 and +72/16384. Both stayed near center rather than settling as expected.
+  Outgoing rudder and elevator commands were not recorded, so their event
+  polarities and the causes remain unproven. Blue aft afterward. The next
+  diagnostic candidate extends command and input-event capture to all axes.
+  Guarded automated ground checks after installation: the +2-degree bank
+  command settled at about 1627/16384 positive input, follow-up near zero,
+  and returned toward center after the command was removed. Native AP stayed
+  off and blue aft released. With a one-degree course or pitch offset, rudder
+  and elevator instead stayed near center. In each of 34 asynchronous samples,
+  readback exactly matched the negative event command 10 times, with no
+  intercepted axis events. This supports the same sign mismatch, not a
+  synchronized proof of every event. The next workspace candidate reverses
+  all three event outputs; offline regressions model the observed relationship.
+  Rudder/elevator corrections and all three flight responses require further
+  live validation. If no hardware event has been observed at engagement, the
+  candidate also converts the measured input into event polarity for the
+  override baseline; noncentered hardware baselines remain live-unverified.
+  All-axis candidate, guarded automated ground checks on 2026-11-29: small
+  bank and rudder commands met the test's response criterion; independent
+  trace checks found each return within 2.5% of the expected input, and blue
+  aft released each engagement. The elevator command met its response
+  criterion, but the return sequence stopped when Sperry vacuum fell below
+  3.75 inHg; the last sampled value was 3.42. Automation returned blue aft,
+  and subsequent telemetry confirmed disengagement. Elevator return is NOT
+  a complete pass. These results do not validate flight behavior or the
+  30% physical override threshold.
+  Follow-up read-only telemetry showed native suction essentially zero while
+  both engines remained near 1,200 RPM, LoVis vacuum failure and applied
+  flags both set, and system fault bit 8 set; vacuum health was about 99.8%.
+  The maintenance model can randomly set this failure while an engine runs,
+  independent of vacuum health, and synchronizes it to the native vacuum
+  failure. This is consistent with the loss, but the fault flags were not
+  captured at the instant of onset, so its exact trigger is not proven.
+  No fault was intentionally injected and no maintenance record was altered
+  by the test. Keep Sperry disengaged and pause its testing until the supply
+  is restored with the pilot's authorization.
+  The pilot subsequently shut down and performed the EFB airframe overhaul.
+  Read-only telemetry confirmed both engines stopped, parking brake set,
+  failure and applied flags cleared, system fault bits zero and vacuum health
+  100%. After the pilot restarted on CART, native suction recovered to 4.90
+  inHg and both failure flags remained clear. The random vacuum-failure
+  branch sets the fault but does not itself write a maintenance log entry.
+  The repeated elevator sequence completed with vacuum about 3.93 inHg:
+  the commanded response passed the automated criterion, and the final
+  returned sample was independently checked within 2.5% of expected input.
+  Blue aft released the servo, native AP remained off and the fault stayed
+  clear. This is a bounded parked response check, not a flight validation.
+  Physical 30% override check, 2026-11-29: the pilot reported that small
+  movements stayed engaged and larger movements released on roll, pitch and
+  rudder. Read-only telemetry recorded engagement followed by status 4 with
+  blue forward on all three axes; vacuum remained about 3.93 inHg. After
+  the checks the pilot moved blue aft and telemetry confirmed disengagement.
+  The intercepted event samples are asynchronous and can precede the release,
+  so they do not prove the exact hardware displacement at the boundary.
+  Flight behavior remains unverified.
+  Noncentered roll-baseline check: initial attempts were deferred above the
+  20% initial-axis guard. A subsequent approximately 9% offset drifted beyond
+  the neutral-reference alignment window, so engagement was rejected with
+  status 3. With blue aft, the bank reference was aligned to a held
+  approximately 13% roll offset. The pilot engaged, moved slightly farther
+  with the light remaining on, then moved farther until it went out. Telemetry
+  confirmed status 4 with blue forward, then blue aft and centered roll.
+  The bank reference was restored to zero. This qualitatively checks a
+  noncentered roll baseline; asynchronous samples do not establish the exact
+  release displacement or validate flight behavior.
+  Noncentered pitch and rudder checks followed: initial held offsets were
+  approximately 6.5% and 8% respectively. The pilot reported that a small
+  additional movement stayed engaged and a larger movement released for
+  each axis; telemetry confirmed engagement, status 4 release and blue aft.
+  The controls were released and vacuum stayed about 3.93 inHg. These are
+  qualitative parked checks in one direction per axis, not exact boundary,
+  opposite-direction or flight validation.
+  The workspace cleanup removes the temporary per-axis command/input
+  diagnostics without changing the servo logic. The running installed
+  candidate retains those diagnostics until a closed-simulator deployment.
+  Guarded bank-speed comparison, 2026-11-29: for the same +2-degree bank
+  reference, aileron input at approximately one second was 297/16384 with
+  speed 1 versus 767/16384 with speed 3; both met response and return
+  tolerances. The original speed 3 setting was restored, and blue aft
+  released the servo. This is a parked comparison, not a flight-rate test.
+  Opposite-direction guarded servo checks, 2026-11-29: bank -2 degrees,
+  course -1 degree and pitch -1 degree each met their response and return
+  criteria. Across commanded samples, the largest deviation from expected
+  input on either non-commanded axis was 0.46%, 0.05% and 0.04% of full
+  scale respectively. Each test ended blue aft and disengaged, native AP
+  off, with about 3.93 inHg vacuum. These bounded parked checks do not
+  establish stable response or control authority in flight.
+- Flight only after ground checks pass and the pilot elects to proceed:
+  manually trim, establish safe straight flight and use low-amplitude commands.
+  Check rudder-led heading response, independent small bank/pitch changes,
+  stable holding and immediate release. Stop at any oscillation, unexpected
+  input or sign. Record speed settings, inputs, indices, attitude and supplies.
+- DG-caged turns are deferred until basic flight behavior is proven. Caging
+  freezes the heading reference but leaves the rudder offset active; bank-zero
+  alone does NOT end the turn. Follow the manual's rudder/bank rollout sequence.
+  Do not cage the bank/climb gyro in these initial flight tests; it locks the
+  reference at zero, not the servo or bypass. No faults or supply-loss drills.
+- Check all three command knobs show the same rotary hover/drag cue. Missing
+  rudder/aileron arrows require checking that the interaction uses the generated
+  rotary animation rather than its obsolete push/pull track. If the rudder/course
+  arrow alone is absent, check its full-circle wrapping and unbounded cursor
+  limits; these differ from the finite bank and pitch knobs. If the rudder/course
+  card does not respond, inspect Sperry status and console errors;
+  status 9 is a controller failure and blocks engagement, not a passing check.
+  The repeated startup failure was traced through the Coherent console to
+  unsupported Promise.allSettled. The compatible registration fix must show
+  Installed=1 and Input_Ready=1 after reload, with no status-9 error, before
+  proceeding to the pilot-operated command/follow-up checks.
+- Before operating controls, confirm ALT/HOLD is absent and the former
+  panel-master opening is covered by the smaller, low-profile painted plug;
+  genuine gyro controls and historical
+  SENSITIVITY INCREASE markings remain. No separate servo-speed box is added.
+  The first visual check showed blank valve faces and a missing master blank:
+  generated triangles used the wrong winding for the native optimized model.
+  Reinspect the corrected clockwise-face candidate before proceeding.
+  The following check exposed a conspicuous circular blanking disk. The
+  flush-panel attempt then left a visible dark opening despite native triangle
+  coverage. The switch and bezel remain hidden, with a 16 mm plug replacing
+  the original 38 mm disk; reinspect coverage and paint match before proceeding.
+  Confirm the three under-panel numbered faces and knurled rims are visible,
+  with each selected digit upright from the pilot's view, including elevator
+  setting 4, and the default 3 readable near each exposed outer rim. Added knob
+  pointers are hidden; use the existing printed panel arrows as references.
+  During the approved
+  ground control checks, observe only the selected valve rotating, a consistent
+  setting in its tooltip/EFB, and counterclockwise/faster behavior. Confirm
+  that zero and six display correctly, then return to three. The 0-6 scale
+  and 300-degree usable travel are assumptions, not verified valve-stop/turns
+  calibration. Six extends the provisional rate curve without changing the
+  default-three or existing 0-5 rates; it is not a measured pressure setting.
+  Rudder/aileron/follow-up rotation axes and tooltips also require visual
+  checks. Pressure, gearing, damping, gyro timing and hardware override are
+  explicitly provisional simulator calibrations (see readme).
+- Pre-test review: malformed key packets and forwarding errors fence the
+  controller, while failed callback removal cannot duplicate native toggles.
+  Rebuilds reject conflicting rotary channels. The earlier visual deferral
+  was superseded by pilot approval to complete the integrated historical
+  panel; Retrofit model/controller/texture behavior remains unchanged.
+- Fuel recordings now omit the invalid engine-indexed selected-quantity pair.
+  Use native engine availability, reported selector routing and named tank
+  volumes. The fuel runner's pressure estimate is not a needle measurement;
+  inherited cockpit fuel-pressure behavior is unchanged by this correction.
 
 Vacuum normal-source observation (2026-11-27, Classic Eastern N18124):
 - With both engines stopped, native SUCTION PRESSURE was 0 inHg. At about
@@ -77,8 +1378,8 @@ Vacuum normal-source observation (2026-11-27, Classic Eastern N18124):
 
 Hydraulics:
 - Core hydraulic implementation is considered complete pending further flight
-  testing. Hand-pump effort, service and overhaul, fluid persistence, other
-  cockpit variants, and the right-cowl visual discrepancy remain follow-ups.
+  testing. Hand-pump effort, service and overhaul, fluid persistence, and other
+  cockpit variants remain follow-ups.
   The pilot elected to leave the delayed gear NEUTRAL stopping behavior as-is.
 - Classic PaxLeftDoor separate-gear-gauge workspace candidate: with gear safely
   down on the ground, check selector DOWN, NEUTRAL and DOWN against system and
@@ -195,7 +1496,13 @@ Hydraulics:
   The pilot then closed each cowl in stages. Both actuators activated and the
   native positions reached zero; pressure fell from about 318 to 306 PSI.
   The pilot reported the right cowl did not look fully closed, so its visual
-  indication remains to be checked against the native position.
+  indication was checked again later. On the first repeat the pilot confirmed
+  operating the left lever; telemetry showed only the left cowl closing and
+  reopening. On the subsequent right-lever check the pilot observed the right
+  cowl close and reopen; telemetry showed the right native position reaching
+  zero and returning to approximately 100%, while the left stayed open. This
+  resolves the reported discrepancy for this Classic ground check, not for
+  other variants or flight.
   A CART-powered right-engine start raised pressure from about 306 PSI to
   about 597 PSI at 1,040 RPM, then to about 702 PSI at 1,260 RPM. The parking
   brake remained set and the aircraft was essentially stationary. This is
@@ -272,31 +1579,758 @@ Hydraulics:
   on the ramp.
 
 Engine and propeller:
-- During ordinary start, warm-up and a normal flight, sample RPM, manifold
-  pressure, oil pressure/temperature, CHT, fuel/boost state and oil quantities.
-  Compare cockpit indications with native values without assuming a displayed
-  temperature offset changes actual engine physics.
+- During ordinary start, warm-up and a normal flight, sample ambient and
+  carburetor-air temperatures, oil pressure/temperature, CHT, engine and prop
+  RPM, manifold pressure, prop lever/beta, blower selection, fuel/boost state
+  and oil quantities. Compare cockpit indications with native values without
+  assuming a displayed temperature offset changes actual engine physics.
+- Reference review: P-W-R-1830-Twin-Wasp-Maintenance-Manual-1.pdf identifies
+  the S1C3-G configuration (PDF p. 8); its engine description gives a 7.15:1
+  impeller drive ratio (p. 16) and describes constant-speed/full-feathering
+  hydraulically controlled propellers with the governor on the reduction-gear
+  housing (p. 23). Its ground-check section says to follow the propeller
+  manufacturer's governor procedure, with oil-in temperature at least 100 F
+  (about 40 C) and carburetor heat cold (p. 29); it gives no detailed governor
+  acceptance criteria. The 450 F (232 C) CHT limit on p. 30 is for ground
+  operation only, not a flight limit. This manual's S1C3-G applicability to
+  the installed R-1830-90C and the simulator's LOW/HIGH control is unconfirmed.
+- The telemetry tool reads native ENG OIL TEMPERATURE, not a verified oil-in
+  measurement; do not treat it alone as proof that the manual's governor-check
+  temperature prerequisite is met.
 - Observe throttle and LOW/HIGH behavior at suitable power settings, carb heat
   and icing when conditions naturally permit, and propeller governing. Keep
   the installed R-1830-90C/LOW-HIGH architecture as the working baseline.
   Existing oil consumption and several throttle/fuel-pump checks have already
   passed in limited conditions; extend only where evidence is missing.
+- Read-only baseline (2026-11-28 UTC, Classic Eastern N18124, parked) before
+  the user's overhaul: both engines stopped, CART/SHIP off, engine health
+  93.65%/91.20%, prop health 100%/100%, oil temperature about 33.24 C, CHT
+  about 23.00 C, and prop levers about 100%. Logged engine fault bits were
+  2/2 (ENG), with origin unknown.
+- After the user-reported overhaul, read-only snapshots confirmed both engines
+  stopped; native/custom engine failures and engine fault bits clear; engine,
+  prop and generator health 100%; generator relay trips clear; bus 0 V; CART
+  and SHIP off; maintenance readiness 2/stop reason 0; oil temperature about
+  33.27 C, CHT about 22.99 C, prop RPM 0, prop levers about 100%, and both
+  blowers LOW. This was the post-overhaul baseline on 2026-11-28. No controls
+  or maintenance records were changed by the assistant.
+- Pre-service maintenance-history export (user supplied 2026-12-01): latest
+  logged hour is H18.4. The history includes an ENGINE & PROP OVERHAUL at
+  H16.6, followed at H17.3 by the recorded tags CHT1:637 and PROP1_RPM:3102,
+  with flight entries continuing through H18.4. Repeated ENG1/ENG2_CARB_DET
+  tags appear around H16.0 and ENG2_CARB_DET:39 at H16.4, before the H16.6
+  overhaul by logged hour. These are historical log entries, not evidence
+  that a condition remains active. This export was provided before the new
+  service/overhaul; see the separate read-only state below.
+- Post-service baseline (2026-12-01 14:24:25 UTC, Classic Eastern N18124):
+  the log records AIRFRAME & SYS OVERHAUL, ENGINE & PROP OVERHAUL, and LINE
+  SVC: FLUIDS & BAT at H18.4. Read-only telemetry showed parked, brake set,
+  both engines stopped, CART/SHIP/bus off, battery charge 100%, maintenance
+  readiness 2/stop reason 0, engine/prop/generator health 100%, engine fault
+  bits 0/0, custom failures and overheat counts 0, carb ice and plug fouling
+  0, oil 29 gal per engine, and hydraulic fluid 100%. Native CHT read
+  104.0/103.2 C with ambient 15.0 C while the engines were stopped. The
+  attached cockpit image shows both CHT needles near 100 C, visually
+  consistent with telemetry; the engines were still warm, not at a cooled
+  baseline. Recheck after further cooldown. No controls or maintenance records
+  were changed by the assistant.
+- Final shutdown read-only check (2026-12-01 14:27:38 UTC): both engines
+  stopped, on ground, parking brake set, CART/SHIP/bus off, maintenance
+  readiness 2/stop reason 0, engine/prop/generator health 100%, and engine
+  fault bits clear. CHT had fallen to 69.5/69.0 C and oil temperature to
+  21.3/21.3 C at 15.0 C ambient, continuing to cool. No controls or
+  maintenance records were changed by the assistant.
+- Pre-start read-only snapshot (2026-11-28 04:59 UTC), after the user
+  selected both main tanks: parked, parking brake set, engines/props stopped,
+  maintenance readiness 2/stop reason 0, engine/prop/generator health 100%,
+  engine fault bits clear, 402 gal total and 101 gal available to each engine.
+  Cockpit selector LVars were 2/3 and native selectors 19/20. CART, SHIP and
+  bus were off. Oil temperature was 32.80 C; ambient, carb-air and CHT were
+  about 22.99 C. This confirms fuel availability, not a startup or flight pass.
+  Governor-check oil-in temperature is not measured by this telemetry.
 - Feathering, windmilling, intentionally low fluid, overload and damage
   scenarios need separate planning and approval. Do not introduce adverse
   conditions merely to satisfy the older checklist.
+- Morning post-start observation (2026-11-28 14:12:50-14:13:01 UTC),
+  Classic Eastern N18124: user reported startup complete; three read-only
+  samples confirmed both engines running, parked/brake set, RPM about 976-978,
+  native oil pressure about 66.6-67.0 PSI, oil temperatures rising from
+  57.8/64.7 to 59.3/65.5 C and native CHT from 129.8/140.8 to 132.9/141.4 C.
+  Both blowers LOW, fuel available from respective mains, fault bits clear,
+  maintenance readiness 2/stop reason 0. Prop RPM about 543 with levers full
+  forward; this idle observation does not validate governing. SHIP was ON,
+  CART OFF, bus about 24.66 V with about 25.07 A native battery discharge;
+  both generator masters ON but connections/load/output OFF. Charging must
+  be rechecked at normal checklist operating RPM before flight. Startup
+  source and initial pressure-rise timing were not captured. Oil was above
+  30 C, so the custom cold-oil needle boost was not exercised.
+- Morning taxi (2026-11-28): user confirmed unlocked tailwheel turning and
+  locked straight tracking both worked after the installed point.0 eighth
+  value changed from 85 to 180. Post-taxi read-only snapshot at 14:22:15 UTC:
+  parked/brake set, RPM 1069/1114, native CHT 158/157 C, oil temperature
+  75/76 C, oil pressure 74/78 PSI, engine fault bits clear. Generator lines
+  remained disconnected with no load, bus 24.54 V and battery discharge
+  about 31.09 A. User will perform normal checklist run-up; generator supply
+  and governing at that setting remain pending.
+- Ground-handling follow-up: the pilot reports that although the tailwheel
+  casters, differential-power steering remains unsatisfactory. Preserve
+  the confirmed unlocked turning and locked straight tracking while
+  investigating low-speed thrust, friction and brake response. Obtain a
+  pilot-operated taxi comparison before changing handling parameters.
+  During the 2026-12-02 00:14 UTC post-run-up taxi, the pilot again reported
+  little turning response to differential power and needing brakes to turn.
+  A nearby read-only sample showed on-ground motion, parking brake released,
+  centered rudder, engine RPM 1,118/1,167, throttle 11.7%/12.7%, and manifold
+  pressure 12.40/13.02 inHg. Individual brake input and heading/yaw response
+  were not captured in that sample, so it records the handling complaint but
+  does not quantify a differential-power comparison.
+  The installed point.0 steering value of 180 enables free castering; it is
+  not a 180-degree travel stop. The SDK describes the full 360-degree free
+  wheel at low speed, while the DevSupport reply clarifies the point value
+  defines the low-speed range and min/max_castering_angle limit the
+  speed-dependent range. The installed 20 ft/s full-steering threshold is
+  about 13.7 mph. Actual in-simulator wheel behavior and visual animation
+  remain unverified. Source:
+  https://docs.flightsimulator.com/msfs2024/retail/content-configuration/cfg-files/flight-model/additional-flight-model-information/
+- An initial pilot-operated taxi trace showed the tailwheel unlocked while
+  moving. With the right engine producing more power, no indicated brake
+  input and centered rudder, heading changed from about 344 to 332 degrees
+  over 8.7 seconds while speed increased from 3.3 to 15.1 mph; right
+  manifold pressure reached about 38.5 inHg. Peak ground speed elsewhere
+  in the trace was about 19.4 mph. These observations are not a matched
+  left/right test and do not establish the correct real-aircraft yaw rate.
+  The earlier 75% carb-heat reading was not recorded again in this taxi
+  trace; its combination with high manifold pressure could have triggered
+  the modeled wear rule. After taxi, engine health was approximately
+  94.61/94.60% and native engine failure readbacks remained clear.
+  A further instrumented taxi at up to 28.1 inHg showed an unlocked
+  tailwheel turning through approximately 1.5-31 degrees; during an
+  unbraked right-power segment, heading changed about 14.7 degrees while
+  speed rose from 1.3 to 13.9 mph and wheel angle from 1.9 to 6.5 degrees.
+  Propeller thrust was recorded but its modern-model applicability is
+  unconfirmed because the SDK says PROP THRUST depends on prop_mod_version.
+  A separate, uninstalled candidate changes only
+  ground_high_speed_steeringwheel_static_friction_scalar from 2 to the
+  SDK default of 1. The SDK describes this as movable-wheel lateral friction
+  at high speeds; whether it helps low-speed differential-power turning is
+  unproven, and it may reduce directional stability. Do not treat it as
+  validated or fly it before pilot-operated taxi and locked-tracking checks.
+- Following user-reported run-up completion, the 14:29 UTC samples captured
+  returned idle only (RPM 693/683), not the run-up itself. Propeller cycling
+  and blower response during the completed run-up were not captured.
+  At the user's subsequent stabilized hold (14:31:35-14:31:39 UTC), RPM
+  1254/1251 and MP about 15.77 inHg: both generator connections and cut-in
+  latches ON, isolation states 0, main/generator buses 28 V, bus amps about
+  25.92 each and LoVis online flags 1/1. Native battery load and GENALT LOAD
+  read zero, although battery capacity rose from about 78.03 to 78.05%.
+  This confirms connected powered-bus operation without observed battery
+  discharge in these samples; it does not measure charging current or
+  independent generator output. Oil about 77 C, native oil pressure 89 PSI,
+  native CHT 193/192 C, engine faults clear. Native oil pressure exceeds the
+  then-installed cockpit needle's warm-oil 85 cap; no cold-oil boost applies
+  at this temperature. The subsequent workspace candidate removes the 85-PSI
+  base and 98-PSI total display caps in both variants, retaining only the
+  200-frame animation limit. Pilot reports the gauge green arc as 75-90 PSI
+  and redline as 100 PSI. After deployment, a parked Classic screenshot on
+  2026-11-29 showed overlapping needles approximately 90–95 PSI, while native
+  oil pressure was about 93.9/94.5 PSI and oil temperatures 80.5/81.0 C.
+  This supports approximate warm-oil indication above the old cap; precise
+  calibration, cold-oil boost and flight behavior remain unverified. Native
+  pressure is unchanged.
+- In the same parked Classic ground session, a pilot screenshot showed oil
+  temperature needles about 70 C and CHT needles roughly 150–160 C. A nearby
+  native snapshot read 80.8/81.1 C oil and 165.1/165.7 C CHT. The oil
+  indication includes the existing 12 C display offset. With cowl levers open
+  and manifold pressure about 20.6/20.9" Hg, the modified CHT driver computes
+  a roughly 13 C reduction from native; the other CHT driver reads native
+  directly. Neither image determines which competing CHT writer wins or
+  proves the native oil temperature is the manual's oil-in measurement.
+- Subsequent workspace candidate: both CHT needles have one powered native
+  driver, and the maintenance owner's CHT uses the same native value rather
+  than a closed-cowl offset. Oil-temperature indications no longer subtract
+  12 C; oil-pressure indications no longer add the cold boost, impose a
+  15-PSI floor, or suppress readings at 200 RPM and below. Oil-cutoff gating
+  and existing CHT fire cues remain. Verify gauge behavior after installation;
+  sensor location, actual cowl cooling, cold start and flight are unvalidated.
+- Classic candidate installed and checked on 2026-11-29. With engines stopped,
+  the oil needles appeared about 30 C and native oil was about 28-31 C in
+  nearby snapshots, with ambient and native CHT about 24 C. This is not a
+  cold-soak test. After a normal CART start, a screenshot timestamped
+  18:39:16 UTC showed oil needles roughly 50-60 C and CHT roughly 120-140 C;
+  the 18:39:18 sample read oil 52.5/59.0 C, native CHT 119.9/138.1 C,
+  pressure 76.5/75.7 PSI, and RPM 1089/1083. The right engine started first.
+  CAT was approximately 11 C on both sides shortly afterward. These are
+  approximate visual comparisons, not face calibration or proof of the
+  native oil sensor's physical location. Fault bits were clear in the sample.
+  At 18:40:52 UTC during continued warm-up, RPM was 1089/1083, oil 66.7/69.2 C,
+  CHT 147.9/149.1 C and pressure 76.0/75.3 PSI; fault bits remained clear.
+  At steady ground power the pilot moved the left cowl selector from OPEN to
+  OFF and saw no apparent CHT needle jump. The selector briefly passed CLOSE
+  and the native target began closing before OFF held it; native left CHT
+  remained about 150 C across the transition. The pilot returned it to OPEN;
+  both native cowl positions subsequently read 100%, with both fault bits
+  clear. This checks absence of an obvious selector-driven display jump, not
+  the effectiveness of cowl cooling under sustained or flight conditions.
+  A subsequent Classic idle comparison held the left cowl closed and the
+  right open for about two minutes at 1012/1002 RPM. Native left CHT rose
+  from about 152 C to 164 C while right CHT drifted from about 152 C to 150 C.
+  After the left cowl reopened, left CHT fell to about 162 C over the next
+  minute. Oil temperatures remained approximately 69/69 C and fault bits
+  stayed clear. Both cowls were open at the end of the recording. This
+  demonstrates a native CHT response in this ground condition, not calibrated
+  cooling effectiveness or an oil-temperature response in flight.
+  A later warm-gauge screenshot showed approximately 75 C oil, 150 C CHT and
+  10-15 C CAT. Twelve seconds later telemetry read oil 74.7/74.9 C,
+  CHT 151.7/150.1 C and CAT 11.3/11.3 C at 1086/1076 RPM. Oil pressure was
+  75.4/74.6 PSI, but its gauge was not in the screenshot. Both fault bits
+  remained clear. These are approximate ground comparisons only.
+  A subsequent oil-pressure screenshot showed overlapping needles near
+  75 PSI; a sample 11 seconds later read 75.4/74.6 PSI at 1086/1076 RPM
+  and oil 75.2/75.2 C. This confirms approximate warm-idle indication,
+  not the cold-oil response or exact pressure-scale calibration.
+  At a brief LOW-blower ground run-up, recorded RPM peaked at 1740/1765 and
+  pressure at 97.3/97.3 PSI, above the gauge's 75-90 PSI green arc but below
+  its 100 PSI redline. The pilot reduced power. A screenshot taken during the
+  reduction showed pressure near 97 PSI, oil near 83 C and CHT near 186 C;
+  the sample within one second read 97.1/97.0 PSI, 83.1/83.3 C oil and
+  185.6/186.6 C CHT. At idle a later screenshot showed pressure near 70 PSI;
+  a sample 13 seconds later read 69.6/69.1 PSI at 1019/1013 RPM, with oil
+  79.0/78.9 C and CHT 180.8/181.5 C. Fault bits remained clear. The high
+  warm run-up pressure is a native regulation-tuning question, not a reason
+  to reinstate an indication cap.
+  Follow-up workspace candidate: native oil_press_tuning_constant is reduced
+  from 1.0 to 0.90, rather than clamping the gauge. The pilot-reported green
+  arc is 75-90 PSI. The S1C3-G manual specifies 85 +/- 5 PSI at 2000 RPM
+  and 140 F oil, but this model's -90C applicability is unconfirmed and the
+  run-up was not at that exact reference point. The scalar is provisional:
+  recheck actual warm run-up and idle pressure, cold starting, and propeller
+  response after installation. No measured pressure for this candidate yet.
+  Classic retest after installation: both engines were started on CART.
+  At approximately 1000 RPM, warm idle pressure was about 61-62 PSI and both
+  amber oil-pressure lamps were seen illuminated; their installed logic
+  illuminates below 65 PSI. At about 1693/1703 RPM, pressure stabilized at
+  87.6/87.6 PSI, within the reported green arc, and the photographed needle
+  agreed approximately. Oil rose to 83.5/84.5 C during the held run-up;
+  the pilot observed the oil-temperature needles just above the green arc.
+  After the pilot reduced power to about 1000 RPM, oil decreased from
+  80.8/81.2 to 79.0/79.3 C over 30 seconds; pressure was about 62 PSI,
+  CHT fell from 184.7/185.2 to 182.4/182.9 C, and fault bits stayed clear.
+  The new scalar improves this run-up pressure but produces low idle
+  indications and is not accepted as a final calibration. Oil-temperature
+  sensor location, warm ground limits and flight cooling remain unverified.
+  Follow-up workspace candidate adds a native pressure curve point at
+  0.370 rated RPM (about 999 RPM), raising the relative pressure factor
+  from approximately 0.71 to 0.80 while retaining the existing 0.50-and-up
+  plateau and 0.90 pressure scalar. The goal is to raise warm idle pressure
+  without returning run-up pressure to 97 PSI. The native oil-temperature
+  tuning scalar is reduced from 1.035 to 1.02 to reduce the run-up oil
+  temperature without adding a gauge-only correction. Both adjustments
+  were provisional and had not been measured at preparation time.
+  Classic ground retest of that candidate: both CART starts developed oil
+  pressure; warm idle was approximately 67 PSI at 970 RPM and 71.5 PSI at
+  1035 RPM. At 1693/1699 RPM pressure was 87.7/87.7 PSI, with oil initially
+  73.2/73.5 C and later 78.5/78.7 C. The pilot's screenshot showed oil
+  needles near the upper green arc and pressure near 88 PSI. The pilot then
+  reduced power; elapsed time and initial oil temperatures differed from the
+  preceding run-up, so this is not a controlled equilibrium comparison.
+  In a subsequent user-operated propeller cycle at constant throttle, left
+  RPM dropped from about 1736 to 1005 with blade beta increasing from 0.279
+  to 1.198 radians, then recovered to about 1719; right RPM dropped from
+  about 1740 to 1223 with beta increasing from 0.279 to 0.955 radians, then
+  recovered to about 1714. Sampled feathered flags remained zero; the pilot
+  reported the cycles seemed normal. After power reduction, pressure was
+  71.3/69.8 PSI at 1031/1004 RPM and fault bits were clear. These ground
+  observations do not establish cold-soaked behavior, sustained temperature
+  equilibrium or flight-load governing and cooling.
+  Classic flight on 2026-11-29 exposed a major mixture/power problem.
+  The pilot reset both generators after takeoff; both then connected and the
+  main bus read 28 V. In the recorded cruise comparison near 3700 ft, Auto
+  Rich at about 30.3 inHg and 2262/2217 RPM produced roughly 366/378 brake
+  HP and native fuel/air ratios of 0.0581. After the pilot selected Auto
+  Lean, about 30.3/30.2 inHg and 2245/2218 RPM produced 81/91 brake HP and
+  ratios of 0.0436; indicated speed subsequently fell. RPM and flight
+  conditions were not exactly matched, but the power loss is substantial.
+  The pilot returned to Auto Rich and paused the simulator. The installed
+  engine-start add-on mixture curve and Duckworks altitude-based mixture
+  control are a suspected interaction, not yet a proven root cause. The
+  original add-on contained the same mixture settings, but its effective
+  pre-consolidation package precedence was not established. The saved
+  pre-oil-tuning consolidated engine configuration differs from the current
+  file only in the two oil tuning scalars and the oil-pressure curve point.
+  A subsequent comparison against the archived original Engine Mod file
+  confirmed that the consolidated pre-oil configuration matched all 167
+  distinct active configuration keys and their values, ignoring formatting.
+  The Duckworks mixture template captured immediately after the earlier
+  2026-11-20 flight exactly matches the current template, ignoring line
+  endings; a separate 2026-11-19 capture also matches. The historical
+  effective engine file remains unverified. The later oil tuning changed
+  three oil-related entries.
+  The backed-up pre-consolidation flight model has the same 353 effective
+  settings as the current file, ignoring formatting. The SDK default mixture
+  curve differs from the retained add-on curve; any correction requires
+  startup and flight-power retesting. At the paused flight state, native
+  diagnostics reported zero engine damage and zero failed cylinders, all four
+  magnetos on, no structural or modeled carb ice, and 20,606 lb total
+  weight. Individual cylinder-health readings returned zero for every
+  cylinder despite the zero failed-cylinder counts and running engines; their
+  reliability is unconfirmed and they do not establish cylinder condition.
+  No power calibration or changes to the running installation have been
+  made on this evidence.
+  Follow-up comparison: with carb heat OFF and native carb temperature about
+  9.8 C, a pilot-selected Auto Lean transition again reduced power from about
+  391/402 HP in Auto Rich to about 90-111 HP per engine. IAS fell from about
+  115 to 102 mph over eight seconds while native throttle and MP stayed
+  nearly constant. This confirms the severe mixture-linked loss also occurs
+  with heat off; it does not quantify the separate effect of carb heat.
+  With the current linear mixture table, the recorded 24.817% native mixture
+  command predicts a fuel/air ratio of 0.04361, exactly matching telemetry.
+  The current Duckworks Auto Lean altitude schedule commands that low native
+  position; the LoVis rough-start flags were off in the diagnostic snapshot.
+  This identifies the active command-to-ratio path, not which individual
+  component changed compared with the formerly successful installation.
+
+  A full LoVis package backup from 2026-11-20 after an earlier Classic flight
+  contains no LoVis engines.cfg. The LoVis throttle template and the cockpit
+  bindings for throttle and Duckworks mixture are identical to the current
+  versions. The rough-start template was changed for the electrical V2 bus,
+  but its mixture write remains gated by the rough-start flag. Electrical,
+  hydraulic, fuel and cowl systems, cockpit indications and other package
+  files have changed; the new cowl actuator writes native cowl position.
+  A direct comparison of the old Duckworks rough-start update with the LoVis
+  V2 update found the same logic after substituting the primer bus-voltage
+  source. Both versions gate their mixture command on the rough-start flag.
+  Both flags were zero in a later diagnostic snapshot, but those flags were
+  not recorded throughout the original lean-power transition.
+  In an earlier cruise recording, IAS was about 161-163 mph at roughly
+  34.8 inHg and 2270 RPM. Mixture position, altitude and brake power were
+  not recorded there. In this flight, a sample at 35.0 inHg, 2198 RPM and
+  2789 ft showed 96.2 mph with Auto Lean and both cowl selectors TRAIL.
+  These are not controlled matched-flight comparisons.
+
+  The standalone starter package's original manifest, recovered from the
+  session's earlier inspection, had no package_order_hint; Duckworks declared
+  CUSTOM_SIMOBJECTS. LoVis declares CUSTOM_SIMOBJECTS_PATCH and now supplies
+  its own engines.cfg. The SDK says mounting priority depends on package
+  order hints as well as alphabetical order. Therefore copying the same
+  starter table into LoVis can change the effective engine configuration if
+  Duckworks previously won, but the prior VFS winner and missing hint's
+  effective priority remain unproven. Do not assert the starter add-on's
+  physical presence established which engine configuration was active.
+  The current configuration matches the consolidation-deployment backup
+  except for the two oil tuning scalars and the added oil-pressure curve
+  point. A controlled comparison with the original effective configuration
+  remains needed; do not alter the installed aircraft during a flight.
+
+  A reversible comparison was prepared separately and installed for testing
+  after the pilot closed MSFS. Its engines.cfg matches the workspace baseline
+  except that it omits
+  use_intake_density_on_mixture, mixture_lever_to_ratio_table and
+  use_volumetric_fuel_flow, as does the installed Duckworks engines.cfg.
+  Oil tuning and all other settings are retained. The candidate tests these
+  three settings together; a difference would not identify which one caused
+  it or establish the previously active VFS configuration. Byte-identical
+  engine and layout baselines were saved for rollback; the workspace engine
+  configuration remains unchanged. The installed engine and its updated
+  layout entry were verified.
+  Have the pilot perform normal CART starts and ground checks. If suitable
+  for flight, the pilot may compare Auto Rich and Auto Lean at stable,
+  reasonably matched
+  altitude, throttle/MP, RPM, cowl position, carb heat and loading, observing
+  IAS, native mixture, fuel/air ratio, brake HP and fuel flow. The pilot
+  controls the aircraft and may discontinue the comparison at any time.
+  Record conditions and allow for stabilization; do not infer a fix from a
+  single transient or treat the original 161-mph recording as a matched
+  baseline. Rollback requires closing MSFS and restoring the saved engine
+  configuration and matching package layout.
+  Initial candidate ground observation: both engines were running on CART,
+  at about 1036/1087 RPM, with oil pressures 72/75 PSI, oil temperatures
+  44/53 C and CHT 103/135 C. Engine fault bits and carb ice were zero.
+  Both generator lines were disconnected at this idle snapshot; verify
+  generator operation during the pilot's normal checks. A separate idle
+  snapshot showed native mixture 60.34% and reported fuel/air ratio 0.0809
+  on both engines, with about 59/68 brake HP. These idle observations do
+  not establish cruise performance or successful Auto Lean operation.
+  During the subsequent pilot-operated ground run-up, a sample at 1568/1619
+  RPM showed oil pressures 87.9/87.8 PSI, oil temperatures 65.5/68.6 C,
+  CHT 162/166 C, both generator lines connected and a 28 V bus. Engine
+  fault bits remained clear. On return near 1140/1130 RPM, both generator
+  lines were disconnected and the bus read 24.6 V with CART off; this
+  records the idle state, not the generator state at higher RPM.
+  At a subsequent pilot-selected Auto Lean ground idle, both native mixture
+  positions were 32.1% and both reported fuel/air ratios were 0.05937;
+  power was about 37/34 HP at roughly 900/870 RPM. The recording began
+  after the transition, so it does not provide a matched idle Rich/Lean
+  comparison. This is not a cruise-power validation.
+  Follow-up CART starts with the three settings omitted: both engines
+  started and sustained operation. The first recorded combustion samples
+  showed pilot mixture positions below Auto Rich; both were subsequently
+  operated in Auto Rich. This is one starting trial, not full validation.
+  A further pilot-operated CART cold-start check used synthetic weather at
+  -4.9 C outside air. Oil cooled from the initialized warm state to about
+  1.5 C before the right start and 1.7 C at first left combustion; CHT was
+  about 12-13 C at those first combustion samples. Both engines started with
+  the pilot mixture below Auto Rich and continued running after the levers
+  were moved to Auto Rich. The first combustion samples were about 55 seconds
+  apart; both engines were still running more than a minute after the left
+  start. This is one cold trial, not a validation of all starting conditions.
+  The pilot also observed that cold startup oil pressure should be higher
+  until the oil warms. At first right combustion, oil was about 1.5 C with
+  63.0 PSI at 855 RPM; a later sample at 45.8 C and 967 RPM also showed
+  63.0 PSI. These are not matched-RPM stabilized samples, but warrant a
+  controlled cold-versus-warm pressure comparison and investigation of
+  temperature-dependent pressure modeling.
+  The subsequent pilot-operated ground run-up reached about 1759/1755 RPM.
+  Peak native oil temperatures were 80.0/80.4 C, peak oil pressures 87.8 PSI,
+  and peak CHTs 189.4/188.7 C. Both generator lines connected in all recorded
+  samples above 1400 RPM. Single-magneto samples and prop-lever movement were
+  recorded, but these observations do not establish an accepted magneto drop
+  or complete propeller-governor validation. Native engine failure and LoVis
+  engine fault bits remained clear throughout the recorded run-up.
+  During the subsequent flight, both engine fault bits changed from 0 to 2
+  as carburetor temperatures rose with manifold pressures near 37 inHg.
+  Carb heat positions were not recorded at that exact instant; later native
+  readbacks were about 75%. The modeled high-power carb-heat wear rule is
+  a likely cause, not proof of actual detonation. The pilot was notified;
+  no maintenance records were reset. At parking, engine health was about
+  94.62/94.73%, with no native engine failures.
+  Near 3170 ft, Auto Rich produced approximately 502/487 HP at 30.4 inHg;
+  a later Auto Lean observation near 3263 ft showed 422/408 HP at similar
+  manifold pressure. Altitude and airspeed were not fully stable. During
+  a requested propeller check the pilot reported RPM dropping to about
+  1000 before returning the levers forward, but the two read-only recorders
+  did not capture a corresponding airborne engine-RPM drop. The mismatch
+  remains unresolved; governor validation and HIGH-blower flight testing
+  remain open.
+  A later pilot-operated parked check at about 1630 RPM was recorded at
+  250-ms intervals. The native prop-lever readback reached approximately
+  zero on each engine; engine RPM fell to about 921/943 and recovered to
+  about 1640/1632 with the controls returned forward. Blade angles reached
+  roughly 70/69 degrees near the minimum RPM samples. This confirms the
+  recorder detected the ground response, but does not explain the earlier
+  airborne mismatch or validate ordinary in-flight governing. The fully-aft
+  selections were beyond the planned brief, modest-drop check; no further
+  full-decrease or feathering test is authorized.
+  A second reversible candidate restored only the Engine Mod's
+  mixture_lever_to_ratio_table; intake-density and volumetric-flow settings
+  remained omitted. Both engines again started on CART. At ground Auto Lean,
+  both native mixtures were 32.07% with a 0.05082 reported fuel/air ratio,
+  versus 0.05937 at 32.1% in the earlier no-table idle snapshot. Rough-start
+  flags were zero during the table-only Auto Lean observation. The table
+  therefore changes the indicated ratio by itself under these ground
+  conditions. The observations do not establish its flight power effect
+  alone, why the previous installation performed differently, or a final
+  engine-start solution. After the pilot closed MSFS and approved rollback,
+  the previous no-table candidate and its matching layout were restored and
+  their hashes and layout metadata verified.
+  In the first candidate flight, oil rose to about 93.8/93.3 C during
+  Auto Lean climb, despite both native cowls reading fully open; around
+  2570 RPM and 36.5/36.1 inHg the pressures were about 86 PSI. Oil cooled
+  after cruise power was selected. At about 2822 ft and 30.1/29.8 inHg,
+  Auto Lean produced 439/431 brake HP at 2223/2220 RPM and a reported
+  fuel/air ratio of 0.06053. Immediately after the pilot selected Auto
+  Rich, near 2828 ft and the same MP, power was 527/518 brake HP at
+  2227/2224 RPM and ratio 0.07866. This is a much smaller Lean power loss
+  than the earlier severe event, though the earlier flight was at a
+  different altitude and the candidate changes three settings together.
+  The climb oil-temperature concern and stable cruise/flight behavior
+  remain open; these samples do not establish a final fix.
+  At approximately 2970-2980 ft, the reverse transition at 30.1/29.8
+  inHg and about 2225/2220 RPM similarly changed 527/519 HP in Auto Rich
+  to 439/433 HP in Auto Lean. Oil had cooled to about 79.6/79.4 C. IAS
+  was approximately 146 mph immediately after the transition and had not
+  yet established a stabilized cruise speed.
+  At the pilot's subsequent cruise observation, Auto Lean near 3000 ft
+  and 30.1/29.8 inHg at 2227/2219 RPM showed 439/433 HP, IAS 144.4 mph,
+  oil 78.6/78.5 C, CHT 198/198 C and oil pressure 84.9/84.8 PSI. Over the
+  preceding 18 seconds IAS fell about 2.1 mph while altitude rose about
+  41 ft, so the recorded speed was not strictly level, steady-state flight.
+  The earlier baseline flight also reached about 93.4/92.6 C oil at
+  37.4/36.9 inHg and 2680/2674 RPM, with cowls approximately 58% open.
+  This establishes a similar high-temperature observation before the
+  candidate, but it is not a matched comparison with the current climb.
+  The earlier 2026-11-20 Classic package applied a 12 C subtraction in the
+  oil-temperature needle animation; the current animation no longer does.
+  Thus a higher displayed reading does not by itself establish higher
+  native oil temperature. The earlier 2026-11-20 cruise recording did not
+  capture oil temperature, and the 2026-11-28 recordings identified as
+  engine flights contained ground samples only. The later pre-candidate
+  flight did capture native oil around 93 C, but was not conditions-matched.
+  At the pilot's requested normal-cruise check near 3500 ft, Auto Lean at
+  29.1/28.7 inHg and 2088/2099 RPM showed approximately 451/437 HP and
+  138 mph IAS, with both cowls open, oil 76/76 C and CHT 192/192 C. Altitude
+  rose about 52 ft in the preceding 18 seconds, so IAS is not a precise
+  level-flight equilibrium. The supplied 600-650 HP normal-cruise reference
+  is for sea level and is not directly matched to this flight.
+  At the pilot's request, both cowl selectors were moved from OPEN to TRAIL;
+  native positions changed from approximately 100% to 45%. In the following
+  minute oil fell from about 75.4/75.4 to 74.1/74.2 C and CHT from 191 to
+  190 C, while power stayed near 452/438 HP. IAS varied approximately
+  139-144 mph as altitude also changed, so the samples do not isolate
+  cowl drag or establish temperature equilibrium.
+  At a closer comparison to the previous mixture failure, Auto Lean near
+  3938 ft, 2262/2246 RPM and 29.1/29.7 inHg showed 404/427 HP, native
+  mixture 24.6%, ratio 0.06128 and IAS 143.5 mph. The earlier baseline
+  near 3700 ft, 2245/2218 RPM and 30.3/30.2 inHg showed 81/91 HP and a
+  ratio of 0.0436. The power collapse was not reproduced in this candidate,
+  but MP and other conditions differ, so this is not a controlled proof of
+  a particular changed setting. Oil was 75.1/75.1 C and CHT 192/192 C.
+  Oil-temperature investigation: in the candidate climb, the oil peak was
+  93.8/93.3 C at about 2567/2560 RPM with both cowls open. About one minute
+  after reducing RPM to roughly 2222/2220, oil had fallen to 85.4/85.2 C.
+  Airspeed and manifold pressure also changed, so this does not isolate RPM
+  from cooling effects. The candidate retains the baseline oil parameters:
+  temperature scalar 1.02, cooling constant 0.19 and the existing RPM
+  temperature-factor curve. The cockpit indicates native oil temperature;
+  its physical sensor location is not established. The SDK describes
+  temperature as an RPM-dependent heating term, cooling and time response;
+  its published oil-pressure formula also mentions the RPM temperature
+  factor, so any curve adjustment requires checking pressure as well. The
+  exact cooling calculation and a validated flight limit remain uncertain.
+  The climb peak was observed near 2570 RPM, not the pilot-supplied normal
+  climb setting of 2350 RPM and 35-36 inHg in Auto Rich. The candidate flight
+  contains no sample with both engines at 2300-2400 RPM and 34-37 inHg, so
+  normal-climb temperature at that setting has not yet been measured.
+  A pilot-shared cruise screenshot saved at 02:18:27 UTC shows both oil
+  needles approximately in the 70-80 C region; nearby telemetry read
+  76.9/76.5 C. The screenshot save time may differ from the capture time,
+  so this is only an approximate indication check, not face calibration.
+  At the pilot's request, a separate high-RPM oil test was prepared but not
+  installed. It retains the installed mixture comparison and changes only
+  oil_temp_factor_from_rpm: 2550:0.97 to 2550:0.945 and 2700:1 to
+  2700:0.975; points through 2350 RPM are unchanged. Linear interpolation
+  checks confirm no change through 2350 RPM and a gradual reduction above
+  that. Using the SDK's published heating formula and unchanged cooling as
+  an assumption, the raw heating term is approximately 10 C lower at
+  2550-2700 RPM. This is not a prediction of actual transient or equilibrium
+  temperature. Verify warm idle, run-up, oil pressure, normal cruise and
+  pilot-operated Auto Rich climb; pressure may be coupled and no precise
+  flight limit is established. Preserve and restore the installed mixture
+  candidate and layout if this oil experiment is reverted. Do not install
+  while MSFS is running.
+  At a subsequent Auto Lean sample, native fuel flow was approximately
+  207/218 lb per hour at 403/425 HP. At a later pilot-selected Auto Rich
+  snapshot near 4090 ft and 28.9/29.6 inHg, fuel flow was 289/306 lb per
+  hour at 476/503 HP. On returning to Auto Lean near 4168 ft and 28.8/29.5
+  inHg, flow was 203/217 lb per hour at 395/421 HP. Both snapshots were at
+  roughly 2262/2247 RPM. These are brief, approximately matched readings,
+  not validation of sustained consumption or calibrated power output.
+
+- Independent ammeter correction (2026-11-28, installed and hash-verified;
+  live validation pending): the pilot identified that mirrored SHIP current prevents
+  distinguishing the two generators. Classic and Retrofit now use separate
+  native LH/RH generator-current readings on their retained 0-to-+80-A dial
+  halves, gated by their own master/switch, RPM, voltage, line, fault/trip and
+  ready-owner cut-in state. Retrofit's redundant Duckworks ammeter writers
+  are removed. Loads, native charge, maintenance records and source controls
+  are unchanged. After the pilot reloads, observe
+  each normal source independently with the pilot operating controls. Do not
+  inject failures: one available generator should show its load while the
+  unavailable side reads zero, even with bus voltage backfed. Both unavailable
+  should read zero on SHIP/CART. The completed ground run used the old mirrored
+  needles. The recording started at 15:21:55 UTC before startup and retained
+  the pilot's shutdown. No flight validation is claimed.
+
+- Further ammeter reference check (2026-11-28): the Douglas C47B maintenance
+  manual's 24-volt section, printed 442/445/446A (PDF 530/533/535), describes
+  independent generator circuits, comparing generator currents under bus
+  load, and a center-reading reverse-current check: positive output falls
+  through zero, becomes negative, and returns to zero after relay cutout.
+  Its -8 to -20 A release-test value is historical evidence, not an instruction
+  to test faults or adjust the simulated relays. A shared battery-shunt
+  indication would instead show charge/discharge and cannot be inferred
+  solely from a center-zero dial. The prepared signed native generator
+  display removes the zero clamp, retaining disconnected-source zero and
+  existing generator/cutout behavior. It is not yet installed; native MSFS
+  reporting of reverse current and the exact cockpit shunt arrangement remain
+  unverified. No synthetic battery-current allocation or faults are added.
+
+- User-approved hybrid ammeters (2026-11-28, offline validated; live check pending):
+  intentionally depart from historical shunt wiring. Connected SHIP discharge
+  overrides both generator indications: both show the same full negative bank
+  current, never half or additive totals. Otherwise each shows its own positive
+  generator output, including loads and charging, with existing source gates.
+  Readings are continuous and saturate at -80/+80 A; native battery discharge
+  is positive and is inverted for the needles. Independent animation lag is
+  removed to prevent opposite signs during the shared-discharge transition.
+  The earlier prepared signed-generator-only follow-up is superseded.
+  After a normal reload, with the pilot operating controls, check SHIP-only
+  discharge, CART with SHIP off, one generator carrying demand, and transition
+  through any naturally occurring SHIP deficit as RPM changes. If both
+  generators are unavailable and SHIP supplies current, both must be negative.
+  If one supplies only part of demand, both must show the remaining SHIP draw.
+  Once it covers demand, its needle becomes positive and the unavailable side
+  is zero. Do not inject faults, start on SHIP, or change maintenance records
+  for this check. Offline fault fixtures are not live fault-test approval.
+  Validation: 43 targeted hybrid/Sperry/EFB tests passed and both cockpit XMLs
+  parsed successfully. Three hybrid regressions failed the preceding generator-
+  only implementation before passing the correction.
+
+- Recorded run-up fault investigation (2026-11-28, Classic Eastern N18124):
+  the 15:21:55 UTC recording began with engine fault bits clear. Both blowers
+  changed LOW to HIGH between 15:44:02 and 15:44:03 UTC. Left MP rose through
+  34.03 to 34.23 inHg near 29 indicated feet; ENG1 bit 2 first appeared in the
+  15:44:07 sample. Right MP remained below 34 inHg and its fault bits stayed
+  clear. Left health fell from about 99.9509% to 99.5835% by 15:44:10; both
+  blowers returned LOW by 15:44:11. Native engine failure remained zero.
+  The installed runtime hash matches the investigated source. Its retained
+  HIGH/<6500-ft/>34-inHg software rule debits health, sets ENG bit 2 and calls
+  logEvent(7, MP, "ENG1_BLOWER_DET"). This identifies a modeled trigger, not
+  evidence of physical detonation. No fault or maintenance record was cleared.
+  At 15:50:56 UTC, read-only log diagnostics showed code 7, value 34.47,
+  161 log entries and Ready=2/stop reason 0. The pilot reports no corresponding
+  Continuous Log entry. The subsequent pilot-provided COPY LOG export has
+  "H9.4 C6 ENG1_BLOWER_DET:34" as its first line: the event is present in the
+  owner log, so this is not a missing event-write/persistence failure. The
+  pilot still reported it absent from the display. Read-only cockpit inspection
+  showed metadata-only rows with ALL ENTRIES selected. The long unbroken
+  generator-test baseline marker forces the auto-layout metadata column wide
+  enough to move descriptions and sign-offs outside the clipped log area.
+  A local browser reproduction produced an approximately 8981-pixel table
+  inside a 550-pixel container. The workspace fixes log-only column layout and
+  wraps long cells; 340/550/900-pixel checks kept the table within the container,
+  with the fault description and sign-off visible and marker text retained.
+  The pilot subsequently closed MSFS; the display fix and independent ammeters
+  were deployed and hash-verified with backups. The tailwheel configuration,
+  corrected radar-altimeter model and unrelated installed layout metadata
+  were preserved. Live display verification awaits reload. No log entries
+  have been modified.
+  Takeoff is held. No flight validation has occurred.
+- Recording interruption: a concurrent full-file read blocked Add-Content,
+  ending the original recorder after its 15:49:56.896 UTC sample. Read-only
+  capture resumed append-only in the same JSONL at 15:50:16.732 UTC, a 19.836-
+  second sample gap. The resumed writer holds a persistent FileShare.ReadWrite
+  handle and flushes each sample; analysis uses an explicitly shared reader.
+  Earlier samples are retained. Do not treat this trace as gap-free.
+- Final ground-run sample at 15:59:06.098 UTC: parked/on ground, both engines
+  stopped, SHIP/CART OFF, bus 0 V, both wheels down. Left ENG bit 2 remains;
+  right engine fault bits remain zero. Engine health was 99.5643%/99.9279%.
+  Recording then stopped explicitly on MSFS disconnect as the pilot closed it.
+  No servicing, overhaul or record clearing was performed by the assistant.
+- Post-deployment reload (2026-11-28 16:07-16:08 UTC): Classic Eastern N18124
+  loaded with both engines stopped, brake set, all sources OFF, bus 0 V,
+  Ready=2/stop reason 0, SHIP charge 72.9587%, both main tanks 101 gallons
+  and selectors OFF. Left ENG bit 2 persisted; right bits and native failures
+  remained zero. New shared-handle recording engine-flight-20261128-1607.jsonl
+  started at 16:07:55 UTC before startup and advancing samples were verified.
+  Read-only cockpit inspection confirmed the Continuous Log now displays its
+  metadata, event descriptions and sign-offs, including ENG1_BLOWER_DET:34.
+  This validates the Classic visible-column correction after reload; source
+  current/needle calibration, Retrofit and the ammeter ground checks remain
+  pending. No controls or maintenance records were changed by the assistant.
+- Independent ammeter ground check, right source (2026-11-28 16:12:27 UTC):
+  pilot confirmed right needle shows load while left stays zero. Read-only
+  recording showed left engine stopped/master OFF/unlatched/native current
+  0 A; right engine 1223 RPM, master/switch ON, cut-in latched, native current
+  47.94 A and source/main bus 28 V. SHIP ON, CART OFF; engine fault bits
+  remained 2/0. This confirms independent right-source indication in this
+  condition, not precise dial calibration, both-source sharing or Retrofit.
+- Subsequent GEN 2 zero indication (2026-11-28): both engines were above
+  1200 RPM and generator switches ON, but GEN 2 relay was tripped, its line
+  disconnected and current zero; GEN 1 carried approximately 48.5 A at 28 V.
+  The recorded trip first appeared at 16:13:07 UTC, immediately after the
+  left energizer was selected, with CART OFF/stowed and GEN 2 supplying the
+  bus. The last pre-trip one-second sample showed about 50.85 A; any faster
+  current peak was not captured. This is consistent with the retained
+  RPM/current relay rule during energizer loading, not an ammeter failure.
+  At 16:16:09 both starter selectors were NEUTRAL, neither native starter
+  active, and GEN 2 generator/regulator failure demands zero. No assistant
+  reset was performed. For subsequent starts, explicitly restore CART and
+  switch both generators OFF before energizing, including after a one-engine
+  generator indication check; enable generators only after starting.
+- Pilot performed one GEN 2 RESET-to-ON and confirmed both ammeters show
+  load. At 16:19:31-16:19:38 UTC both generator lines were connected, both
+  relay trips zero, and each native generator carried about 23.7 A at 28 V,
+  with engines approximately 1216/1223 RPM and CART OFF. Left ENG bit 2
+  remained unchanged; right bits remained zero. This confirms recovery and
+  both-source indication in the sampled condition, not calibrated load
+  sharing or Retrofit validation. The read-only recording remained fresh.
+- Left-only check (16:20:08-16:20:16 UTC): pilot selected GEN 2 OFF and
+  confirmed right needle zero/left loaded. Eight persisted samples showed
+  GEN 1 carrying at least 47.26 A, GEN 2 zero and bus 28 V. After GEN 2 ON,
+  pilot confirmed both needles loaded; at 16:20:31 both lines were connected,
+  both trips zero, each source about 23.60 A and bus 28 V. Engine fault bits
+  remained 2/0. Classic independent-source ground indication checks pass;
+  precise dial calibration and Retrofit remain pending.
+- Governor procedure supporting research: David "D.S." Sohn's Warbird
+  Notes #5 (31 Oct 1994), https://www.douglasdc3.com/sohn/5.htm, describes
+  checking at approximately 1500-1700 RPM, observing a few-hundred-RPM
+  decrease with the propeller control and recovery when returned forward.
+  This is experienced-pilot guidance, not the installation's approved
+  governor procedure or a newly certified drop/time limit. It supports a
+  brief simulator response observation without feathering; minimum-governing
+  calibration, full-decrease holds and feather checks are excluded here.
+- Offline review requested with live testing paused (2026-11-28): recording
+  stopped at 16:24:22 UTC, retaining 946 samples in the final ground trace.
+  The earlier run-up was not continuously captured, but the subsequent
+  engine-flight-20261128-1522.jsonl DOES contain taxi movement and paired
+  propeller cycles. At unchanged throttle, engine RPM fell from about
+  1854/1824 to 1468/1468 with increasing blade pitch, then recovered after
+  a second cycle to 1844/1817 by 15:44:01 UTC. This supports qualitative
+  ground response/recovery, not flight-load governing or exact transit time.
+  Taxi native CHT stayed about 157-158 C and oil about 77-78 C; full-run
+  native maxima were about 202 C CHT and 90 C oil. At the time, the open-cowl
+  indication subtraction was separate from native thermal behavior and the
+  maintenance overheating input. The subsequent workspace candidate removes
+  that subtraction and the cold-oil boost. Face calibration, flight and
+  Retrofit remain unvalidated. No maintenance records were changed by this
+  review.
+
+- Native configuration consolidation (2026-11-28): the pilot removed the
+  Engine Starting and standalone Icing packages, and MSFS was confirmed closed.
+  LoVis now owns engines.cfg and flight_model.cfg in repository source.
+  The engine retains all 164 reviewed Duckworks baseline settings plus the
+  former starter add-on's three mixture/fuel-flow settings. All 353 effective
+  installed flight-model settings are preserved, including icing scalar 4,
+  hydraulic gear/flap integration, 18-second flap travel and tailwheel 180.
+  No new engine/propeller/thermal tuning or floatplane configuration is added.
+  Earlier ground observations predate this consolidation; post-consolidation
+  live startup/mixture/flight validation remains pending while testing is paused.
 
 Use a ramp with parking brake set and a clear propeller area.
 Load the complete updated LoVis package,
-including ModelBehaviorDefs. Keep the existing companion mods installed.
+including ModelBehaviorDefs and the owned native configurations. Keep the
+Duckworks base installed; do not reinstall the superseded standalone Engine
+Starting or Icing packages alongside the consolidated LoVis package.
 Use a SimVar/LVar inspection tool for injected faults and numeric readings.
 Do not carry injected faults into an ordinary flight.
 
 The shared 90-second takeoff-RPM wear rule was removed for Classic and
-Retrofit. The retained immediate >2755 RPM threshold and CHT/damage
-thresholds remain unvalidated. Automatic plug-fouling buildup is suspended
+Retrofit. The candidate prop overspeed rule starts wear after five continuous
+seconds above 2750 RPM. This 50-RPM tolerance accommodates observed
+full-forward overshoot and does not change the 2700-RPM rating; the tolerance,
+delay and damage rate are assumptions and remain unvalidated. The former
+HIGH-blower altitude wear rule is removed. Automatic
+plug-fouling buildup is suspended
 for both variants; existing fouling, squawks, penalties, and cleanup remain.
 Other sections below retain their original expectations; they are not all
 validated acceptance criteria.
+
+Candidate Item 4: Classic gear lights and horn use the three-position
+selector; Retrofit keeps its existing two-position indication and horn.
+EFB engine diagnostics provide native-CHT takeoff (120-205 C) and shutdown
+(below 175 C) references, advisory elapsed time above 230 C (C-47) or 232 C
+(DC-3 conversion), and per-engine
+modeled takeoff-power exposure. Time above the reference does not itself cause wear;
+it can include permitted climb. The shared gear limit is now 160 mph.
+The exposure timer counts above 41 inHg LOW or 40 inHg HIGH, charges wear
+only after 300 seconds, and retains exposure until five continuous minutes
+at or below the applicable gate, engine stop, or owner reload. This recovery and
+the wear rate are assumptions; the existing HIGH-blower rule is unchanged.
+Check these indications only during normal operation; do not extend takeoff
+power or inject a fault. Classic and Retrofit live validation remain pending.
+
+Historical NATS cargo candidate (livery-specific overlays retired): import
+the original NATS paint as a LoVis C-47 for the separate flight model. Check cargo cockpit rendering,
+gear selector/gate, separate hydraulic needles and sight glass, Sperry
+controls, horn, lights and EFB owner status in ordinary use. Use CART for
+startup. The title has a separate maintenance record; initialization or
+other maintenance actions require pilot approval. Do not inject faults.
+PARTIAL: with NATS loaded and the new record initialized by the pilot, CART
+on and SHIP off, the owner was ready and bus voltage read 29.6 V. Both
+engines were stopped with 29 gal oil and 100% health each. Both main gear
+read down, selector NEUTRAL; the pilot observed green on, red off, and
+complete-looking Sperry/hydraulic instruments. Startup and flight remain
+unvalidated; testing stopped at the pilot's request.
 
 [ ] E.00a - Fouling buildup suspension
     - PARTIAL (Classic startup): a one-second read-only trace captured the
@@ -438,6 +2472,23 @@ PHASE I: COLD & DARK, 24V BATTERY BUS, HYDRAULICS & COCKPIT GAUGES (MODS 1,4,5,6
       snapshots showed 190 ft and later 290 ft; no numeric knob tooltip was
       available, so exact settings at each observed point were not independently
       recorded. Retrofit visual validation remains pending.
+    - REOPENED (2026-11-28, Classic): pilot screenshot shows the white radio
+      ALT pointer near 1,900 ft while recorded RADIO HEIGHT and PLANE ALT ABOVE
+      GROUND are about 9.70 ft. The SET pointer remains near 200 ft. Pilot
+      reports the barometric pressure knob changes its window but not the
+      radio indication; the altimeter-set key command changes the indication.
+      Classic passenger LOD00 contains two rotation writers for RadAltNeedle:
+      GAUGE_ndl_radioAlt and INSTRUMENT_NEEDLE_ALTIMETER_1000_2. The workspace
+      correction removes only the radio-needle channel from the copilot
+      barometric animation, preserving its actual barometric needle. Radio
+      height mapping and all SET/warning behavior are unchanged. Deployed with
+      MSFS closed; model hash/layout verified, other listed payloads and the
+      180 tailwheel override preserved. Near-ground indication, pressure-input
+      independence and flight-scale verification remain pending; other cockpit
+      models/LODs are not certified.
+      The continuous telemetry recording retained 521 samples from 14:32:36
+      to 14:41:39 UTC, then explicitly reported MSFS disconnection during
+      shutdown. Begin a new recording after reload, before any startup.
 
 [ ] 1.02 — 24V Lead-Acid Battery, Avionics Isolation & 24V Light Dimming (Mod 4, 16)
     - Action: Turn Battery Master ON (Avionics Master OFF).
@@ -1201,10 +3252,12 @@ PHASE II: EXTERNAL POWER, COLD CRANKING SAG & ENGINE START (MODS 8, 9, 16)
 
 [ ] 2.02 — Engine Start, Fuel Boost Delta & R-1830 Cold Oil Viscosity (Mod 8, 9, 10)
     - Action: Connect GPU, prime, and start Right Engine (#2) then Left Engine (#1).
-      * Workspace candidate: electric boost adds +2.5 PSI to the running
-        fuel-pressure indication; verify the observed reading stays near
-        the 18-PSI green-arc limit. Engine-off indication remains unchanged.
-      * Cold R-1830 oil (<30°C) surges oil pressure to 85-95 PSI until warmed to 65-75 PSI.
+      * Candidate: electric boost adds +1.5 PSI to the variable running
+        fuel-pressure indication; verify normal pressure near 17 PSI.
+        Engine-off indication remains unchanged.
+      * Compare the cold-oil needle boost and warm indications against native
+        pressure. Pilot reports a 75-90 PSI green arc and 100 PSI redline;
+        cold-oil boost and gauge calibration remain unvalidated.
       * Artificial Horizon erects smoothly as vacuum exceeds 3.0" Hg.
 
 [ ] 2.03 — Generator Source and Cut-In Observation (Mod 16)
@@ -1267,7 +3320,7 @@ PHASE II: EXTERNAL POWER, COLD CRANKING SAG & ENGINE START (MODS 8, 9, 16)
 PHASE III: ENGINE RUN-UP, FEATHER SURGE & VALVE DISCIPLINE (MODS 3, 6, 13, 15, 16, 17)
 --------------------------------------------------------------------------------
 [ ] 3.01 — Sperry Differential Suction Indication (Mod 3)
-    - Corrected installed candidate: the Sperry DIFF. GAGE uses native suction less the
+    - Earlier ground-validated candidate: the Sperry DIFF. GAGE uses native suction less the
       Duckworks 0.90-inHg offset, with an RPM-dependent idle cap reaching
       1.5 inHg at 500 RPM, 2.5 at 800, 3.25 at 1,000 and 4.0 at 1,400. Above
       1,400 RPM the gauge follows the adjusted native value without a fixed
@@ -1277,6 +3330,10 @@ PHASE III: ENGINE RUN-UP, FEATHER SURGE & VALVE DISCIPLINE (MODS 3, 6, 13, 15, 1
       off, and after shutdown: see the focused follow-up above. Flight and
       AP-engaged behavior remain unverified. The pilot estimates the green arc
       at about 3.25-5 inHg; exact dial calibration remains unverified.
+    - New independent Classic-servo candidate changes the 1000-RPM cap to
+      3.75 inHg and caps maximum vacuum at 5, matching the primary manual's
+      3.75-5 normal range. The Classic gauge and EFB now share one LVar;
+      Retrofit retains the earlier estimate. This change is NOT live-validated.
 
 [ ] 3.02 — Generator Loads & Feathering Observation (Mod 16, 17)
     - During a separately planned normal feathering check, record native bus
@@ -1284,8 +3341,45 @@ PHASE III: ENGINE RUN-UP, FEATHER SURGE & VALVE DISCIPLINE (MODS 3, 6, 13, 15, 1
       sag and health-based load sharing were removed; pump load remains open.
 
 [ ] 3.03 — Carburetor Heat CAT Rise & Plug Fouling Burn-Off (Mod 13, 15)
-    - Action: Pull Carb Heaters FULL HOT at 1,700 RPM -> Verify CAT needles rise by
-      +32°C and RPM drops; return Carb Heaters to COLD & LOCKED.
+    - Ground heat-response observation (2026-11-29 UTC, Classic, parked):
+      at about 1,240/1,280 RPM, each heater was applied separately and
+      returned to cold. Native carburetor temperatures rose from about 11 C
+      to 30.7 C on both engines and returned to 11 C; RPM fell with heat.
+      The pilot reported the gauge rising from about 10 C to 45–50 C and
+      returning to 10 C. Both modeled ice values remained zero; ice removal
+      and flight behavior were not tested.
+    - The prior candidate had competing CAT animation definitions, one
+      native-only and one adding up to 32 C from lever position. The new
+      candidate uses one powered native-temperature driver per needle with no
+      extra heat offset. Compare both needles against native CAT at cold and
+      moderate heat; calibration and engine-power dependence remain unverified.
+      Gauge markings supplied by the pilot: yellow -10 to +15 C, green +15
+      to +38 C, redline +40 C. Avoid holding above the redline.
+    - Modeled ice now uses native CAT as a provisional risk/melt proxy rather
+      than melting solely from lever position. Its threshold and rates,
+      overlap with native icing, and actual ice removal require validation.
+    - Candidate ground check (2026-11-29 UTC, Classic, parked): both engines
+      rose from about 11.3 to 30.7 C native CAT at full heat and returned to
+      cold; both modeled ice values stayed at zero. A pilot screenshot at
+      roughly half left heat showed about 20 C left and 10 C right, versus
+      native 21.2/11.3 C. A subsequent full-left-heat screenshot showed the
+      left needle in the upper green arc, approximately 30–35 C, versus
+      native 30.7 C. These are approximate visual comparisons, not precise
+      calibration or evidence of ice removal.
+    - A further parked comparison at the same approximately 24 C ambient
+      temperature held the left heater full hot at about 24.44" Hg and
+      1,440 RPM under heat: native CAT again reached 30.75 C. At the earlier
+      20.56" Hg and about 1,236 RPM under heat it reached 30.75 C as well.
+      The comparison shows no detectable change in full-heat CAT over these
+      two settings; it does not rule out dependence elsewhere. At the
+      higher setting native oil pressure was about 97 PSI; both throttles
+      were returned to the lower setting and heat to cold.
+    - MSFS 2024 SDK piston-engine documentation describes native carb heat,
+      icing and induction temperature affecting engine power, but does not
+      establish exhaust-temperature coupling. LoVis also applies its own ice
+      restriction, so native/custom overlap requires a natural-icing flight
+      check before adjusting the model:
+      https://docs.flightsimulator.com/msfs2024/flighting/samples-tutorials/tutorials/tuning-the-flight-model/engines/piston-engines/
       * If 'Lovis_Plug_Foul_1/2 > 25%', run at >= 1,700 RPM with Mixture in AUTO LEAN
         (< 75%) for 15 seconds to verify fouling burn-off.
 
@@ -1308,10 +3402,10 @@ ROUTE: KNZY (NAS NORTH ISLAND) -> KNTD (NAS POINT MUGU)
 --------------------------------------------------------------------------------
 PHASE IV: TAKEOFF, CLIMB, AUX UNPORTING, COWL FLAPS & SUPERCHARGER (MODS 2, 14, 17, 18)
 --------------------------------------------------------------------------------
-[ ] 4.01 — High-Power Carb Heat Detonation Check (Mod 18)
-    - Action: During takeoff/initial coastal climb out of KNZY (> 32" MP), briefly pull
-      Carb Heat > 50%:
-      * Verify CHT jumps +18°C and 'ENG1_CARB_DET' logs; return Carb Heat to COLD.
+[SUSPENDED - DO NOT PERFORM] 4.01 — High-Power Carb Heat Detonation Check
+    - This legacy drill intentionally incurs modeled wear and a squawk and
+      requires separate approval. The former instant +18 C needle offset has
+      been removed; the separate wear rule remains unvalidated.
 
 [ ] 4.02 — Unbaffled Aux Tank Steep-Pitch Pickup Unporting (Mod 17)
     - Action: In a > 10° pitch climb with Boost Pumps OFF, switch Left Fuel Selector to
@@ -1319,25 +3413,23 @@ PHASE IV: TAKEOFF, CLIMB, AUX UNPORTING, COWL FLAPS & SUPERCHARGER (MODS 2, 14, 
       * Verify Left Fuel Pressure needle oscillates as pickup unports; switch back to
         LEFT MAIN (or turn Left Boost Pump ON) to restore steady 15 PSI.
 
-[ ] 4.03 — Low-Altitude High-Blower Detonation Check (Mod 17)
-    - Action: Because KNZY departs at sea level (26 ft), climb above 34" MP while still
-      below 6,500 ft (e.g., passing 3,500 ft off Oceanside/OCN) and briefly engage High
-      Blower ('L:C47_supercharger_eng1 = 1'):
-      * Verify CHT spikes +30°C and 'ENG1_BLOWER_DET' (Code 7) logs; return blower to
-        LOW until above 6,500 ft critical altitude.
+[SUSPENDED - DO NOT PERFORM] 4.03 — Low-Altitude High-Blower Detonation Check
+    - This legacy drill intentionally creates an over-boost/high-temperature
+      condition and logs a fault. It is outside normal flight validation and
+      is not authorized; observe LOW/HIGH only in ordinary, suitable operation.
 
-[ ] 4.04 — Cowl Flap Thermal Coupling & > 140 KIAS Buffet (Mod 14, 17)
+[ ] 4.04 — Cowl Flap Thermal Coupling & > 161 mph IAS Buffet (Mod 14, 17)
     - PARTIAL PASS: in a later Classic flight, five samples spanning about
-      4.2 simulation seconds showed both selectors OPEN at 141.06-141.17
-      KIAS. Engine health changed by about 0.000067 percentage points per
+      4.2 simulation seconds showed both selectors OPEN at 162.33-162.46
+      mph IAS. Engine health changed by about 0.000067 percentage points per
       side, consistent with ordinary runtime wear, not the former cowl
       penalty. ENG bits remained clear and the pre-existing left PROP bit
       remained set. The user reported no new EFB entries. Selectors returned
       to TRAIL. The physical flap animation and Retrofit remain unverified.
     - PARTIAL: after removal of the shared cowl-airspeed wear rule, six
-      Classic samples with both selectors OPEN were 138.1-139.2 KIAS.
+      Classic samples with both selectors OPEN were 158.9-160.2 mph IAS.
       No new squawks or accelerated wear appeared in those samples, but
-      the former >140 KIAS trigger condition was not reached. The selectors
+      the former >161 mph IAS trigger condition was not reached. The selectors
       were returned to TRAIL; do not increase power solely to reach the test.
     - During this flight the EFB logged PROP1_RPM:2698 after departure.
       The pre-existing left PROP squawk remained; no new EFB entries were
@@ -1347,7 +3439,7 @@ PHASE IV: TAKEOFF, CLIMB, AUX UNPORTING, COWL FLAPS & SUPERCHARGER (MODS 2, 14, 
       The former takeoff-RPM wear rule was later removed; this historical
       squawk and propeller wear are not automatically cleared.
     - Action: Level off at 7,500 ft cruising northwest along the coast (SLI -> LAX) above
-      140 KIAS and move Cowl Flaps to FULL OPEN (Pos 3):
+      161 mph IAS and move Cowl Flaps to FULL OPEN (Pos 3):
       * Observe the retained approximate cowl animation. Verify no new cowl-airspeed
         ENG squawk or accelerated cowl-related engine wear; existing squawks are not
         cleared. Return Cowl Flaps to TRAIL (Pos 2) or CLOSED (Pos 0).
@@ -1388,7 +3480,7 @@ PHASE V: MARINE-LAYER ICING, EMERGENCY DRILLS & RAPID DESCENT (MODS 13, 15, 16, 
         CO2 bottle marks EMPTY).
 
 [ ] 5.04 — Rapid Descent CHT Shock-Cooling Check into KNTD (Mod 18)
-    - Action: During descent from 7,500 ft down to sea level at KNTD (> 135 KIAS), chop
+    - Action: During descent from 7,500 ft down to sea level at KNTD (> 155 mph IAS), chop
       throttle < 18" MP with Cowl Flaps FULL OPEN (Pos 3) for 15 seconds:
       * Verify > 15°C/min CHT drop logs 'ENG1_SHOCK_COOL' (Code 5); close Cowl Flaps
         (Pos 0) for normal step-down descent into Point Mugu.
@@ -1493,7 +3585,7 @@ rose from about 274 to 310 PSI, and its liquid quantity increased from 0.57
 to 1.28 L. The rough-start flag was 1 as the primer count declined, and native
 mixture fell to about 15% when combustion stopped. These observations do not
 establish why the engine stopped or validate charging to the normal range.
-With the parking brake set, ground speed stayed below 0.011 knots during that
+With the parking brake set, ground speed stayed below 0.013 mph during that
 55-second low-power run as pressure rose from 274 to 310 PSI. This is a
 stationary low-power observation, not a brake-force or load-holding test.
 Both cowls were returned closed, their selectors restored, and CART, SHIP,
@@ -1636,7 +3728,7 @@ assistant-commanded repeat, the display fell from about 676 to 591 PSI and
 the gear down-line signal was about 592 PSI at that minimum. The pilot
 confirmed both needles dropped. Health and fault flags stayed unchanged and
 the flaps returned up. In an airborne gear test, speed increased from about
-138 to 144 mph and crossed the 125-knot guard before the gear fully retracted.
+138 to 144 mph and crossed the 144-mph guard before the gear fully retracted.
 The guard returned both main gear down; the pilot locked the latch. System
 indication fell from about 857 to 752 PSI; the down-line indication reached
 zero on UP and followed system pressure on recovery DOWN. The pilot confirmed
@@ -1915,11 +4007,32 @@ the pump result. Capture fresh, attributable diagnostics before drawing conclusi
 
 [ ] 7.06 -- Flap envelope and timing observations.
     - Respect the applicable aircraft operating limits and variant instructions.
-      The 375-PSI relief fact is a cylinder relief under aerodynamic back-pressure,
-      not a global fixed-speed cutoff. The provisional 112-mph approximation
-      limits further extension beyond quarter flap but must permit retraction.
+      The 375-PSI relief fact is cylinder relief under aerodynamic back-pressure.
+      The new offline candidate approximates equilibrium as
+      100 * (112 / IAS mph)^2 percent above 112 mph. This curve is assumed,
+      not established by the reference. Verify gradual relief and blowback,
+      retraction, NEUTRAL and both cockpit and external commands.
     - The staged flight model sets nominal full flap travel to 18 seconds,
       based on a reference with unspecified conditions. Record actual UP and
       DOWN timings and pressure; no separate retracting-time setting is known.
+
+[ ] 7.07 -- Airframe split candidate, before flight testing.
+    - Confirm the effective loaded maximum gross weight for LoVis C-47 is
+      31,100 lb and for LoVis DC-3 is 26,200 lb. Repeat for an imported paint
+      of each airframe and both cockpit types when available.
+      Read "Loaded maximum gross" under EFB Diagnostics > Engine.
+      Confirm the expected model, cockpit, textures and logbook identity.
+      Do not initialize or migrate any record without pilot approval.
+    - With the pilot operating controls, verify LOW/HIGH works for C-47 and
+      HIGH is unavailable on both engines of each mapped civilian cockpit.
+      The former JK_C-47_NATS flight-model overlay has been retired.
+    - Speed references and landing weights are provisional guidance, not
+      automatically enforced limits; verify actual flight characteristics.
+
+[ ] 7.08 -- Failure-effects setting candidate, read-only setup check.
+    - With the pilot operating the EFB, check that ON/OFF is reported and the
+      preference survives a reload without changing the airframe record.
+    - Do not inject a failure or perform maintenance without pilot approval.
+      An active shared native failure defers OFF rather than being cleared.
 
 --------------------------------------------------------------------------------

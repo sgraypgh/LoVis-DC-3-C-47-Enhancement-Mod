@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ModelInfo>
+
+    <LODS>
+        <!-- Highest LOD -->
+        <!-- minimum display size in % (should be bounding sphere vertical screen size, sphere will often be slightly larger than you expect) -->
+        <!-- default minSize is 0 -->
+        <LOD minSize="80" ModelFile="dc3_PaxCargo_interior_LOD00.gltf"/>
+        <LOD minSize="20" ModelFile="..\..\douglas-dc3\model.PaxCargoMOD\dc3_PaxCargo_interior_LOD01.gltf"/>
+        <LOD minSize="5" ModelFile="..\..\douglas-dc3\model.PaxCargoMOD\dc3_PaxCargo_interior_LOD02.gltf"/>
+        <LOD minSize="0.5" ModelFile="..\..\douglas-dc3\model.PaxCargoMOD\dc3_PaxCargo_interior_LOD03.gltf"/>
+    </LODS>
+
+    <Behaviors>
+<Include ModelBehaviorFile="Asobo\Generic\FX.xml"/>
+        <IncludeBase RelativeFile="..\model.common\dc3_interior_retrofit.xml" />
+        <Component ID="Lovis_Cabin_Layout">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>2</FREQUENCY>
+                <UPDATE_CODE>2 (&gt;L:Lovis_Cabin_Layout, number)</UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    <Component ID="Lovis_Preheater_Visibility" Node="Lovis_Preheater_Equipment">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Exhaust_0" Node="Lovis_Preheater_Exhaust_0">
+      <UseTemplate Name="ASOBO_GT_FX">
+        <FX_GUID>{07E2893C-247A-4A87-B857-5B56BCCDEF54}</FX_GUID>
+        <FX_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and</FX_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Exhaust_1" Node="Lovis_Preheater_Exhaust_1">
+      <UseTemplate Name="ASOBO_GT_FX">
+        <FX_GUID>{07E2893C-247A-4A87-B857-5B56BCCDEF54}</FX_GUID>
+        <FX_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and</FX_CODE>
+      </UseTemplate>
+    </Component>
+</Behaviors>
+
+</ModelInfo>

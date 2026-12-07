@@ -41,7 +41,7 @@ function fixture(t, options = {}) {
         let variableSerial = 2000;
         for (const name of extra) if (!vars.has(name)) vars.set(name, { id: variableSerial++, value: 0 });
         const avars = new Map([["SIM ON GROUND", 1], ["BRAKE PARKING INDICATOR", 1]]);
-        const avarIds = new Map(), avarReads = [], avarWrites = [], unitIds = new Map(["number", "bool", "rpm", "psi", "inHg", "knots",
+        const avarIds = new Map(), avarReads = [], avarWrites = [], unitIds = new Map(["number", "bool", "rpm", "psi", "inHg", "mph",
             "feet per minute", "percent", "Celsius", "feet", "mask", "enum", "seconds", "volts", "amps"].map((name, i) => [name, i + 1]));
         const byId = id => [...vars.entries()].find(([, v]) => v.id === id);
         const memory = () => new Uint8Array(instance.exports.memory.buffer);

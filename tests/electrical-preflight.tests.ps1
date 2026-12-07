@@ -5,7 +5,7 @@ Set-StrictMode -Version Latest
 function New-Snapshot($Time, $Requested, $Received, $Mode) {
     $r = [ordered]@{
         absolute_time_seconds = $Time; motion_simulation = 1; on_ground = 1
-        parking_brake = 1; parking_brake_indicator = 1; indicated_airspeed_knots = 0
+        parking_brake = 1; parking_brake_indicator = 1; indicated_airspeed_mph = 0
         maintenance_ready = 2; maintenance_stop_reason = 0; ship_battery_master = 0
         cart_battery_master = 0; external_power_on = 0; main_bus_volts = 0
         battery_charge_pct = 99; ship_battery_load_amps = 0
@@ -40,6 +40,15 @@ function New-Snapshot($Time, $Requested, $Received, $Mode) {
 }
 
 $now = [DateTimeOffset]::UtcNow
+$natsA = New-Snapshot 100 $now.AddSeconds(-2) $now.AddSeconds(-1.5) 'Cart'
+$natsB = New-Snapshot 101 $now.AddSeconds(-1) $now.AddSeconds(-0.5) 'Cart'
+$natsA.aircraftTitle = 'Douglas DC-3 JK_C-47_NATS'
+$natsB.aircraftTitle = $natsA.aircraftTitle
+Assert-ElectricalPreflight $natsA $natsB $natsA.aircraftTitle 'Cart' $now
+$natsB.aircraftTitle = 'Douglas DC-3 JK_C-47_NATS Retrofit'
+$rejected = $false
+try { Assert-ElectricalPreflight $natsA $natsB $natsA.aircraftTitle 'Cart' $now } catch { $rejected = $true }
+if (-not $rejected) { throw 'NATS preflight must reject a mismatched title.' }
 foreach ($mode in 'Stopped','Ship','Cart','Powered') {
     $a = New-Snapshot 100 $now.AddSeconds(-2) $now.AddSeconds(-1.5) $mode
     $b = New-Snapshot 101 $now.AddSeconds(-1) $now.AddSeconds(-0.5) $mode

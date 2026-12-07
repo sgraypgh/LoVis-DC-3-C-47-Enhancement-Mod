@@ -25,12 +25,16 @@ function fixture(withSimVar = true, options = {}) {
         textContent: "", innerHTML: "", className: "",
         attributes: {},
         setAttribute(name, value) { this.attributes[name] = value; },
+        focus() { this.focused = true; },
         classList: { add() {}, remove() {} }
     });
-    const tabs = ["tab-service", "tab-shop", "tab-log", "tab-diagnostics"].map(tab => ({
+    const tabs = ["tab-service", "tab-shop", "tab-log", "tab-diagnostics", "tab-settings", "tab-planning"].map(tab => ({
         ...makeNode(), dataset: { tab }
     }));
-    const systems = ["engine", "electrical", "hydraulic", "fuel", "avionics", "icing"].map(system => ({
+    const systems = ["engine", "electrical", "hydraulic", "fuel", "avionics", "icing", "weight", "oxygen"].map(system => ({
+        ...makeNode(), dataset: { system }
+    }));
+    const avionicsSystems = ["avionics", "sperry"].map(system => ({
         ...makeNode(), dataset: { system }
     }));
     const root = {
@@ -42,6 +46,7 @@ function fixture(withSimVar = true, options = {}) {
         querySelectorAll(selector) {
             if (selector === ".lovis-tab-btn") return tabs;
             if (selector === ".lovis-system-btn") return systems;
+            if (selector === ".lovis-avionics-btn") return avionicsSystems;
             return [...tabs, ...tabs.map(tab => this.querySelector("#" + tab.dataset.tab))];
         }
     };
@@ -49,6 +54,7 @@ function fixture(withSimVar = true, options = {}) {
     let interval;
     let cleared;
     let copyInput;
+    const storage = options.storage || new Map();
     const context = {
         window: {
             msfssdk: {
@@ -60,10 +66,15 @@ function fixture(withSimVar = true, options = {}) {
                 Subject: { create: value => value }
             },
             EFB_API: { use: app => { appClass = app; } },
-            localStorage: { getItem: () => "" }
+            fetch: options.fetch || (() => Promise.reject(new Error("not_found"))),
+            localStorage: {
+                getItem: key => storage.has(key) ? storage.get(key) : null,
+                setItem: (key, value) => storage.set(key, value)
+            }
         },
         setInterval: callback => { interval = callback; return 42; },
         clearInterval: id => { cleared = id; },
+        setTimeout: options.immediateTimeout ? callback => { callback(); return 1; } : setTimeout,
         console: { error: (...args) => errors.push(args) },
         navigator: options.legacyClipboard ? {} : { clipboard: options.clipboard || { writeText: async text => { copies.push(text); } } },
         document: {
@@ -85,7 +96,11 @@ function fixture(withSimVar = true, options = {}) {
                 if (value instanceof Error) throw value;
                 return value;
             },
-            SetSimVarValue: (...args) => writes.push(args)
+            SetSimVarValue: (...args) => {
+                if (options.failWrite) throw new Error("write_refused");
+                writes.push(args);
+                return options.setSimVar ? options.setSimVar(args, values, writes) : undefined;
+            }
         };
         context.window.SimVar = context.SimVar;
     }
@@ -108,8 +123,206 @@ function fixture(withSimVar = true, options = {}) {
     const page = new element.type(element.props);
     page.refreshOwnerLog = () => {};
     page.ownerReceipt = withSimVar ? { status: "log_read", title: 0, state: { log: [] } } : null;
-    return { page, root, tabs, systems, values, reads, writes, copies, errors, tick: () => interval(), cleared: () => cleared };
+    return { app, page, root, tabs, systems, avionicsSystems, values, reads, writes, copies, errors, storage, tick: () => interval(), cleared: () => cleared };
 }
+
+test("cold-weather diagnostics expose heat, native cold-fluid opening and MP moisture read-only", () => {
+    const f = fixture();
+    f.page.diagnosticsSystem = "icing";
+    f.values.set("L:Lovis_Heat1_Room_C", 12.5);
+    f.values.set("L:Lovis_Heat2_Room_C", 18.5);
+    f.values.set("L:Lovis_CabinHeat_Spill", 1);
+    f.values.set("L:Lovis_CabinHeat_Mix_Pct", 70);
+    f.values.set("L:1:Lovis_MP1_Moisture", 0.5);
+    f.values.set("HYDRAULIC VALVE POS:ColdFluidRestriction", 0.92);
+    f.page.refreshDiagnostics();
+    const text = f.root.querySelector("#diagnostics-body").innerHTML;
+    assert.match(text, /12\.5 C/);
+    assert.match(text, /18\.5 C/);
+    assert.match(text, /OPEN/);
+    assert.match(text, /50\.0%/);
+    assert.match(text, /92\.0%/);
+    assert.match(text, /Both heat mixing controls/);
+    assert.match(text, /70%/);
+    assert.ok(f.reads.includes("HYDRAULIC VALVE POS:ColdFluidRestriction"));
+    assert.deepEqual(f.writes, []);
+    f.values.set("L:Lovis_Airframe_Civil", 1);
+    f.page.refreshDiagnostics();
+    assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /NOT FITTED/);
+});
+
+test("crew oxygen diagnostics label pilot/copilot, pure-demand mode and civilian exclusion without writes", () => {
+    const f = fixture();
+    f.page.selectDiagnosticsSystem("oxygen");
+    f.values.set("L:Lovis_Oxy1_Pressure_Psi", 330);
+    f.values.set("L:Lovis_Oxy2_Pressure_Psi", 400);
+    f.values.set("L:Lovis_Oxy1_AutoMix", 0);
+    f.values.set("L:Lovis_Oxy2_AutoMix", 1);
+    f.values.set("L:Lovis_Oxy1_Emergency", 1);
+    f.page.refreshDiagnostics();
+    assert.equal(f.root.querySelector("#diagnostics-column-one").textContent, "PILOT / SHARED");
+    assert.equal(f.root.querySelector("#diagnostics-column-two").textContent, "COPILOT");
+    const text = f.root.querySelector("#diagnostics-body").innerHTML;
+    assert.match(text, /330\.0 PSI/);
+    assert.match(text, /400\.0 PSI/);
+    assert.match(text, /PURE \/ DEMAND/);
+    assert.match(text, /AUTO/);
+    assert.match(text, /Emergency continuous flow/);
+    assert.match(text, /OPEN/);
+    assert.match(f.root.querySelector("#diagnostics-notes").textContent, /NOT shutoff/);
+    assert.deepEqual(f.writes, []);
+    f.values.set("L:Lovis_Airframe_Civil", 1);
+    f.page.refreshDiagnostics();
+    assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /NOT FITTED/);
+    f.page.selectDiagnosticsSystem("engine");
+    f.page.refreshDiagnostics();
+    assert.equal(f.root.querySelector("#diagnostics-column-one").textContent, "LEFT");
+});
+
+test("default logbook page is saved separately from aircraft state and restored on initialization", () => {
+    const first = fixture();
+    first.page.onAfterRender(null);
+    const select = first.root.querySelector("#default-tab");
+    select.value = "tab-diagnostics";
+    select.onchange();
+    assert.match(first.root.querySelector("#settings-status").textContent, /SAVED/);
+    assert.deepEqual(first.writes, []);
+
+    const second = fixture(true, { storage: first.storage });
+    second.page.onAfterRender(null);
+    assert.equal(second.page.activeTab, "tab-diagnostics");
+    assert.equal(second.root.querySelector("#default-tab").value, "tab-diagnostics");
+    assert.deepEqual(second.writes, []);
+});
+
+test("unreadable or invalid default page is reported rather than silently accepted", () => {
+    const f = fixture(true, { storage: new Map([["LOVIS_DC3_EFB_DEFAULT_TAB", "not-a-page"]]) });
+    f.page.onAfterRender(null);
+    assert.equal(f.page.activeTab, "tab-service");
+    assert.match(f.root.querySelector("#settings-status").textContent, /UNAVAILABLE/);
+    assert.ok(f.errors.length);
+    const select = f.root.querySelector("#default-tab");
+    select.value = "not-a-page";
+    select.onchange();
+    assert.match(f.root.querySelector("#settings-status").textContent, /NOT SAVED/);
+});
+
+test("storage refusal is reported without changing aircraft state", () => {
+    const storage = new Map();
+    storage.set = () => { throw new Error("storage_refused"); };
+    const f = fixture(true, { storage });
+    f.page.onAfterRender(null);
+    const select = f.root.querySelector("#default-tab");
+    select.value = "tab-log";
+    select.onchange();
+    assert.match(f.root.querySelector("#settings-status").textContent, /NOT SAVED.*storage_refused/);
+    assert.deepEqual(f.writes, []);
+});
+
+test("failure-effects setting sends only a request and reports deferred shared failures", async () => {
+    const f = fixture();
+    f.values.set("L:Lovis_FailureEffects_Status", 1);
+    f.page.onAfterRender(null);
+    const select = f.root.querySelector("#failure-effects");
+    select.value = "off";
+    await select.onchange();
+    assert.deepEqual(f.writes, [["L:Lovis_FailureEffects_Request", "number", 2]]);
+    f.values.set("L:Lovis_FailureEffects_Status", 4);
+    f.page.refresh();
+    assert.equal(select.value, "off");
+    assert.match(f.root.querySelector("#failure-effects-status").textContent, /OFF PENDING/);
+    assert.equal(f.storage.has("LOVIS_FAILURE_EFFECTS_DISABLED"), false);
+});
+
+test("logbook icon label and heading follow the supported aircraft, not cockpit type", () => {
+    const f = fixture();
+    for (const [title, name] of [
+        ["Douglas DC-3 JK_C-47_NATS", "C-47"],
+        ["LoVis C-47 Classic", "C-47"],
+        ["LoVis DC-3 Retrofit", "DC-3"],
+        ["LOVIS_IMPORT_V1_C47_CLASSIC_" + "a".repeat(64), "C-47"],
+        ["LOVIS_IMPORT_V1_DC3_RETROFIT_" + "b".repeat(64), "DC-3"],
+        ["LoVis C-47 - NATS - Classic", "C-47"],
+        ["LoVis DC-3 - Pennsylvania Central - Retrofit", "DC-3"],
+        ["Douglas DC-3 Eastern N18124 - Pax Classic", "DC-3"],
+        ["Douglas DC-3 Eastern N18124 - Pax Retrofit", "DC-3"]
+    ]) {
+        f.values.set("TITLE", title);
+        assert.equal(f.app.name, name + " Logbook");
+        f.page.refresh();
+        assert.equal(f.root.querySelector("#airframe-identity").textContent, "DOUGLAS " + name);
+        assert.match(f.root.querySelector("#airframe-reference").textContent,
+            name === "C-47" ? /31,100 LB.*180 MPH AT 31,000 LB/ : /26,200 LB.*257 MPH/);
+    }
+    f.values.set("TITLE", "unsupported aircraft");
+    assert.equal(f.app.name, "LoVis Logbook (aircraft unavailable)");
+    f.page.refresh();
+    assert.equal(f.root.querySelector("#airframe-identity").textContent, "AIRCRAFT TYPE UNAVAILABLE");
+    assert.match(f.root.querySelector("#airframe-reference").textContent, /UNAVAILABLE/);
+});
+
+test("imported livery shows its original name while keeping its internal identity", async () => {
+    const title = "LOVIS_IMPORT_V1_DC3_CLASSIC_" + "a".repeat(64);
+    const requests = [];
+    const f = fixture(true, { fetch: async url => {
+        requests.push(url);
+        return { ok: true, json: async () => ({ title, displayName: "Douglas DC-3 Pennsylvania Central - Pax Classic" }) };
+    } });
+    f.values.set("TITLE", title);
+    f.page.refresh();
+    assert.equal(f.root.querySelector("#livery-identity").textContent, "AIRCRAFT NAME LOADING");
+    await new Promise(resolve => setImmediate(resolve));
+    f.page.refresh();
+    assert.equal(f.root.querySelector("#livery-identity").textContent, "Douglas DC-3 Pennsylvania Central - Pax Classic");
+    assert.equal(requests.length, 1);
+    assert.match(requests[0], /Liveries\/a{64}\.json$/);
+    assert.equal(f.values.get("TITLE"), title);
+});
+
+test("missing or mismatched imported livery name is reported", async () => {
+    const title = "LOVIS_IMPORT_V1_DC3_CLASSIC_" + "c".repeat(64);
+    const f = fixture(true, { fetch: async () => ({
+        ok: true, json: async () => ({ title: "different aircraft", displayName: "Wrong name" })
+    }) });
+    f.values.set("TITLE", title);
+    f.page.refresh();
+    await new Promise(resolve => setImmediate(resolve));
+    f.page.refresh();
+    assert.equal(f.root.querySelector("#livery-identity").textContent, "AIRCRAFT NAME UNAVAILABLE");
+    assert.ok(f.errors.some(entry => String(entry[0]).includes("livery name unavailable")));
+});
+
+test("owner log copy falls back to the legacy clipboard without changing the log", async () => {
+    const f = fixture(true, { legacyClipboard: true });
+    const log = ["H8.6 C5 ENGINE & PROP OVERHAUL", "H8.6 C5 GENERATOR ONLINE"];
+    let reads = 0;
+    f.page.logClient = {
+        read: async () => {
+            ++reads;
+            return { status: "log_read", state: { log } };
+        }
+    };
+
+    await f.page.copyOwnerLog();
+
+    assert.equal(reads, 1);
+    assert.equal(f.copies[0], log.join("\n"));
+    assert.equal(f.root.querySelector("#owner-log-status").textContent, "OWNER LOG COPIED.");
+    assert.deepEqual(f.writes, []);
+});
+
+test("owner log copy reports a refused legacy clipboard operation", async () => {
+    const f = fixture(true, { legacyClipboard: true, refuseLegacyClipboard: true });
+    f.page.logClient = {
+        read: async () => ({ status: "log_read", state: { log: ["existing log"] } })
+    };
+
+    await f.page.copyOwnerLog();
+
+    assert.equal(f.root.querySelector("#owner-log-status").textContent, "clipboard_copy_refused");
+    assert.equal(f.copies.length, 0);
+    assert.deepEqual(f.writes, []);
+});
 
 test("owner connection check reports read-only Driver status and failures", async () => {
     const f = fixture();
@@ -547,6 +760,120 @@ test("maintenance actions require an initialized persistence gauge and valid ram
     assert.equal(f.writes.length, 1);
 });
 
+test("CART controls are rendered in Settings, not Line Servicing", () => {
+    const tree = fixture().page.render();
+    const find = (node, id) => {
+        if (!node || typeof node !== "object") return null;
+        if (node.props && node.props.id === id) return node;
+        for (const child of node.children || []) {
+            const result = find(child, id);
+            if (result) return result;
+        }
+        return null;
+    };
+    const settings = find(tree, "tab-settings");
+    const service = find(tree, "tab-service");
+    assert.ok(settings && service);
+    for (const id of ["cart-mode-0", "cart-mode-1", "cart-mode-2", "cart-status"]) {
+        assert.ok(find(settings, id), id + " is in Settings");
+        assert.equal(find(service, id), null, id + " is not in Line Servicing");
+    }
+});
+
+test("CART settings show connection separately and wait for confirmation", async () => {
+    const f = fixture();
+    f.values.set("L:Lovis_Cart_Status", 1);
+    f.values.set("ELECTRICAL MASTER BATTERY:2", 1);
+    f.page.onAfterRender(null);
+    const unavailable = f.root.querySelector("#cart-mode-1");
+    assert.equal(unavailable.disabled, false);
+    assert.match(f.root.querySelector("#cart-status").textContent, /CART CONNECTED/);
+    await unavailable.onclick();
+    assert.deepEqual(f.writes, [["L:Lovis_Cart_Request", "number", 2]]);
+    assert.equal(unavailable.disabled, true);
+    f.values.set("L:Lovis_Cart_Mode", 1);
+    f.values.set("L:Lovis_Cart_Unavailable", 1);
+    f.values.set("L:Lovis_Cart_Receipt", 1);
+    f.tick();
+    assert.equal(unavailable.attributes["aria-pressed"], "true");
+    assert.match(f.root.querySelector("#cart-status").textContent, /CART CONNECTED.*NEW CART CONNECTION UNAVAILABLE/);
+    f.values.set("L:Lovis_Cart_Status", 5);
+    f.tick();
+    assert.equal(unavailable.disabled, true);
+    assert.match(f.root.querySelector("#cart-status").textContent, /SETTING ERROR/);
+});
+
+test("CART setting reports a rejected request", async () => {
+    const f = fixture(true, { failWrite: true });
+    f.values.set("L:Lovis_Cart_Status", 1);
+    f.page.onAfterRender(null);
+    await f.root.querySelector("#cart-mode-2").onclick();
+    assert.match(f.root.querySelector("#cart-status").textContent, /REQUEST FAILED.*write_refused/);
+    assert.ok(f.errors.length);
+    assert.equal(f.writes.length, 0);
+});
+
+test("line service preheat requests the selected mode and permits cancellation", async () => {
+    const f = fixture();
+    f.values.set("SIM ON GROUND", 1);
+    f.values.set("BRAKE PARKING INDICATOR", 1);
+    f.page.onAfterRender(null);
+    const button = f.root.querySelector("#btn-preheat");
+    const accelerated = f.root.querySelector("#preheat-mode-2");
+    const normal = f.root.querySelector("#preheat-mode-3");
+    assert.equal(accelerated.attributes["aria-pressed"], "true");
+    assert.equal(button.disabled, false);
+    normal.onclick();
+    assert.equal(normal.attributes["aria-pressed"], "true");
+    assert.equal(accelerated.attributes["aria-pressed"], "false");
+    await button.onclick();
+    assert.deepEqual(f.writes, [["L:Lovis_Preheat_Request", "number", 3]]);
+    assert.equal(button.disabled, true);
+    f.values.set("L:Lovis_Preheat_Status", 1);
+    f.values.set("L:Lovis_Preheat_Connected", 1);
+    f.values.set("L:Lovis_Preheat_Progress", 25);
+    f.values.set("L:Lovis_Preheat_Remaining", 225);
+    f.values.set("ENG OIL TEMPERATURE:1", 12);
+    f.values.set("ENG CYLINDER HEAD TEMPERATURE:1", 15);
+    f.tick();
+    assert.match(f.root.querySelector("#preheat-status").textContent, /25%/);
+    assert.match(f.root.querySelector("#preheat-status").textContent, /3:45 REMAINING/);
+    assert.match(f.root.querySelector("#preheat-temperatures").textContent, /ENG 1 OIL \/ CHT: 12 C \/ 15 C/);
+    assert.equal(button.textContent, "DISCONNECT ENGINE PREHEAT");
+    f.values.set("L:Lovis_Preheat_Status", 2);
+    f.tick();
+    assert.equal(button.textContent, "DISCONNECT ENGINE PREHEAT");
+    assert.equal(normal.disabled, true);
+    assert.match(f.root.querySelector("#preheat-status").textContent, /HEAT MAINTAINED/);
+    await button.onclick();
+    assert.deepEqual(f.writes[1], ["L:Lovis_Preheat_Request", "number", 4]);
+    f.values.set("L:Lovis_Preheat_Status", 3);
+    f.values.set("L:Lovis_Preheat_Connected", 0);
+    f.tick();
+    assert.match(f.root.querySelector("#preheat-status").textContent, /DISCONNECTED/);
+    f.values.set("GENERAL ENG STARTER ACTIVE:1", 1);
+    f.tick();
+    assert.equal(button.disabled, true);
+    await button.onclick();
+    assert.equal(f.writes.length, 2);
+});
+
+test("stopped heating remains connected and can be disconnected while a starter is active", async () => {
+    const f = fixture();
+    f.values.set("SIM ON GROUND", 1);
+    f.values.set("BRAKE PARKING INDICATOR", 1);
+    f.values.set("GENERAL ENG STARTER ACTIVE:1", 1);
+    f.values.set("L:Lovis_Preheat_Status", 4);
+    f.values.set("L:Lovis_Preheat_Connected", 1);
+    f.page.onAfterRender(null);
+    const button = f.root.querySelector("#btn-preheat");
+    assert.equal(button.disabled, false);
+    assert.equal(button.textContent, "DISCONNECT ENGINE PREHEAT");
+    assert.match(f.root.querySelector("#preheat-status").textContent, /EQUIPMENT STILL CONNECTED/);
+    await button.onclick();
+    assert.deepEqual(f.writes, [["L:Lovis_Preheat_Request", "number", 4]]);
+});
+
 test("invalid ramp readings never unlock maintenance", () => {
     const f = fixture();
     f.values.set("SIM ON GROUND", 1);
@@ -668,6 +995,440 @@ test("unavailable and failed diagnostic reads are explicit rather than healthy-l
     assert.deepEqual(f.writes, []);
 });
 
+test("engine diagnostics show separate CHT handling references and takeoff exposure", () => {
+    const f = fixture();
+    f.values.set("L:Lovis_Eng1_HighCht_Seconds", 0);
+    f.values.set("L:Lovis_Eng2_HighCht_Seconds", 15);
+    f.values.set("L:Lovis_ContinuousChtLimit", 230);
+    f.values.set("ENG CYLINDER HEAD TEMPERATURE:1", 175);
+    f.values.set("ENG CYLINDER HEAD TEMPERATURE:2", 206);
+    f.values.set("L:Lovis_Eng1_TakeoffPower_Seconds", 300);
+    f.values.set("L:Lovis_Eng2_TakeoffPower_Seconds", 301);
+    f.page.onAfterRender(null);
+    f.tabs[3].onclick();
+    const body = f.root.querySelector("#diagnostics-body").innerHTML;
+    assert.doesNotMatch(body, /Loaded maximum gross|Current gross weight/);
+    assert.match(body, /CHT continuous reference<\/td><td colspan="2">230 C<\/td>/);
+    assert.match(body, /CHT above continuous reference<\/td><td[^>]*>0 s<\/td><td class="ink-warn"[^>]*>15 s/);
+    assert.match(body, /CHT takeoff reference<\/td><td class="ink-ok"[^>]*>120-205 C<\/td><td class="ink-warn"[^>]*>ABOVE 205 C/);
+    assert.match(body, /CHT shutdown reference<\/td><td class="ink-warn"[^>]*>COOL BELOW 175 C/);
+    assert.match(body, /Takeoff power exposure<\/td><td class="ink-warn"[^>]*>300 \/ 300 s<\/td><td class="ink-red"[^>]*>301 \/ 300 s/);
+    assert.deepEqual(f.writes, []);
+});
+
+test("weight and balance diagnostics show native weight readings without writing controls", () => {
+    const f = fixture();
+    f.values.set("MAX GROSS WEIGHT", 31100);
+    f.values.set("TOTAL WEIGHT", 27000);
+    f.page.onAfterRender(null);
+    f.tabs[3].onclick();
+    f.systems.find(button => button.dataset.system === "weight").onclick();
+    const body = f.root.querySelector("#diagnostics-body").innerHTML;
+    assert.match(body, /Loaded maximum gross<\/td><td colspan="2">31100 lb<\/td>/);
+    assert.match(body, /Current gross weight<\/td><td colspan="2">27000 lb<\/td>/);
+    assert.doesNotMatch(body, /<td>RPM<\/td>/);
+    assert.match(f.root.querySelector("#diagnostics-title").textContent, /WEIGHT \/ BALANCE/);
+    assert.deepEqual(f.writes, []);
+});
+
+test("cruise planning selects chart bands and reports live engine data without writes", () => {
+    const f = fixture();
+    f.values.set("PRESSURE ALTITUDE", 3000);
+    f.values.set("TOTAL WEIGHT", 20603);
+    f.values.set("GENERAL ENG RPM:1", 1710);
+    f.values.set("GENERAL ENG RPM:2", 1700);
+    f.values.set("RECIP ENG MANIFOLD PRESSURE:1", 27.1);
+    f.values.set("RECIP ENG MANIFOLD PRESSURE:2", 26.9);
+    f.values.set("ENG FUEL FLOW GPH:1", 31);
+    f.values.set("ENG FUEL FLOW GPH:2", 32);
+    f.page.onAfterRender(null);
+    f.tabs[5].onclick();
+    assert.match(f.root.querySelector("#cruise-reference").textContent, /1700 RPM \/ 27\.0 INHG.*61 GAL\/HR/);
+    assert.match(f.root.querySelector("#cruise-live").textContent, /63\.0 GAL\/HR/);
+    f.values.set("PRESSURE ALTITUDE", 17000);
+    f.tick();
+    assert.match(f.root.querySelector("#cruise-reference").textContent, /UNAVAILABLE/);
+    f.root.querySelector("#cruise-altitude").value = "0";
+    f.root.querySelector("#cruise-weight").value = "0";
+    f.root.querySelector("#cruise-altitude").onchange();
+    assert.match(f.root.querySelector("#cruise-reference").textContent, /1900 RPM \/ 30\.5 INHG.*79 GAL\/HR/);
+    assert.deepEqual(f.writes, []);
+});
+
+test("weight planning projects payload and fuel changes without modifying the aircraft", () => {
+    const f = fixture();
+    f.values.set("PAYLOAD STATION COUNT", 11);
+    f.values.set("EMPTY WEIGHT", 18135);
+    f.values.set("TOTAL WEIGHT", 19675);
+    f.values.set("MAX GROSS WEIGHT", 31100);
+    f.values.set("CG PERCENT", 18);
+    f.values.set("FUEL WEIGHT PER GALLON", 6);
+    f.values.set("FUEL TOTAL QUANTITY", 200);
+    f.values.set("FUEL TANK LEFT MAIN QUANTITY", 100);
+    f.values.set("FUEL TANK RIGHT MAIN QUANTITY", 100);
+    f.values.set("PAYLOAD STATION WEIGHT:1", 170);
+    f.values.set("PAYLOAD STATION WEIGHT:2", 170);
+    f.page.onAfterRender(null);
+    f.tabs[5].onclick();
+    f.root.querySelector("#planning-balance").onclick();
+    assert.match(f.root.querySelector("#balance-result").textContent, /19675 LB.*18\.0%/);
+    const cargo = f.root.querySelector("#plan-payload-10");
+    cargo.value = "1000";
+    cargo.oninput();
+    assert.match(f.root.querySelector("#balance-result").textContent, /20675 LB.*26\.5%/);
+    f.root.querySelector("#plan-fuel-0").value = "0";
+    f.root.querySelector("#plan-fuel-0").oninput();
+    assert.match(f.root.querySelector("#balance-result").textContent, /20075 LB/);
+    f.root.querySelector("#plan-fuel-0").value = "203";
+    f.root.querySelector("#plan-fuel-0").oninput();
+    assert.match(f.root.querySelector("#balance-result").textContent, /INVALID PLAN/);
+    f.root.querySelector("#plan-reset").onclick();
+    assert.equal(cargo.value, "");
+    assert.match(f.root.querySelector("#balance-result").textContent, /19675 LB.*18\.0%/);
+    f.values.set("TOTAL WEIGHT", 21000);
+    f.tick();
+    assert.match(f.root.querySelector("#balance-result").textContent, /DO NOT MATCH/);
+    assert.deepEqual(f.writes, []);
+});
+
+function loadingFixture(options = {}) {
+    const f = fixture(true, { immediateTimeout: true, ...options });
+    for (const [name, value] of [
+        ["TITLE", "LoVis C-47 - NATS - Classic"], ["SIM ON GROUND", 1], ["L:Lovis_Cabin_Layout", 1],
+        ["BRAKE PARKING INDICATOR", 1], ["PAYLOAD STATION COUNT", 11],
+        ["EMPTY WEIGHT", 18135], ["TOTAL WEIGHT", 19675], ["MAX GROSS WEIGHT", 31100],
+        ["CG PERCENT", 18], ["FUEL WEIGHT PER GALLON", 6], ["FUEL TOTAL QUANTITY", 200],
+        ["FUEL TANK LEFT MAIN QUANTITY", 100], ["FUEL TANK RIGHT MAIN QUANTITY", 100],
+        ["PAYLOAD STATION WEIGHT:1", 170], ["PAYLOAD STATION WEIGHT:2", 170]
+    ]) f.values.set(name, value);
+    f.page.onAfterRender(null);
+    f.tabs[5].onclick();
+    f.root.querySelector("#planning-balance").onclick();
+    return f;
+}
+
+test("cabin model changes passenger station labels to cargo zones without changing loads", () => {
+    const f = loadingFixture();
+    f.values.set("L:Lovis_Cabin_Layout", 1);
+    f.tick();
+    assert.equal(f.root.querySelector("#plan-name-payload-2").textContent, "CARGO D / ZONE 1 (LB; D MAX 3000 SHARED)");
+    assert.equal(f.root.querySelector("#plan-name-payload-9").textContent, "FORWARD CARGO B (LB; B MAX 800)");
+    f.values.set("L:Lovis_Cabin_Layout", 2);
+    f.tick();
+    assert.match(f.root.querySelector("#plan-name-payload-2").textContent, /SEATS ROW 1/);
+    f.values.set("L:Lovis_Cabin_Layout", 0);
+    f.tick();
+    assert.equal(f.root.querySelector("#plan-name-payload-2").textContent, "STATION 3 (LB)");
+    assert.deepEqual(f.writes, []);
+});
+
+test("each LoVis cabin model publishes its actual cargo or passenger layout", () => {
+    for (const [model, interior, layout] of [
+        ["LovisCargo", "model.Cargo/dc3_Cargo_interior.xml", 1],
+        ["LovisCargoRetrofit", "model.cargoMOD/dc3_Cargo_interior.xml", 1],
+        ["LovisPax", "model.PaxLeftDoor/dc3PAXL_interior.xml", 2],
+        ["LovisPaxRetrofit", "model.PaxLeftDoorMOD/dc3PAXL_interior.xml", 2],
+        ["LovisPaxRight", "model.PaxRightDoor/dc3PAXR_interior.xml", 2],
+        ["LovisPaxCargo", "model.PaxCargo/dc3_PaxCargo_interior.xml", 2],
+        ["LovisPaxCargoRetrofit", "model.PaxCargoMOD/dc3_PaxCargo_interior.xml", 2]
+    ]) {
+        const base = path.join(__dirname, "..", "SimObjects", "Airplanes", "lovis-dc3");
+        const cfg = fs.readFileSync(path.join(base, "model." + model, "model.cfg"), "utf8");
+        assert.ok(cfg.replace(/\\/g, "/").includes(interior), model);
+        const xml = fs.readFileSync(path.join(base, ...interior.split("/")), "utf8");
+        assert.match(xml, new RegExp("<UPDATE_CODE>" + layout + " \\(&gt;L:Lovis_Cabin_Layout, number\\)</UPDATE_CODE>"));
+    }
+});
+
+test("apply sends only entered changes and confirms simulator readbacks", async () => {
+    const f = loadingFixture({ setSimVar: ([name, , value], values) => values.set(name, value) });
+    f.root.querySelector("#plan-payload-10").value = "1000";
+    f.root.querySelector("#plan-fuel-0").value = "120";
+    assert.deepEqual(f.writes, []);
+    await f.root.querySelector("#plan-apply").onclick();
+    assert.deepEqual(f.writes.map(args => [...args]), [
+        ["PAYLOAD STATION WEIGHT:11", "pounds", 1000],
+        ["FUEL TANK LEFT MAIN QUANTITY", "gallons", 120]
+    ]);
+    assert.match(f.root.querySelector("#plan-apply-status").textContent, /READBACKS CONFIRMED/);
+    assert.equal(f.root.querySelector("#plan-payload-10").value, "");
+});
+
+test("apply refuses unsafe conditions, invalid and over-maximum plans", async () => {
+    const f = loadingFixture();
+    const cargo = f.root.querySelector("#plan-payload-10");
+    cargo.value = "1000";
+    f.values.set("SIM ON GROUND", 0);
+    await f.root.querySelector("#plan-apply").onclick();
+    assert.match(f.root.querySelector("#plan-apply-status").textContent, /PARK/);
+    f.values.set("SIM ON GROUND", 1);
+    cargo.value = "20000";
+    await f.root.querySelector("#plan-apply").onclick();
+    assert.match(f.root.querySelector("#plan-apply-status").textContent, /OVER-MAXIMUM/);
+    cargo.value = "-1";
+    await f.root.querySelector("#plan-apply").onclick();
+    assert.match(f.root.querySelector("#plan-apply-status").textContent, /INVALID/);
+    assert.deepEqual(f.writes, []);
+});
+
+test("failed and unconfirmed writes report possible partial loading and retain entries", async () => {
+    for (const reject of [false, true]) {
+        const f = loadingFixture({ setSimVar: (args, values, writes) => {
+            if (writes.length === 1) values.set(args[0], args[2]);
+            else if (reject) throw new Error("write_refused");
+        } });
+        f.root.querySelector("#plan-payload-10").value = "1000";
+        f.root.querySelector("#plan-fuel-0").value = "120";
+        await f.root.querySelector("#plan-apply").onclick();
+        assert.equal(f.writes.length, 2);
+        assert.match(f.root.querySelector("#plan-apply-status").textContent, /NOT FULLY CONFIRMED; 2 WRITE/);
+        assert.equal(f.root.querySelector("#plan-payload-10").value, "1000");
+        assert.ok(f.errors.length);
+    }
+});
+
+test("apply rejects unconfirmed legacy fuel and stops if ground conditions change", async () => {
+    const f = loadingFixture({ setSimVar: ([name, , value], values) => {
+        values.set(name, value);
+        values.set("BRAKE PARKING INDICATOR", 0);
+    } });
+    f.root.querySelector("#plan-payload-10").value = "1000";
+    f.root.querySelector("#plan-fuel-0").value = "120";
+    f.values.set("NEW FUEL SYSTEM", 1);
+    await f.root.querySelector("#plan-apply").onclick();
+    assert.match(f.root.querySelector("#plan-apply-status").textContent, /LEGACY FUEL/);
+    assert.deepEqual(f.writes, []);
+    f.values.set("NEW FUEL SYSTEM", 0);
+    await f.root.querySelector("#plan-apply").onclick();
+    assert.equal(f.writes.length, 1);
+    assert.match(f.root.querySelector("#plan-apply-status").textContent, /CONDITIONS CHANGED/);
+});
+
+test("cargo compartment limits combine all stations in each reference compartment", async () => {
+    const f = loadingFixture();
+    const row1 = f.root.querySelector("#plan-payload-2");
+    const row2 = f.root.querySelector("#plan-payload-3");
+    row1.value = "1500";
+    row2.value = "1501";
+    row1.oninput();
+    assert.match(f.root.querySelector("#plan-compartments").textContent, /D 3001\/3000 LB OVER/);
+    await f.root.querySelector("#plan-apply").onclick();
+    assert.match(f.root.querySelector("#plan-apply-status").textContent, /OVER COMPARTMENT LIMIT: D/);
+    assert.deepEqual(f.writes, []);
+    row2.value = "1500";
+    row2.oninput();
+    assert.match(f.root.querySelector("#plan-compartments").textContent, /D 3000\/3000 LB(?! OVER)/);
+});
+
+test("cargo limits include crew, baggage and both rear cargo positions", async () => {
+    const f = loadingFixture();
+    f.root.querySelector("#plan-payload-0").value = "431";
+    f.root.querySelector("#plan-payload-9").value = "801";
+    f.root.querySelector("#plan-payload-8").value = "700";
+    f.root.querySelector("#plan-payload-10").value = "601";
+    f.root.querySelector("#plan-payload-0").oninput();
+    assert.match(f.root.querySelector("#plan-compartments").textContent, /A 601\/600 LB OVER/);
+    assert.match(f.root.querySelector("#plan-compartments").textContent, /B 801\/800 LB OVER/);
+    assert.match(f.root.querySelector("#plan-compartments").textContent, /G 1301\/1300 LB OVER/);
+    await f.root.querySelector("#plan-apply").onclick();
+    assert.match(f.root.querySelector("#plan-apply-status").textContent, /OVER COMPARTMENT LIMIT: A, B, G/);
+    assert.deepEqual(f.writes, []);
+});
+
+test("C-47 cargo configuration uses its own stations and combined compartment limits", async () => {
+    const f = loadingFixture();
+    f.values.set("TITLE", "LoVis C-47 - Cargo Configuration - Classic");
+    f.tick();
+    assert.match(f.root.querySelector("#plan-cabin").textContent, /REFERENCE COMPARTMENT CENTROIDS/);
+    assert.equal(f.root.querySelector("#plan-name-payload-0").textContent, "PILOT (LB; A MAX 600 SHARED)");
+    assert.equal(f.root.querySelector("#plan-name-payload-2").textContent, "CARGO B (LB; B MAX 800)");
+    assert.equal(f.root.querySelector("#plan-name-payload-3").textContent, "CARGO C (LB; C MAX 1000)");
+    assert.equal(f.root.querySelector("#plan-name-payload-4").textContent, "CARGO D 1 (LB; D MAX 3000 SHARED)");
+    assert.equal(f.root.querySelector("#plan-name-payload-8").textContent, "CARGO D 2 (LB; D MAX 3000 SHARED)");
+    f.root.querySelector("#plan-payload-4").value = "1500";
+    f.root.querySelector("#plan-payload-8").value = "1501";
+    f.root.querySelector("#plan-payload-3").value = "1001";
+    f.root.querySelector("#plan-payload-3").oninput();
+    assert.match(f.root.querySelector("#plan-compartments").textContent, /C 1001\/1000 LB OVER/);
+    assert.match(f.root.querySelector("#plan-compartments").textContent, /D 3001\/3000 LB OVER/);
+    assert.equal(f.root.querySelector("#plan-zone-D").textContent, "D\n3001 LB");
+    assert.match(f.root.querySelector("#plan-zone-D").attributes["aria-label"], /3001 of 3000 pounds, over limit/);
+    await f.root.querySelector("#plan-apply").onclick();
+    assert.match(f.root.querySelector("#plan-apply-status").textContent, /OVER COMPARTMENT LIMIT: C, D/);
+    assert.deepEqual(f.writes, []);
+    f.values.set("L:Lovis_Cabin_Layout", 2);
+    f.tick();
+    assert.match(f.root.querySelector("#balance-result").textContent, /UNAVAILABLE/);
+    await f.root.querySelector("#plan-apply").onclick();
+    assert.deepEqual(f.writes, []);
+});
+
+test("DC-3 loading variants use their own stations and reject a mismatched cabin", async () => {
+    for (const [configuration, label] of [["21-Seat", "3 SEATS"], ["28-Seat", "4 SEATS"], ["Sleeper", "2 BERTHS"]]) {
+        const f = loadingFixture();
+        f.values.set("TITLE", "LoVis DC-3 - Example - " + configuration + " Configuration - Classic");
+        f.values.set("L:Lovis_Cabin_Layout", 2);
+        f.tick();
+        assert.match(f.root.querySelector("#plan-name-payload-2").textContent, new RegExp(label + " ROW 1"));
+        assert.match(f.root.querySelector("#plan-cabin").textContent, /ROW ARMS ARE APPROXIMATIONS/);
+        f.values.set("L:Lovis_Cabin_Layout", 1);
+        f.root.querySelector("#plan-payload-2").value = "300";
+        await f.root.querySelector("#plan-apply").onclick();
+        assert.match(f.root.querySelector("#balance-result").textContent, /UNAVAILABLE/);
+        assert.deepEqual(f.writes, []);
+    }
+    const cargo = loadingFixture();
+    cargo.values.set("TITLE", "LoVis DC-3 - Cargo Configuration - Retrofit");
+    cargo.tick();
+    assert.match(cargo.root.querySelector("#plan-cabin").textContent, /PROVISIONAL PROXIES/);
+    assert.match(cargo.root.querySelector("#plan-name-payload-3").textContent, /CARGO C/);
+});
+
+test("passenger cabin diagram focuses combined row and baggage weights", () => {
+    const f = loadingFixture();
+    f.values.set("TITLE", "LoVis DC-3 - 21-Seat Configuration - Classic");
+    f.values.set("L:Lovis_Cabin_Layout", 2);
+    f.root.querySelector("#plan-payload-4").value = "425";
+    f.tick();
+    assert.equal(f.root.querySelector("#plan-passenger-diagram").hidden, false);
+    assert.equal(f.root.querySelector("#plan-passenger-weight-4").textContent, "425 LB");
+    assert.equal(f.root.querySelector("#plan-passenger-extra-4").hidden, true);
+    f.root.querySelector("#plan-passenger-4").onclick();
+    assert.equal(f.root.querySelector("#plan-payload-4").focused, true);
+    assert.equal(f.root.querySelector("#plan-passenger-4").attributes["aria-pressed"], "true");
+    f.root.querySelector("#plan-passenger-9").onclick();
+    assert.equal(f.root.querySelector("#plan-payload-9").focused, true);
+    assert.equal(f.root.querySelector("#plan-payload-4").value, "425");
+    assert.deepEqual(f.writes, []);
+    f.values.set("TITLE", "LoVis DC-3 - Example - 28-Seat Configuration - Retrofit");
+    f.tick();
+    assert.equal(f.root.querySelector("#plan-passenger-extra-4").hidden, false);
+    f.values.set("TITLE", "LoVis DC-3 - Sleeper Configuration - Classic");
+    f.tick();
+    assert.equal(f.root.querySelector("#plan-passenger-diagram").hidden, false);
+    assert.match(f.root.querySelector("#plan-passenger-heading").textContent, /TWO-BERTH.*PROVISIONAL/);
+    assert.equal(f.root.querySelector("#plan-passenger-label-4").textContent, "GROUP 3");
+    assert.equal(f.root.querySelector("#plan-passenger-extra-4").hidden, true);
+    assert.equal(f.root.querySelector("#plan-passenger-pair-4").hidden, true);
+    f.root.querySelector("#plan-passenger-4").onclick();
+    assert.equal(f.root.querySelector("#plan-payload-4").focused, true);
+    assert.equal(f.root.querySelector("#plan-passenger-weight-4").textContent, "425 LB");
+    assert.deepEqual(f.writes, []);
+    f.values.set("TITLE", "LoVis DC-3 - 21-Seat Configuration - Classic");
+    f.tick();
+    assert.equal(f.root.querySelector("#plan-passenger-pair-4").hidden, false);
+    assert.equal(f.root.querySelector("#plan-passenger-label-4").textContent, "ROW 3");
+});
+
+test("cargo diagram selects compartment fields without changing or hiding planned loads", () => {
+    const f = loadingFixture();
+    f.values.set("TITLE", "LoVis C-47 - Cargo Configuration - Classic");
+    f.root.querySelector("#plan-payload-4").value = "1200";
+    f.root.querySelector("#plan-payload-8").value = "300";
+    f.tick();
+    assert.equal(f.root.querySelector("#plan-diagram").hidden, false);
+    assert.equal(f.root.querySelector("#plan-zone-D").textContent, "D\n1500 LB");
+    assert.equal(f.root.querySelector("#plan-zone-H").disabled, true);
+    f.root.querySelector("#plan-zone-D").onclick();
+    assert.equal(f.root.querySelector("#plan-payload-4").focused, true);
+    assert.equal(f.root.querySelector("#plan-payload-8").value, "300");
+    assert.match(f.root.querySelector("#plan-zone-selection").textContent, /2 FIELDS BELOW.*ALL FIELDS REMAIN ACTIVE/);
+    assert.equal(f.root.querySelector("#plan-zone-D").attributes["aria-pressed"], "true");
+    assert.deepEqual(f.writes, []);
+    f.values.set("L:Lovis_Cabin_Layout", 2);
+    f.tick();
+    assert.equal(f.root.querySelector("#plan-diagram").hidden, true);
+});
+
+test("C-47 Retrofit cargo configuration uses the same dedicated station geometry", () => {
+    const f = loadingFixture();
+    f.values.set("TITLE", "LoVis C-47 - Cargo Configuration - Retrofit");
+    f.tick();
+    assert.match(f.root.querySelector("#plan-cabin").textContent, /REFERENCE COMPARTMENT CENTROIDS/);
+    assert.equal(f.root.querySelector("#plan-name-payload-3").textContent, "CARGO C (LB; C MAX 1000)");
+    f.root.querySelector("#plan-payload-3").value = "1001";
+    f.root.querySelector("#plan-payload-3").oninput();
+    assert.match(f.root.querySelector("#plan-compartments").textContent, /C 1001\/1000 LB OVER/);
+});
+
+test("C-47 troop configurations group personnel and cargo within shared limits", async () => {
+    for (const title of [
+        "LoVis C-47 - Troop Configuration - Classic",
+        "LoVis C-47 - Troop Configuration - Retrofit",
+        "LoVis C-47 - NATS - Troop Configuration - Classic"
+    ]) {
+        const f = loadingFixture();
+        f.values.set("TITLE", title);
+        f.tick();
+        assert.match(f.root.querySelector("#plan-cabin").textContent, /10 \/ 10 \/ 7 POSITIONS.*PERSON COUNT IS NOT CHECKED/);
+        assert.equal(f.root.querySelector("#plan-name-payload-4").textContent,
+            "TROOPS D 10 POSITIONS (LB; D MAX 3000 SHARED)");
+        f.root.querySelector("#plan-payload-4").value = "2000";
+        f.root.querySelector("#plan-payload-8").value = "1001";
+        f.root.querySelector("#plan-payload-8").oninput();
+        assert.equal(f.root.querySelector("#plan-zone-D").textContent, "D\n3001 LB");
+        await f.root.querySelector("#plan-apply").onclick();
+        assert.match(f.root.querySelector("#plan-apply-status").textContent, /OVER COMPARTMENT LIMIT: D/);
+        assert.deepEqual(f.writes, []);
+    }
+});
+
+test("C-47 imported cargo livery uses its dedicated loading geometry", () => {
+    const f = loadingFixture();
+    f.values.set("TITLE", "LoVis C-47 - NATS - Cargo Configuration - Classic");
+    f.tick();
+    assert.match(f.root.querySelector("#plan-cabin").textContent, /REFERENCE COMPARTMENT CENTROIDS/);
+    assert.equal(f.root.querySelector("#plan-name-payload-3").textContent, "CARGO C (LB; C MAX 1000)");
+});
+
+test("C-47 cargo configuration applies the selected cargo station", async () => {
+    const f = loadingFixture({ setSimVar: ([name, , value], values) => values.set(name, value) });
+    f.values.set("TITLE", "LoVis C-47 - Cargo Configuration - Classic");
+    f.root.querySelector("#plan-payload-4").value = "1000";
+    f.root.querySelector("#plan-payload-4").oninput();
+    assert.match(f.root.querySelector("#balance-result").textContent, /20675 LB.*17\.5%/);
+    await f.root.querySelector("#plan-apply").onclick();
+    assert.deepEqual(f.writes.map(args => [...args]), [["PAYLOAD STATION WEIGHT:5", "pounds", 1000]]);
+    assert.match(f.root.querySelector("#plan-apply-status").textContent, /READBACKS CONFIRMED/);
+});
+
+test("C-47 cargo flight model uses documented longitudinal compartment centroids", () => {
+    const file = path.join(__dirname, "..", "SimObjects", "Airplanes", "lovis-c47-cargo", "flight_model.cfg");
+    const cfg = fs.readFileSync(file, "utf8");
+    const stations = [...cfg.matchAll(/^station_load\.(\d+)\s*=\s*[^,]+,\s*([^,]+),\s*[^,]+,\s*[^,]+,\s*([^,]+),/gm)];
+    assert.equal(stations.length, 11);
+    for (const [index, inches, name] of [
+        [2,115,"Cargo B"], [3,154,"Cargo C"], [4,226.5,"Cargo D 1"],
+        [5,323,"Cargo E 1"], [6,411.5,"Cargo F"], [7,493.1,"Cargo G 1"],
+        [8,226.5,"Cargo D 2"], [9,323,"Cargo E 2"], [10,493.1,"Cargo G 2"]
+    ]) {
+        assert.equal(Number(stations[index][1]), index);
+        assert.ok(Math.abs(Number(stations[index][2]) * -12 - inches) < 0.00001);
+        assert.equal(stations[index][3].trim(), name);
+    }
+});
+
+test("unknown cabin layout prevents applying a loading plan", async () => {
+    const f = loadingFixture();
+    f.values.set("L:Lovis_Cabin_Layout", 0);
+    f.root.querySelector("#plan-payload-10").value = "1000";
+    await f.root.querySelector("#plan-apply").onclick();
+    assert.match(f.root.querySelector("#plan-apply-status").textContent, /CABIN MODEL NOT CONFIRMED/);
+    assert.deepEqual(f.writes, []);
+});
+
+test("apply stops if another actor changes a pending station or tank", async () => {
+    const f = loadingFixture({ setSimVar: ([name, , value], values) => {
+        values.set(name, value);
+        values.set("FUEL TANK LEFT MAIN QUANTITY", 80);
+    } });
+    f.root.querySelector("#plan-payload-10").value = "1000";
+    f.root.querySelector("#plan-fuel-0").value = "120";
+    await f.root.querySelector("#plan-apply").onclick();
+    assert.equal(f.writes.length, 1);
+    assert.match(f.root.querySelector("#plan-apply-status").textContent, /CHANGED SINCE PLAN/);
+});
+
 test("system subtabs retain selection, read only the displayed system and never write controls", () => {
     const f = fixture();
     f.values.set("ENG HYDRAULIC PRESSURE:1", 2180.3);
@@ -721,10 +1482,10 @@ test("system subtabs retain selection, read only the displayed system and never 
     assert.deepEqual(f.writes, []);
 });
 
-test("engine diagnostics show native suction and an estimate matching both cockpit gauge programs", () => {
+test("Sperry diagnostics use the Classic controller vacuum and retain the inherited Retrofit estimate", () => {
     const programs = ["dc3_interior.xml", "dc3_interior_retrofit.xml"].map(name => {
         const cockpit = fs.readFileSync(path.join(__dirname, "..", "SimObjects", "Airplanes",
-            "douglas-dc3", "model.common", name), "utf8");
+            "lovis-dc3", "model.common", name), "utf8");
         const gauge = cockpit.match(/<ANIM_NAME>SPERRY_gauge_vacuum_needle<\/ANIM_NAME>\s*<ANIM_CODE>([\s\S]*?)<\/ANIM_CODE>/);
         assert.ok(gauge, name);
         return parseStrictRpn(gauge[1]);
@@ -732,6 +1493,18 @@ test("engine diagnostics show native suction and an estimate matching both cockp
     const f = fixture();
     f.page.onAfterRender(null);
     f.tabs[3].onclick();
+    f.systems.find(button => button.dataset.system === "avionics").onclick();
+    f.avionicsSystems.find(button => button.dataset.system === "sperry").onclick();
+    assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Sperry control status<\/td><td colspan="2">NOT INSTALLED<\/td>/);
+    f.values.set("L:Lovis_Sperry_Installed", 1);
+    f.values.set("L:Lovis_Sperry_Status", 3);
+    f.values.set("L:Lovis_Sperry_Oil_Psi", 75);
+    f.tick();
+    assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Sperry control status<\/td><td colspan="2">ALIGN FOLLOW-UP INDICES<\/td>/);
+    assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Sperry regulated oil \(estimate\)<\/td><td colspan="2">75.0 PSI<\/td>/);
+    f.values.set("L:Lovis_Sperry_Status", 9);
+    f.tick();
+    assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Sperry control status<\/td><td colspan="2">CONTROLLER ERROR<\/td>/);
     for (const [suction, rpm1, rpm2] of [
         [0, 0, 0], [4.9, 500, 0], [4.9, 0, 800], [4.9, 1000, 0],
         [4.9, 0, 1200], [4.9, 1400, 0], [4.9, 0, 2700], [2.9, 800, 0], [6.9, 1700, 0]
@@ -742,8 +1515,13 @@ test("engine diagnostics show native suction and an estimate matching both cockp
         f.tick();
         const body = f.root.querySelector("#diagnostics-body").innerHTML;
         assert.ok(body.includes(`Native suction</td><td colspan="2">${suction.toFixed(2)} inHg</td>`));
-        for (const code of programs) {
+        for (const [index,code] of programs.entries()) {
+            f.values.set("L:Lovis_Sperry_Installed",index===0?1:0);
+            f.values.set("L:Lovis_Sperry_Vacuum",3.75);
+            f.tick();
+            const body=f.root.querySelector("#diagnostics-body").innerHTML;
             const machine = new StrictRpnMachine({
+                "L:Lovis_Sperry_Vacuum":3.75,
                 "A:SUCTION PRESSURE": suction,
                 "A:GENERAL ENG RPM:1": rpm1,
                 "A:GENERAL ENG RPM:2": rpm2
@@ -751,6 +1529,7 @@ test("engine diagnostics show native suction and an estimate matching both cockp
             assert.equal(machine.stack.length, 1);
             assert.ok(body.includes(`Sperry vacuum (gauge estimate)</td><td colspan="2">${machine.stack[0].toFixed(2)} inHg</td>`));
         }
+        f.values.set("L:Lovis_Sperry_Installed",0);
     }
     f.values.set("GENERAL ENG RPM:1", NaN);
     f.tick();
@@ -760,6 +1539,40 @@ test("engine diagnostics show native suction and an estimate matching both cockp
     f.tick();
     assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Native suction<\/td><td colspan="2">N\/A<\/td>/);
     assert.ok(f.errors.some(entry => String(entry[0]).includes("SUCTION PRESSURE")));
+    assert.deepEqual(f.writes, []);
+});
+
+test("Sperry subtab belongs to Avionics/AP, retains selection and avoids Engine/Prop reads", () => {
+    const f = fixture();
+    f.values.set("L:Lovis_Sperry_Installed", 1);
+    f.values.set("L:Lovis_Sperry_Status", 13);
+    f.values.set("L:Lovis_Sperry_Blue_Lever_Position", 0.5);
+    f.values.set("L:Lovis_Sperry_Elevator_Speed", 6);
+    f.page.onAfterRender(null);
+    f.tabs[3].onclick();
+    assert.doesNotMatch(f.root.querySelector("#diagnostics-body").innerHTML, /Sperry control|Sperry vacuum/);
+    f.systems.find(button => button.dataset.system === "avionics").onclick();
+    assert.equal(f.root.querySelector("#avionics-subtabs").hidden, false);
+    f.avionicsSystems.find(button => button.dataset.system === "sperry").onclick();
+    assert.equal(f.page.diagnosticsSystem, "avionics");
+    assert.equal(f.root.querySelector("#diagnostics-title").textContent, "LIVE SPERRY DIAGNOSTICS - READ ONLY");
+    const body = f.root.querySelector("#diagnostics-body").innerHTML;
+    assert.match(body, /LEVER MOVING FORWARD/);
+    assert.match(body, /Blue lever travel<\/td><td colspan="2">50.0%/);
+    assert.match(body, /SPEED 6.00 \/ 6/);
+    assert.match(f.root.querySelector("#diagnostics-notes").textContent, /oil pressure follows left-engine RPM/);
+    assert.match(f.root.querySelector("#diagnostics-notes").textContent, /independent of blue lever position/);
+    assert.doesNotMatch(body, /Manifold pressure|Propeller health/);
+    f.systems.find(button => button.dataset.system === "engine").onclick();
+    assert.equal(f.root.querySelector("#avionics-subtabs").hidden, true);
+    const reads = f.reads.filter(name => name.startsWith("L:Lovis_Sperry_")).length;
+    f.tick();
+    assert.equal(f.reads.filter(name => name.startsWith("L:Lovis_Sperry_")).length, reads);
+    f.systems.find(button => button.dataset.system === "avionics").onclick();
+    assert.equal(f.page.avionicsSystem, "sperry");
+    assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /LEVER MOVING FORWARD/);
+    assert.equal(f.avionicsSystems.filter(button => button.attributes["aria-pressed"] === "true").length, 1);
+    assert.throws(() => f.page.selectAvionicsSystem("engine"), /Unknown Avionics\/AP system/);
     assert.deepEqual(f.writes, []);
 });
 
@@ -850,7 +1663,8 @@ test("electrical diagnostics distinguish battery current, generator output, line
     f.tick();
     assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Beacon lights<\/td><td colspan="2">N\/A/);
     assert.match(f.root.querySelector("#diagnostics-notes").textContent, /Native v2 generator amps and volts are source readings/);
-    assert.match(f.root.querySelector("#diagnostics-notes").textContent, /Classic and Retrofit cockpit ammeters mirror SHIP battery current/);
+    assert.match(f.root.querySelector("#diagnostics-notes").textContent, /Both needles mirror full SHIP battery discharge as a negative value/);
+    assert.match(f.root.querySelector("#diagnostics-notes").textContent, /duplicate negative readings must not be added together/);
     assert.match(f.root.querySelector("#diagnostics-notes").textContent, /provisional energizer and mesh loads/);
     assert.match(f.root.querySelector("#diagnostics-notes").textContent, /native voltage and the starter interlock are unchanged/);
     assert.deepEqual(f.writes, []);

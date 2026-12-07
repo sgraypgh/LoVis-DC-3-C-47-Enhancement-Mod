@@ -1,4 +1,39 @@
 <ModelBehaviors>
+    <Template Name="Lovis_Cold_Hydraulic_Fluid">
+        <Component ID="Lovis_Cold_Hydraulic_Fluid">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (A:AMBIENT TEMPERATURE, celsius) sp1
+                    (E:SIMULATION TIME, seconds) (L:1:Lovis_Hyd_Thermal_Clock, seconds) - 0 max 1 min sp0
+                    (E:SIMULATION TIME, seconds) (&gt;L:1:Lovis_Hyd_Thermal_Clock, seconds)
+                    (A:MOTION SIMULATION, bool) ! if{ 0 sp0 }
+                    (L:1:Lovis_Hyd_Thermal_Initialized, bool) ! if{
+                        1 (&gt;L:1:Lovis_Hyd_Thermal_Initialized, bool)
+                        l1 (&gt;L:Lovis_Hyd_Fluid_Temp_C, number)
+                        0 sp0
+                    }
+                    (A:GENERAL ENG COMBUSTION:1, bool) (A:GENERAL ENG COMBUSTION:2, bool) or if{
+                        (A:GENERAL ENG COMBUSTION:1, bool) if{
+                            (A:GENERAL ENG OIL TEMPERATURE:1, celsius)
+                        } els{ l1 }
+                        (A:GENERAL ENG COMBUSTION:2, bool) if{
+                            (A:GENERAL ENG OIL TEMPERATURE:2, celsius)
+                        } els{ l1 }
+                        max
+                        l1 - 0 max 0.5 * l1 + sp1
+                    }
+                    (L:Lovis_Hyd_Fluid_Temp_C, number)
+                    l1 (L:Lovis_Hyd_Fluid_Temp_C, number) - l0 900 / * +
+                    (&gt;L:Lovis_Hyd_Fluid_Temp_C, number)
+                    1 20 (L:Lovis_Hyd_Fluid_Temp_C, number) - 0 max 50 min 50 / 0.1 * -
+                    (&gt;L:Lovis_Hyd_Cold_Flow_Factor, number)
+                    (L:Lovis_Hyd_Cold_Flow_Factor, number)
+                    (&gt;A:HYDRAULIC VALVE TARGET POS:'ColdFluidRestriction'_n, percent over 100)
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
     <InputEvent ID="LOVIS_HYDRAULIC_FLAPS">
         <Presets>
             <Preset ID="LOVIS_Hydraulic_Flaps">
@@ -19,9 +54,12 @@
                             } els{ l0 p2 + }
                         } els{ p2 }
                         0 max 100 min sp1
-                        (A:AIRSPEED INDICATED, knots) 97.327 &gt; l1 l0 &gt; and if{
-                            l0 25 max l1 min sp1
-                        }
+                        24025 (A:AIRSPEED INDICATED, mph) 1 max (A:AIRSPEED INDICATED, mph) 1 max * / sp6
+                        l6 0 max 1 min
+                        l6 1 - 0 max 0.378845270890726 min 0.378845270890726 / +
+                        l6 1.378845270890726 - 0 max 0.346592821611429 min 0.346592821611429 / +
+                        l6 1.725438092502155 - 0 max 0.189820198314171 min 0.189820198314171 / +
+                        25 * l1 min sp1
                         l1 (&gt;L:Lovis_Hyd_ExternalFlapTarget, number)
                         l1 16383 * 100 / (&gt;K:FLAPS_CONTINUOUS_SET)
                     </Code>
@@ -56,6 +94,26 @@
                 <FREQUENCY>18</FREQUENCY>
                 <UPDATE_CODE>
                     (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) 0 max 100 min sp0
+                    24025 (A:AIRSPEED INDICATED, mph) 1 max (A:AIRSPEED INDICATED, mph) 1 max * / sp6
+                    l6 0 max 1 min
+                    l6 1 - 0 max 0.378845270890726 min 0.378845270890726 / +
+                    l6 1.378845270890726 - 0 max 0.346592821611429 min 0.346592821611429 / +
+                    l6 1.725438092502155 - 0 max 0.189820198314171 min 0.189820198314171 / +
+                    25 * sp2
+                    l2 (&gt;L:Lovis_FlapRelief_MaxPct, number)
+                    l0 25 / 1 min
+                    l0 25 - 0 max 25 min 25 / 0.378845270890726 * +
+                    l0 50 - 0 max 25 min 25 / 0.346592821611429 * +
+                    l0 75 - 0 max 25 min 25 / 0.189820198314171 * +
+                    (A:AIRSPEED INDICATED, mph) 0 max (A:AIRSPEED INDICATED, mph) 0 max * * 24025 / 485 * sp4
+                    l4 (&gt;L:Lovis_FlapRelief_AeroPressure_Psi, number)
+                    l4
+                    (L:FlapSelector, bool) (L:FlapHandle, number) 2 == and l0 99.9 &gt;= and if{
+                        (A:HYDRAULIC ACTUATOR PRESSURE:'MainFlaps'_n, psi) 0 max max
+                    }
+                    sp5
+                    l5 485.000001 &gt; (&gt;L:Lovis_FlapRelief_Open, bool)
+                    l5 485 min (&gt;L:Lovis_FlapRelief_DownLine_Psi, number)
                     l0 (&gt;L:flap_noncombustioncheck, number)
                     l0 (&gt;L:Leftflapnoncombust, number)
                     (A:TRAILING EDGE FLAPS RIGHT PERCENT, percent) (&gt;L:rightflapnoncombust, number)
@@ -68,17 +126,15 @@
                     (L:FlapSelector, bool) 0 == if{ 1 (&gt;L:FlapHandle, number) }
                     (L:FlapHandle, number) 1 == if{
                         (L:Lovis_CockpitFlapPreviousHandle, number) 1 != if{
-                            l0 16383 * 100 / (&gt;K:FLAPS_CONTINUOUS_SET)
+                            l0 l2 min 16383 * 100 / (&gt;K:FLAPS_CONTINUOUS_SET)
                         } els{
-                            (A:AIRSPEED INDICATED, knots) 97.327 &gt;
-                            (A:FLAPS HANDLE PERCENT, percent) l0 25 max 0.1 + &gt; and if{
-                                l0 25 max 16383 * 100 / (&gt;K:FLAPS_CONTINUOUS_SET)
+                            (A:FLAPS HANDLE PERCENT, percent) l2 0.1 + &gt; if{
+                                l2 16383 * 100 / (&gt;K:FLAPS_CONTINUOUS_SET)
                             }
                         }
                     } els{
                         (L:FlapHandle, number) 2 == if{
-                            100 sp1
-                            (A:AIRSPEED INDICATED, knots) 97.327 &gt; if{ l0 25 max sp1 }
+                            l2 sp1
                         } els{ 0 sp1 }
                         (A:FLAPS HANDLE PERCENT, percent) l1 - abs 0.1 &gt; if{
                             l1 16383 * 100 / (&gt;K:FLAPS_CONTINUOUS_SET)
@@ -275,7 +331,7 @@
                     (A:HYDRAULIC RESERVOIR PERCENT:'MainReservoir'_n, percent over 100) 100 * 0 max 100 min sp1
                     l1 (&gt;L:Lovis_Hyd_Reservoir_Pct, number)
                     (L:Lovis_Persistence_Ready, number) 2 == if{
-                        l1 13 * 100 / 10.4 - (L:Lovis_Hyd_Fluid_Pct, number) 0 max 100 min 0.1 * + 0 max 13 min
+                        l1 13 * 100 / 10.4 - (L:Lovis_FailureEffects_Disabled, bool) if{ 100 } els{ (L:Lovis_Hyd_Fluid_Pct, number) 0 max 100 min } 0.1 * + 0 max 13 min
                     } els{
                         l1 13 * 100 /
                     } sp8
@@ -324,7 +380,7 @@
                         (L:DC3_lever_cowl_flaps0, number) 3 == or
                         (L:Lovis_Hyd_Cowl1Available, bool) and if{
                             (L:DC3_lever_cowl_flaps0, number) 0 == if{ 0 } els{
-                                (A:AIRSPEED INDICATED, knots) 140 &gt; if{
+                                (A:AIRSPEED INDICATED, mph) 161 &gt; if{
                                     14500 (E:SIMULATION TIME, seconds) 8 * sin 1800 * +
                                 } els{ 16383 }
                             } sp4
@@ -338,7 +394,7 @@
                         (L:DC3_lever_cowl_flaps1, number) 3 == or
                         (L:Lovis_Hyd_Cowl2Available, bool) and if{
                             (L:DC3_lever_cowl_flaps1, number) 0 == if{ 0 } els{
-                                (A:AIRSPEED INDICATED, knots) 140 &gt; if{
+                                (A:AIRSPEED INDICATED, mph) 161 &gt; if{
                                     14500 (E:SIMULATION TIME, seconds) 8 * cos 1800 * +
                                 } els{ 16383 }
                             } sp4
@@ -352,7 +408,7 @@
                     (A:RECIP ENG COWL FLAP POSITION:1, percent) sp2
                     (L:DC3_lever_cowl_flaps0, number) 0 == l2 0.1 &gt; and
                     (L:DC3_lever_cowl_flaps0, number) 3 == if{
-                        (A:AIRSPEED INDICATED, knots) 140 &gt; if{
+                        (A:AIRSPEED INDICATED, mph) 161 &gt; if{
                             14500 (E:SIMULATION TIME, seconds) 8 * sin 1800 * +
                         } els{ 16383 } 16383 / 100 * l2 - abs 0.1 &gt;
                     } els{ 0 } or (L:Lovis_Persistence_Ready, number) 2 == and if{
@@ -369,7 +425,7 @@
                     (A:RECIP ENG COWL FLAP POSITION:2, percent) sp2
                     (L:DC3_lever_cowl_flaps1, number) 0 == l2 0.1 &gt; and
                     (L:DC3_lever_cowl_flaps1, number) 3 == if{
-                        (A:AIRSPEED INDICATED, knots) 140 &gt; if{
+                        (A:AIRSPEED INDICATED, mph) 161 &gt; if{
                             14500 (E:SIMULATION TIME, seconds) 8 * cos 1800 * +
                         } els{ 16383 } 16383 / 100 * l2 - abs 0.1 &gt;
                     } els{ 0 } or (L:Lovis_Persistence_Ready, number) 2 == and if{

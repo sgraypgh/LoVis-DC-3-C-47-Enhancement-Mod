@@ -36,7 +36,8 @@ $electrical = @(
     @('pitot_heat_power_available', 'CIRCUIT ON:11', 'bool'),
     @('ship_battery_load_amps', 'ELECTRICAL BATTERY LOAD:1', 'amperes'),
     @('radio_height_feet', 'RADIO HEIGHT', 'feet'),
-    @('decision_height_feet', 'DECISION HEIGHT', 'feet')
+    @('decision_height_feet', 'DECISION HEIGHT', 'feet'),
+    @('ambient_temperature_celsius', 'AMBIENT TEMPERATURE', 'celsius')
 )
 foreach ($field in $electrical) {
     $index = [Array]::IndexOf([Lovis.MsfsTelemetry]::Names, $field[1])
@@ -45,9 +46,28 @@ foreach ($field in $electrical) {
         throw "Incorrect electrical telemetry mapping: $($field[0])"
     }
 }
+foreach ($axis in 'Rudder','Aileron','Elevator') {
+    foreach ($field in @(
+        @("sperry_${axis}_speed","L:Lovis_Sperry_${axis}_Speed",'number'),
+        @("sperry_${axis}_input_pct","L:Lovis_Sperry_${axis}_Position",'number'),
+        @("sperry_${axis}_followup_deg","L:Lovis_Sperry_${axis}_Followup",'degrees'),
+        @("native_${axis}_input_16k","$($axis.ToUpperInvariant()) POSITION",'position 16k')
+    )) {
+        $index = [Array]::IndexOf([Lovis.MsfsTelemetry]::Names, $field[1])
+        if ($index -lt 0 -or [Lovis.MsfsTelemetry]::Units[$index] -ne $field[2] -or
+            $snapshot.readings.($field[0]) -ne ($index + 1)) {
+            throw "Incorrect Sperry telemetry mapping: $($field[0])"
+        }
+    }
+}
+'PASS: independent Sperry speed, feedback and native input telemetry mappings'
 foreach ($engine in 1,2) {
     $line = if ($engine -eq 1) { 4 } else { 6 }
     $expected = @(
+        @('brake_power_watts', "RECIP ENG BRAKE POWER:$engine", 'watts'),
+        @('pilot_throttle_ratio', "L:DUCKWORKS_THROTTLE${engine}_SET", 'number'),
+        @('prop_rpm', "PROP RPM:$engine", 'rpm'),
+        @('carb_celsius', "RECIP CARBURETOR TEMPERATURE:$engine", 'celsius'),
         @('prop_lever_pct', "GENERAL ENG PROPELLER LEVER POSITION:$engine", 'percent'),
         @('prop_beta_radians', "PROP BETA:$engine", 'radians'),
         @('prop_feather_switch', "PROP FEATHER SWITCH:$engine", 'bool'),
@@ -158,7 +178,7 @@ $hydraulic = @(
     @('hydraulic_cowl_right_pct', 'RECIP ENG COWL FLAP POSITION:2', 'percent'),
     @('hydraulic_brake_left_pct', 'BRAKE LEFT POSITION', 'percent'),
     @('hydraulic_brake_right_pct', 'BRAKE RIGHT POSITION', 'percent'),
-    @('hydraulic_ground_speed_knots', 'GPS GROUND SPEED', 'knots')
+    @('hydraulic_ground_speed_mph', 'GPS GROUND SPEED', 'mph')
 )
 $hydraulicSnapshot = & $script -SimConnectDllPath $script -HydraulicDetail | ConvertFrom-Json
 if ($hydraulicSnapshot.readings.PSObject.Properties.Name -contains 'hydraulic_cowl_available') {
@@ -220,8 +240,45 @@ foreach ($field in $modular) {
         throw "Modular hydraulic detail unexpectedly added to default snapshot: $($field[0])"
     }
 }
-$allDetails = & $script -SimConnectDllPath $script -HydraulicDetail -ElectricalDetail -ModularHydraulicDetail | ConvertFrom-Json
-foreach ($field in @($hydraulic + $detailFields + $modular)) {
+$taxi = @(
+    @('ground_speed_mph', 'GROUND VELOCITY', 'mph'),
+    @('heading_true_degrees', 'PLANE HEADING DEGREES TRUE', 'degrees'),
+    @('hydraulic_brake_left_pct', 'BRAKE LEFT POSITION', 'percent'),
+    @('hydraulic_brake_right_pct', 'BRAKE RIGHT POSITION', 'percent'),
+    @('tailwheel_locked', 'TAILWHEEL LOCK ON', 'bool'),
+    @('tailwheel_angle_degrees', 'CONTACT POINT STEER ANGLE:0', 'degrees'),
+    @('center_gear_angle_degrees', 'GEAR CENTER STEER ANGLE', 'degrees'),
+    @('total_weight_lb', 'TOTAL WEIGHT', 'pounds'),
+    @('wind_speed_mph', 'AMBIENT WIND VELOCITY', 'mph'),
+    @('wind_direction_degrees', 'AMBIENT WIND DIRECTION', 'degrees'),
+    @('body_lateral_velocity_fps', 'VELOCITY BODY X', 'feet per second'),
+    @('body_forward_velocity_fps', 'VELOCITY BODY Z', 'feet per second'),
+    @('body_yaw_rate_radians_per_second', 'ROTATION VELOCITY BODY Y', 'radians per second'),
+    @('center_wheel_rpm', 'CENTER WHEEL RPM', 'rpm'),
+    @('left_wheel_rpm', 'LEFT WHEEL RPM', 'rpm'),
+    @('right_wheel_rpm', 'RIGHT WHEEL RPM', 'rpm'),
+    @('engine1_carb_heat_pct', 'GENERAL ENG ANTI ICE POSITION:1', 'percent'),
+    @('engine2_carb_heat_pct', 'GENERAL ENG ANTI ICE POSITION:2', 'percent')
+)
+foreach ($contact in 0..2) {
+    $taxi += ,@("contact${contact}_on_ground", "CONTACT POINT IS ON GROUND:$contact", 'bool')
+    $taxi += ,@("contact${contact}_skidding", "CONTACT POINT IS SKIDDING:$contact", 'bool')
+    $taxi += ,@("contact${contact}_skidding_factor", "CONTACT POINT SKIDDING FACTOR:$contact", 'percent over 100')
+}
+$taxiSnapshot = & $script -SimConnectDllPath $script -TaxiDetail | ConvertFrom-Json
+if (-not $taxiSnapshot.readOnly) { throw 'Taxi snapshot must be read-only.' }
+foreach ($field in $taxi) {
+    $index = [Array]::IndexOf([Lovis.MsfsTelemetry]::Names, $field[1])
+    if ($index -lt 0 -or [Lovis.MsfsTelemetry]::Units[$index] -ne $field[2] -or
+        $taxiSnapshot.readings.($field[0]) -ne ($index + 1)) {
+        throw "Incorrect taxi telemetry mapping: $($field[0])"
+    }
+    if ($snapshot.readings.PSObject.Properties.Name -contains $field[0]) {
+        throw "Taxi detail unexpectedly added to default snapshot: $($field[0])"
+    }
+}
+$allDetails = & $script -SimConnectDllPath $script -HydraulicDetail -ElectricalDetail -ModularHydraulicDetail -TaxiDetail | ConvertFrom-Json
+foreach ($field in @($hydraulic + $detailFields + $modular + $taxi)) {
     $index = [Array]::IndexOf([Lovis.MsfsTelemetry]::Names, $field[1])
     if ($index -lt 0 -or [Lovis.MsfsTelemetry]::Units[$index] -ne $field[2] -or
         $allDetails.readings.($field[0]) -ne ($index + 1)) {
@@ -249,3 +306,4 @@ foreach ($interval in 99,60001) {
 'PASS: optional detailed electrical mappings and interval selection'
 'PASS: optional hydraulic detail mappings'
 'PASS: optional modular hydraulic mappings'
+'PASS: optional read-only taxi mappings and combination with other details'

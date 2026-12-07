@@ -1275,7 +1275,7 @@ IN-FLIGHT CART SELECTOR CHECK - NOVEMBER 24, 2026
 Both engines were manually started on CART, the standard startup source.
 Before takeoff CART was off and SHIP was selected; both engines were running
 near 1,214/1,209 RPM with both generators Online, a 28 V bus and both main
-fuel systems available. At about 1,509 ft AGL and 143 kt in stable flight,
+fuel systems available. At about 1,509 ft AGL and 165 mph in stable flight,
 the user briefly attempted to select CART with the cockpit switch. Two
 read-only samples showed CART master 0, CART selector OFF, SHIP on, external
 power off, bus 28 V, both generators Online, starters inactive and owner
@@ -1359,7 +1359,7 @@ LIVE CLASSIC NORMAL AIRBORNE CHECK - NOVEMBER 24, 2026
 The flight used the normal CART start procedure, with CART off before SHIP was
 selected. Both generators were Online, CART was off, SHIP was on, and the bus
 held 28 V. During a roughly 60-second shallow-climb/cruise sample near
-1,975-2,060 ft and 119-122 kt, pitot heat, NAV and beacon were on; landing
+1,975-2,060 ft and 137-140 mph, pitot heat, NAV and beacon were on; landing
 lights were off. Native battery current read -149.91 A while native estimated
 capacity showed 100%. LoVis reserve rose from 83.636% to 83.799% during the
 sample. The altitude was still changing, so this is not a level-cruise result;
@@ -1767,7 +1767,7 @@ run; it does not change SHIP, ignition or starters.
 A fuel-restoration candidate pairs saved selector
 positions with the corresponding native events. It only issues them with
 engines and starters stopped, aircraft on the ground, parking brake set and
-ground speed at most 1 knot. The native WASM rechecks these conditions before
+ground speed at most 1 mph. The native WASM rechecks these conditions before
 publication and rejects unpaired selector events. Cockpit restoration waits
 for matching native readbacks; an interruption or unconfirmed readback fences
 the owner without retry. Unsafe saved fuel restoration is skipped and logged.
@@ -1850,8 +1850,8 @@ because both persisted relay-trip flags are 1 (Engine 1 is reported first).
 Source review confirms these are persisted maintenance-owner values, set when
 sampled generator current exceeds an RPM-derived limit and cleared only at the
 generator selector's explicit RESET position; they were not reset. The earlier
-1.05-1.09 kt indicated-airspeed readings have settled; the latest two samples
-were 0.62 kt, within the guard's 1 kt stationary limit. No selector or pump
+1.21-1.25 mph indicated-airspeed readings have settled; the latest two samples
+were 0.71 mph, within the guard's 1 mph stationary limit. No selector or pump
 event, relay reset, engine start or maintenance-record change was made. Do not
 bypass the guard or clear relay flags as part of this fuel test. Review the
 persisted flags before further powered testing. No powered load or boost-pump
