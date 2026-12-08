@@ -183,7 +183,8 @@ for(const [kind,prefix,field,catalog,confirmation]of [
     previous.onclick();
     assert.equal(f.page[confirmation],null,"Changing selection cancels the previous repair/service confirmation");
     assert.deepEqual(f.writes,[]);
-    await f.root.querySelector("#btn-"+prefix+"-inspect").onclick();
+    if(kind==="Item_Work")await f.root.querySelector("#btn-item-inspect").onclick();
+    else await f.page.requestShopAction(kind,f.page[field]);
     assert.deepEqual(f.writes,[["L:Lovis_Cmd_"+kind,"number",items.length-1]]);
     assert.equal(next.disabled,true);
     assert.equal(previous.disabled,true);
@@ -381,7 +382,7 @@ test("oxygen refill UI requires parked Classic C-47 and closed valves and report
     assert.equal(failed.errors.length,1);
 });
 
-test("boot condition shows without a use line or replace button; preflight signing is on Pre-Flight", () => {
+test("boot condition shows without a use line or replace button; no log-only preflight or inspect buttons", () => {
     const f=fixture();
     f.values.set("L:Lovis_Wear_Boots_Health",87.5);
     f.values.set("L:Lovis_Boots_Operating_Hours",25);
@@ -389,10 +390,10 @@ test("boot condition shows without a use line or replace button; preflight signi
     assert.match(f.root.querySelector("#health-grid").innerHTML,/DE-ICE BOOTS.*87\.5%/);
     assert.doesNotMatch(f.root.querySelector("#health-grid").innerHTML,/BOOT USE|25\.00 HRS/);
     assert.doesNotMatch(source,/btn-boots|REPLACE DE-ICING BOOTS|Cmd_Replace_Boots/);
+    assert.doesNotMatch(source,/btn-insp-1|SIGN PREFLIGHT|btn-supply-inspect|INSPECT \/ SAMPLE/);
+    assert.doesNotMatch(f.root.querySelector("#inspection-grid").innerHTML,/PREFLIGHT/);
     const at=text=>source.indexOf(text);
-    assert.ok(at('"btn-insp-1"')>at('id: "tab-service"') && at('"btn-insp-1"')<at('id: "tab-shop"'));
     assert.ok(at('"btn-insp-" + interval')>at('id: "tab-shop"') && at('"btn-insp-" + interval')<at('id: "tab-log"'));
-    assert.match(f.root.querySelector("#preflight-signed").textContent,/PREFLIGHT \(THIS SESSION\)/);
     assert.deepEqual(f.writes,[]);
 });
 

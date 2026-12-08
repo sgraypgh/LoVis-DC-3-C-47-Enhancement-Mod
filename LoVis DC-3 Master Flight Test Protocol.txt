@@ -199,7 +199,7 @@ maintenance records without separate pilot approval.
   boot/oxygen entries without using their independent service buttons.
 
 EXTENDED MAINTENANCE CANDIDATE - 2026-12-07
-Read-only acceptance first. Do not select INSPECT/SAMPLE (writes a log), service,
+Read-only acceptance first. Do not service,
 repair or sign-off on the live record without separate pilot approval.
 - LINE SERVICING shows independent left/right/tail pressure and tread, air
   precharge (not live hydraulic pressure), four tank/two strainer water and
@@ -222,8 +222,8 @@ repair or sign-off on the live record without separate pilot approval.
 - All new conditions are bookkeeping only. Native tire/braking, fuel flow,
   hydraulic capacity and de-icing operation must remain unchanged, regardless
   of fault settings. Contamination is an estimate, not a native fuel sample.
-- Only if specifically approved: INSPECT/SAMPLE logs findings without changing
-  condition; a second-confirmed SERVICE affects only its selected values.
+- Only if specifically approved: a second-confirmed SERVICE affects only its
+  selected values (Line Servicing no longer has INSPECT/SAMPLE).
   Inflation preserves tread; tire replacement inflates only that tire.
   Accumulator service must not add fluid or change native pressure.
   Tank drain must leave strainers and other tanks unchanged, and vice versa.
@@ -257,10 +257,11 @@ EFB / RESTRAINT FEEDBACK CHECK - 2026-12-08 (pilot-operated)
 - FLIGHT tab: C-47 TROOP OXYGEN box; one ALL TROOPS ON/OFF OXYGEN button
   shows all 28 on the copilot bank with flow; NOT FITTED on other cabins.
   Line Servicing oxygen grid no longer has a troop row.
-- PRE-FLIGHT tab: PREFLIGHT INSPECTION box with SIGN PREFLIGHT and status;
-  Shop shows only 25/50/100-HR buttons.
+- No SIGN PREFLIGHT or INSPECT / SAMPLE buttons; Line Servicing is select
+  an item, then SERVICE (confirm). Shop shows only 25/50/100-HR buttons.
 - Pitot covers: streamer attaches to the sleeve with no visible gap.
-- Aileron gust lock: lowered ~3 in and rolled to follow the trailing edge.
+- Aileron gust lock: jaws pitched 10 deg (flatter along the wing), rolled
+  5 deg with dihedral, jaw gap 3 in. Elevator locks: 3 in gap, up 1 in.
 - Yoke bungee: hooks wrap the lower inboard rims without passing through
   the wheel handles.
 

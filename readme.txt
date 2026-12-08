@@ -789,7 +789,8 @@ Extended maintenance tracking (2026-12-07; cockpit acceptance pending):
 LINE SERVICING includes three independent tire pressure/tread estimates,
 accumulator air precharge, four fuel tank sumps and two carburetor strainers
 (water and sediment), prop/windshield anti-icing alcohol and battery electrolyte.
-Each item has INSPECT / SAMPLE and a separately confirmed service action.
+Each item has a separately confirmed service action (the log-only INSPECT /
+SAMPLE button and SIGN PREFLIGHT were removed 2026-12-08; values are shown).
 Use PREVIOUS ITEM / NEXT ITEM to browse the numbered service choices; SHOP
 uses the same buttons for component selection. These replace native HTML
 dropdowns which displayed text but did not open in the simulator EFB.
@@ -4935,12 +4936,11 @@ Open MSFS 2024 EFB Tablet (Tab) -> 'DC-3 Logbook':
 * Tab I  (Line Servicing) : View OIL1, OIL2, HYD, BAT, CO2, LAST LEG -> Click
                             'REPLENISH OIL, HYD & BATTERY' to service the
                             maintenance reserves, not the native reservoir
-                            'SIGN PREFLIGHT' (preflight inspection box) is here
-                            - INSPECT / SAMPLE SELECTED ITEM: Log current
-                              estimates/findings only; nothing is serviced
-                            - SERVICE SELECTED ITEM: Perform the work (second
-                              click confirms); fuel drains affect only the
-                              selected sump/strainer
+                            - Select an item (PREVIOUS/NEXT), then SERVICE
+                              SELECTED ITEM (second click confirms); fuel
+                              drains affect only the selected sump/strainer.
+                              Values are already displayed, so there is no
+                              separate inspect/sample or preflight sign-off.
 * Tab II (Shop Overhaul)  : View component health %, estimated boot condition
                             & active squawks ->
                             - 25/50/100-HR: Logged findings/sign-off; no repair

@@ -1048,7 +1048,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 this.refreshPlanning();
             };
             root.querySelector("#plan-apply").onclick = () => this.applyLoadingPlan();
-            for (const interval of [1, 25, 50, 100])
+            for (const interval of [25, 50, 100])
                 root.querySelector("#btn-insp-" + interval).onclick = () => this.requestShopAction("Inspection", interval);
             root.querySelector("#btn-item-prev").onclick = () => this.changeWorkItem("Item_Work", -1);
             root.querySelector("#btn-item-next").onclick = () => this.changeWorkItem("Item_Work", 1);
@@ -1069,8 +1069,6 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             root.querySelector("#btn-ovh-eng").onclick = () => this.requestMaintenance("L:Lovis_Cmd_Overhaul_Eng");
             root.querySelector("#btn-supply-prev").onclick = () => this.changeWorkItem("Supply_Work", -1);
             root.querySelector("#btn-supply-next").onclick = () => this.changeWorkItem("Supply_Work", 1);
-            root.querySelector("#btn-supply-inspect").onclick = () =>
-                this.requestShopAction("Supply_Work", this.serviceItem);
             root.querySelector("#btn-supply-service").onclick = () => {
                 const item = this.serviceItem;
                 const title = SimVar.GetSimVarValue("TITLE", "string");
@@ -1657,7 +1655,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             const action = state[kind] = { error: "" };
             const items = kind === "Supply_Work" ? window.LovisAutomaticOwnerMetadata20261122.serviceItems :
                 window.LovisAutomaticOwnerMetadata20261122.maintenanceItems;
-            const valid = kind === "Inspection" ? [1, 25, 50, 100].includes(request) :
+            const valid = kind === "Inspection" ? [25, 50, 100].includes(request) :
                 ["Item_Work", "Supply_Work"].includes(kind) && Number.isInteger(request) &&
                 ((request >= 1 && request <= items.length) || (request > 100 && request <= 100 + items.length));
             const receipt = this.readServiceNumber("L:Lovis_" + kind + "_Receipt");
@@ -2309,9 +2307,6 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             dueEl.textContent = inspectionDue === null ? "N/A" : inspectionDue <= 0 ? "DUE" : inspectionDue.toFixed(1);
             dueEl.className = inspectionDue === null ? "" : inspectionDue <= 0 ? "ink-red" : inspectionDue <= 2.5 ? "ink-warn" : "ink-ok";
             root.querySelector("#inspection-grid").innerHTML =
-                '<div class="lovis-row"><span>PREFLIGHT (THIS SESSION)</span><span>' +
-                (this.maintenanceStatus() === "gauge" ? "UNAVAILABLE" :
-                    this.readServiceNumber("L:Lovis_Inspection_Preflight_Signed") === 1 ? "SIGNED" : "DUE") + "</span></div>" +
                 inspectionAges.map((age, index) => {
                     const interval = [25, 50, 100][index];
                     return '<div class="lovis-row"><span>' + interval + '-HR INSPECTION</span><span class="' +
@@ -2319,9 +2314,6 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                         '">' + (age === null || age < 0 ? "N/A" : age >= interval
                         ? "DUE / " + (age - interval).toFixed(1) + " H OVER" : (interval - age).toFixed(1) + " H REMAIN") + "</span></div>";
                 }).join("");
-            root.querySelector("#preflight-signed").textContent = "PREFLIGHT (THIS SESSION): " +
-                (this.maintenanceStatus() === "gauge" ? "UNAVAILABLE" :
-                    this.readServiceNumber("L:Lovis_Inspection_Preflight_Signed") === 1 ? "SIGNED" : "DUE");
 
             const read = name => this.readServiceNumber(name);
             const metadata = window.LovisAutomaticOwnerMetadata20261122;
@@ -2468,8 +2460,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                         status === -3 ? "LEGACY 10-HOUR COMMAND RETIRED; USE THE INSPECTIONS BELOW." :
                         "PARK, STOP ENGINES FULLY AND SET BRAKE.");
                 if (kind === "Inspection") {
-                    root.querySelector("#preflight-action-status").textContent = root.querySelector(selector).textContent;
-                    for (const interval of [1, 25, 50, 100])
+                    for (const interval of [25, 50, 100])
                         root.querySelector("#btn-insp-" + interval).disabled = !!pending || !this.inspectionReady();
                 } else if (kind === "Item_Work") {
                     for (const id of ["#btn-item-prev", "#btn-item-next"]) root.querySelector(id).disabled = !!pending;
@@ -2477,7 +2468,6 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                     root.querySelector("#btn-item-repair").disabled = !!pending || !this.inspectionReady();
                 } else {
                     for (const id of ["#btn-supply-prev", "#btn-supply-next"]) root.querySelector(id).disabled = !!pending;
-                    root.querySelector("#btn-supply-inspect").disabled = !!pending || !this.inspectionReady();
                     root.querySelector("#btn-supply-service").disabled = !!pending ||
                         !this.supplyServiceReady(metadata.serviceItems[this.serviceItem - 1]);
                 }
@@ -3099,13 +3089,6 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                         h("div", { class: "lovis-note" }, "HYD SERVICE REPLENISHES THE MAINTENANCE RESERVE, NOT THE NATIVE RESERVOIR."),
                         h("div", { class: "lovis-grid", id: "fluids-grid" }),
                         h("div", { class: "lovis-stamp-box" },
-                            h("div", { class: "lovis-sec-hdr" }, "PREFLIGHT INSPECTION"),
-                            h("div", { id: "preflight-signed", class: "lovis-note" }, "PREFLIGHT (THIS SESSION): UNAVAILABLE"),
-                            h("div", { class: "lovis-note" }, "PREFLIGHT IS A SESSION REMINDER AND RECORDED REVIEW OF MODELED CONDITIONS, NOT A PHYSICAL INSPECTION. REVIEW FINDINGS IN THE LOG."),
-                            h("div", { id: "preflight-action-status", class: "lovis-note" }),
-                            h("button", { id: "btn-insp-1", class: "lovis-stamp-btn" }, "SIGN PREFLIGHT")
-                        ),
-                        h("div", { class: "lovis-stamp-box" },
                             h("div", { id: "ramp-status", class: "lovis-note" }, "PARK ON GROUND (<50 RPM, BRAKE SET) FOR RAMP WORK"),
                             h("button", { id: "btn-service", class: "lovis-stamp-btn" }, "REPLENISH OIL, MAINT HYD & BATTERY"),
                             h("div", { id: "gust-lock-status", class: "lovis-note" }),
@@ -3120,10 +3103,9 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                                 h("button", { id: "btn-supply-next", class: "lovis-stamp-btn" }, "NEXT ITEM")
                             ),
                             h("div", { id: "service-item", class: "lovis-selected-item", role: "status", "aria-live": "polite" }),
-                            h("div", { class: "lovis-note" }, "INSPECT / SAMPLE LOGS CURRENT ESTIMATES WITHOUT SERVICING. SERVICE NEEDS A SECOND CONFIRMATION. FUEL DRAINING CLEARS ONLY THE SELECTED SUMP OR STRAINER; NATIVE FUEL QUANTITY IS UNCHANGED."),
+                            h("div", { class: "lovis-note" }, "SELECT AN ITEM, THEN SERVICE IT (SECOND CLICK CONFIRMS). FUEL DRAINING CLEARS ONLY THE SELECTED SUMP OR STRAINER; NATIVE FUEL QUANTITY IS UNCHANGED."),
                             h("div", { class: "lovis-note" }, "AIR PRECHARGE IS SEPARATE FROM FLUID AND NATIVE ACCUMULATOR PRESSURE. ALCOHOL REFILL: RELATED DE-ICE OFF. ELECTROLYTE TOP-UP: SHIP/CART POWER OFF; DOES NOT CHARGE BATTERY."),
                             h("div", { id: "supply-work-status", class: "lovis-note" }),
-                            h("button", { id: "btn-supply-inspect", class: "lovis-stamp-btn" }, "INSPECT / SAMPLE SELECTED ITEM"),
                             h("button", { id: "btn-supply-service", class: "lovis-stamp-btn" }, "SERVICE SELECTED ITEM")
                         ),
                         h("div", { class: "lovis-stamp-box" },
@@ -3222,7 +3204,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                             h("div", { class: "lovis-sec-hdr" }, "INSPECTIONS & DUE TIMES"),
                             h("div", { class: "lovis-grid", id: "inspection-grid" }),
                             h("div", { class: "lovis-note" }, "SIMULATOR SCHEDULE, NOT AN APPROVED MAINTENANCE PROGRAM. HOURS COUNT EITHER ENGINE RUNNING, ONCE FOR THE AIRCRAFT. 50-HR INCLUDES 25-HR; 100-HR INCLUDES BOTH. NO AUTOMATIC REPAIRS OR OVERDUE FAILURE PENALTY."),
-                            h("div", { class: "lovis-note" }, "100-HR ALSO INSPECTS AND RENEWS THE DE-ICING BOOTS (CONDITION RESET); NO OTHER REPAIRS. SIGN PREFLIGHT IS ON THE PRE-FLIGHT TAB."),
+                            h("div", { class: "lovis-note" }, "100-HR ALSO INSPECTS AND RENEWS THE DE-ICING BOOTS (CONDITION RESET); NO OTHER REPAIRS."),
                             h("div", { id: "inspection-action-status", class: "lovis-note" }),
                             h("div", { class: "lovis-actions lovis-inspection-actions" },
                                 ...[25, 50, 100].map(interval => h("button", { id: "btn-insp-" + interval, class: "lovis-stamp-btn" },
