@@ -92,6 +92,15 @@ record changes, deliberate overheat, dilution or new emergency drills.
    civilian DC-3 reports C-47 heat NOT FITTED without repeating accepted
    flight checks. Retrofit remains deferred. No maintenance service/reset is
    required or authorized by these checks.
+- Result 2026-12-08 (C-47 NATS Classic, CART start, -17 C, snow, both
+  engines idling, EGT about 199-201 C, IAS about 3 kt from wind):
+  heat OFF, ducts were 71/72 C, matching the 42% exhaust-excess model.
+  Mixing 100% read heat ON in EFB; cockpit rose only -17.0 to -16.5 C
+  as predicted for near-zero ram air. Spills OPEN: ducts 72 -> 38 -> 5 ->
+  -2 C at 4/34/64 s, settling toward the predicted -4 C. Spills CLOSED:
+  ducts 40 -> 64 -> 70 C at 9/39/69 s. Both warning lamps stayed dark.
+  Ground duct/spill/mixing behavior PASSES. In-flight zone warming above
+  75 kt IAS and lamp press-to-test remain open.
 
 RETROFIT ALIGNMENT CANDIDATE - 2026-12-07
 Pilot-operated acceptance only; do not inject faults or alter live records.
