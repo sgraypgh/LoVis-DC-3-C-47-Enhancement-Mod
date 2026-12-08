@@ -170,11 +170,11 @@ class LovisPersistence extends BaseInstrument {
         let stopped = true;
         for (const engine of [1, 2]) {
             const rpm = this.preheatRead("GENERAL ENG RPM:" + engine, "rpm");
-            if (rpm < 0) throw new Error("invalid_preheat_rpm:" + engine);
+            if (!Number.isFinite(rpm)) throw new Error("invalid_preheat_rpm:" + engine);
             const combustion = bit("GENERAL ENG COMBUSTION:" + engine);
             const starter = bit("GENERAL ENG STARTER:" + engine);
             const active = bit("GENERAL ENG STARTER ACTIVE:" + engine);
-            if (rpm >= 1 || combustion || starter || active) stopped = false;
+            if (Math.abs(rpm) >= 1 || combustion || starter || active) stopped = false;
         }
         return !this.preheatDisconnected && (ready === 1 || ready === 2) && this.failureEffectsPhase === "ready" &&
             ground === 1 && brake === 1 && speed < 0.5 && stopped;
@@ -286,8 +286,8 @@ class LovisPersistence extends BaseInstrument {
         if (!bit("BRAKE PARKING INDICATOR")) return false;
         for (const engine of [1, 2]) {
             const rpm = this.preheatRead("GENERAL ENG RPM:" + engine, "rpm");
-            if (!Number.isFinite(rpm) || rpm < 0) throw new Error("invalid_gust_lock_rpm:" + engine);
-            if (rpm >= 1 || bit("GENERAL ENG COMBUSTION:" + engine) || bit("GENERAL ENG STARTER:" + engine) ||
+            if (!Number.isFinite(rpm)) throw new Error("invalid_gust_lock_rpm:" + engine);
+            if (Math.abs(rpm) >= 1 || bit("GENERAL ENG COMBUSTION:" + engine) || bit("GENERAL ENG STARTER:" + engine) ||
                 bit("GENERAL ENG STARTER ACTIVE:" + engine)) return false;
         }
         return true;
@@ -1401,10 +1401,11 @@ class LovisPersistence extends BaseInstrument {
         const selected = owner.get("STRUCTURAL DEICE SWITCH", "bool");
         const motion = owner.get("MOTION SIMULATION", "bool");
         const rpm1 = owner.get("GENERAL ENG RPM:1", "rpm"), rpm2 = owner.get("GENERAL ENG RPM:2", "rpm");
+        // Native RPM can dip slightly below zero while a failed start spins down; only magnitude matters here.
         if (!Number.isFinite(dt) || dt < 0 || !Number.isFinite(health) || health < 0 || health > 100 ||
             !Number.isFinite(hours) || hours < 0 || (selected !== 0 && selected !== 1) ||
-            (motion !== 0 && motion !== 1) || !Number.isFinite(rpm1) || rpm1 < 0 ||
-            !Number.isFinite(rpm2) || rpm2 < 0) throw new Error("invalid_deice_boot_maintenance_input");
+            (motion !== 0 && motion !== 1) || !Number.isFinite(rpm1) ||
+            !Number.isFinite(rpm2)) throw new Error("invalid_deice_boot_maintenance_input");
         const elapsed = selected && motion && Math.max(rpm1, rpm2) > 600 ? dt / 3600 : 0;
         if (elapsed === 0) return;
         owner.set("L:Lovis_Boots_Operating_Hours", "number", hours + elapsed);

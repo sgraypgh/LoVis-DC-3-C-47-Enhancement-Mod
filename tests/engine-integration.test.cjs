@@ -861,6 +861,9 @@ test("boot condition tracks only powered selected use and never changes de-icing
     assert.deepEqual([...new Set(writes)].sort(),
         ["L:Lovis_Boots_Operating_Hours","L:Lovis_Wear_Boots_Health"]);
     assert.throws(()=>instrument.updateDeiceBootMaintenance(-1),/invalid_deice_boot/);
+    values.set("A:GENERAL ENG RPM:1",-0.02);values.set("A:GENERAL ENG RPM:2",0);
+    instrument.updateDeiceBootMaintenance(3600);
+    assert.equal(values.get("L:Lovis_Boots_Operating_Hours"),2);
 });
 
 test("de-icing boots renew only with the 100-hour inspection or airframe overhaul", () => {
