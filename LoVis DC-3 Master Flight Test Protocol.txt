@@ -4291,6 +4291,12 @@ the pump result. Capture fresh, attributable diagnostics before drawing conclusi
       grew it at any oil below 75 C); now grows only below 40 C oil and
       thaws from 60 C. Oil warm-up observed: Eng 1 16.5 -> 60 C in about
       3 min, ~68 C plateau by 11:39 (fast warm-up still open).
+      MP sense-line moisture (same idle, selector NORMAL): moisture rose
+      0.05/0.15 (11:32) to 1.00/1.00 (~11:50). Throttle change showed needle
+      creep (user: a bit quicker than 10 s; tau ~12 s exponential, most of
+      the swing early). BLEED INSTRUMENTS did not clear it; BLEED LINES held
+      5 s+ cleared it (0.04 at 11:52, rebuilding on NORMAL); needles then
+      responded promptly. PASS. Native ice 12.6 % at 11:52 with boots ON.
       Settling seed (installed 180 s build): congeal reached 18.2 % and
       battery -14.1 C at -17 C ambient; native oil and CHT still read
       -12.5 C. Commit 27b264c sets native oil/CHT to ambient during the
