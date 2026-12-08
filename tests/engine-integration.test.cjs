@@ -2809,7 +2809,13 @@ test("fire warning test and individual lamps respect power and fire sources", ()
         assert.equal(model.materials[panel.material].alphaMode, "BLEND", directory);
         for (const engine of [1, 2]) {
             assert.equal(getMesh(`Lovis_Fire_Eng${engine}`), getMesh("PAXDoor_WARNon"), directory);
-            assert.equal(getMesh(`Lovis_Fire_Eng${engine}_Bezel`), getMesh("PAXDoor_WARNoff"), directory);
+            const off = getMesh(`Lovis_Fire_Eng${engine}_Bezel`).primitives[0];
+            const doorOff = getMesh("PAXDoor_WARNoff").primitives[0];
+            assert.deepEqual(off.attributes, doorOff.attributes, directory);
+            assert.equal(off.indices, doorOff.indices, directory);
+            assert.notEqual(off.material, doorOff.material, directory + " door lamp keeps its own lens");
+            assert.ok(model.materials[off.material].pbrMetallicRoughness.baseColorFactor[0] < 0.5, directory + " unlit fire lens is dimmed");
+            assert.equal(model.materials[off.material].emissiveTexture, undefined, directory);
             assert.equal(getMesh(`Lovis_Fire_Eng${engine}_Housing`), getMesh("warninglight006"), directory);
         }
         const button = getMesh("Lovis_Fire_Test").primitives[0];
@@ -5718,6 +5724,18 @@ test("cold-soak seed follows ambient that is still settling after a parked load"
     values.set("A:AMBIENT TEMPERATURE", -48);
     instrument.updateColdWeather(1, s);
     assert.ok(values.get("L:Lovis_Eng2_Oil_Congeal") < 80, "the seed closes once an engine has run");
+
+    const slow = fixture();
+    slow.values.set("A:AMBIENT TEMPERATURE", -8);
+    slow.instrument.updateColdWeather(0, s);
+    slow.instrument.updateColdWeather(250, s);
+    slow.values.set("A:AMBIENT TEMPERATURE", -15);
+    slow.instrument.updateColdWeather(1, s);
+    assert.ok(slow.values.get("L:Lovis_Eng1_Oil_Congeal") > 11, "weather that settles over several minutes still seeds");
+    slow.instrument.updateColdWeather(400, s);
+    slow.values.set("A:AMBIENT TEMPERATURE", -30);
+    slow.instrument.updateColdWeather(1, s);
+    assert.ok(slow.values.get("L:Lovis_Eng1_Oil_Congeal") < 30, "the seed window closes after 10 minutes");
 });
 
 test("long low-CHT descents foul plugs once per episode and frozen batteries are recorded", () => {

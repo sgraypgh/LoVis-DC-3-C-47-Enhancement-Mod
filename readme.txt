@@ -615,6 +615,9 @@ DC-3 release behavior, Retrofit checks, and
 actual fire indications remain unverified.
 The lettering has been enlarged and reshaped; its new appearance requires an
 in-simulator check.
+Unlit fire lenses use their own copy of the door-lamp lens material at 30%
+base color (2026-12-08): the shared bright red lens looked lit in warm
+cockpit light. The door warning lamp is unchanged.
 
 Duckworks tooltips: the pilot reported the inherited cockpit labels working
 again in the Classic DC-3 and C-47 after the English-literal update. Retrofit
@@ -4639,8 +4642,9 @@ session, and the troop-mask count resets to zero on load.
     unchanged; the frost value is advisory and shown in EFB diagnostics.
     It has no visual on the airframe; ice seen on the wings is native MSFS
     structural icing from the sim weather.
-  - SETTLING SEED (2026-12-08): MSFS weather keeps changing for a minute or
-    two after load (seen -7.8 C to -17 C). For up to 180 s after a parked
+  - SETTLING SEED (2026-12-08): MSFS weather keeps changing for minutes
+    after load (seen -7.8 C to -17 C, and +10.6 C to -17 C over about 3.5
+    minutes). For up to 10 minutes after a parked
     first load, while on the ground with both engines stopped, the overnight
     congealing, frost and battery-temperature seed follow the settling
     ambient (never lowered). Starting an engine, leaving the ground or the

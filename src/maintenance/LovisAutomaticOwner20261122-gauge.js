@@ -1198,11 +1198,11 @@ class LovisPersistence extends BaseInstrument {
             };
         }
         const cw = this.coldWeather;
-        // MSFS weather keeps settling for a minute or two after load, so the overnight soak follows it
+        // MSFS weather can keep settling for several minutes after load, so the overnight soak follows it
         // while the aircraft stays parked with both engines stopped.
         if (cw.seeding) {
             cw.seedSeconds += dt;
-            if (!ground || anyRunning || cw.seedSeconds > 180) cw.seeding = false;
+            if (!ground || anyRunning || cw.seedSeconds > 600) cw.seeding = false;
             else {
                 cw.congeal = cw.congeal.map(value => Math.max(value, 70 * soak));
                 if (ambient <= 0 && s.humidity >= 80) cw.frost = Math.max(cw.frost, wet ? 60 : 30);

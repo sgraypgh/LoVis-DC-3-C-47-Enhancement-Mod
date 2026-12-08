@@ -175,6 +175,16 @@ function build(model) {
         doorOn.mesh !== undefined && housing.mesh !== undefined,
         "Missing door warning lamp meshes");
     const height = -0.132;
+    // The shared door-lamp lens texture reads as lit under warm cockpit light, so the fire lamps get a darker copy.
+    const offPrimitive = model.meshes[doorOff.mesh].primitives[0];
+    const offSource = model.materials[offPrimitive.material];
+    const offLens = material("Lovis_Fire_Lens_Off", {});
+    model.materials[offLens] = {...JSON.parse(JSON.stringify(offSource)), name: "Lovis_Fire_Lens_Off"};
+    model.materials[offLens].pbrMetallicRoughness.baseColorFactor = [0.3, 0.3, 0.3, 1];
+    const offPrimitiveCopy = {...JSON.parse(JSON.stringify(offPrimitive)), material: offLens};
+    let offMesh = model.meshes.findIndex(entry => entry.name === "Lovis_Fire_Lens_Off");
+    if (offMesh < 0) { offMesh = model.meshes.length; model.meshes.push({}); }
+    model.meshes[offMesh] = {name: "Lovis_Fire_Lens_Off", primitives: [offPrimitiveCopy]};
     node("Lovis_Fire_Panel", {mesh: plate, ...placement([-0.025, -0.002, height])}, roots);
     const testTransform = placement([-0.113, -0.002, height]);
     function housingAt(transform) {
@@ -187,7 +197,7 @@ function build(model) {
     for (const [x, name] of [[-0.018, "Eng1"], [0.052, "Eng2"]]) {
         const transform = placement([x - 0.025, -0.002, height]);
         const translation = transform.translation;
-        const off = {mesh: doorOff.mesh, translation, rotation: doorOff.rotation || [0, 0, 0, 1], scale: transform.scale};
+        const off = {mesh: offMesh, translation, rotation: doorOff.rotation || [0, 0, 0, 1], scale: transform.scale};
         const on = {mesh: doorOn.mesh,
             translation: translation.map((value, i) => value + doorOn.translation[i] - doorOff.translation[i]),
             rotation: doorOn.rotation || [0, 0, 0, 1], scale: transform.scale};
