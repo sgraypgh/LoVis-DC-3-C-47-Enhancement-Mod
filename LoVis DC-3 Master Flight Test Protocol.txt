@@ -4301,6 +4301,21 @@ the pump result. Capture fresh, attributable diagnostics before drawing conclusi
       battery -14.1 C at -17 C ambient; native oil and CHT still read
       -12.5 C. Commit 27b264c sets native oil/CHT to ambient during the
       window and adds the EFB settling status; validate on the next load.
+      Reload validation (2026-12-08 12:00, C-47 Classic, -17 C, snow):
+      soak status AMBIENT STEADY; oil -16.9 C, CHT -17.0 C, battery
+      -17.0 C, congeal 20.4 % both engines; fire lenses unlit at rest and
+      bright on test; COLD WEATHER OPS layout correct (user). PASS.
+      Brush-off (engines stopped, 12:02): frost 62 % -> 0 %, holdover
+      counting 1791 -> 1760 s, frost held 0 % in falling snow; settling
+      window closed by the service as designed. PASS.
+      Congeal after CART start (12:06-12:10, idle): Eng 1 grew 27.4 ->
+      29.9 % (~1.9 %/min) with oil below 40 C, held 30.04 % from 40-60 C,
+      began falling at 60.2 C; Eng 2 held 28.35 % to 59.5 C, then fell
+      28.20 -> 27.54 % (~0.5 %/min) above 60 C. Frost 0 % throughout
+      (holdover). PASS. Oil warm-up still fast (Eng 1 11 -> 60 C in about
+      3.5 min). Windshield de-ice repeat at the same idle: cleared. PASS.
+      Native ice only 0.1 % on this fresh load, so the red EFB warning was
+      not exercised.
     - Intake ice: in cloud between -15 C and 0 C with carb heat cold, record
       Induction ice, Power factor, MP and RPM. Apply carb heat; confirm
       recovery once carburetor air exceeds +5 C.
