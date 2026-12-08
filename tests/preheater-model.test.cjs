@@ -350,6 +350,9 @@ test("restraints install five external gust locks, a yoke bungee and two pitot c
     const pitot=name=>restraints.find(item=>item.name===name).point;
     assert.ok(pitot("Pitot_cover_upper")[1]>pitot("Pitot_cover_lower")[1]+0.05,"Pitot heads are stacked on one mast");
     assert.equal(pitot("Pitot_cover_upper")[0],pitot("Pitot_cover_lower")[0]);
+    const cord=metadata.find(entry=>entry.name==="Yoke_bungee"), anchor=restraints.find(item=>item.name==="Yoke_bungee").point;
+    assert.ok(cord.min[1]<anchor[1]-0.05,"Bungee cord should sag between the wheels");
+    assert.ok(names.includes("Yoke_bungee_hooks"),"Bungee cord hooks onto the wheel rims");
     const streamerMaterial=model.materials.find(material=>material.name==="Remove before flight streamer");
     const image=model.images[model.textures[streamerMaterial.pbrMetallicRoughness.baseColorTexture.index]
         .extensions.MSFT_texture_dds.source];

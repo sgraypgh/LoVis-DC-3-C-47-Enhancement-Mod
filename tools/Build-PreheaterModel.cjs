@@ -22,14 +22,16 @@ const controlLockCode=restraintsInstalled+" if{ 0 (&gt;K:AILERON_SET) 0 (&gt;K:E
 // encrypted; these were adjusted from two rounds of December 7 MSFS screenshots and remain estimates.
 // Ailerons sit at the aileron/flap junction (lowered for 5 deg outer-panel dihedral), elevators across the
 // gap between their inboard ends and the fuselage,
-// and both pitot heads are stacked on the centerline mast. Yoke anchors are the inboard wheel rims
-// measured from the cockpit model (HANDLING_YOKE_Lever_StickLR nodes), so they are per side.
+// and both pitot heads are stacked on the centerline mast (the lower head reaches further forward, so each
+// cover has its own point; the point is the open tip and the sleeve runs aft over the tube). Yoke anchors
+// are the inboard wheel rims at neutral elevator/aileron animation frames (the rest pose sits ~0.1 m
+// forward), measured from the cockpit model's HANDLING_YOKE_Lever_StickLR meshes, so they are per side.
 const restraintPoints={
-    aileron:{lon:-31.2, lat:22.5, vert:-1.5},
+    aileron:{lon:-31.2, lat:20.7, vert:-1.82},
     elevator:{lon:-64.0, lat:1.6, vert:2.0},
     rudder:{lon:-64.75, lat:0, vert:4.6},
-    pitot:{lon:-5.25, lat:0, vert:-4.9, spacing:1.0},
-    yoke:{pilot:{lon:-5.878, lat:0.771, vert:1.23}, copilot:{lon:-5.786, lat:-0.928, vert:1.23}}
+    pitot:{upper:{lon:-6.1, lat:0, vert:-4.8}, lower:{lon:-5.8, lat:0, vert:-5.5}},
+    yoke:{pilot:{lon:-6.222, lat:0.804, vert:1.23}, copilot:{lon:-6.229, lat:-0.869, vert:1.26}}
 };
 const streamerTexture="LOVIS_REMOVE_BEFORE_FLIGHT_ALB.PNG";
 function half(value) {
@@ -256,7 +258,7 @@ function build(engineConfig, flightConfig) {
         gustLock("Gust_lock_elevator_"+label,aircraftPoint({...p.elevator,lat:side*p.elevator.lat}),false);
     }
     for(const [label,sign] of [["upper",1],["lower",-1]]){
-        const p=restraintPoints.pitot, tip=aircraftPoint({...p,vert:p.vert+sign*p.spacing/2});
+        const tip=aircraftPoint(restraintPoints.pitot[label]);
         const sleeve=mesh("Pitot_cover_"+label,6,2);
         tube(sleeve,[[tip[0],tip[1],tip[2]+0.03],[tip[0],tip[1],tip[2]-0.30]],0.035,12);
         box(sleeve,[tip[0],tip[1],tip[2]+0.03],[0.07,0.07,0.012]);
@@ -266,9 +268,25 @@ function build(engineConfig, flightConfig) {
     }
     gustLock("Gust_lock_rudder",aircraftPoint(restraintPoints.rudder),true);
     const yoke=[restraintPoints.yoke.pilot,restraintPoints.yoke.copilot].map(aircraftPoint);
-    const bungee=mesh("Yoke_bungee",2,2);
-    tube(bungee,curve([yoke[0],[(yoke[0][0]+yoke[1][0])/2,yoke[0][1]-0.04,(yoke[0][2]+yoke[1][2])/2],yoke[1]]),0.007,8);
-    for(const end of yoke) tube(bungee,[[end[0],end[1]-0.025,end[2]],[end[0],end[1]+0.025,end[2]]],0.012,8);
+    // Elastic bungee cord sagging between the wheels, with a wire hook around each inboard rim.
+    const bungee=mesh("Yoke_bungee",2,2), hooks=mesh("Yoke_bungee_hooks",3,2);
+    const inward=yoke.map((end,i)=>Math.sign(yoke[1-i][0]-end[0]));
+    // Hook radius clears the wheel-rim tube so the wire wraps around it rather than through it.
+    const hookRadius=0.032;
+    const eyes=yoke.map((end,i)=>[end[0]+inward[i]*(hookRadius+0.012),end[1]-0.005,end[2]]);
+    const mid=eyes[0].map((value,k)=>(value+eyes[1][k])/2);
+    tube(bungee,curve([eyes[0],
+        eyes[0].map((value,k)=>value+(mid[k]-value)*0.5+(k===1?-0.06:0)),
+        [mid[0],mid[1]-0.08,mid[2]],
+        eyes[1].map((value,k)=>value+(mid[k]-value)*0.5+(k===1?-0.06:0)),
+        eyes[1]]),0.0045,8);
+    yoke.forEach((end,i)=>{
+        const hook=Array.from({length:13},(_unused,j)=>{
+            const a=j/12*Math.PI*1.6, r=hookRadius;
+            return [end[0]+inward[i]*r*Math.cos(a),end[1]-0.005,end[2]+r*Math.sin(a)];
+        });
+        tube(hooks,[eyes[i],...hook],0.0025,6);
+    });
     restraints.push({name:"Yoke_bungee",point:yoke[0]});
     const chunks=[], metadata=[];
     let length=0;

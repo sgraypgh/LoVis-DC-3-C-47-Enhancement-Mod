@@ -593,7 +593,11 @@ test("all seven cockpits split the copilot airspeed needle and label the de-icer
             assert.deepEqual(found[0].channels.map(channel => model.nodes[channel.target.node].name), targets,
                 `${directory} ${name}`);
         }
-        assert.equal(model.nodes.filter(node => node.name === "Lovis_Deicer_Boot_Placard").length, 1, directory);
+        assert.equal(model.nodes.filter(node => node.name === "Lovis_Deicing_Boot_Label").length, 1, directory);
+        assert.ok(!model.nodes.some(node => node.name === "Lovis_Deicer_Boot_Placard"), directory);
+        assert.ok(!model.images.some(image => /DEICER_BOOT_PLACARD/.test(image.uri)), directory);
+        const label = model.meshes.find(mesh => mesh.name === "Lovis_Deicing_Boot_Label");
+        assert.equal(model.materials[label.primitives[0].material].name, "Lovis_Deicing_Boot_Label_Paint", directory);
     }
     const cfg = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "lovis-dc3", "systems.cfg"), "utf8");
     assert.match(cfg, /^circuit\.59=Name:Pitot_Heat_Aft#Type:CIRCUIT_XML#ConsumerCfg:Pitot_Heat_Aft_Consumer$/m);
@@ -1168,6 +1172,24 @@ test("cold humid manifold lines respond slowly and engine-line bleed clears mois
         const machine = new StrictRpnMachine(Object.fromEntries(values))
             .execute(parseStrictRpn(code));
         assert.deepEqual(machine.stack, []);
+    }
+});
+
+test("windshield de-icer pump and engine primers have tooltips in both cockpit variants", () => {
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const cockpit = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "lovis-dc3", "model.common", name), "utf8");
+        const block = node => cockpit.match(new RegExp(`<NODE_ID>${node}</NODE_ID>[\\s\\S]*?</UseTemplate>`))[0];
+        const windshield = block("DEICE_Switch_Windshield");
+        assert.match(windshield, /<TOOLTIP_TITLE>'Windshield De-Icer Pump'<\/TOOLTIP_TITLE>/, name);
+        assert.match(windshield, /<TT_DESCRIPTION_ID\/>/, name);
+        const description = windshield.match(/<TT_DESCRIPTION>([\s\S]*?)<\/TT_DESCRIPTION>/)[1];
+        assert.match(description, /^\(A:WINDSHIELD DEICE SWITCH, bool\) if\{ 'ON - [^']+' \} els\{ 'OFF - [^']+' \}$/, name);
+        for (const engine of [1, 2]) {
+            const primer = block(`SWITCH_Engine_primer${engine}`);
+            assert.match(primer, new RegExp(`<TOOLTIP_TITLE>'Engine ${engine} Primer'</TOOLTIP_TITLE>`), name);
+            assert.match(primer, /<TOOLTIP_TITLE_IS_DYNAMIC>True<\/TOOLTIP_TITLE_IS_DYNAMIC>/, name);
+            assert.match(primer, /<TT_DESCRIPTION_ID\/>/, name);
+        }
     }
 });
 

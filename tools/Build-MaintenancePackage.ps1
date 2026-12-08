@@ -179,8 +179,6 @@ New-Item -ItemType Directory -Path $generated -Force | Out-Null
 & (Join-Path $PSScriptRoot 'Build-BlowerPlacardArtwork.ps1') `
     -OutputPath (Join-Path $generated 'LovisPumpSelectorInop.rgba') -Inop 'PUMP SELECTOR'
 & (Join-Path $PSScriptRoot 'Build-BlowerPlacardArtwork.ps1') `
-    -OutputPath (Join-Path $generated 'LovisDeicerBoot.rgba') -Label 'DE-ICER|BOOT VALVE'
-& (Join-Path $PSScriptRoot 'Build-BlowerPlacardArtwork.ps1') `
     -OutputPath (Join-Path $generated 'LovisRemoveBeforeFlight.rgba') -Streamer
 $previousDuckworks=$env:LOVIS_DUCKWORKS_AIRCRAFT
 if($DuckworksAircraftRoot){$env:LOVIS_DUCKWORKS_AIRCRAFT=$DuckworksAircraftRoot}

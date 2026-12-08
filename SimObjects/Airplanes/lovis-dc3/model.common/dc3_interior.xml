@@ -1502,7 +1502,12 @@
 		<INTERACTION_TYPE>Switch</INTERACTION_TYPE>
 		<ANIM_NAME>DEICE_Switch_Windshield</ANIM_NAME>
 		<TYPE>ON_OFF</TYPE>
-			<TT_DESCRIPTION_ID>@TT_Package.DEICE_SWITCH_WINDSHIELD_PILOT_ACTION_SET</TT_DESCRIPTION_ID> 
+		<TOOLTIPID>Windshield de-icer pump</TOOLTIPID>
+		<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
+		<TOOLTIP_TITLE>'Windshield De-Icer Pump'</TOOLTIP_TITLE>
+		<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+		<TT_DESCRIPTION>(A:WINDSHIELD DEICE SWITCH, bool) if{ 'ON - alcohol pump spraying the windshield' } els{ 'OFF - click to spray alcohol on the windshield' }</TT_DESCRIPTION>
+		<TT_DESCRIPTION_ID/>
 	</UseTemplate>
 
 
@@ -2279,10 +2284,22 @@
             <!-- Engine prime switches -->
             <UseTemplate Name="Duckworks_Switch_Primer_Mesh_Template">
                 <NODE_ID>SWITCH_Engine_primer1</NODE_ID>
+                <TOOLTIPID>Engine 1 primer</TOOLTIPID>
+                <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
+                <TOOLTIP_TITLE>'Engine 1 Primer'</TOOLTIP_TITLE>
+                <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+                <TT_DESCRIPTION>'Hold to prime engine 1'</TT_DESCRIPTION>
+                <TT_DESCRIPTION_ID/>
                 <ID>1</ID>
             </UseTemplate>
             <UseTemplate Name="Duckworks_Switch_Primer_Mesh_Template">
                 <NODE_ID>SWITCH_Engine_primer2</NODE_ID>
+                <TOOLTIPID>Engine 2 primer</TOOLTIPID>
+                <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
+                <TOOLTIP_TITLE>'Engine 2 Primer'</TOOLTIP_TITLE>
+                <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+                <TT_DESCRIPTION>'Hold to prime engine 2'</TT_DESCRIPTION>
+                <TT_DESCRIPTION_ID/>
                 <ID>2</ID>
             </UseTemplate>
             <!-- Side windows -->

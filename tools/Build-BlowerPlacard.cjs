@@ -6,6 +6,22 @@ function artwork(template,pixels) {
     return encode(template,pixels,512,256);
 }
 
+// Asobo VTX texture coordinates are IEEE half floats stored under a SHORT accessor.
+function fromHalf(bits) {
+    const sign=bits>>15?-1:1,exponent=(bits>>10)&31,fraction=bits&1023;
+    if(exponent===0) return sign*fraction*2**-24;
+    assert.notEqual(exponent,31,"Non-finite texture coordinate");
+    return sign*(1+fraction/1024)*2**(exponent-15);
+}
+function toHalf(value) {
+    assert.ok(Number.isFinite(value) && Math.abs(value)<65504,"Texture coordinate out of range");
+    const sign=value<0?0x8000:0;value=Math.abs(value);
+    if(value<2**-14) return sign|Math.round(value/2**-24);
+    let exponent=Math.floor(Math.log2(value)),fraction=Math.round((value/2**exponent-1)*1024);
+    if(fraction===1024){fraction=0;exponent++;}
+    return sign|((exponent+15)<<10)|fraction;
+}
+
 function build(model,options={}) {
     const uri="LovisBlowerPlacard.bin";
     let buffer=model.buffers.findIndex(entry=>entry.uri===uri);
@@ -36,7 +52,7 @@ function build(model,options={}) {
         let texture=model.textures.findIndex(entry=>entry.extensions?.MSFT_texture_dds?.source===image);
         if(texture<0){texture=model.textures.length;model.textures.push({extensions:{MSFT_texture_dds:{source:image}}});}
         const label={BLOWER:"Blower",OXYGEN:"Oxygen",AUTOPILOT_INOP:"Autopilot_Inop",
-            PUMP_SELECTOR_INOP:"Pump_Selector_Inop",DEICER_BOOT:"Deicer_Boot"}[name];
+            PUMP_SELECTOR_INOP:"Pump_Selector_Inop"}[name];
         assert.ok(label,"Unknown placard: "+name);
         return material("Lovis_"+label+"_Placard_Paint",{
             doubleSided:true,pbrMetallicRoughness:{baseColorTexture:{index:texture},metallicFactor:0,roughnessFactor:0.85}});
@@ -55,9 +71,9 @@ function build(model,options={}) {
             const at=i*36;
             vertex.position.forEach((v,c)=>{data.writeFloatLE(v,at+c*4);min[c]=Math.min(min[c],v);max[c]=Math.max(max[c],v);});
             [127,0,0,-127].forEach((v,c)=>data.writeInt8(v,at+12+c));
-            [0,0,-127,127].forEach((v,c)=>data.writeInt8(v,at+16+c));
+            [...(vertex.normal||[0,0,-127]),127].forEach((v,c)=>data.writeInt8(v,at+16+c));
             for(let c=0;c<2;c++) {
-                const half=vertex.uv[c]===0?0:0x3c00;
+                const half=toHalf(vertex.uv[c]);
                 data.writeUInt16LE(half,at+20+c*2);data.writeUInt16LE(half,at+24+c*2);
             }
             for(let c=0;c<4;c++) data.writeUInt16LE(0x3c00,at+28+c*2);
@@ -150,17 +166,84 @@ function build(model,options={}) {
     }
     {
         // The fuel crossfeed lever became the de-icer boot valve when electric boost pumps were fitted.
-        // Placard mirrors the Retrofit autopilot INOP placard position about the pedestal centreline.
+        // Relabel the original ON/OFF placard: copy the face triangles under its FUEL / CROSSFEED words,
+        // clip them to the label band, lift them clear of the face and map them to the DEICING BOOT patch.
+        const label=require("./Build-PedestalLabel.cjs");
         const roots=model.scenes[model.scene||0].nodes;
         const lever=model.nodes.findIndex(entry=>entry.name==="PumpCrossfeed");
         assert.ok(lever>=0 && roots.includes(lever),"Missing boot valve lever");
         assert.ok(model.nodes[lever].translation.every((v,i)=>Math.abs(v-[-0.1443,-0.302,4.8214][i])<0.001),
             "Moved boot valve lever");
-        const face=mesh("Lovis_Deicer_Boot_Placard",[
-            {position:[-0.030,-0.013,0],uv:[0,1]},{position:[0.030,-0.013,0],uv:[1,1]},
-            {position:[0.030,0.013,0],uv:[1,0]},{position:[-0.030,0.013,0],uv:[0,0]}
-        ],[0,1,2,0,2,3],placardMaterial("DEICER_BOOT"));
-        node("Lovis_Deicer_Boot_Placard",{mesh:face,translation:[-0.062,-0.288,4.8232],rotation:[0,-1,0,0]},roots,true);
+        for(const [list,from,to] of [[model.nodes,"Lovis_Deicer_Boot_Placard","Lovis_Deicing_Boot_Label"],
+            [model.meshes,"Lovis_Deicer_Boot_Placard","Lovis_Deicing_Boot_Label"],
+            [model.materials,"Lovis_Deicer_Boot_Placard_Paint","Lovis_Deicing_Boot_Label_Paint"]])
+            for(const entry of list) if(entry.name===from) entry.name=to;
+        const retired=model.images.find(entry=>entry.uri.endsWith("LOVIS_DEICER_BOOT_PLACARD_ALB.PNG.DDS"));
+        const filename=label.textureName.replace(/\.KTX2$/,".DDS");
+        if(retired) retired.uri=retired.uri.replace("LOVIS_DEICER_BOOT_PLACARD_ALB.PNG.DDS",filename);
+        let image=model.images.findIndex(entry=>entry.uri.endsWith(filename));
+        if(image<0){image=model.images.length;model.images.push({
+            uri:"BUILD\\PACKAGESOURCES\\SIMOBJECTS\\AIRPLANES\\DOUGLAS-DC3\\TEXTURE\\"+filename,
+            extras:"ASOBO_image_converted_meta"});}
+        let texture=model.textures.findIndex(entry=>entry.extensions?.MSFT_texture_dds?.source===image);
+        if(texture<0){texture=model.textures.length;model.textures.push({extensions:{MSFT_texture_dds:{source:image}}});}
+        const paintEntry={doubleSided:true,pbrMetallicRoughness:{baseColorTexture:{index:texture},metallicFactor:0,roughnessFactor:0.85}};
+        const paint=material("Lovis_Deicing_Boot_Label_Paint",paintEntry);
+        model.materials[paint]={name:"Lovis_Deicing_Boot_Label_Paint",...paintEntry};
+        const faceNode=model.nodes.find(entry=>entry.name==="Box18");
+        assert.ok(faceNode && roots.includes(model.nodes.indexOf(faceNode)) && !faceNode.scale,"Missing boot valve placard face");
+        assert.ok(faceNode.translation.every((v,i)=>Math.abs(v-[0.1359,-0.0513,4.8201][i])<0.001),"Moved boot valve placard face");
+        const primitive=model.meshes[faceNode.mesh].primitives[0];
+        const pedestal=model.materials[primitive.material];
+        assert.ok(pedestal.name==="PedestalC" && model.images[model.textures[pedestal.pbrMetallicRoughness.baseColorTexture.index]
+            .extensions.MSFT_texture_dds.source].uri.endsWith("PEDESTALC_ALB.PNG.DDS"),"Unexpected boot valve placard material");
+        assert.ok(options.directory,"Model directory required for the boot valve placard face");
+        function view(accessor) {
+            const entry=model.accessors[accessor],bufferView=model.bufferViews[entry.bufferView];
+            assert.ok(model.buffers[bufferView.buffer].uri!==uri,"Placard face stored in Lovis buffer");
+            const bytes=fs.readFileSync(path.join(options.directory,model.buffers[bufferView.buffer].uri));
+            return {bytes,base:(bufferView.byteOffset||0)+(entry.byteOffset||0),stride:bufferView.byteStride,entry};
+        }
+        const positions=view(primitive.attributes.POSITION),uvs=view(primitive.attributes.TEXCOORD_0);
+        const normals=view(primitive.attributes.NORMAL),elements=view(primitive.indices);
+        assert.equal(uvs.entry.componentType,5122);assert.equal(elements.entry.componentType,5123);
+        const vertex=index=>({
+            position:[0,1,2].map(c=>positions.bytes.readFloatLE(positions.base+index*positions.stride+c*4)),
+            texel:[0,1].map(c=>fromHalf(uvs.bytes.readUInt16LE(uvs.base+index*uvs.stride+c*2))*4096),
+            normal:[0,1,2].map(c=>normals.bytes.readInt8(normals.base+index*normals.stride+c)/127)
+        });
+        const lerp=(a,b,t)=>({position:a.position.map((v,c)=>v+(b.position[c]-v)*t),
+            texel:a.texel.map((v,c)=>v+(b.texel[c]-v)*t),normal:a.normal});
+        const vertices=[],indices=[];
+        for(let i=0;i<elements.entry.count;i+=3) {
+            let polygon=[0,1,2].map(k=>vertex(elements.bytes.readUInt16LE(elements.base+(i+k)*2)));
+            for(const [axis,limit,keep] of [[0,label.clip.left,1],[0,label.clip.right,-1],[1,label.clip.top,1],[1,label.clip.bottom,-1]]) {
+                const clipped=[];
+                polygon.forEach((a,k)=>{
+                    const b=polygon[(k+1)%polygon.length],da=(a.texel[axis]-limit)*keep,db=(b.texel[axis]-limit)*keep;
+                    if(da>=0) clipped.push(a);
+                    if((da>=0)!==(db>=0)) clipped.push(lerp(a,b,da/(da-db)));
+                });
+                polygon=clipped;
+            }
+            if(polygon.length<3) continue;
+            const [a,b,c]=polygon,e1=b.position.map((v,k)=>v-a.position[k]),e2=c.position.map((v,k)=>v-a.position[k]);
+            let normal=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
+            const length=Math.hypot(...normal);
+            if(length<1e-12) continue;
+            const sign=normal.reduce((sum,v,k)=>sum+v*a.normal[k],0)<0?-1:1;
+            normal=normal.map(v=>v*sign/length);
+            const start=vertices.length;
+            for(const point of polygon) vertices.push({
+                position:point.position.map((v,k)=>v+normal[k]*0.0004),
+                uv:[(point.texel[0]-label.patch.x)/label.patch.width,(point.texel[1]-label.patch.y)/label.patch.height],
+                normal:normal.map(v=>Math.round(v*127))
+            });
+            for(let k=1;k+1<polygon.length;k++) indices.push(start,start+k+1,start+k);
+        }
+        assert.ok(vertices.length>=12 && vertices.every(entry=>entry.uv.every(v=>v>=0 && v<=1)),"Boot valve label clip failed");
+        const face=mesh("Lovis_Deicing_Boot_Label",vertices,indices,paint);
+        node("Lovis_Deicing_Boot_Label",{mesh:face,translation:faceNode.translation,rotation:faceNode.rotation},roots,true);
     }
     if(options.retrofit) {
         // Retrofit has only the electronic autopilot; cover the inherited Sperry/hydraulic AP controls.

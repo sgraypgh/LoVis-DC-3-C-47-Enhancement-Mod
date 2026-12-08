@@ -304,8 +304,7 @@ for(const [directory,modelName] of [
 const blower=require("./Build-BlowerPlacard.cjs");
 const textureDirectory=path.join(root,"SimObjects","Airplanes","lovis-dc3","texture");
 for(const [name,source] of [["BLOWER","LovisBlowerPlacard.rgba"],["OXYGEN","LovisOxygenPlacard.rgba"],
-    ["AUTOPILOT_INOP","LovisAutopilotInop.rgba"],["PUMP_SELECTOR_INOP","LovisPumpSelectorInop.rgba"],
-    ["DEICER_BOOT","LovisDeicerBoot.rgba"]]) {
+    ["AUTOPILOT_INOP","LovisAutopilotInop.rgba"],["PUMP_SELECTOR_INOP","LovisPumpSelectorInop.rgba"]]) {
     const placardPath=path.join(textureDirectory,"LOVIS_"+name+"_PLACARD_ALB.PNG.KTX2");
     fs.writeFileSync(placardPath,blower.artwork(
         fs.readFileSync(path.join(textureDirectory,"LOVIS_SPERRY_VALVE_ALB.PNG.KTX2")),
@@ -334,7 +333,7 @@ for(const [directory,modelName] of [
     const model=JSON.parse(fs.readFileSync(modelPath,"utf8"));
     require("./Build-PreheaterModel.cjs").detach(model);
     fs.writeFileSync(path.join(modelDirectory,"LovisBlowerPlacard.bin"),
-        blower.build(model,{retrofit:directory.endsWith("MOD")}));
+        blower.build(model,{retrofit:directory.endsWith("MOD"),directory:modelDirectory}));
     fs.writeFileSync(path.join(modelDirectory,"LovisFireWarning.bin"),fireWarning.build(model));
     fs.writeFileSync(modelPath,JSON.stringify(model));
 }

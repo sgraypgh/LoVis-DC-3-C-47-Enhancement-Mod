@@ -26,8 +26,16 @@ DECEMBER 7 PILOT DECISIONS AND CONFIRMATIONS
   modeled. Positions were corrected from two rounds of live screenshots
   (elevator locks aft/inboard, rudder lock across the fin gap, aileron
   locks at the flap junction, stacked pitot covers, bungee between the
-  yoke rims, streamers lettered REMOVE BEFORE FLIGHT on both faces) and
-  still need a third live placement check.
+  yoke rims, streamers lettered REMOVE BEFORE FLIGHT on both faces). A third
+  round moved the upper pitot cover down onto its head, the aileron
+  locks about 1.5 ft inboard to the aileron/flap gap, and replaced the rigid
+  yoke bar with a sagging bungee cord on rim hooks. A fourth round slid both
+  pitot covers aft over the tips (lower one slightly down), nudged the
+  aileron locks a further 0.3 ft inboard and re-anchored the bungee to the
+  wheel rims at neutral controls (about 0.1 m aft of the model rest pose).
+  A fifth round moved the upper pitot cover 0.3 ft forward onto its tip,
+  lowered the aileron locks 0.45 ft onto the trailing edge and widened the
+  bungee hooks so they wrap the rim; these need a live check.
 - Not planned: prop-sync beat audio, extra blower/backfire/pump sounds,
   CART tied to airport services, oil-cooler shutters (not fitted). Period
   radios/navigation on hold. Period cockpit lighting is covered by the
@@ -37,7 +45,8 @@ DECEMBER 7 PILOT DECISIONS AND CONFIRMATIONS
   FORWARD (native, pilot ASI) and AFT (former airframe de-ice switch, XML
   circuit 59, copilot ASI with modeled AFT-head icing), 3.5 A each. The
   former crossfeed lever is the DE-ICER BOOT VALVE (native structural de-ice)
-  with a placard; lever direction and placard placement need checking.
+  with its original FUEL / CROSSFEED plate relettered DEICING / BOOT; lever
+  direction and lettering need checking.
 - Approved, not yet started: cold-weather batch (cold-soak starts, oil-cooler
   congealing, pre-takeoff airframe frost/ice, intake ice, pitot icing after
   native review, fuel icing, low CHT in long cold descents, frozen-battery

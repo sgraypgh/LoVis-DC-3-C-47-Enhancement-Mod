@@ -3629,7 +3629,9 @@ PHASE VI: LANDING AT KNTD & EFB SIGN-OFF (MODS 12, 13, 16)
     - Ground (CART, engines off): PITOT HEATER FORWARD and AFT each add about
       3.5 A; EFB Diagnostics > Icing shows each switch and circuit separately.
     - De-icer boot valve (former crossfeed lever): moves visibly to ON/OFF,
-      placard readable, boot pressure gauge responds with engines running.
+      original ON/OFF plate reads DEICING / BOOT cleanly (no shimmer or
+      leftover FUEL/CROSSFEED lettering), boot pressure gauge responds with
+      engines running.
     - Clean air in flight: pilot and copilot ASI agree within the needle width.
     - Icing (below +2 C in cloud/precipitation), only if planned by the
       operator: AFT OFF -> copilot ASI sags after roughly 45-90 s while the

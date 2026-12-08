@@ -860,7 +860,7 @@ No live saved records were opened, serviced or changed during development.
 GROUND RESTRAINTS AND ADOPTED LIMITS (AWAITING MSFS VALIDATION)
 Five external gust locks (two aileron, two elevator, rudder) with red
 streamers lettered REMOVE BEFORE FLIGHT, covers on the two stacked pitot
-heads and a bungee between the yoke rims are separate from
+heads and an elastic bungee cord hooked around the yoke rims are separate from
 the Duckworks Aircraft Restraints switch, which keeps the chocks (and the
 extinguishers) for engine start. They are installed automatically when a
 flight loads parked with brake set and engines stopped, and are removed or
@@ -4444,8 +4444,11 @@ Scope          : New cockpit indication and protection changes are Classic
   - The former fuel crossfeed lever (pedestal, node 'PumpCrossfeed') is the
     DE-ICER BOOT VALVE, as fitted when electric boost pumps replaced crossfeed.
     It toggles native structural de-ice, so the boot pressure gauge, boot wear
-    and EFB logic are unchanged. A dark DE-ICER / BOOT VALVE placard is fitted
-    beside it. The lever throw direction (-110 degrees) is an estimate.
+    and EFB logic are unchanged. The original pedestal ON/OFF plate is
+    relettered DEICING / BOOT (formerly FUEL / CROSSFEED) by a matching
+    texture overlay on the plate face; no separate placard is fitted. The
+    overlay has no normal or roughness maps, so its sheen may differ slightly from the
+    plate. The lever throw direction (-110 degrees) is an estimate.
   - EFB Diagnostics show FWD/AFT switch and circuit power, FWD native and AFT
     modeled pitot ice, and pilot/copilot airspeed side by side.
 
