@@ -2518,6 +2518,14 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             if (this.frostConfirmation)
                 root.querySelector("#frost-status").textContent =
                     "CONFIRM AIRFRAME DE-ICE / BRUSH OFF. ONLY MODELED FROST CHANGES; ENDS THE COLD-SOAK SETTLING WINDOW.";
+            const nativeIce = this.readServiceNumber("STRUCTURAL ICE PCT", "percent");
+            const nativeIceStatus = root.querySelector("#native-ice-status");
+            nativeIceStatus.textContent = nativeIce === null ? "MSFS STRUCTURAL ICE UNAVAILABLE."
+                : "MSFS STRUCTURAL ICE " + nativeIce.toFixed(0) + "%" + (nativeIce >= 20
+                    ? " - AIRFRAME ICED: NO TAKEOFF. LOVIS CANNOT REMOVE MSFS ICE; CHANGE THE WEATHER OR RELOAD."
+                    : ".");
+            if (nativeIce !== null && nativeIce >= 20) nativeIceStatus.classList.add("ink-red");
+            else nativeIceStatus.classList.remove("ink-red");
             const coldSoak = read("L:Lovis_ColdSoak_Status");
             const ambientNow = this.readServiceNumber("AMBIENT TEMPERATURE", "celsius");
             const ambientText = ambientNow === null ? "AMBIENT UNAVAILABLE" : "AMBIENT " + ambientNow.toFixed(1) + " C";
@@ -3187,6 +3195,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                             h("div", { id: "preheat-temperatures", class: "lovis-note" }, "ENGINE TEMPERATURES UNAVAILABLE."),
                             h("div", { class: "lovis-sub-hdr" }, "AIRFRAME FROST / SNOW"),
                             h("div", { class: "lovis-note" }, "CLEARS THE MODELED FROST / SNOW ONLY; NATIVE MSFS WING AND WINDSHIELD ICE IS NOT REMOVED. ALSO ENDS THE COLD-SOAK SETTLING WINDOW."),
+                            h("div", { id: "native-ice-status", class: "lovis-note" }, "MSFS STRUCTURAL ICE UNAVAILABLE."),
                             h("div", { id: "frost-status", class: "lovis-note" }, "FROST STATUS UNAVAILABLE."),
                             h("button", { id: "btn-frost", class: "lovis-stamp-btn" }, "DE-ICE / BRUSH OFF AIRFRAME")
                         )

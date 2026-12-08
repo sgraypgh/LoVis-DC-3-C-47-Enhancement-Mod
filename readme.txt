@@ -850,6 +850,13 @@ provisional simulator assumptions, not maintenance limits or documented lives:
   and returned within about 5 minutes OFF. WINDSHIELD DEICE ENABLED and
   WINDSHIELD ICE PCT stay 0 and do not reflect it; an empty alcohol tank does
   not stop the clearing.
+- Native MSFS structural (airframe) ice cannot be removed by LoVis: the SDK
+  lists STRUCTURAL ICE PCT as not settable and a live write of 0 (2026-12-08,
+  parked, engines off) left it at 100%. Parked in snow at -17 C it climbs to
+  100% and stays there. EFB COLD WEATHER OPS shows MSFS STRUCTURAL ICE and,
+  at 20% or more, AIRFRAME ICED: NO TAKEOFF. DE-ICE / BRUSH OFF clears only
+  the modeled frost. To fly, change the weather (stop precipitation / above
+  freezing) or reload.
 
 SHOP shows running hours and landing cycles for all 15 individually repairable
 items. Engine/prop/generator/pump/plugs follow their associated engine's

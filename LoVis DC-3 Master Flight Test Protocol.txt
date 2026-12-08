@@ -4270,6 +4270,14 @@ the pump result. Capture fresh, attributable diagnostics before drawing conclusi
       switch drives the windshield ice visual directly; the related SimVars
       do not report it. No substitute needed. LoVis has no native alcohol
       effect, so an empty tank does not stop the clearing (not checked live).
+      Native structural ice (11:13): 100 % parked in snow, visible on nose,
+      props and wing leading edges. With approval, a single gauge write of
+      STRUCTURAL ICE PCT = 0 (parked, engines off, 11:17) was ignored; it read
+      100 % immediately and 10 s later (SDK lists it not settable). LoVis
+      cannot de-ice the native airframe; EFB COLD WEATHER OPS now shows MSFS
+      STRUCTURAL ICE and AIRFRAME ICED: NO TAKEOFF at 20 % or more. NEXT:
+      confirm the line on the next load; whether native ice decays on the
+      ground after precipitation stops is unverified.
       Settling seed (installed 180 s build): congeal reached 18.2 % and
       battery -14.1 C at -17 C ambient; native oil and CHT still read
       -12.5 C. Commit 27b264c sets native oil/CHT to ambient during the

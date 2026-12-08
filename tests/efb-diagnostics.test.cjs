@@ -224,6 +224,10 @@ test("Cold Weather Ops frost button confirms, sends the frost service and report
     f.values.set("L:Lovis_Supply_Work_Receipt",1);f.values.set("L:Lovis_Supply_Work_Status",2);f.values.set("L:Lovis_Airframe_Frost",0);
     f.page.refresh();
     assert.match(f.root.querySelector("#frost-status").textContent,/AIRFRAME DE-ICED \/ BRUSHED OFF.*COVERAGE 0%/);
+    f.values.set("STRUCTURAL ICE PCT",100);f.page.refresh();
+    assert.match(f.root.querySelector("#native-ice-status").textContent,/MSFS STRUCTURAL ICE 100% - AIRFRAME ICED: NO TAKEOFF/,"Brushing modeled frost does not clear native ice");
+    f.values.set("STRUCTURAL ICE PCT",5);f.page.refresh();
+    assert.equal(f.root.querySelector("#native-ice-status").textContent,"MSFS STRUCTURAL ICE 5%.");
     assert.doesNotMatch(f.root.querySelector("#supply-work-status").textContent,/SERVICED/);
     f.page.onClose();
 });
