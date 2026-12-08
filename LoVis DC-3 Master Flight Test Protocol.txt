@@ -4281,8 +4281,16 @@ the pump result. Capture fresh, attributable diagnostics before drawing conclusi
       Boots parked (11:22-11:25): DE-ICER BOOT VALVE ON (STRUCTURAL DEICE
       SWITCH 1), engines off, snow falling: structural ice held 100 % for
       about 2.5 min. The "Structural Deice" keybind is the same toggle,
-      not an instant clear. NEXT: repeat with engines running after CART
-      start.
+      not an instant clear (keybind confirmed to move the lever, 11:27).
+      Boots with engines running (CART start, idle ~1000 RPM, snow falling):
+      native ice fell 98.7 % (11:32) to 57.5 % (11:42), linear ~4.4 %/min.
+      PASS as the ground de-ice stand-in; EFB warning now gives the
+      procedure. Modeled frost stayed 100 % (only the brush-off service
+      clears it); a 30-minute holdover was added after the service.
+      Congealing rose 18 % -> 81-82 % during the idle with oil 68 C (model
+      grew it at any oil below 75 C); now grows only below 40 C oil and
+      thaws from 60 C. Oil warm-up observed: Eng 1 16.5 -> 60 C in about
+      3 min, ~68 C plateau by 11:39 (fast warm-up still open).
       Settling seed (installed 180 s build): congeal reached 18.2 % and
       battery -14.1 C at -17 C ambient; native oil and CHT still read
       -12.5 C. Commit 27b264c sets native oil/CHT to ambient during the

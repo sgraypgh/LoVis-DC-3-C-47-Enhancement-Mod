@@ -853,10 +853,16 @@ provisional simulator assumptions, not maintenance limits or documented lives:
 - Native MSFS structural (airframe) ice cannot be removed by LoVis: the SDK
   lists STRUCTURAL ICE PCT as not settable and a live write of 0 (2026-12-08,
   parked, engines off) left it at 100%. Parked in snow at -17 C it climbs to
-  100% and stays there. EFB COLD WEATHER OPS shows MSFS STRUCTURAL ICE and,
-  at 20% or more, AIRFRAME ICED: NO TAKEOFF. DE-ICE / BRUSH OFF clears only
-  the modeled frost. To fly, change the weather (stop precipitation / above
-  freezing) or reload.
+  100% and stays there. The DE-ICER BOOT VALVE (same as the "Structural
+  Deice" keybind; not an instant clear) does nothing with engines stopped,
+  but with engines running it removed native ice at about 4.4 %/min while
+  parked in falling snow (2026-12-08). LoVis uses that boot run as the
+  stand-in for a ground de-icing crew; real boots would not shed ground
+  frost. The boot pressure gauge stays realistic and reads on the ground.
+  EFB COLD WEATHER OPS shows MSFS STRUCTURAL ICE and, at 20% or more,
+  AIRFRAME ICED: NO TAKEOFF with the procedure: DE-ICE / BRUSH OFF with
+  engines stopped (30-minute holdover), then start and run the boots until
+  native ice reads 0%.
 
 SHOP shows running hours and landing cycles for all 15 individually repairable
 items. Engine/prop/generator/pump/plugs follow their associated engine's
@@ -4613,9 +4619,11 @@ session, and the troop-mask count resets to zero on load.
 
 * COLD-SOAK STARTS AND OIL-COOLER CONGEALING
   - On a cold, stationary first load below -12 C, each stopped engine starts
-    with congealed oil (up to 70 % at -30 C). Congealing grows slowly when
-    idling below -12 C and clears with oil above 75 C, MP of 26 inHg or more,
-    or ambient above -5 C.
+    with congealed oil (up to 70 % at -30 C). Below -12 C it grows while an
+    engine is stopped or idles with oil below 40 C, holds with oil 40-60 C,
+    thaws at 0.5 %/min with oil of 60 C or more, at 2 %/min with oil of 75 C
+    or more or MP of 26 inHg or more, and at 4 %/min above -5 C ambient
+    (2026-12-08: warm idle oil previously kept congealing to 100 %).
   - Above 30 % congealing, the running engine's oil temperature is driven
     upward (blocked cooler) up to a 95 C ceiling. Expect high oil temperature
     during the initial warm-up and climb after a cold-soak start.
@@ -4643,7 +4651,9 @@ session, and the troop-mask count resets to zero on load.
 * AIRFRAME FROST / ICE BEFORE TAKEOFF
   - Parked at or below 0 C with humidity of 80 % or more, frost builds at
     20 %/h (x6 in precipitation). It melts at 60 %/h above +2 C. A cold,
-    humid first load starts at 30 % (60 % wet).
+    humid first load starts at 30 % (60 % wet). DE-ICE / BRUSH OFF gives a
+    30-minute holdover (assumption) before it can build again
+    (L:Lovis_Frost_Holdover_Sec; EFB shows HOLDOVER nn MIN).
   - HUMIDITY ESTIMATE (2026-12-08): MSFS has no relative-humidity SimVar;
     AMBIENT RELATIVE HUMIDITY is unrecognized and read 0, which silently
     disabled frost, the humid carb-ice path, tank condensation and MP-line

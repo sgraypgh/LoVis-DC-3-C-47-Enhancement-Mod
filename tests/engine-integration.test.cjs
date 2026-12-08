@@ -5687,7 +5687,13 @@ test("cold weather builds congealing, induction and fuel ice, and recovers with 
     s.mp = [30, 0];
     for (let i = 0; i < 5; i++) instrument.updateColdWeather(60, s);
     assert.ok(Math.abs(values.get("L:Lovis_Eng1_Oil_Congeal") - 80) < 1e-9);
-
+    s.mp = [20, 0]; s.oilT = [68, -30];
+    instrument.updateColdWeather(60, s);
+    assert.ok(Math.abs(values.get("L:Lovis_Eng1_Oil_Congeal") - 79.5) < 1e-9, "warm idle oil slowly thaws the cooler");
+    s.oilT = [50, -30];
+    instrument.updateColdWeather(60, s);
+    assert.ok(Math.abs(values.get("L:Lovis_Eng1_Oil_Congeal") - 79.5) < 1e-9, "oil between 40 and 60 C holds it");
+    s.oilT = [30, -30];
     values.set("A:AMBIENT TEMPERATURE", -5);
     Object.assign(s, {comb: [1, 1], carbT: [0, 20], visibleMoist: true});
     instrument.updateColdWeather(200, s);
@@ -5809,6 +5815,12 @@ test("airframe frost accumulates while parked, is logged on takeoff and is remov
     assert.equal(values.get("L:Lovis_Airframe_Frost"), 0);
     instrument.updateColdWeather(0, s);
     assert.equal(values.get("L:Lovis_Airframe_Frost"), 0);
+    assert.equal(values.get("L:Lovis_Frost_Holdover_Sec"), 1800);
+    instrument.updateColdWeather(1799, {...s, precip: 8});
+    assert.equal(values.get("L:Lovis_Airframe_Frost"), 0, "no regrowth during the holdover, even in snow");
+    instrument.updateColdWeather(1, {...s, precip: 8});
+    instrument.updateColdWeather(600, {...s, precip: 8});
+    assert.ok(Math.abs(values.get("L:Lovis_Airframe_Frost") - 20) < 1e-9, "normal buildup resumes after holdover");
 });
 
 test("fault bits publish native-effect flags every frame, including while paused", () => {

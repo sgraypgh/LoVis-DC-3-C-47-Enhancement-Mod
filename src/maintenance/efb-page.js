@@ -1719,8 +1719,10 @@
                 root.querySelector(frostOrigin ? "#frost-status" : selector).textContent = message;
                 if (kind === "Supply_Work") {
                     const frost = read("L:Lovis_Airframe_Frost");
-                    const coverage = frost === null || frost < 0 ? "MODELED COVERAGE UNAVAILABLE."
-                        : "MODELED COVERAGE " + frost.toFixed(0) + "%" + (frost >= 20 ? " - REMOVE BEFORE TAKEOFF." : ".");
+                    const holdover = read("L:Lovis_Frost_Holdover_Sec");
+                    const coverage = (frost === null || frost < 0 ? "MODELED COVERAGE UNAVAILABLE."
+                        : "MODELED COVERAGE " + frost.toFixed(0) + "%" + (frost >= 20 ? " - REMOVE BEFORE TAKEOFF." : ".")) +
+                        (holdover > 0 ? " HOLDOVER " + Math.ceil(holdover / 60) + " MIN." : "");
                     if (frostOrigin) root.querySelector(selector).textContent = "PARK, STOP ENGINES FULLY AND SET BRAKE.";
                     else root.querySelector("#frost-status").textContent = coverage + " PARK, STOP ENGINES FULLY AND SET BRAKE.";
                     if (frostOrigin && !pending && !action.error && status === 2)
@@ -1752,7 +1754,8 @@
             const nativeIceStatus = root.querySelector("#native-ice-status");
             nativeIceStatus.textContent = nativeIce === null ? "MSFS STRUCTURAL ICE UNAVAILABLE."
                 : "MSFS STRUCTURAL ICE " + nativeIce.toFixed(0) + "%" + (nativeIce >= 20
-                    ? " - AIRFRAME ICED: NO TAKEOFF. LOVIS CANNOT REMOVE MSFS ICE; CHANGE THE WEATHER OR RELOAD."
+                    ? " - AIRFRAME ICED: NO TAKEOFF. 1) DE-ICE / BRUSH OFF WITH ENGINES STOPPED (30 MIN HOLDOVER). " +
+                        "2) START, DE-ICER VALVE ON UNTIL 0% (ABOUT 4%/MIN; BOOT RUN STANDS IN FOR GROUND DE-ICING)."
                     : ".");
             if (nativeIce !== null && nativeIce >= 20) nativeIceStatus.classList.add("ink-red");
             else nativeIceStatus.classList.remove("ink-red");
@@ -2424,7 +2427,7 @@
                             h("div", { id: "preheat-status", class: "lovis-note" }, "PREHEAT STATUS UNAVAILABLE."),
                             h("div", { id: "preheat-temperatures", class: "lovis-note" }, "ENGINE TEMPERATURES UNAVAILABLE."),
                             h("div", { class: "lovis-sub-hdr" }, "AIRFRAME FROST / SNOW"),
-                            h("div", { class: "lovis-note" }, "CLEARS THE MODELED FROST / SNOW ONLY; NATIVE MSFS WING AND WINDSHIELD ICE IS NOT REMOVED. ALSO ENDS THE COLD-SOAK SETTLING WINDOW."),
+                            h("div", { class: "lovis-note" }, "CLEARS THE MODELED FROST / SNOW ONLY, WITH 30 MIN HOLDOVER BEFORE IT CAN BUILD AGAIN; NATIVE MSFS WING AND WINDSHIELD ICE IS NOT REMOVED. ALSO ENDS THE COLD-SOAK SETTLING WINDOW."),
                             h("div", { id: "native-ice-status", class: "lovis-note" }, "MSFS STRUCTURAL ICE UNAVAILABLE."),
                             h("div", { id: "frost-status", class: "lovis-note" }, "FROST STATUS UNAVAILABLE."),
                             h("button", { id: "btn-frost", class: "lovis-stamp-btn" }, "DE-ICE / BRUSH OFF AIRFRAME")

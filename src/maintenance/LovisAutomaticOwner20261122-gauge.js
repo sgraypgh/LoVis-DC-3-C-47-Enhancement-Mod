@@ -1194,7 +1194,7 @@ class LovisPersistence extends BaseInstrument {
                 intake: [0, 0], fuel: [0, 0], lowCht: [0, 0], lowChtLogged: [false, false],
                 frost: parked && ambient <= 0 && s.humidity >= 80 ? (wet ? 60 : 30) : 0,
                 battery: ambient, frozenSeconds: 0, wasGround: ground,
-                seeding: parked, seedSeconds: 0, steadyRef: ambient, steadySeconds: 0
+                seeding: parked, seedSeconds: 0, steadyRef: ambient, steadySeconds: 0, holdover: 0
             };
         }
         const cw = this.coldWeather;
@@ -1228,10 +1228,13 @@ class LovisPersistence extends BaseInstrument {
         for (const i of [0, 1]) {
             const id = i + 1;
             let congeal = cw.congeal[i];
+            // Assumption: warm oil through the cooler stops congealing and slowly thaws it; only cold oil
+            // (below 40 C) at idle lets the core keep congealing.
             if (ambient > -5) congeal -= 4 * minutes;
-            else if (running[i] && s.mp[i] >= 26) congeal -= 2 * minutes;
-            else if (running[i] && s.oilT[i] >= 75) congeal -= 1 * minutes;
-            else if (ambient <= -12) congeal += (running[i] ? 4 * (0.3 + 0.7 * soak) : 1) * minutes;
+            else if (running[i] && (s.mp[i] >= 26 || s.oilT[i] >= 75)) congeal -= 2 * minutes;
+            else if (running[i] && s.oilT[i] >= 60) congeal -= 0.5 * minutes;
+            else if (ambient <= -12 && (!running[i] || s.oilT[i] < 40))
+                congeal += (running[i] ? 4 * (0.3 + 0.7 * soak) : 1) * minutes;
             cw.congeal[i] = clamp(congeal);
 
             let intake = cw.intake[i];
@@ -1266,13 +1269,17 @@ class LovisPersistence extends BaseInstrument {
                 owner.set("L:Lovis_Eng" + id + "_" + name, "number", value);
         }
 
-        if (ground && ambient <= 0 && s.humidity >= 80) cw.frost += 20 / 3600 * dt * (wet ? 6 : 1);
-        else if (ambient > 2) cw.frost -= 60 / 3600 * dt;
+        // Assumption: de-icing at line service protects the airframe for 30 minutes before frost or
+        // snow can build again.
+        if (cw.holdover > 0) cw.holdover = Math.max(0, cw.holdover - dt);
+        else if (ground && ambient <= 0 && s.humidity >= 80) cw.frost += 20 / 3600 * dt * (wet ? 6 : 1);
+        if (ambient > 2) cw.frost -= 60 / 3600 * dt;
         cw.frost = clamp(cw.frost);
         if (cw.wasGround && !ground && cw.frost >= 20)
             this.recordLog("TAKEOFF WITH AIRFRAME FROST " + Math.round(cw.frost) + "%; NOT REMOVED");
         cw.wasGround = ground;
         owner.set("L:Lovis_Airframe_Frost", "number", cw.frost);
+        owner.set("L:Lovis_Frost_Holdover_Sec", "number", cw.holdover || 0);
 
         // Assumption: the battery compartment lags ambient by about an hour and gains 10 C from engine heat.
         const charge = read("L:Lovis_Battery_Charge_Pct", "number", 0, 100);
@@ -1695,8 +1702,11 @@ class LovisPersistence extends BaseInstrument {
                         for (const [name, bit] of Object.entries(item.clearFaults || {}))
                             this.clearFaultBit("L:Lovis_Fault_" + name, bit);
                         if (item.transient === "frost") {
-                            if (this.coldWeather) { this.coldWeather.frost = 0; this.coldWeather.seeding = false; }
+                            if (this.coldWeather) {
+                                this.coldWeather.frost = 0; this.coldWeather.seeding = false; this.coldWeather.holdover = 1800;
+                            }
                             owner.set("L:Lovis_Airframe_Frost", "number", 0);
+                            owner.set("L:Lovis_Frost_Holdover_Sec", "number", this.coldWeather ? 1800 : 0);
                         }
                         this.recordLog("SUPPLY SVC " + item.label + ": " + item.action + "; SELECTED ITEM ONLY");
                     }

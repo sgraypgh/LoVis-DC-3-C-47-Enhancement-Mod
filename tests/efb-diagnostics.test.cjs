@@ -221,11 +221,11 @@ test("Cold Weather Ops frost button confirms, sends the frost service and report
     assert.deepEqual(f.writes,[["L:Lovis_Cmd_Supply_Work","number",100+frost]]);
     assert.match(f.root.querySelector("#frost-status").textContent,/WAITING/);
     assert.doesNotMatch(f.root.querySelector("#supply-work-status").textContent,/WAITING|SERVICED/);
-    f.values.set("L:Lovis_Supply_Work_Receipt",1);f.values.set("L:Lovis_Supply_Work_Status",2);f.values.set("L:Lovis_Airframe_Frost",0);
+    f.values.set("L:Lovis_Supply_Work_Receipt",1);f.values.set("L:Lovis_Supply_Work_Status",2);f.values.set("L:Lovis_Airframe_Frost",0);f.values.set("L:Lovis_Frost_Holdover_Sec",1790);
     f.page.refresh();
-    assert.match(f.root.querySelector("#frost-status").textContent,/AIRFRAME DE-ICED \/ BRUSHED OFF.*COVERAGE 0%/);
+    assert.match(f.root.querySelector("#frost-status").textContent,/AIRFRAME DE-ICED \/ BRUSHED OFF.*COVERAGE 0%\. HOLDOVER 30 MIN\./);
     f.values.set("STRUCTURAL ICE PCT",100);f.page.refresh();
-    assert.match(f.root.querySelector("#native-ice-status").textContent,/MSFS STRUCTURAL ICE 100% - AIRFRAME ICED: NO TAKEOFF/,"Brushing modeled frost does not clear native ice");
+    assert.match(f.root.querySelector("#native-ice-status").textContent,/MSFS STRUCTURAL ICE 100% - AIRFRAME ICED: NO TAKEOFF.*DE-ICER VALVE ON UNTIL 0%/,"Brushing modeled frost does not clear native ice");
     f.values.set("STRUCTURAL ICE PCT",5);f.page.refresh();
     assert.equal(f.root.querySelector("#native-ice-status").textContent,"MSFS STRUCTURAL ICE 5%.");
     assert.doesNotMatch(f.root.querySelector("#supply-work-status").textContent,/SERVICED/);
