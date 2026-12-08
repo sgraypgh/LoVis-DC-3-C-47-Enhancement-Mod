@@ -568,6 +568,11 @@ The shared oil-temperature RPM factor is unchanged through 2350 RPM and is
 0.945 at 2550 / 0.975 at 2700, instead of 0.97 / 1.0. Both aircraft use
 the same curve. Simulator oil pressure may also change; verify oil temperature
 and pressure in normal operation. No exact transient temperature is promised.
+The native oil temperature time constant is reduced from 0.01 to 0.005 as a
+test candidate after unusually rapid cold-start warming. It also slows cooling
+and response to changing flight conditions; cold-start, ground and flight
+temperatures and oil pressure still require validation. No real-world warm-up
+time has been established for this installation.
 The native oil-temperature-to-pressure table now adds an estimated 30 PSI
 at cold temperatures (raised from 11.25 PSI on 2026-12-08 after a -17 C
 cold-soak start read only 36-74 PSI at 460-930 RPM with 2-15 C oil, about

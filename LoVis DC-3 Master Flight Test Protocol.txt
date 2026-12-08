@@ -4316,6 +4316,12 @@ the pump result. Capture fresh, attributable diagnostics before drawing conclusi
       3.5 min). Windshield de-ice repeat at the same idle: cleared. PASS.
       Native ice only 0.1 % on this fresh load, so the red EFB warning was
       not exercised.
+      Oil response candidate: oil_temp_tc 0.01 -> 0.005. On the next cold
+      CART start, record ambient, time, RPM, oil temperature and pressure
+      for both engines and compare the warm-up with the baseline above.
+      Check warm idle, run-up, climb, cruise and cooldown as well; the
+      candidate slows temperature response in both directions. The expected
+      real-aircraft warm-up time is not yet established.
     - Intake ice: in cloud between -15 C and 0 C with carb heat cold, record
       Induction ice, Power factor, MP and RPM. Apply carb heat; confirm
       recovery once carburetor air exceeds +5 C.
