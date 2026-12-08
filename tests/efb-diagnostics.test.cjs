@@ -167,16 +167,18 @@ for(const [kind,prefix,field,catalog,confirmation]of [
     for(const name of ["SIM ON GROUND","BRAKE PARKING INDICATOR","MOTION SIMULATION"])f.values.set(name,1);
     f.page.onAfterRender();
     const items=metadata[catalog],selector=kind==="Item_Work"?"#maintenance-item":"#service-item";
+    const listed=items.map((item,index)=>item.transient?0:index+1).filter(Boolean);
+    if(kind==="Supply_Work")assert.ok(listed.length<items.length,"Frost service is not in the Line Servicing list");
     const next=f.root.querySelector("#btn-"+prefix+"-next");
     const previous=f.root.querySelector("#btn-"+prefix+"-prev");
-    for(let i=0;i<items.length;i++){
-        assert.equal(f.page[field],i+1);
-        assert.ok(f.root.querySelector(selector).textContent.includes(items[i].label));
+    for(let i=0;i<listed.length;i++){
+        assert.equal(f.page[field],listed[i]);
+        assert.ok(f.root.querySelector(selector).textContent.startsWith((i+1)+" / "+listed.length+" - "+items[listed[i]-1].label));
         next.onclick();
     }
     assert.equal(f.page[field],1,"Wrap after last item");
     previous.onclick();
-    assert.equal(f.page[field],items.length,"Wrap before first item");
+    assert.equal(f.page[field],listed.at(-1),"Wrap before first item");
     assert.deepEqual(f.writes,[],"Browsing choices never writes maintenance state");
     f.root.querySelector(kind==="Item_Work"?"#btn-item-repair":"#btn-supply-service").onclick();
     assert.ok(f.page[confirmation]);
@@ -185,16 +187,44 @@ for(const [kind,prefix,field,catalog,confirmation]of [
     assert.deepEqual(f.writes,[]);
     if(kind==="Item_Work")await f.root.querySelector("#btn-item-inspect").onclick();
     else await f.page.requestShopAction(kind,f.page[field]);
-    assert.deepEqual(f.writes,[["L:Lovis_Cmd_"+kind,"number",items.length-1]]);
+    assert.deepEqual(f.writes,[["L:Lovis_Cmd_"+kind,"number",listed.at(-2)]]);
     assert.equal(next.disabled,true);
     assert.equal(previous.disabled,true);
     next.onclick();
-    assert.equal(f.page[field],items.length-1,"Pending work retains the selected item");
+    assert.equal(f.page[field],listed.at(-2),"Pending work retains the selected item");
     f.values.set("L:Lovis_"+kind+"_Receipt",1);f.values.set("L:Lovis_"+kind+"_Status",1);
     f.page.refresh();
     assert.equal(next.disabled,false);
     next.onclick();
-    assert.equal(f.page[field],items.length);
+    assert.equal(f.page[field],listed.at(-1));
+    f.page.onClose();
+});
+
+test("Cold Weather Ops frost button confirms, sends the frost service and reports separately", async () => {
+    const f=fixture();
+    f.values.set("TITLE","LoVis DC-3 Classic");f.page.ownerReceipt.title="LoVis DC-3 Classic";
+    f.values.set("L:Lovis_Airframe_Frost",60);
+    f.page.onAfterRender();
+    const button=f.root.querySelector("#btn-frost");
+    assert.equal(button.disabled,true,"Frost service locked until parked");
+    for(const name of ["SIM ON GROUND","BRAKE PARKING INDICATOR","MOTION SIMULATION"])f.values.set(name,1);
+    f.page.refresh();
+    assert.equal(button.disabled,false);
+    assert.match(f.root.querySelector("#frost-status").textContent,/MODELED COVERAGE 60% - REMOVE BEFORE TAKEOFF/);
+    button.onclick();
+    assert.deepEqual(f.writes,[]);
+    assert.equal(button.textContent,"CONFIRM DE-ICE / BRUSH OFF");
+    button.onclick();
+    await new Promise(resolve=>setImmediate(resolve));
+    const frost=metadata.serviceItems.findIndex(item=>item.transient==="frost")+1;
+    assert.equal(metadata.serviceItems[frost-1].label,"AIRFRAME FROST / SNOW");
+    assert.deepEqual(f.writes,[["L:Lovis_Cmd_Supply_Work","number",100+frost]]);
+    assert.match(f.root.querySelector("#frost-status").textContent,/WAITING/);
+    assert.doesNotMatch(f.root.querySelector("#supply-work-status").textContent,/WAITING|SERVICED/);
+    f.values.set("L:Lovis_Supply_Work_Receipt",1);f.values.set("L:Lovis_Supply_Work_Status",2);f.values.set("L:Lovis_Airframe_Frost",0);
+    f.page.refresh();
+    assert.match(f.root.querySelector("#frost-status").textContent,/AIRFRAME DE-ICED \/ BRUSHED OFF.*COVERAGE 0%/);
+    assert.doesNotMatch(f.root.querySelector("#supply-work-status").textContent,/SERVICED/);
     f.page.onClose();
 });
 

@@ -489,7 +489,7 @@ engine pressures differed. Moisture remained zero during the check, so
 buildup and clearing remain unverified in the simulator.
 
 Engine preheat candidate (offline validation only):
-Line Servicing offers Immediate, Accelerated (approximately 5 minutes), and
+Line Servicing's COLD WEATHER OPS box (formerly ENGINE PREHEAT) offers Immediate, Accelerated (approximately 5 minutes), and
 Normal (approximately 15 minutes) external engine preheat. Timed choices assume
 the heaters were already running before the session; they represent remaining
 service time, not a complete cold-soak heating period. These durations and the
@@ -4647,9 +4647,17 @@ session, and the troop-mask count resets to zero on load.
     minutes). For up to 10 minutes after a parked
     first load, while on the ground with both engines stopped, the overnight
     congealing, frost and battery-temperature seed follow the settling
-    ambient (never lowered). Starting an engine, leaving the ground or the
-    frost service ends it.
-  - Shop service AIRFRAME FROST / SNOW: DE-ICE / BRUSH OFF clears it.
+    ambient (never lowered). During the window, native engine oil and
+    cylinder-head temperatures warmer than ambient are set to ambient, so the
+    gauges show the overnight soak at once instead of after 5-10 minutes of
+    native cooling (skipped while preheat or its retained heat is active;
+    colder values are never raised). EFB Pre-flight COLD WEATHER OPS shows
+    SETTLING while ambient is still changing and STEADY after it has held
+    within 0.2 C for a minute (L:Lovis_ColdSoak_Status 1 / 2; 0 = closed).
+    Starting an engine, leaving the ground or the frost service ends it.
+  - EFB Pre-flight > LINE SERVICING > COLD WEATHER OPS: DE-ICE / BRUSH OFF
+    AIRFRAME (second click confirms) clears it. It is no longer in the
+    supply/tire item list.
 
 * PITOT ICING (REVIEW ONLY, NO CHANGE)
   - Forward pitot icing uses the native MSFS pitot-ice model with the dual

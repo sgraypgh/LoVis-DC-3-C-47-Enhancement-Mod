@@ -2406,7 +2406,7 @@ class LovisPersistence extends BaseInstrument {
                 intake: [0, 0], fuel: [0, 0], lowCht: [0, 0], lowChtLogged: [false, false],
                 frost: parked && ambient <= 0 && s.humidity >= 80 ? (wet ? 60 : 30) : 0,
                 battery: ambient, frozenSeconds: 0, wasGround: ground,
-                seeding: parked, seedSeconds: 0
+                seeding: parked, seedSeconds: 0, steadyRef: ambient, steadySeconds: 0
             };
         }
         const cw = this.coldWeather;
@@ -2419,8 +2419,22 @@ class LovisPersistence extends BaseInstrument {
                 cw.congeal = cw.congeal.map(value => Math.max(value, 70 * soak));
                 if (ambient <= 0 && s.humidity >= 80) cw.frost = Math.max(cw.frost, wet ? 60 : 30);
                 cw.battery = Math.min(cw.battery, ambient);
+                // Native oil and CHT otherwise take 5-10 minutes to cool from the load-time ambient.
+                if (!this.preheat && !this.preheatRetained) {
+                    for (const i of [0, 1]) {
+                        for (const [name, value] of [["GENERAL ENG OIL TEMPERATURE:", s.oilT[i]],
+                            ["RECIP ENG CYLINDER HEAD TEMPERATURE:", s.cht[i]]]) {
+                            if (Number.isFinite(value) && value > ambient + 0.5)
+                                Promise.resolve(SimVar.SetSimVarValue(name + (i + 1), "celsius", ambient))
+                                    .catch(error => console.error("LoVis cold-soak temperature write failed", error));
+                        }
+                    }
+                }
+                if (Math.abs(ambient - cw.steadyRef) > 0.2) { cw.steadyRef = ambient; cw.steadySeconds = 0; }
+                else cw.steadySeconds += dt;
             }
         }
+        owner.set("L:Lovis_ColdSoak_Status", "number", !cw.seeding ? 0 : cw.steadySeconds >= 60 ? 2 : 1);
         const clamp = value => Math.max(0, Math.min(100, value));
         const minutes = dt / 60;
         for (const i of [0, 1]) {

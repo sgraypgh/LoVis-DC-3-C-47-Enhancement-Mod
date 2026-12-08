@@ -5736,6 +5736,26 @@ test("cold-soak seed follows ambient that is still settling after a parked load"
     slow.values.set("A:AMBIENT TEMPERATURE", -30);
     slow.instrument.updateColdWeather(1, s);
     assert.ok(slow.values.get("L:Lovis_Eng1_Oil_Congeal") < 30, "the seed window closes after 10 minutes");
+
+    const engines = fixture();
+    const warm = {...s, oilT: [10, -20], cht: [12, 10]};
+    engines.values.set("A:AMBIENT TEMPERATURE", 10);
+    engines.instrument.updateColdWeather(0, warm);
+    engines.values.set("A:AMBIENT TEMPERATURE", -17);
+    engines.instrument.updateColdWeather(1, warm);
+    assert.equal(engines.values.get("A:GENERAL ENG OIL TEMPERATURE:1"), -17, "settling pulls native oil to ambient");
+    assert.equal(engines.values.get("A:RECIP ENG CYLINDER HEAD TEMPERATURE:2"), -17);
+    assert.equal(engines.values.get("A:GENERAL ENG OIL TEMPERATURE:2"), undefined, "colder temperatures are never raised");
+    assert.equal(engines.values.get("L:Lovis_ColdSoak_Status"), 1, "ambient still changing");
+    engines.instrument.updateColdWeather(61, {...warm, oilT: [-17, -20], cht: [-17, -17]});
+    assert.equal(engines.values.get("L:Lovis_ColdSoak_Status"), 2, "ambient steady for a minute");
+    engines.values.delete("A:GENERAL ENG OIL TEMPERATURE:1");
+    engines.instrument.preheat = {};
+    engines.instrument.updateColdWeather(1, warm);
+    assert.equal(engines.values.get("A:GENERAL ENG OIL TEMPERATURE:1"), undefined, "an active preheater is never overridden");
+    engines.instrument.preheat = null;
+    engines.instrument.updateColdWeather(1, {...warm, comb: [1, 0]});
+    assert.equal(engines.values.get("L:Lovis_ColdSoak_Status"), 0, "starting an engine ends the window");
 });
 
 test("long low-CHT descents foul plugs once per episode and frozen batteries are recorded", () => {

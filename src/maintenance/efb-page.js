@@ -107,6 +107,7 @@
             this.planPassengerStation = -1;
             this.maintenanceItem = 1;
             this.serviceItem = 1;
+            this.frostConfirmation = null;
             this.importNames = new Map();
         }
 
@@ -309,6 +310,19 @@
                 } else {
                     this.supplyConfirmation = null;
                     this.requestShopAction("Supply_Work", 100 + item);
+                }
+            };
+            root.querySelector("#btn-frost").onclick = () => {
+                const item = this.frostServiceItem();
+                const title = SimVar.GetSimVarValue("TITLE", "string");
+                if (!item) return;
+                if (!this.frostConfirmation || this.frostConfirmation.title !== title ||
+                    Date.now() >= this.frostConfirmation.expires) {
+                    this.frostConfirmation = { title, expires: Date.now() + 15000 };
+                    this.refresh();
+                } else {
+                    this.frostConfirmation = null;
+                    this.requestShopAction("Supply_Work", 100 + item, "frost");
                 }
             };
             root.querySelector("#btn-ovh-sys").onclick = () => this.requestMaintenance("L:Lovis_Cmd_Overhaul_Sys");
@@ -871,18 +885,27 @@
             if (action && (action.pending || action.awaiting)) return;
             const metadata = window.LovisAutomaticOwnerMetadata20261122;
             const supply = kind === "Supply_Work";
-            const items = supply ? metadata.serviceItems : metadata.maintenanceItems;
+            const choices = supply ? this.listedServiceItems() : metadata.maintenanceItems.map((_, index) => index + 1);
             const field = supply ? "serviceItem" : "maintenanceItem";
-            this[field] = (this[field] - 1 + direction + items.length) % items.length + 1;
+            const position = Math.max(0, choices.indexOf(this[field]));
+            this[field] = choices[(position + direction + choices.length) % choices.length];
             if (supply) this.supplyConfirmation = null;
             else this.itemRepairConfirmation = null;
             this.refresh();
         }
-        async requestShopAction(kind, request) {
+        // Items with a "transient" action (airframe frost) have their own Cold Weather Ops button.
+        listedServiceItems() {
+            return window.LovisAutomaticOwnerMetadata20261122.serviceItems
+                .map((item, index) => item.transient ? 0 : index + 1).filter(Boolean);
+        }
+        frostServiceItem() {
+            return window.LovisAutomaticOwnerMetadata20261122.serviceItems.findIndex(item => item.transient === "frost") + 1;
+        }
+        async requestShopAction(kind, request, origin) {
             const state = this.shopRequests || (this.shopRequests = {});
             const prior = state[kind];
             if (prior && (prior.pending || prior.awaiting)) return;
-            const action = state[kind] = { error: "" };
+            const action = state[kind] = { error: "", origin: origin || "" };
             const items = kind === "Supply_Work" ? window.LovisAutomaticOwnerMetadata20261122.serviceItems :
                 window.LovisAutomaticOwnerMetadata20261122.maintenanceItems;
             const valid = kind === "Inspection" ? [25, 50, 100].includes(request) :
@@ -892,7 +915,7 @@
             if (!valid || !this.inspectionReady() || !Number.isSafeInteger(receipt) || receipt < 0 ||
                 (kind === "Supply_Work" && request > 100 && !this.supplyServiceReady(items[request - 101]))) {
                 action.error = "REQUEST LOCKED: PARK, STOP BOTH ENGINES FULLY AND SET BRAKE; OWNER MUST BE READY.";
-                if (kind === "Supply_Work") action.error += " ALCOHOL: DE-ICE OFF. ELECTROLYTE: SHIP/CART POWER OFF.";
+                if (kind === "Supply_Work" && !origin) action.error += " ALCOHOL: DE-ICE OFF. ELECTROLYTE: SHIP/CART POWER OFF.";
                 this.refresh();
                 return;
             }
@@ -1585,8 +1608,9 @@
             root.querySelector("#maintenance-item").textContent = selectedItem + " / " +
                 metadata.maintenanceItems.length + " - " + component.label;
             const supplyItem = metadata.serviceItems[this.serviceItem - 1];
-            root.querySelector("#service-item").textContent = this.serviceItem + " / " +
-                metadata.serviceItems.length + " - " + supplyItem.label + " - " + supplyItem.action;
+            const listedServices = this.listedServiceItems();
+            root.querySelector("#service-item").textContent = (listedServices.indexOf(this.serviceItem) + 1) + " / " +
+                listedServices.length + " - " + supplyItem.label + " - " + supplyItem.action;
             const itemPrefix = "L:Lovis_Item_" + selectedItem + "_";
             const itemHours = read(itemPrefix + "Hours"), itemCycles = read(itemPrefix + "Cycles");
             const historyKnown = read(itemPrefix + "History_Known");
@@ -1681,14 +1705,27 @@
                 }
                 const pending = action && (action.pending || action.awaiting);
                 const status = read("L:Lovis_" + kind + "_Status");
-                root.querySelector(selector).textContent = (action && action.error) ||
+                const frostOrigin = !!action && action.origin === "frost";
+                const message = (action && action.error) ||
                     (pending ? "REQUEST SENT; WAITING FOR THE AIRCRAFT." :
+                        frostOrigin && status === 2 ? "AIRFRAME DE-ICED / BRUSHED OFF; WORK LOGGED." :
                         status === 1 ? "INSPECTION RECORDED; FINDINGS LOGGED. NO REPAIRS PERFORMED (100-HR RENEWS DE-ICING BOOTS)." :
                         status === 2 ? "SELECTED ITEM " + (kind === "Supply_Work" ? "SERVICED" : "REPAIRED") + "; BEFORE-WORK FINDINGS AND WORK LOGGED." :
-                        status === -1 ? "REQUEST REFUSED: PARK, STOP ENGINES FULLY AND SET BRAKE. ALCOHOL: DE-ICE OFF. ELECTROLYTE: SHIP/CART POWER OFF." :
+                        status === -1 ? "REQUEST REFUSED: PARK, STOP ENGINES FULLY AND SET BRAKE." +
+                            (frostOrigin ? "" : " ALCOHOL: DE-ICE OFF. ELECTROLYTE: SHIP/CART POWER OFF.") :
                         status === -2 ? "INVALID SHOP REQUEST REFUSED." :
                         status === -3 ? "LEGACY 10-HOUR COMMAND RETIRED; USE THE INSPECTIONS BELOW." :
                         "PARK, STOP ENGINES FULLY AND SET BRAKE.");
+                root.querySelector(frostOrigin ? "#frost-status" : selector).textContent = message;
+                if (kind === "Supply_Work") {
+                    const frost = read("L:Lovis_Airframe_Frost");
+                    const coverage = frost === null || frost < 0 ? "MODELED COVERAGE UNAVAILABLE."
+                        : "MODELED COVERAGE " + frost.toFixed(0) + "%" + (frost >= 20 ? " - REMOVE BEFORE TAKEOFF." : ".");
+                    if (frostOrigin) root.querySelector(selector).textContent = "PARK, STOP ENGINES FULLY AND SET BRAKE.";
+                    else root.querySelector("#frost-status").textContent = coverage + " PARK, STOP ENGINES FULLY AND SET BRAKE.";
+                    if (frostOrigin && !pending && !action.error && status === 2)
+                        root.querySelector("#frost-status").textContent = message + " " + coverage;
+                }
                 if (kind === "Inspection") {
                     for (const interval of [25, 50, 100])
                         root.querySelector("#btn-insp-" + interval).disabled = !!pending || !this.inspectionReady();
@@ -1700,8 +1737,24 @@
                     for (const id of ["#btn-supply-prev", "#btn-supply-next"]) root.querySelector(id).disabled = !!pending;
                     root.querySelector("#btn-supply-service").disabled = !!pending ||
                         !this.supplyServiceReady(metadata.serviceItems[this.serviceItem - 1]);
+                    root.querySelector("#btn-frost").disabled = !!pending || !this.frostServiceItem() ||
+                        !this.supplyServiceReady(metadata.serviceItems[this.frostServiceItem() - 1]);
                 }
             }
+            if (this.frostConfirmation && (!this.inspectionReady() || this.frostConfirmation.title !== title ||
+                Date.now() >= this.frostConfirmation.expires)) this.frostConfirmation = null;
+            root.querySelector("#btn-frost").textContent = this.frostConfirmation
+                ? "CONFIRM DE-ICE / BRUSH OFF" : "DE-ICE / BRUSH OFF AIRFRAME";
+            if (this.frostConfirmation)
+                root.querySelector("#frost-status").textContent =
+                    "CONFIRM AIRFRAME DE-ICE / BRUSH OFF. ONLY MODELED FROST CHANGES; ENDS THE COLD-SOAK SETTLING WINDOW.";
+            const coldSoak = read("L:Lovis_ColdSoak_Status");
+            const ambientNow = this.readServiceNumber("AMBIENT TEMPERATURE", "celsius");
+            const ambientText = ambientNow === null ? "AMBIENT UNAVAILABLE" : "AMBIENT " + ambientNow.toFixed(1) + " C";
+            root.querySelector("#coldsoak-status").textContent = ambientText + " - " + (
+                coldSoak === 1 ? "SIM WEATHER STILL SETTLING; ENGINE TEMPERATURES AND COLD-SOAK FOLLOWING IT. WAIT BEFORE STARTING." :
+                coldSoak === 2 ? "AMBIENT STEADY; OVERNIGHT COLD-SOAK APPLIED." :
+                coldSoak === 0 ? "COLD-SOAK SETTLING WINDOW CLOSED." : "COLD-SOAK STATUS UNAVAILABLE.");
             if (this.supplyConfirmation && (!this.inspectionReady() || this.supplyConfirmation.title !== title ||
                 Date.now() >= this.supplyConfirmation.expires)) this.supplyConfirmation = null;
             root.querySelector("#btn-supply-service").textContent = this.supplyConfirmation
@@ -2346,7 +2399,9 @@
                             h("button", { id: "btn-oxygen", class: "lovis-stamp-btn" }, "REFILL BOTH CREW OXYGEN BANKS")
                         ),
                         h("div", { class: "lovis-stamp-box" },
-                            h("div", { class: "lovis-sec-hdr" }, "ENGINE PREHEAT"),
+                            h("div", { class: "lovis-sec-hdr" }, "COLD WEATHER OPS"),
+                            h("div", { id: "coldsoak-status", class: "lovis-note" }, "COLD-SOAK STATUS UNAVAILABLE."),
+                            h("div", { class: "lovis-sub-hdr" }, "ENGINE PREHEAT"),
                             h("div", { class: "lovis-note" }, "EXTERNAL HEAT TO 30 C; ALREADY WARM ENGINES ARE NOT COOLED."),
                             h("div", { class: "lovis-note" }, "30 C IS A SERVICE TARGET, NOT A VERIFIED STARTING MINIMUM."),
                             h("div", { class: "lovis-note" }, "DISCONNECT BEFORE STARTING; NO STARTER INTERLOCK IS PROVIDED."),
@@ -2359,7 +2414,11 @@
                                 h("button", { id: "btn-preheat", class: "lovis-stamp-btn" }, "REQUEST ENGINE PREHEAT")
                             ),
                             h("div", { id: "preheat-status", class: "lovis-note" }, "PREHEAT STATUS UNAVAILABLE."),
-                            h("div", { id: "preheat-temperatures", class: "lovis-note" }, "ENGINE TEMPERATURES UNAVAILABLE.")
+                            h("div", { id: "preheat-temperatures", class: "lovis-note" }, "ENGINE TEMPERATURES UNAVAILABLE."),
+                            h("div", { class: "lovis-sub-hdr" }, "AIRFRAME FROST / SNOW"),
+                            h("div", { class: "lovis-note" }, "CLEARS THE MODELED FROST / SNOW ONLY; NATIVE MSFS WING AND WINDSHIELD ICE IS NOT REMOVED. ALSO ENDS THE COLD-SOAK SETTLING WINDOW."),
+                            h("div", { id: "frost-status", class: "lovis-note" }, "FROST STATUS UNAVAILABLE."),
+                            h("button", { id: "btn-frost", class: "lovis-stamp-btn" }, "DE-ICE / BRUSH OFF AIRFRAME")
                         )
                         ),
                         h("div", { id: "planning-balance-page", class: "lovis-planning-page", hidden: true },
