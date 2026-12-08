@@ -2940,7 +2940,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 ],
                 icing: () => [
                     ["Ambient temperature", shared("AMBIENT TEMPERATURE", "Celsius", v => number(v, 1, " C"))],
-                    ["Relative humidity", shared("AMBIENT RELATIVE HUMIDITY", "percent", v => number(v, 1, "%"))],
+                    ["Humidity (estimated from cloud/precip/visibility)", shared("L:Lovis_Humidity_Est", "number", v => number(v, 0, "%"))],
                     ["Exterior preheater connected", shared("L:Lovis_Preheat_Connected", "bool", flag)],
                     ["SHIP cold voltage drop", shared("L:Lovis_Cold_Ship_Battery_Drop", "volts", v => number(v, 2, " V"))],
                     ["Hydraulic fluid temperature (modeled)", shared("L:Lovis_Hyd_Fluid_Temp_C", "number", v => number(v, 1, " C"))],

@@ -53,6 +53,12 @@ $fields = @(
     @('indicated_altitude_feet', 'INDICATED ALTITUDE', 'feet'),
     @('indicated_airspeed_mph', 'AIRSPEED INDICATED', 'mph'),
     @('ambient_temperature_celsius', 'AMBIENT TEMPERATURE', 'celsius'),
+    @('ambient_visibility_meters', 'AMBIENT VISIBILITY', 'meters'),
+    @('ambient_in_cloud', 'AMBIENT IN CLOUD', 'bool'),
+    @('ambient_precip_state', 'AMBIENT PRECIP STATE', 'mask'),
+    @('airframe_frost_pct', 'L:Lovis_Airframe_Frost', 'number'),
+    @('ship_battery_temp_celsius', 'L:Lovis_Ship_Battery_Temp_C', 'number'),
+    @('ship_battery_freeze_celsius', 'L:Lovis_Ship_Battery_Freeze_C', 'number'),
     @('ambient_pressure_inhg', 'AMBIENT PRESSURE', 'inHg'),
     @('manifold_selector', 'L:DC3_manifold_gauge_select', 'number'),
     @('preheat_status', 'L:Lovis_Preheat_Status', 'number'),
@@ -227,6 +233,11 @@ foreach ($engine in 1,2) {
     $fields += ,@("engine${engine}_carb_celsius", "RECIP CARBURETOR TEMPERATURE:$engine", 'celsius')
     $fields += ,@("engine${engine}_oil_pressure_psi", "ENG OIL PRESSURE:$engine", 'psi')
     $fields += ,@("engine${engine}_oil_celsius", "ENG OIL TEMPERATURE:$engine", 'celsius')
+    $fields += ,@("engine${engine}_oil_congeal_pct", "L:Lovis_Eng${engine}_Oil_Congeal", 'number')
+    $fields += ,@("engine${engine}_intake_ice_pct", "L:Lovis_Eng${engine}_Intake_Ice", 'number')
+    $fields += ,@("engine${engine}_fuel_ice_pct", "L:Lovis_Eng${engine}_Fuel_Ice", 'number')
+    $fields += ,@("engine${engine}_cold_power_factor", "L:Lovis_Eng${engine}_Power_Factor", 'number')
+    $fields += ,@("engine${engine}_low_cht_seconds", "L:Lovis_Eng${engine}_LowCht_Seconds", 'number')
     $fields += ,@("engine${engine}_native_cht_celsius", "ENG CYLINDER HEAD TEMPERATURE:$engine", 'celsius')
     $fields += ,@("engine${engine}_prop_lever_pct", "GENERAL ENG PROPELLER LEVER POSITION:$engine", 'percent')
     $fields += ,@("engine${engine}_prop_beta_radians", "PROP BETA:$engine", 'radians')

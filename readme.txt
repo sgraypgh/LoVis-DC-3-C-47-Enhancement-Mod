@@ -277,7 +277,7 @@ C-47 cabin heating and normal cold-weather candidate - December 6, 2026
   restriction command/native valve position, SHIP cold drop and both MP
   line moisture/sensed readings, alongside the existing de-ice readbacks.
   These are read-only. The existing MP moisture model is retained: running
-  engine, ambient at/below 5 C, humidity at/above 75%, MP below 25 inHg,
+  engine, ambient at/below 5 C, estimated humidity at/above 75%, MP below 25 inHg,
   approximately 15 minutes to full moisture; BLEED LINES clears it in
   five seconds, whereas BLEED INSTRUMENTS does not clear the engine lines.
   Warm ambient at/above 10 C clears moisture gradually over ten minutes.
@@ -475,7 +475,7 @@ and Retrofit remain unverified; this is not a cold-start performance test.
 Manifold sense-line moisture candidate (limited ground validation):
 Cold, humid, low-manifold-pressure operation can gradually increase a
 per-engine indication lag. The model assumes buildup over 15 minutes at
-5 C or colder, at least 75% relative humidity, with the engine running below
+5 C or colder, at least 75% estimated humidity (L:Lovis_Humidity_Est), with the engine running below
 25 inHg; these are simulation assumptions, not measured DC-3 limits.
 BLEED ENG LINES clears the accumulated moisture over about five seconds.
 At 10 C or warmer with the engine running, it also gradually dries over
@@ -830,7 +830,7 @@ provisional simulator assumptions, not maintenance limits or documented lives:
 - Main/tail tread loses 0.2/0.12 percentage point per ground nautical mile,
   multiplied by (1 + applicable brake percent / 50), plus 0.25/0.1 point per
   observed landing. Tread below 25% displays CHECK; no blowout is applied.
-- Water estimate gains 0.5 mL/hour times relative humidity fraction times
+- Water estimate gains 0.5 mL/hour times estimated humidity fraction times
   tank headspace fraction. Observed positive fuel additions add 0.1 mL water
   and 0.02 mL sediment per gallon; initial/restored fuel is not a refuel.
   Running engines transfer proportional estimates from their selected tank
@@ -4358,7 +4358,7 @@ Target Systems : GAUGE_ndl_carbtemp, GAUGE_ndl_carbtemp2 (CAT),
   - The candidate uses each engine's native carburetor air temperature as an
     approximate icing-risk proxy, together with moisture and manifold pressure.
     At 15°C or below, ice accumulates at 0.45%/sec in cloud, rain or snow
-    below 25" Hg, or at 0.20%/sec above 65% humidity below 23" Hg.
+    below 25" Hg, or at 0.20%/sec above 65% estimated humidity below 23" Hg.
     The no-precipitation mask is not treated as precipitation.
   - Progressive Power & Manifold Pressure Sag: Above 15% ice, induction throat
     restriction progressively reduces effective throttle and manifold pressure
@@ -4624,6 +4624,12 @@ session, and the troop-mask count resets to zero on load.
   - Parked at or below 0 C with humidity of 80 % or more, frost builds at
     20 %/h (x6 in precipitation). It melts at 60 %/h above +2 C. A cold,
     humid first load starts at 30 % (60 % wet).
+  - HUMIDITY ESTIMATE (2026-12-08): MSFS has no relative-humidity SimVar;
+    AMBIENT RELATIVE HUMIDITY is unrecognized and read 0, which silently
+    disabled frost, the humid carb-ice path, tank condensation and MP-line
+    moisture. The owner now publishes L:Lovis_Humidity_Est (assumption):
+    100 % in cloud, rain or snow; otherwise by visibility <1 km 100 %,
+    <5 km 90 %, <10 km 75 %, else 60 %. EFB Cold Weather shows it.
   - Taking off with 20 % or more is logged. Native structural ice is
     unchanged; the frost value is advisory and shown in EFB diagnostics.
   - Shop service AIRFRAME FROST / SNOW: DE-ICE / BRUSH OFF clears it.

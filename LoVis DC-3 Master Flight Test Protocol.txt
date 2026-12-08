@@ -4209,6 +4209,13 @@ the pump result. Capture fresh, attributable diagnostics before drawing conclusi
       spin-up. After start, record oil temperature rise, congeal decay and
       the 95 C ceiling. Repeat with failure effects for Engines OFF: oil
       temperature should stay native.
+      2026-12-08 live (C-47 NATS Classic, parked, CART, read-only): -17.0 C,
+      in cloud, snow (precip 8), oil -11.1 C both, congeal 4.08 % both and
+      rising (~1 %/min parked; state was seeded before the cold was set, so
+      a cold first load at -17 C would start near 19 %), SHIP battery 4.9 C
+      lagging ambient, freeze point -57 C at 100 %. Frost read 0 %: defect,
+      AMBIENT RELATIVE HUMIDITY does not exist in MSFS (SimConnect exception
+      7) and read 0. Fixed with L:Lovis_Humidity_Est; needs deploy + reload.
     - Frost: parked at or below 0 C with high humidity, confirm Airframe
       frost rises and the takeoff log entry appears at 20 % or more. Clear
       it with AIRFRAME FROST / SNOW: DE-ICE / BRUSH OFF.

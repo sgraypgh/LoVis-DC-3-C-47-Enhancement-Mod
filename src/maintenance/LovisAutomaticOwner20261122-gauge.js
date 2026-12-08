@@ -854,6 +854,17 @@ class LovisPersistence extends BaseInstrument {
         this._automaticOwner.set("L:Lovis_Battery_Charge_Pct", "number", charge);
     }
 
+    // MSFS exposes no relative-humidity SimVar (AMBIENT RELATIVE HUMIDITY is unrecognized and reads 0).
+    // Assumption: saturated in cloud or rain/snow; otherwise fog/mist visibility implies high humidity.
+    estimatedHumidity() {
+        const owner = this._automaticOwner;
+        if (owner.get("AMBIENT IN CLOUD", "bool") || (owner.get("AMBIENT PRECIP STATE", "mask") & (4 | 8)) !== 0)
+            return 100;
+        const visibility = owner.get("AMBIENT VISIBILITY", "meters");
+        if (!Number.isFinite(visibility) || visibility <= 0) return 60;
+        return visibility < 1000 ? 100 : visibility < 5000 ? 90 : visibility < 10000 ? 75 : 60;
+    }
+
     updateCarbIce(name, temperature, manifoldPressure, visibleMoist, humidity, dt) {
         if (!Number.isFinite(temperature)) throw new Error("Invalid carburetor temperature: " + name);
         if (temperature > 15) {
@@ -962,7 +973,8 @@ class LovisPersistence extends BaseInstrument {
         let sc2 = this._automaticOwner.get("L:C47_supercharger_eng2", "bool");
         let inCloud = this._automaticOwner.get("AMBIENT IN CLOUD", "bool");
         let precip = this._automaticOwner.get("AMBIENT PRECIP STATE", "mask");
-        let humidity = this._automaticOwner.get("AMBIENT RELATIVE HUMIDITY", "percent");
+        let humidity = this.estimatedHumidity();
+        this._automaticOwner.set("L:Lovis_Humidity_Est", "number", humidity);
         let oilT1 = this._automaticOwner.get("ENG OIL TEMPERATURE:1", "Celsius");
         let oilT2 = this._automaticOwner.get("ENG OIL TEMPERATURE:2", "Celsius");
         let cht1 = this._automaticOwner.get("ENG CYLINDER HEAD TEMPERATURE:1", "Celsius");
@@ -1468,7 +1480,7 @@ class LovisPersistence extends BaseInstrument {
 
         const tanks = [["Center", "CENTER"], ["LeftMain", "LEFT MAIN"],
             ["RightMain", "RIGHT MAIN"], ["Center2", "CENTER2"]];
-        const humidity = read("AMBIENT RELATIVE HUMIDITY", "percent", 0, 100) / 100;
+        const humidity = this.estimatedHumidity() / 100;
         const quantities = tanks.map(([_key, name]) => read("FUEL TANK " + name + " QUANTITY", "gallons"));
         tanks.forEach(([key, name], index) => {
             const capacity = read("FUEL TANK " + name + " CAPACITY", "gallons");

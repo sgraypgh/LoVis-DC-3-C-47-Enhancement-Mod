@@ -813,8 +813,8 @@ test("fuel estimates conserve selected-tank contamination and never count initia
     values.set("A:FUEL TANK CENTER QUANTITY",100);
     values.set("A:FUEL TANK CENTER CAPACITY",200);
     instrument.updateExtendedMaintenance(1);
-    assert.equal(values.get("L:Lovis_Fuel_Center_Water_Ml"),0);
-    values.set("A:AMBIENT RELATIVE HUMIDITY",100);
+    assert.ok(values.get("L:Lovis_Fuel_Center_Water_Ml")<1e-4);
+    values.set("A:AMBIENT IN CLOUD",1);
     values.set("L:Lovis_Fuel_Center_Water_Ml",10);
     values.set("L:Lovis_Fuel_Center_Sediment_Ml",5);
     values.set("A:GENERAL ENG COMBUSTION:1",1);
@@ -826,11 +826,11 @@ test("fuel estimates conserve selected-tank contamination and never count initia
     assert.equal(values.get("L:Lovis_Fuel_Center_Water_Ml")+values.get("L:Lovis_Fuel_Strainer1_Water_Ml"),10.25);
     assert.equal(values.get("L:Lovis_Fuel_Strainer2_Water_Ml"),0);
     const prior=values.get("L:Lovis_Fuel_Center_Water_Ml");
-    values.set("A:AMBIENT RELATIVE HUMIDITY",0);
+    values.set("A:AMBIENT IN CLOUD",0);
     values.set("A:ENG FUEL FLOW GPH:1",0);
     values.set("A:FUEL TANK CENTER QUANTITY",150);
     instrument.updateExtendedMaintenance(1);
-    assert.equal(values.get("L:Lovis_Fuel_Center_Water_Ml"),prior+5);
+    assert.ok(Math.abs(values.get("L:Lovis_Fuel_Center_Water_Ml")-(prior+5))<1e-4);
     assert.equal(values.get("A:FUEL TANK CENTER QUANTITY"),150);
 });
 
@@ -1131,7 +1131,7 @@ test("cold humid manifold lines respond slowly and engine-line bleed clears mois
         const code = templateCode("Lovis_Manifold_Line_Moisture", engine);
         const values = new Map([
             ["E:SIMULATION TIME", 100], ["L:DC3_manifold_gauge_select", 3],
-            ["A:AMBIENT TEMPERATURE", -10], ["A:AMBIENT RELATIVE HUMIDITY", 60],
+            ["A:AMBIENT TEMPERATURE", -10], ["L:Lovis_Humidity_Est", 60],
             [`A:GENERAL ENG COMBUSTION:${engine}`, 1],
             [`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 20]
         ]);
@@ -1144,7 +1144,7 @@ test("cold humid manifold lines respond slowly and engine-line bleed clears mois
         tick(1);
         tick(900);
         assert.equal(values.get(`L:1:Lovis_MP${engine}_Moisture`), 0);
-        values.set("A:AMBIENT RELATIVE HUMIDITY", 80);
+        values.set("L:Lovis_Humidity_Est", 80);
         tick(900);
         assert.ok(values.get(`L:1:Lovis_MP${engine}_Moisture`) > 0.99);
         values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 30);
@@ -7765,10 +7765,10 @@ test("carb-temperature wear follows measured temperature at high power, not heat
 });
 
 test("carb icing distinguishes dry precipitation state from rain, snow, and cloud", () => {
-    for (const [precip, cloud, humidity, expected] of [
+    for (const [precip, cloud, visibility, expected] of [
         [0, 0, 0, 0],
-        [2, 0, 0, 0],
-        [2, 0, 80, 2],
+        [2, 0, 20000, 0],
+        [2, 0, 3000, 2],
         [4, 0, 0, 4.5],
         [8, 0, 0, 4.5],
         [6, 0, 0, 4.5],
@@ -7780,7 +7780,7 @@ test("carb icing distinguishes dry precipitation state from rain, snow, and clou
         values.set("A:AMBIENT TEMPERATURE", 15);
         values.set("A:AMBIENT PRECIP STATE", precip);
         values.set("A:AMBIENT IN CLOUD", cloud);
-        values.set("A:AMBIENT RELATIVE HUMIDITY", humidity);
+        values.set("A:AMBIENT VISIBILITY", visibility);
         for (const engine of [1, 2]) {
             values.set(`A:GENERAL ENG COMBUSTION:${engine}`, 1);
             values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 20);
@@ -7788,9 +7788,30 @@ test("carb icing distinguishes dry precipitation state from rain, snow, and clou
         instrument.evaluateWearAndBathtub(10);
         for (const engine of [1, 2]) {
             assert.equal(values.get(`L:Lovis_Carb_Ice_${engine}`), expected,
-                `engine ${engine}, precipitation ${precip}, cloud ${cloud}, humidity ${humidity}`);
+                `engine ${engine}, precipitation ${precip}, cloud ${cloud}, visibility ${visibility}`);
         }
     }
+});
+
+test("humidity is estimated from weather because MSFS has no relative-humidity SimVar", () => {
+    const { values, instrument } = fixture();
+    values.set("A:AMBIENT RELATIVE HUMIDITY", 0);
+    for (const [cloud, precip, visibility, expected] of [
+        [0, 2, 0, 60], [0, 2, 20000, 60], [0, 2, 8000, 75], [0, 2, 3000, 90], [0, 2, 500, 100],
+        [1, 2, 20000, 100], [0, 8, 138600, 100], [0, 4, 138600, 100]
+    ]) {
+        values.set("A:AMBIENT IN CLOUD", cloud);
+        values.set("A:AMBIENT PRECIP STATE", precip);
+        values.set("A:AMBIENT VISIBILITY", visibility);
+        assert.equal(instrument.estimatedHumidity(), expected, `cloud ${cloud}, precip ${precip}, vis ${visibility}`);
+    }
+    // Live 2026-12-08 ramp: -17 C, in cloud, snowing, parked cold: frost must seed and be published.
+    const ramp = fixture();
+    for (const [name, value] of [["AMBIENT TEMPERATURE", -17], ["AMBIENT IN CLOUD", 1], ["AMBIENT PRECIP STATE", 8],
+        ["AMBIENT VISIBILITY", 138600], ["SIM ON GROUND", 1]]) ramp.values.set("A:" + name, value);
+    ramp.instrument.evaluateWearAndBathtub(1);
+    assert.equal(ramp.values.get("L:Lovis_Humidity_Est"), 100);
+    assert.ok(ramp.values.get("L:Lovis_Airframe_Frost") >= 60);
 });
 
 test("dry conditions preserve existing ice while carb heat clears a running engine", () => {

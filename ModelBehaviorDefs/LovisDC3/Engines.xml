@@ -166,7 +166,7 @@
                     } els{
                         (A:GENERAL ENG COMBUSTION:#ID#, bool) if{
                             (A:AMBIENT TEMPERATURE, celsius) 5 &lt;=
-                            (A:AMBIENT RELATIVE HUMIDITY, percent) 75 &gt;= and
+                            (L:Lovis_Humidity_Est, number) 75 &gt;= and
                             (A:RECIP ENG MANIFOLD PRESSURE:#ID#, inHg) 25 &lt; and if{
                                 l1 l0 900 / + 1 min sp1
                             } els{
