@@ -27,11 +27,11 @@ const controlLockCode=restraintsInstalled+" if{ 0 (&gt;K:AILERON_SET) 0 (&gt;K:E
 // are the inboard wheel rims at neutral elevator/aileron animation frames (the rest pose sits ~0.1 m
 // forward), measured from the cockpit model's HANDLING_YOKE_Lever_StickLR meshes, so they are per side.
 const restraintPoints={
-    aileron:{lon:-31.2, lat:20.7, vert:-1.82},
+    aileron:{lon:-31.2, lat:20.7, vert:-2.153, pitch:20},
     elevator:{lon:-64.0, lat:1.6, vert:2.0},
     rudder:{lon:-64.75, lat:0, vert:4.6},
-    pitot:{upper:{lon:-6.1, lat:0, vert:-4.8}, lower:{lon:-5.8, lat:0, vert:-5.5}},
-    yoke:{pilot:{lon:-6.222, lat:0.804, vert:1.23}, copilot:{lon:-6.229, lat:-0.869, vert:1.26}}
+    pitot:{upper:{lon:-5.6, lat:0, vert:-4.8}, lower:{lon:-5.633, lat:0, vert:-5.5}},
+    yoke:{pilot:{lon:-6.222, lat:0.804, vert:1.063}, copilot:{lon:-6.229, lat:-0.869, vert:1.093}}
 };
 const streamerTexture="LOVIS_REMOVE_BEFORE_FLIGHT_ALB.PNG";
 function half(value) {
@@ -102,6 +102,7 @@ function build(engineConfig, flightConfig) {
         for (const face of [[0,4,6,2],[1,3,7,5],[0,1,5,4],[2,6,7,3],[0,2,3,1],[4,5,7,6]])
             quad(target,face.map(index => points[index]));
     }
+    const boxShape = box;
     function tube(target, points, radius, segments = 12, ribbed = false) {
         let previousU;
         const rings = points.map((point,index) => {
@@ -240,9 +241,13 @@ function build(engineConfig, flightConfig) {
         }
     }
     // Padded channel clamped across the trailing edge and hinge gap; vertical=true for the rudder.
-    function gustLock(name,trailingEdge,vertical){
+    // pitch (degrees) raises the forward end of the jaws about the trailing-edge point.
+    function gustLock(name,trailingEdge,vertical,pitch=0){
         const pad=mesh(name,5,2), hardware=mesh(name+"_hardware",3,2);
         const [x,y,z]=trailingEdge, gap=0.16, thick=0.04, span=0.32, depth=0.62, mid=z+depth/2-0.08;
+        const angle=pitch*Math.PI/180, c=Math.cos(angle), s=Math.sin(angle);
+        const tilt=([px,py,pz])=>[px,y+(py-y)*c+(pz-z)*s,z-(py-y)*s+(pz-z)*c];
+        const box=(target,center,size)=>boxShape(target,center,size,tilt);
         for(const sign of [-1,1]){
             const offset=sign*(gap/2+thick/2);
             box(pad,vertical?[x+offset,y,mid]:[x,y+offset,mid],vertical?[thick,span,depth]:[span,thick,depth]);
@@ -254,7 +259,7 @@ function build(engineConfig, flightConfig) {
     }
     for(const side of [-1,1]){
         const label=side<0?"left":"right", p=restraintPoints;
-        gustLock("Gust_lock_aileron_"+label,aircraftPoint({...p.aileron,lat:side*p.aileron.lat}),false);
+        gustLock("Gust_lock_aileron_"+label,aircraftPoint({...p.aileron,lat:side*p.aileron.lat}),false,p.aileron.pitch);
         gustLock("Gust_lock_elevator_"+label,aircraftPoint({...p.elevator,lat:side*p.elevator.lat}),false);
     }
     for(const [label,sign] of [["upper",1],["lower",-1]]){

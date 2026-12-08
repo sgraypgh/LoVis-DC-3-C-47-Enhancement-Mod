@@ -5,7 +5,11 @@ DECEMBER 7 PILOT DECISIONS AND CONFIRMATIONS
 - Confirmed live: heater-lamp brightness; oxygen control animations,
   emergency flow and refill; EFB PREVIOUS/NEXT item buttons, fault ON/OFF
   buttons, UTC log times and oxygen rows; RANDOM cart session reset; W&B
-  over-limit rejection and fuel Apply.
+  over-limit rejection and fuel Apply. Later the same day: de-icer boot
+  valve lever direction and DEICING / BOOT lettering; windshield de-icer
+  pump and primer tooltips; heater and oxygen tooltip values; EFB
+  maintenance pages (Shop/Settings fault-effect toggles, extended
+  servicing, component inspect/overhaul, boot wear, hours/cycles).
 - Awaiting suitable weather: natural carb-ice recovery and prop-ice removal.
 - Limits adopted: gear extended 160 mph (unchanged); propeller overspeed
   wear after more than 30 s above 2,750 RPM; CHT 232 C continuous / 260 C
@@ -35,18 +39,21 @@ DECEMBER 7 PILOT DECISIONS AND CONFIRMATIONS
   wheel rims at neutral controls (about 0.1 m aft of the model rest pose).
   A fifth round moved the upper pitot cover 0.3 ft forward onto its tip,
   lowered the aileron locks 0.45 ft onto the trailing edge and widened the
-  bungee hooks so they wrap the rim; these need a live check.
+  bungee hooks so they wrap the rim. A sixth round moved the upper pitot
+  cover a further 6 in forward and the lower 2 in forward, dropped both
+  bungee anchors 2 in, and lowered the aileron locks 4 in with their forward
+  ends pitched up 20 deg to follow the wing; these need a live check.
 - Not planned: prop-sync beat audio, extra blower/backfire/pump sounds,
   CART tied to airport services, oil-cooler shutters (not fitted). Period
   radios/navigation on hold. Period cockpit lighting is covered by the
   Duckworks lighting rework. No inverter is modeled; windshield and prop
   de-ice switches are Duckworks controls.
-- Dual pitot heat and boot valve (built, awaiting live check): PITOT HEATER
+- Dual pitot heat and boot valve (built; boot valve confirmed live): PITOT HEATER
   FORWARD (native, pilot ASI) and AFT (former airframe de-ice switch, XML
   circuit 59, copilot ASI with modeled AFT-head icing), 3.5 A each. The
   former crossfeed lever is the DE-ICER BOOT VALVE (native structural de-ice)
-  with its original FUEL / CROSSFEED plate relettered DEICING / BOOT; lever
-  direction and lettering need checking.
+  with its original FUEL / CROSSFEED plate relettered DEICING / BOOT. Pitot
+  heater ammeter draw and copilot ASI tracking still need a live check.
 - Approved, not yet started: cold-weather batch (cold-soak starts, oil-cooler
   congealing, pre-takeoff airframe frost/ice, intake ice, pitot icing after
   native review, fuel icing, low CHT in long cold descents, frozen-battery
