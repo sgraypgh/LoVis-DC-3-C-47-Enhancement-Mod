@@ -367,6 +367,16 @@ test("restraints install five external gust locks, a yoke bungee and two pitot c
     detach(embedded);
     assert.deepEqual({images:embedded.images.length,textures:embedded.textures.length},before);
 });
+test("every committed cockpit model embeds the shared preheater and restraint meshes",()=>{
+    for(const [directory,name] of [["PaxLeftDoor","dc3PAXL"],["Cargo","dc3_Cargo"],["PaxCargo","dc3_PaxCargo"],
+        ["PaxRightDoor","dc3PAXR"],["PaxLeftDoorMOD","dc3PAXL"],["cargoMOD","dc3_Cargo"],["PaxCargoMOD","dc3_PaxCargo"]]) {
+        const embedded=JSON.parse(fs.readFileSync(path.join(aircraft,"model."+directory,name+"_interior_LOD00.gltf"),"utf8"));
+        assert.ok(embedded.buffers.some(buffer=>/model\.Preheater[\\/]LovisPreheater\.bin$/.test(buffer.uri)),directory+" preheater buffer");
+        const nodes=new Set(embedded.nodes.map(node=>node.name));
+        for(const required of ["Lovis_Restraint_Equipment","Gust_lock_aileron_left","Pitot_cover_upper","Yoke_bungee_hooks"])
+            assert.ok(nodes.has(required),directory+" is missing "+required);
+    }
+});
 test("restraint visibility and control locks act only while restrained on the ground",()=>{
     const {parse,Machine}=require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
     const show=parse(restraintVisibility.replace(/&lt;/g,"<")), hold=parse(controlLockCode.replace(/&gt;/g,">"));
