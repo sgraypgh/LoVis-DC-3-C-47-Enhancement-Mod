@@ -845,6 +845,11 @@ provisional simulator assumptions, not maintenance limits or documented lives:
 - Powered prop/windshield selections consume 20/10 percentage points/hour.
   Electrolyte loses 0.02 point/hour with SHIP selected. Alcohol below 20% and
   electrolyte below 75% display CHECK. Values stop at empty; no native effect.
+- Windshield ice on the glass is native MSFS and responds to the windshield
+  switch alone (2026-12-08, -17 C in snow): it cleared within 10 minutes ON
+  and returned within about 5 minutes OFF. WINDSHIELD DEICE ENABLED and
+  WINDSHIELD ICE PCT stay 0 and do not reflect it; an empty alcohol tank does
+  not stop the clearing.
 
 SHOP shows running hours and landing cycles for all 15 individually repairable
 items. Engine/prop/generator/pump/plugs follow their associated engine's

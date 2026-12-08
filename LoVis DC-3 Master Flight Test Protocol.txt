@@ -4250,7 +4250,7 @@ the pump result. Capture fresh, attributable diagnostics before drawing conclusi
       next cold load.
     - Frost: parked at or below 0 C with high humidity, confirm Airframe
       frost rises and the takeoff log entry appears at 20 % or more. Clear
-      it with AIRFRAME FROST / SNOW: DE-ICE / BRUSH OFF.
+      it with EFB COLD WEATHER OPS: DE-ICE / BRUSH OFF AIRFRAME.
       2026-12-08 live (-17 C, snow, both engines idling): native STRUCTURAL
       ICE PCT read 84.7 % and ice was visible on the windshield, but native
       WINDSHIELD ICE PCT read 0 and, with WINDSHIELD DEICE SWITCH on,
@@ -4260,12 +4260,20 @@ the pump result. Capture fresh, attributable diagnostics before drawing conclusi
       advisory value. Native structural ice builds 4x faster than Duckworks
       because LoVis keeps icing_scalar 4 from the merged Icing add-on; this
       is retained (pilot decision 2026-12-08).
-      NEXT: with ice on the glass, the pilot toggles the windshield switch
-      OFF/ON. Read the switch, WINDSHIELD DEICE ENABLED, WINDSHIELD ICE PCT
-      and STRUCTURAL ICE PCT before and after, and watch the glass for 2
-      minutes. If ENABLED stays 0 or the glass does not change, native
-      windshield de-ice cannot clear the visual; report it, don't add a
-      substitute.
+      Windshield toggle, 2026-12-08 live (C-47 Classic, parked, -17 C,
+      snow): switch ON at 10:58 with ice visible. The glass cleared within
+      10 minutes (fully clear before 11:08). WINDSHIELD DEICE ENABLED and
+      WINDSHIELD ICE PCT stayed 0 throughout, while STRUCTURAL ICE PCT rose
+      from 63 % to 100 %. LoVis alcohol drew about 0.17 %/min (10 %/h) and
+      stopped at 97.1 % when switched OFF at 11:08. With the switch OFF the
+      glass was fully iced again within about 5 minutes. PASS: the native
+      switch drives the windshield ice visual directly; the related SimVars
+      do not report it. No substitute needed. LoVis has no native alcohol
+      effect, so an empty tank does not stop the clearing (not checked live).
+      Settling seed (installed 180 s build): congeal reached 18.2 % and
+      battery -14.1 C at -17 C ambient; native oil and CHT still read
+      -12.5 C. Commit 27b264c sets native oil/CHT to ambient during the
+      window and adds the EFB settling status; validate on the next load.
     - Intake ice: in cloud between -15 C and 0 C with carb heat cold, record
       Induction ice, Power factor, MP and RPM. Apply carb heat; confirm
       recovery once carburetor air exceeds +5 C.
