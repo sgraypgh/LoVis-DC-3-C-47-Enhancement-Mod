@@ -254,9 +254,9 @@ BOOT MAINTENANCE / EFB LAYOUT CHECK - 2026-12-07
   OVERHAUL ENGINES must not reset boots. No assistant-operated live service.
 
 EFB / RESTRAINT FEEDBACK CHECK - 2026-12-08 (pilot-operated)
-- 2026-12-08: pilot accepted the gust locks (aileron, elevator, rudder) and
-  the removal of SIGN PREFLIGHT / INSPECT-SAMPLE. Remaining here: upper
-  pitot cover after its 2 in move, yoke bungee hooks and the troop button.
+- 2026-12-08: pilot accepted the gust locks (aileron, elevator, rudder),
+  the removal of SIGN PREFLIGHT / INSPECT-SAMPLE, both pitot covers, the
+  yoke bungee and the FLIGHT-tab troop oxygen button. Section complete.
 - FLIGHT tab: C-47 TROOP OXYGEN box; one ALL TROOPS ON/OFF OXYGEN button
   shows all 28 on the copilot bank with flow; NOT FITTED on other cabins.
   Line Servicing oxygen grid no longer has a troop row.
