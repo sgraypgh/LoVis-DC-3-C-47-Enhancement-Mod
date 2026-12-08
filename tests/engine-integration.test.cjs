@@ -863,41 +863,37 @@ test("boot condition tracks only powered selected use and never changes de-icing
     assert.throws(()=>instrument.updateDeiceBootMaintenance(-1),/invalid_deice_boot/);
 });
 
-test("boot replacement is explicit, guarded and isolated from routine service and overhaul", () => {
+test("de-icing boots renew only with the 100-hour inspection or airframe overhaul", () => {
     const {instrument,values}=fixture();
+    instrument._automaticOwner.meta.maintenanceItems=require("../src/maintenance/programs-template.json").metadata.maintenanceItems;
     for(const [name,value] of [["SIM ON GROUND",1],["BRAKE PARKING INDICATOR",1],
         ["MOTION SIMULATION",1],["GENERAL ENG RPM:1",0],["GENERAL ENG RPM:2",0]])
         values.set("A:"+name,value);
-    values.set("L:Lovis_Wear_Boots_Health",40);
-    values.set("L:Lovis_Boots_Operating_Hours",120);
-    for(const [name,value] of [["SIM ON GROUND",0],["BRAKE PARKING INDICATOR",0],
-        ["MOTION SIMULATION",0],["GROUND VELOCITY",0.5],["GENERAL ENG RPM:1",0.1],
-        ["GENERAL ENG COMBUSTION:2",1],["GENERAL ENG STARTER:1",1],
-        ["GENERAL ENG STARTER ACTIVE:2",1],["STRUCTURAL DEICE SWITCH",1]]){
-        const key="A:"+name,old=values.get(key)||0;
-        values.set(key,value);values.set("L:Lovis_Cmd_Replace_Boots",1);
-        instrument.checkCockpitActions(0);
-        assert.equal(values.get("L:Lovis_Boots_Service_Status"),-1,name);
-        assert.equal(values.get("L:Lovis_Wear_Boots_Health"),40);
-        assert.equal(values.get("L:Lovis_Cmd_Replace_Boots"),0);
-        values.set(key,old);
-    }
-    values.set("L:Lovis_Service_Aircraft",1);
-    values.set("L:Lovis_Cmd_Overhaul_Sys",1);
+    const wear=()=>{values.set("L:Lovis_Wear_Boots_Health",40);values.set("L:Lovis_Boots_Operating_Hours",120);};
+    wear();
+    values.set("L:Lovis_Cmd_Replace_Boots",1);
     instrument.checkCockpitActions(0);
     assert.equal(values.get("L:Lovis_Wear_Boots_Health"),40);
-    assert.equal(values.get("L:Lovis_Boots_Operating_Hours"),120);
-    values.set("L:Lovis_Service_Aircraft",0);
-    values.set("L:Lovis_Cmd_Replace_Boots",1);
+    for(const interval of [1,25,50]){
+        values.set("L:Lovis_Cmd_Inspection",interval);
+        instrument.checkCockpitActions(0);
+        assert.equal(values.get("L:Lovis_Inspection_Status"),1);
+        assert.equal(values.get("L:Lovis_Wear_Boots_Health"),40,String(interval));
+    }
+    values.set("L:Lovis_Cmd_Inspection",100);
     const oxygen=values.get("L:Lovis_Oxy1_Usable_L");
     instrument.checkCockpitActions(0);
-    assert.equal(values.get("L:Lovis_Boots_Service_Status"),1);
     assert.equal(values.get("L:Lovis_Wear_Boots_Health"),100);
     assert.equal(values.get("L:Lovis_Boots_Operating_Hours"),0);
     assert.equal(values.get("L:Lovis_Oxy1_Usable_L"),oxygen);
-    assert.ok(instrument.eventLog.some(line=>line.includes("DEICE BOOTS REPLACED")));
+    assert.ok(instrument.eventLog.some(line=>line.includes("DEICE BOOTS INSPECTED & RENEWED")));
+    wear();
+    values.set("L:Lovis_Cmd_Overhaul_Sys",1);
+    instrument.checkCockpitActions(0);
+    assert.equal(values.get("L:Lovis_Wear_Boots_Health"),100);
+    assert.equal(values.get("L:Lovis_Boots_Operating_Hours"),0);
+    assert.ok(instrument.eventLog.some(line=>line.includes("DEICE BOOTS RENEWED")));
 });
-
 test("oxygen tooltip values follow each control and distinguish civilian installations", () => {
     const {source} = oxygenFixture();
     const control = source.match(/<Template Name="Lovis_Crew_Oxygen_Control">([\s\S]*?)<\/Template>/)[1];

@@ -4640,7 +4640,8 @@ session, and the troop-mask count resets to zero on load.
     SHIP BATTERY: REPLACE clears it.
 
 * TROOP OXYGEN (C-47 ONLY)
-  - Line Servicing TROOP MASKS - / + selects 0-28 troops on masks. They draw
+  - FLIGHT tab C-47 TROOP OXYGEN button puts all 28 troops on masks or takes
+    them all off (one toggle; shows NOT FITTED on non-C-47 cabins). They draw
     from the copilot (bank 2) supply through automatic diluter-demand
     regulators when the bank 2 valve is open: each mask uses the crew AUTO-MIX
     flow, zero at 8,000 ft rising to full flow at 30,000 ft. When the bank
@@ -4737,7 +4738,7 @@ proof of actual boot inflation, counted distributor cycles or ice removal.
 Condition decreases by a provisional 0.5 percentage point per operating hour,
 bounded at zero. This is a simulator maintenance assumption, NOT a sourced
 rubber service life. There is no calendar aging, effectiveness reduction,
-new fault, squawk or automatic replacement.
+new fault or squawk. The EFB shows boot condition only (no use-hours line).
 
 * L:Lovis_Wear_Boots_Health / L:Lovis_Boots_Operating_Hours
   - Saved by the existing airframe owner, not a second local-storage record.
@@ -4745,15 +4746,15 @@ new fault, squawk or automatic replacement.
     verified, retain all existing fields and logs, and receive these defaults
     once. The next normal checkpoint writes schema v5 using the same slots
     and revision chain. Updated records require the updated runtime.
-* L:Lovis_Cmd_Replace_Boots
-  - EFB Shop Overhaul / REPLACE DE-ICING BOOTS requests explicit replacement.
-    Ground, parking brake, ground speed below 0.5 knots, motion enabled,
-    both engines/starters fully stopped and structural de-icing OFF required.
-  - Restores only boot condition to 100 and resets its use time to zero.
-    Logs BOOT SVC and immediately checkpoints through the existing owner.
-    Routine fluid servicing, inspection and generic airframe overhaul do not
-    reset the boots. Rejected requests do not change tracked condition.
-  - No installed records were edited or live replacements performed during
+* Boot renewal (no separate replace command)
+  - Real boots last roughly 7-10 years, so renewal is folded into scheduled
+    work: the 100-HR inspection logs "DEICE BOOTS INSPECTED & RENEWED" and
+    OVERHAUL AIRFRAME logs "DEICE BOOTS RENEWED". Both restore condition to
+    100 and reset use time to zero, under their normal parked-service gates,
+    and checkpoint through the existing owner.
+  - Fluid servicing, preflight, 25/50-HR inspections and OVERHAUL ENGINES do
+    not reset the boots. The former L:Lovis_Cmd_Replace_Boots is removed.
+  - No installed records were edited or live renewals performed during
     development; offline migration/service checks use synthetic archives.
 
 [Displayed on Manifold Selector Pos 2: BLEED INSTRUMENTS — Engines Page]
@@ -4934,16 +4935,21 @@ Open MSFS 2024 EFB Tablet (Tab) -> 'DC-3 Logbook':
 * Tab I  (Line Servicing) : View OIL1, OIL2, HYD, BAT, CO2, LAST LEG -> Click
                             'REPLENISH OIL, HYD & BATTERY' to service the
                             maintenance reserves, not the native reservoir
-* Tab II (Shop Overhaul)  : View component health %, estimated boot condition/
-                            operating hours & active squawks ->
-                            - 'REPLACE DE-ICING BOOTS': Separate logged replacement;
-                              fully stopped engines, brake ON, boots OFF
-                            - PREFLIGHT / 25/50/100-HR: Logged findings/sign-off;
-                              no repair or replenishment
+                            'SIGN PREFLIGHT' (preflight inspection box) is here
+                            - INSPECT / SAMPLE SELECTED ITEM: Log current
+                              estimates/findings only; nothing is serviced
+                            - SERVICE SELECTED ITEM: Perform the work (second
+                              click confirms); fuel drains affect only the
+                              selected sump/strainer
+* Tab II (Shop Overhaul)  : View component health %, estimated boot condition
+                            & active squawks ->
+                            - 25/50/100-HR: Logged findings/sign-off; no repair
+                              or replenishment, except 100-HR renews the boots
                             - INSPECT SELECTED ITEM: Log condition only
                             - OVERHAUL / REPAIR SELECTED ITEM: Confirm targeted work
                             - 'OVERHAUL ENGINES'  : Overhaul Eng/Prop/Gen & Plugs
                             - 'OVERHAUL AIRFRAME' : Overhaul Flap/Gear/Hyd/Vac/Brk
+                              and renew de-icing boots
 * Tab III (Continuous Log): View 250-entry flight, maintenance & squawk logbook,
                             filter by category, or click 'COPY LOG' to export
 ================================================================================

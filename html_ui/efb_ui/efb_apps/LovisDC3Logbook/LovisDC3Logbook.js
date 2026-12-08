@@ -779,7 +779,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
         ["avionics", "AVIONICS / AP", "Circuit power does not certify individual radio operation or warning-lamp rendering. Radio and decision heights are native inputs, not a corrected instrument calibration."],
         ["icing", "COLD WEATHER / ICING", "Cabin heat is the C-47 exhaust-shroud approximation, not the exterior preheater. Left exhaust heats the cabin; right exhaust heats the cockpit. Red warnings indicate a duct above 232 C with electrical supply, not heat ON. Spill valves divert both hot-air supplies. Fluid temperature and flow factor are bounded cold-hydraulic assumptions; compare native valve position and movement before accepting their effect. Manifold moisture is an indication-only model: BLEED LINES clears it; BLEED INSTRUMENTS does not. Carb ice is the LoVis model percentage. Wing, windshield, and prop de-ice switches are native states. De-icer pressure is a steady RPM-derived gauge estimate; the cockpit needle's cyclic pulse is not synchronized here. Neither the estimate nor switch state proves boot inflation or ice removal. Prop circuit power confirms electrical supply only, not prop ice removal."],
         ["weight", "WEIGHT / BALANCE", "These are native weight readbacks, not a loading planner or a center-of-gravity calculation."],
-        ["oxygen", "CREW OXYGEN", "C-47 Classic/Retrofit pilot/copilot oxygen only. Columns are pilot / copilot. Pilot has one isolated G-1; copilot uses the four-cylinder other-crew bank with its other outlets unused. AUTO-MIX OFF means pure oxygen on demand, NOT shutoff. Click regulator body for mask, AUTO-MIX lever for mixture, pipe valve for isolation, and lower knob for emergency continuous flow. Emergency flow uses oxygen even without a mask and is normally closed; 6 L/min is an assumption. Control animations need cockpit validation; no visible masks or animated pressure/flow gauges are modeled. Remaining supplies are saved with the airframe maintenance record. LINE SERVICING provides a separate logged refill: parked, engines stopped, brake set, both supply valves and emergency bypasses closed. Regulator controls still reset each session. Existing records without oxygen data start with full banks once; subsequent sessions restore quantities. Altitude enrichment and breathing cadence are assumptions, anchored to 4.75 man-hours per G-1 at 20,000 ft. No hypoxia effect/protection is implemented. Troop masks (0-28, EFB LINE SERVICING) draw from the copilot four-cylinder bank with diluter-demand flow above 8,000 ft; the count resets each session."]
+        ["oxygen", "CREW OXYGEN", "C-47 Classic/Retrofit pilot/copilot oxygen only. Columns are pilot / copilot. Pilot has one isolated G-1; copilot uses the four-cylinder other-crew bank with its other outlets unused. AUTO-MIX OFF means pure oxygen on demand, NOT shutoff. Click regulator body for mask, AUTO-MIX lever for mixture, pipe valve for isolation, and lower knob for emergency continuous flow. Emergency flow uses oxygen even without a mask and is normally closed; 6 L/min is an assumption. Control animations need cockpit validation; no visible masks or animated pressure/flow gauges are modeled. Remaining supplies are saved with the airframe maintenance record. LINE SERVICING provides a separate logged refill: parked, engines stopped, brake set, both supply valves and emergency bypasses closed. Regulator controls still reset each session. Existing records without oxygen data start with full banks once; subsequent sessions restore quantities. Altitude enrichment and breathing cadence are assumptions, anchored to 4.75 man-hours per G-1 at 20,000 ft. No hypoxia effect/protection is implemented. Troop oxygen (EFB FLIGHT tab, one ALL TROOPS ON/OFF toggle for 28 masks) draws from the copilot four-cylinder bank with diluter-demand flow above 8,000 ft; it resets to off each session."]
     ];
     const avionicsSystems = [["avionics", "GENERAL"], ["sperry", "SPERRY"]];
     const faultGroups = [
@@ -862,9 +862,6 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             this.gustLockRequestError = "";
             this.gustLockRequestPending = false;
             this.gustLockAwaiting = null;
-            this.bootRequestError = "";
-            this.bootRequestPending = false;
-            this.bootAwaiting = null;
             this.preheatRequestError = "";
             this.preheatRequestPending = false;
             this.preheatAwaiting = null;
@@ -994,10 +991,8 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 btn.onclick = () => this.selectAvionicsSystem(btn.dataset.system);
             });
             root.querySelector("#btn-service").onclick = () => this.requestMaintenance("L:Lovis_Service_Aircraft");
-            root.querySelector("#btn-boots").onclick = () => this.requestBootReplacement();
             root.querySelector("#btn-oxygen").onclick = () => this.requestOxygenRefill();
-            root.querySelector("#btn-troops-minus").onclick = () => this.adjustTroops(-1);
-            root.querySelector("#btn-troops-plus").onclick = () => this.adjustTroops(1);
+            root.querySelector("#btn-troops").onclick = () => this.toggleTroops();
             root.querySelector("#btn-gust-locks").onclick = () => this.requestGustLocks();
             for (const mode of [1, 2, 3]) {
                 root.querySelector("#preheat-mode-" + mode).onclick = () => {
@@ -1589,11 +1584,6 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             }
             return true;
         }
-        bootReplacementReady() {
-            if (!this.preheatReady() || this.readServiceNumber("MOTION SIMULATION", "bool") !== 1 ||
-                this.readServiceNumber("STRUCTURAL DEICE SWITCH", "bool") !== 0) return false;
-            return [1, 2].every(id => this.readServiceNumber("GENERAL ENG RPM:" + id, "rpm") === 0);
-        }
         inspectionReady() {
             return this.preheatReady() && this.readServiceNumber("MOTION SIMULATION", "bool") === 1 &&
                 [1, 2].every(id => this.readServiceNumber("GENERAL ENG RPM:" + id, "rpm") === 0);
@@ -1692,33 +1682,6 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 this.refresh();
             }
         }
-        async requestBootReplacement() {
-            if (this.bootRequestPending || this.bootAwaiting) return;
-            const receipt = this.readServiceNumber("L:Lovis_Boots_Service_Receipt");
-            this.bootRequestError = "";
-            if (!this.bootReplacementReady()) {
-                this.bootRequestError = "REPLACEMENT LOCKED: PARK, STOP ENGINES, SET BRAKE AND SWITCH BOOTS OFF.";
-                this.refresh();
-                return;
-            }
-            if (!Number.isSafeInteger(receipt) || receipt < 0) {
-                this.bootRequestError = "BOOT SERVICE STATUS UNAVAILABLE.";
-                this.refresh();
-                return;
-            }
-            this.bootRequestPending = true;
-            this.refresh();
-            try {
-                await SimVar.SetSimVarValue("L:Lovis_Cmd_Replace_Boots", "bool", 1);
-                this.bootAwaiting = { receipt, expires: Date.now() + 10000 };
-            } catch (error) {
-                console.error("LoVis boot replacement request failed", error);
-                this.bootRequestError = "BOOT REPLACEMENT REQUEST FAILED.";
-            } finally {
-                this.bootRequestPending = false;
-                this.refresh();
-            }
-        }
         async requestGustLocks() {
             if (this.gustLockRequestPending || this.gustLockAwaiting) return;
             const installed = this.readServiceNumber("L:Lovis_Gust_Locks_Installed");
@@ -1771,14 +1734,16 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 this.refresh();
             }
         }
-        async adjustTroops(delta) {
+        async toggleTroops() {
             const current = this.readServiceNumber("L:Lovis_Oxy_Troops");
-            const next = Math.max(0, Math.min(28, Math.round(Number.isFinite(current) ? current : 0) + delta));
+            if (current === null) return;
+            const next = current > 0 ? 0 : 28;
+            this.troopRequestError = "";
             try {
                 await SimVar.SetSimVarValue("L:Lovis_Oxy_Troops", "number", next);
             } catch (error) {
                 console.error("LoVis troop oxygen selection failed", error);
-                this.oxygenRequestError = "TROOP OXYGEN SELECTION FAILED.";
+                this.troopRequestError = "TROOP OXYGEN SELECTION FAILED.";
             } finally {
                 this.refresh();
             }
@@ -2354,6 +2319,9 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                         '">' + (age === null || age < 0 ? "N/A" : age >= interval
                         ? "DUE / " + (age - interval).toFixed(1) + " H OVER" : (interval - age).toFixed(1) + " H REMAIN") + "</span></div>";
                 }).join("");
+            root.querySelector("#preflight-signed").textContent = "PREFLIGHT (THIS SESSION): " +
+                (this.maintenanceStatus() === "gauge" ? "UNAVAILABLE" :
+                    this.readServiceNumber("L:Lovis_Inspection_Preflight_Signed") === 1 ? "SIGNED" : "DUE");
 
             const read = name => this.readServiceNumber(name);
             const metadata = window.LovisAutomaticOwnerMetadata20261122;
@@ -2369,15 +2337,17 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 const display = airframe === "DC-3" ? "NOT FITTED" :
                     value !== null && value >= 0 && value <= maximum ? value.toFixed(1) + " " + unit : "N/A";
                 return '<div class="lovis-row"><span>' + label + "</span><span>" + display + "</span></div>";
-            }).join("") + (() => {
-                const troops = oxygenFitted ? read("L:Lovis_Oxy_Troops") : null;
-                const flow = oxygenFitted ? read("L:Lovis_Oxy_Troop_Flow_Lpm") : null;
-                const display = airframe === "DC-3" ? "NOT FITTED" : !oxygenFitted || troops === null ? "N/A" :
-                    Math.round(troops) + " / 28" + (flow !== null && flow > 0 ? " (" + flow.toFixed(1) + " L/MIN)" : "");
-                return '<div class="lovis-row"><span>TROOP MASKS ON COPILOT BANK</span><span>' + display + "</span></div>";
-            })();
-            root.querySelector("#btn-troops-minus").disabled = !oxygenFitted;
-            root.querySelector("#btn-troops-plus").disabled = !oxygenFitted;
+            }).join("");
+            const troops = oxygenFitted ? read("L:Lovis_Oxy_Troops") : null;
+            const troopFlow = oxygenFitted ? read("L:Lovis_Oxy_Troop_Flow_Lpm") : null;
+            const troopsOn = troops !== null && troops > 0;
+            root.querySelector("#troop-oxygen-status").textContent = this.troopRequestError || "TROOP OXYGEN: " + (airframe === "DC-3" ? "NOT FITTED" :
+                !oxygenFitted || troops === null ? "N/A" : troopsOn ? "ALL " + Math.round(troops) + " TROOPS ON COPILOT BANK" +
+                    (troopFlow !== null && troopFlow > 0 ? " (" + troopFlow.toFixed(1) + " L/MIN)" : "") : "OFF");
+            const troopButton = root.querySelector("#btn-troops");
+            troopButton.disabled = !oxygenFitted || troops === null;
+            troopButton.textContent = troopsOn ? "ALL TROOPS OFF OXYGEN" : "ALL TROOPS ON OXYGEN";
+            troopButton.setAttribute("aria-pressed", troopsOn ? "true" : "false");
             root.querySelector("#supplies-grid").innerHTML = metadata.maintenanceSupplies.map(item => {
                 const value = read("L:Lovis_" + item.name);
                 const valid = value !== null && value >= 0 && value <= item.max;
@@ -2427,7 +2397,6 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 `<div class="lovis-row"><span>CO2 FIRE BOTTLE</span><span class="${co2 === "EMPTY" ? "ink-red" : "ink-ok"}">${co2}</span></div>` +
                 `<div class="lovis-row"><span>LAST FLIGHT LEG</span><span class="ink-ok">${g("L:Lovis_Flight_Last").toFixed(1)} HRS</span></div>`;
 
-            const bootHours = read("L:Lovis_Boots_Operating_Hours");
             const items = [
                 ["ENG 1 CYL/BRG", read("L:Lovis_Wear_Eng1_Health")], ["ENG 2 CYL/BRG", read("L:Lovis_Wear_Eng2_Health")],
                 ["PROP 1 GOV/HUB", read("L:Lovis_Wear_Prop1_Health")], ["PROP 2 GOV/HUB", read("L:Lovis_Wear_Prop2_Health")],
@@ -2435,8 +2404,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 ["WING FLAPS", read("L:Lovis_Wear_Flap_Health")], ["LANDING GEAR", read("L:Lovis_Wear_Gear_Health")],
                 ["HYD SEALS/LINES", read("L:Lovis_Wear_Hyd_Health")], ["VACUUM PUMP", read("L:Lovis_Wear_Vac_Health")],
                 ["DE-ICE BOOTS", read("L:Lovis_Wear_Boots_Health")],
-                ["WHEEL BRAKES", read("L:Lovis_Wear_Brakes_Health")], ["PLUG FOUL L/R", Math.round(g("L:Lovis_Plug_Foul_1")) + "% / " + Math.round(g("L:Lovis_Plug_Foul_2")) + "%"],
-                ["BOOT USE (EST.)", bootHours === null ? null : bootHours.toFixed(2) + " HRS", ""]
+                ["WHEEL BRAKES", read("L:Lovis_Wear_Brakes_Health")], ["PLUG FOUL L/R", Math.round(g("L:Lovis_Plug_Foul_1")) + "% / " + Math.round(g("L:Lovis_Plug_Foul_2")) + "%"]
             ];
             root.querySelector("#health-grid").innerHTML = items.map(([lbl, v, statusClass]) => {
                 if (v === null) return `<div class="lovis-row"><span>${lbl}</span><span class="">N/A</span></div>`;
@@ -2493,13 +2461,14 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 const status = read("L:Lovis_" + kind + "_Status");
                 root.querySelector(selector).textContent = (action && action.error) ||
                     (pending ? "REQUEST SENT; WAITING FOR THE AIRCRAFT." :
-                        status === 1 ? "INSPECTION RECORDED; FINDINGS LOGGED. NO REPAIRS PERFORMED." :
+                        status === 1 ? "INSPECTION RECORDED; FINDINGS LOGGED. NO REPAIRS PERFORMED (100-HR RENEWS DE-ICING BOOTS)." :
                         status === 2 ? "SELECTED ITEM " + (kind === "Supply_Work" ? "SERVICED" : "REPAIRED") + "; BEFORE-WORK FINDINGS AND WORK LOGGED." :
                         status === -1 ? "REQUEST REFUSED: PARK, STOP ENGINES FULLY AND SET BRAKE. ALCOHOL: DE-ICE OFF. ELECTROLYTE: SHIP/CART POWER OFF." :
                         status === -2 ? "INVALID SHOP REQUEST REFUSED." :
                         status === -3 ? "LEGACY 10-HOUR COMMAND RETIRED; USE THE INSPECTIONS BELOW." :
                         "PARK, STOP ENGINES FULLY AND SET BRAKE.");
                 if (kind === "Inspection") {
+                    root.querySelector("#preflight-action-status").textContent = root.querySelector(selector).textContent;
                     for (const interval of [1, 25, 50, 100])
                         root.querySelector("#btn-insp-" + interval).disabled = !!pending || !this.inspectionReady();
                 } else if (kind === "Item_Work") {
@@ -2534,22 +2503,6 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                     ? "CONFIRM " + item.label + ": RESETS ITS CONDITION AND RECORDED FAULTS ONLY. FLUIDS AND INSPECTION INTERVALS ARE NOT RESET."
                     : "INVALID ITEM SELECTION.";
             }
-            const bootReceipt = this.readServiceNumber("L:Lovis_Boots_Service_Receipt");
-            if (this.bootAwaiting) {
-                if (Number.isSafeInteger(bootReceipt) && bootReceipt > this.bootAwaiting.receipt) {
-                    this.bootAwaiting = null;
-                } else if (Date.now() >= this.bootAwaiting.expires) {
-                    this.bootAwaiting = null;
-                    this.bootRequestError = "BOOT REPLACEMENT NOT CONFIRMED; CHECK AIRCRAFT STATUS. NO AUTOMATIC RETRY.";
-                }
-            }
-            root.querySelector("#btn-boots").disabled = this.bootRequestPending || !!this.bootAwaiting || !this.bootReplacementReady();
-            const bootStatus = this.readServiceNumber("L:Lovis_Boots_Service_Status");
-            root.querySelector("#boot-service-status").textContent = this.bootRequestError ||
-                (this.bootRequestPending || this.bootAwaiting ? "BOOT REPLACEMENT REQUEST SENT; WAITING FOR THE AIRCRAFT." : "") ||
-                (bootStatus === 1 ? "LAST BOOT REPLACEMENT COMPLETED; MAINTENANCE ENTRY RECORDED." :
-                    bootStatus === -1 ? "BOOT REPLACEMENT REFUSED; CHECK GROUND AND SWITCH CONDITIONS." :
-                    "PARK, STOP ENGINES, SET BRAKE AND SWITCH BOOTS OFF.");
             const oxygenReceipt = this.readServiceNumber("L:Lovis_Oxygen_Service_Receipt");
             if (this.oxygenAwaiting) {
                 if (Number.isSafeInteger(oxygenReceipt) && oxygenReceipt > this.oxygenAwaiting.receipt) {
@@ -3146,6 +3099,13 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                         h("div", { class: "lovis-note" }, "HYD SERVICE REPLENISHES THE MAINTENANCE RESERVE, NOT THE NATIVE RESERVOIR."),
                         h("div", { class: "lovis-grid", id: "fluids-grid" }),
                         h("div", { class: "lovis-stamp-box" },
+                            h("div", { class: "lovis-sec-hdr" }, "PREFLIGHT INSPECTION"),
+                            h("div", { id: "preflight-signed", class: "lovis-note" }, "PREFLIGHT (THIS SESSION): UNAVAILABLE"),
+                            h("div", { class: "lovis-note" }, "PREFLIGHT IS A SESSION REMINDER AND RECORDED REVIEW OF MODELED CONDITIONS, NOT A PHYSICAL INSPECTION. REVIEW FINDINGS IN THE LOG."),
+                            h("div", { id: "preflight-action-status", class: "lovis-note" }),
+                            h("button", { id: "btn-insp-1", class: "lovis-stamp-btn" }, "SIGN PREFLIGHT")
+                        ),
+                        h("div", { class: "lovis-stamp-box" },
                             h("div", { id: "ramp-status", class: "lovis-note" }, "PARK ON GROUND (<50 RPM, BRAKE SET) FOR RAMP WORK"),
                             h("button", { id: "btn-service", class: "lovis-stamp-btn" }, "REPLENISH OIL, MAINT HYD & BATTERY"),
                             h("div", { id: "gust-lock-status", class: "lovis-note" }),
@@ -3170,9 +3130,6 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                             h("div", { class: "lovis-sec-hdr" }, "C-47 CREW OXYGEN"),
                             h("div", { class: "lovis-grid", id: "oxygen-grid" }),
                             h("div", { class: "lovis-note" }, "BANK QUANTITIES ARE SAVED PER AIRFRAME. REFILL IS SEPARATE FROM OIL/BATTERY SERVICE."),
-                            h("div", { class: "lovis-note" }, "TROOP MASKS DRAW FROM THE COPILOT BANK WHEN ITS VALVE IS OPEN, DILUTER-DEMAND ABOVE 8,000 FT. COUNT RESETS EACH SESSION."),
-                            h("button", { id: "btn-troops-minus", class: "lovis-stamp-btn" }, "TROOPS -1"),
-                            h("button", { id: "btn-troops-plus", class: "lovis-stamp-btn" }, "TROOPS +1"),
                             h("div", { id: "oxygen-service-status", class: "lovis-note" }),
                             h("button", { id: "btn-oxygen", class: "lovis-stamp-btn" }, "REFILL BOTH CREW OXYGEN BANKS")
                         ),
@@ -3265,11 +3222,11 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                             h("div", { class: "lovis-sec-hdr" }, "INSPECTIONS & DUE TIMES"),
                             h("div", { class: "lovis-grid", id: "inspection-grid" }),
                             h("div", { class: "lovis-note" }, "SIMULATOR SCHEDULE, NOT AN APPROVED MAINTENANCE PROGRAM. HOURS COUNT EITHER ENGINE RUNNING, ONCE FOR THE AIRCRAFT. 50-HR INCLUDES 25-HR; 100-HR INCLUDES BOTH. NO AUTOMATIC REPAIRS OR OVERDUE FAILURE PENALTY."),
-                            h("div", { class: "lovis-note" }, "PREFLIGHT IS A SESSION REMINDER AND RECORDED REVIEW OF MODELED CONDITIONS, NOT A PHYSICAL INSPECTION. REVIEW FINDINGS IN THE LOG."),
+                            h("div", { class: "lovis-note" }, "100-HR ALSO INSPECTS AND RENEWS THE DE-ICING BOOTS (CONDITION RESET); NO OTHER REPAIRS. SIGN PREFLIGHT IS ON THE PRE-FLIGHT TAB."),
                             h("div", { id: "inspection-action-status", class: "lovis-note" }),
                             h("div", { class: "lovis-actions lovis-inspection-actions" },
-                                ...[1, 25, 50, 100].map(interval => h("button", { id: "btn-insp-" + interval, class: "lovis-stamp-btn" },
-                                    interval === 1 ? "SIGN PREFLIGHT" : "SIGN " + interval + "-HR"))
+                                ...[25, 50, 100].map(interval => h("button", { id: "btn-insp-" + interval, class: "lovis-stamp-btn" },
+                                    "SIGN " + interval + "-HR"))
                             )
                         ),
                         h("div", { class: "lovis-stamp-box" },
@@ -3286,17 +3243,11 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                             h("button", { id: "btn-item-inspect", class: "lovis-stamp-btn" }, "INSPECT SELECTED ITEM"),
                             h("button", { id: "btn-item-repair", class: "lovis-stamp-btn" }, "OVERHAUL / REPAIR SELECTED ITEM")
                         ),
-                        h("div", { class: "lovis-stamp-box" },
-                            h("div", { class: "lovis-sec-hdr" }, "DE-ICING BOOT MAINTENANCE"),
-                            h("div", { class: "lovis-note" }, "SAVED CONDITION ESTIMATE: 0.5 PERCENTAGE POINT PER OPERATING HOUR. NO EFFECTIVENESS LOSS OR NEW FAILURES."),
-                            h("div", { class: "lovis-note" }, "USE COUNTS BOOTS SELECTED ON WITH EITHER ENGINE ABOVE 600 RPM; NOT MEASURED INFLATION CYCLES. REPLACEMENT RESETS BOOT CONDITION AND USE ONLY."),
-                            h("div", { id: "boot-service-status", class: "lovis-note" }),
-                            h("button", { id: "btn-boots", class: "lovis-stamp-btn" }, "REPLACE DE-ICING BOOTS")
-                        ),
                         h("div", { class: "lovis-actions" },
                             h("button", { id: "btn-ovh-eng", class: "lovis-stamp-btn" }, "OVERHAUL ENGINES"),
                             h("button", { id: "btn-ovh-sys", class: "lovis-stamp-btn" }, "OVERHAUL AIRFRAME")
-                        )
+                        ),
+                        h("div", { class: "lovis-note" }, "AIRFRAME OVERHAUL INCLUDES FLAPS, GEAR, HYDRAULICS, VACUUM, BRAKES AND DE-ICING BOOTS. BOOT CONDITION IS A SAVED ESTIMATE ONLY: 0.5 PERCENTAGE POINT PER HOUR SELECTED ON WITH EITHER ENGINE ABOVE 600 RPM; NO EFFECTIVENESS LOSS.")
                     ),
                     h("div", { id: "tab-log", class: "lovis-pane" },
                         h("div", { class: "lovis-log-bar" },
@@ -3368,7 +3319,13 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                                     h("tbody", { id: "flight-live-body" })
                                 )
                             ),
-                            h("div", { class: "lovis-note" }, "CHT AMBER ABOVE 232 C CONTINUOUS, RED AT 260 C. ENDURANCE IS TOTAL FUEL AT CURRENT TOTAL FLOW, NO RESERVE.")
+                            h("div", { class: "lovis-note" }, "CHT AMBER ABOVE 232 C CONTINUOUS, RED AT 260 C. ENDURANCE IS TOTAL FUEL AT CURRENT TOTAL FLOW, NO RESERVE."),
+                            h("div", { class: "lovis-stamp-box" },
+                                h("div", { class: "lovis-sec-hdr" }, "C-47 TROOP OXYGEN"),
+                                h("div", { id: "troop-oxygen-status", class: "lovis-note" }, "TROOP OXYGEN: N/A"),
+                                h("div", { class: "lovis-note" }, "ALL 28 TROOP MASKS DRAW FROM THE COPILOT BANK WHEN ITS VALVE IS OPEN, DILUTER-DEMAND ABOVE 8,000 FT. RESETS TO OFF EACH SESSION."),
+                                h("button", { id: "btn-troops", class: "lovis-stamp-btn", "aria-pressed": "false" }, "ALL TROOPS ON OXYGEN")
+                            )
                         ),
                         h("div", { id: "planning-cruise-page", class: "lovis-planning-page", hidden: true },
                             h("div", { class: "lovis-sec-hdr" }, "LONG-RANGE CRUISE REFERENCE"),

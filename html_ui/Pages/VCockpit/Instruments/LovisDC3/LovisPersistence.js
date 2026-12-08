@@ -2764,10 +2764,6 @@ class LovisPersistence extends BaseInstrument {
         return true;
     }
 
-    bootReplacementReady() {
-        return this.parkedServiceReady() && this._automaticOwner.get("STRUCTURAL DEICE SWITCH", "bool") === 0;
-    }
-
     maintenanceFinding(item) {
         const owner = this._automaticOwner;
         const read = name => {
@@ -2822,11 +2818,16 @@ class LovisPersistence extends BaseInstrument {
                         }
                     }
                     this.recordLog((request === 1 ? "PREFLIGHT" : request + "-HR") +
-                        " INSP SIGNED; FINDINGS FOLLOW; NO REPAIRS", true);
+                        " INSP SIGNED; FINDINGS FOLLOW; " + (request === 100 ? "NO REPAIRS EXCEPT DEICE BOOT RENEWAL" : "NO REPAIRS"), true);
                     for (const entry of items) this.recordLog("INSP " + this.maintenanceFinding(entry));
                     for (const entry of owner.meta.serviceItems) this.recordLog("INSP " + this.supplyFinding(entry));
                     this.recordLog("INSP " + this.maintenanceFinding({ label: "DE-ICE BOOTS", health: "Boots",
                         fault: "Sys", mask: 0, reset: [], reading: "Boots_Operating_Hours", readingLabel: "USE H" }));
+                    if (request === 100) {
+                        owner.set("L:Lovis_Wear_Boots_Health", "number", 100);
+                        owner.set("L:Lovis_Boots_Operating_Hours", "number", 0);
+                        this.recordLog("100-HR: DEICE BOOTS INSPECTED & RENEWED; CONDITION RESET");
+                    }
                     const supplies = [["BATTERY RESERVE %", "Battery_Charge_Pct"], ["CO2 BOTTLE USED", "CO2_Bottle_Used"]];
                     if (this.airframe === "C-47")
                         supplies.push(["PILOT OXYGEN L", "Oxy1_Usable_L"], ["COPILOT OXYGEN L", "Oxy2_Usable_L"]);
@@ -2884,21 +2885,6 @@ class LovisPersistence extends BaseInstrument {
 
  checkCockpitActions(dt) {
      this.checkInspectionActions();
-     if (this._automaticOwner.get("L:Lovis_Cmd_Replace_Boots", "bool")) {
-         this._automaticOwner.set("L:Lovis_Cmd_Replace_Boots", "bool", 0);
-         const receipt = this._automaticOwner.get("L:Lovis_Boots_Service_Receipt", "number");
-         if (!Number.isSafeInteger(receipt) || receipt < 0 || receipt >= Number.MAX_SAFE_INTEGER)
-             throw new Error("invalid_boot_service_receipt");
-         this._automaticOwner.set("L:Lovis_Boots_Service_Receipt", "number", receipt + 1);
-         if (!this.bootReplacementReady()) {
-             this._automaticOwner.set("L:Lovis_Boots_Service_Status", "number", -1);
-         } else {
-             this._automaticOwner.set("L:Lovis_Wear_Boots_Health", "number", 100);
-             this._automaticOwner.set("L:Lovis_Boots_Operating_Hours", "number", 0);
-             this._automaticOwner.set("L:Lovis_Boots_Service_Status", "number", 1);
-             this.recordLog("BOOT SVC: DEICE BOOTS REPLACED; CONDITION & OPERATING TIME RESET");
-         }
-     }
      if (this._automaticOwner.get("L:Lovis_Cmd_Refill_Oxygen", "bool")) {
          this._automaticOwner.set("L:Lovis_Cmd_Refill_Oxygen", "bool", 0);
          const receipt = this._automaticOwner.get("L:Lovis_Oxygen_Service_Receipt", "number");
@@ -2966,9 +2952,10 @@ class LovisPersistence extends BaseInstrument {
 
      if (this._automaticOwner.get("L:Lovis_Cmd_Overhaul_Sys", "bool")) {
          this._automaticOwner.set("L:Lovis_Cmd_Overhaul_Sys", "bool", 0);
-         ["Flap", "Gear", "Hyd", "Vac", "Brakes"].forEach(k => this._automaticOwner.set("L:Lovis_Wear_" + k + "_Health", "number", 100.0));
+         ["Flap", "Gear", "Hyd", "Vac", "Brakes", "Boots"].forEach(k => this._automaticOwner.set("L:Lovis_Wear_" + k + "_Health", "number", 100.0));
+         this._automaticOwner.set("L:Lovis_Boots_Operating_Hours", "number", 0);
          ["CO2_Bottle_Used", "Fault_Sys", "Fail_Vac", "Fail_BrakeL", "Fail_BrakeR"].forEach(k => this._automaticOwner.set("L:Lovis_" + k, "number", 0));
-         this.recordLog("AIRFRAME & SYS OVERHAUL");
+         this.recordLog("AIRFRAME & SYS OVERHAUL; DEICE BOOTS RENEWED");
          for (let index = 10; index < 15; index++) this.resetItemTime(index);
      }
 

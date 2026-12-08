@@ -305,7 +305,9 @@ test("Line Servicing oxygen readings distinguish not fitted and unavailable from
         f.values.set("TITLE", title);
         f.page.ownerReceipt.title = title;
         f.page.refresh();
-        assert.equal((f.root.querySelector("#oxygen-grid").innerHTML.match(new RegExp(expected, "g")) || []).length, 5);
+        assert.equal((f.root.querySelector("#oxygen-grid").innerHTML.match(new RegExp(expected, "g")) || []).length, 4);
+        assert.match(f.root.querySelector("#troop-oxygen-status").textContent, new RegExp(expected));
+        assert.equal(f.root.querySelector("#btn-troops").disabled, true);
     }
     f.values.set("TITLE", "LoVis C-47 Classic");
     f.page.ownerReceipt.title = "LoVis C-47 Classic";
@@ -313,9 +315,33 @@ test("Line Servicing oxygen readings distinguish not fitted and unavailable from
         ["Oxy1_Pressure_Psi", -1], ["Oxy2_Pressure_Psi", new Error("read_refused")], ["Oxy_Troops", NaN]])
         f.values.set("L:Lovis_" + name, value);
     f.page.refresh();
-    assert.equal((f.root.querySelector("#oxygen-grid").innerHTML.match(/N\/A/g) || []).length, 5);
+    assert.equal((f.root.querySelector("#oxygen-grid").innerHTML.match(/N\/A/g) || []).length, 4);
+    assert.match(f.root.querySelector("#troop-oxygen-status").textContent, /N\/A/);
     assert.equal(f.errors.length, 1);
     assert.deepEqual(f.writes, []);
+});
+
+test("Flight tab troop oxygen is one C-47 all-on/all-off toggle", async () => {
+    const f = fixture();
+    f.values.set("TITLE", "LoVis C-47 Classic");
+    f.page.ownerReceipt.title = "LoVis C-47 Classic";
+    f.values.set("L:Lovis_Oxy_Troops", 0);
+    f.page.refresh();
+    const button = f.root.querySelector("#btn-troops");
+    const at = text => source.indexOf(text);
+    assert.ok(at('id: "btn-troops"') > at('id: "flight-live-page"') && at('id: "btn-troops"') < at('id: "planning-cruise-page"'));
+    assert.equal(button.disabled, false);
+    assert.equal(button.textContent, "ALL TROOPS ON OXYGEN");
+    assert.match(f.root.querySelector("#troop-oxygen-status").textContent, /OFF$/);
+    await f.page.toggleTroops();
+    assert.deepEqual(f.writes, [["L:Lovis_Oxy_Troops", "number", 28]]);
+    f.values.set("L:Lovis_Oxy_Troops", 28);
+    f.values.set("L:Lovis_Oxy_Troop_Flow_Lpm", 42.5);
+    f.page.refresh();
+    assert.equal(button.textContent, "ALL TROOPS OFF OXYGEN");
+    assert.match(f.root.querySelector("#troop-oxygen-status").textContent, /ALL 28 TROOPS.*42\.5 L\/MIN/);
+    await f.page.toggleTroops();
+    assert.deepEqual(f.writes.at(-1), ["L:Lovis_Oxy_Troops", "number", 0]);
 });
 
 test("oxygen refill UI requires parked Classic C-47 and closed valves and reports write failure", async () => {
@@ -355,42 +381,19 @@ test("oxygen refill UI requires parked Classic C-47 and closed valves and report
     assert.equal(failed.errors.length,1);
 });
 
-test("boot maintenance displays saved condition/use and confirms only an explicit safe replacement", async () => {
+test("boot condition shows without a use line or replace button; preflight signing is on Pre-Flight", () => {
     const f=fixture();
-    f.values.set("SIM ON GROUND",1);
-    f.values.set("BRAKE PARKING INDICATOR",1);
-    f.values.set("MOTION SIMULATION",1);
     f.values.set("L:Lovis_Wear_Boots_Health",87.5);
     f.values.set("L:Lovis_Boots_Operating_Hours",25);
     f.page.onAfterRender(null);
-    assert.match(f.root.querySelector("#health-grid").innerHTML,/87\.5%/);
-    assert.match(f.root.querySelector("#health-grid").innerHTML,/25\.00 HRS/);
+    assert.match(f.root.querySelector("#health-grid").innerHTML,/DE-ICE BOOTS.*87\.5%/);
+    assert.doesNotMatch(f.root.querySelector("#health-grid").innerHTML,/BOOT USE|25\.00 HRS/);
+    assert.doesNotMatch(source,/btn-boots|REPLACE DE-ICING BOOTS|Cmd_Replace_Boots/);
+    const at=text=>source.indexOf(text);
+    assert.ok(at('"btn-insp-1"')>at('id: "tab-service"') && at('"btn-insp-1"')<at('id: "tab-shop"'));
+    assert.ok(at('"btn-insp-" + interval')>at('id: "tab-shop"') && at('"btn-insp-" + interval')<at('id: "tab-log"'));
+    assert.match(f.root.querySelector("#preflight-signed").textContent,/PREFLIGHT \(THIS SESSION\)/);
     assert.deepEqual(f.writes,[]);
-    f.values.set("STRUCTURAL DEICE SWITCH",1);
-    await f.page.requestBootReplacement();
-    assert.deepEqual(f.writes,[]);
-    assert.match(f.root.querySelector("#boot-service-status").textContent,/LOCKED/);
-    f.values.set("STRUCTURAL DEICE SWITCH",0);
-    await f.page.requestBootReplacement();
-    assert.deepEqual(f.writes,[["L:Lovis_Cmd_Replace_Boots","bool",1]]);
-    assert.match(f.root.querySelector("#boot-service-status").textContent,/WAITING/);
-    f.values.set("L:Lovis_Boots_Service_Status",1);
-    f.values.set("L:Lovis_Boots_Service_Receipt",1);
-    f.page.refresh();
-    assert.match(f.root.querySelector("#boot-service-status").textContent,/LAST BOOT REPLACEMENT COMPLETED/);
-    f.page.ownerReceipt.state.log=["H1.8 C1 BOOT SVC: DEICE BOOTS REPLACED; CONDITION & OPERATING TIME RESET"];
-    f.page.filter="MX";
-    f.page.renderLog();
-    assert.match(f.root.querySelector("#log-tbody").innerHTML,/DEICE BOOTS REPLACED/);
-    assert.match(f.root.querySelector("#log-tbody").innerHTML,/A&amp;P|A&P/);
-    const failed=fixture(true,{failWrite:true});
-    failed.values.set("SIM ON GROUND",1);
-    failed.values.set("BRAKE PARKING INDICATOR",1);
-    failed.values.set("MOTION SIMULATION",1);
-    await failed.page.requestBootReplacement();
-    failed.page.refresh();
-    assert.match(failed.root.querySelector("#boot-service-status").textContent,/REQUEST FAILED/);
-    assert.equal(failed.errors.length,1);
 });
 
 test("cold-weather diagnostics expose heat, native cold-fluid opening and MP moisture read-only", () => {

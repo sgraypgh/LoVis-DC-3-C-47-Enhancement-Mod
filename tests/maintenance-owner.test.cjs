@@ -340,7 +340,7 @@ test("native owner checkpoints inspection and individual repair without touching
     assert.deepEqual(next.owner.state.values,saved.values);
     assert.equal(next.gauge.preflightSigned,false);
 });
-test("boot replacement is checkpointed by the native owner and preserves other supplies", async t => {
+test("airframe overhaul boot renewal is checkpointed by the native owner", async t => {
     const e=setup(t);
     e.initial.values[43]=60;
     e.initial.values[44]=80;
@@ -357,16 +357,17 @@ test("boot replacement is checkpointed by the native owner and preserves other s
     e.options.freezeClock=false;
     e.native.set("STRUCTURAL DEICE SWITCH",0);
     e.native.set("GENERAL ENG RPM:2",0);
-    e.native.set("L:Lovis_Cmd_Replace_Boots",1);
+    e.native.set("SIM ON GROUND",1);
+    e.native.set("BRAKE PARKING INDICATOR",1);
+    e.native.set("L:Lovis_Cmd_Overhaul_Sys",1);
     await e.owner.frame(0.2);
     assert.deepEqual(e.failures,[]);
     assert.equal(e.owner.state.values[43],100);
     assert.equal(e.owner.state.values[44],0);
-    assert.deepEqual(e.owner.state.values.slice(0,43),e.initial.values.slice(0,43));
     const saved=e.request("checkpoint_read").state;
     assert.equal(saved.values[43],100);
     assert.equal(saved.values[44],0);
-    assert.ok(saved.log.some(line=>line.includes("DEICE BOOTS REPLACED")));
+    assert.ok(saved.log.some(line=>line.includes("DEICE BOOTS RENEWED")));
 });
 test("C-47 owner consumes oxygen and checkpoints an explicitly requested refill", async t => {
     const e=setup(t);

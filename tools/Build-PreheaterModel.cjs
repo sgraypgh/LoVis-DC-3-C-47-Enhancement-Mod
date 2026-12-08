@@ -27,7 +27,7 @@ const controlLockCode=restraintsInstalled+" if{ 0 (&gt;K:AILERON_SET) 0 (&gt;K:E
 // are the inboard wheel rims at neutral elevator/aileron animation frames (the rest pose sits ~0.1 m
 // forward), measured from the cockpit model's HANDLING_YOKE_Lever_StickLR meshes, so they are per side.
 const restraintPoints={
-    aileron:{lon:-31.2, lat:20.7, vert:-2.153, pitch:20},
+    aileron:{lon:-31.2, lat:20.7, vert:-2.403, pitch:20, roll:5},
     elevator:{lon:-64.0, lat:1.6, vert:2.0},
     rudder:{lon:-64.75, lat:0, vert:4.6},
     pitot:{upper:{lon:-5.6, lat:0, vert:-4.8}, lower:{lon:-5.633, lat:0, vert:-5.5}},
@@ -241,12 +241,17 @@ function build(engineConfig, flightConfig) {
         }
     }
     // Padded channel clamped across the trailing edge and hinge gap; vertical=true for the rudder.
-    // pitch (degrees) raises the forward end of the jaws about the trailing-edge point.
-    function gustLock(name,trailingEdge,vertical,pitch=0){
+    // pitch (degrees) raises the forward end of the jaws about the trailing-edge point; roll (degrees) raises
+    // the outboard side to follow the outer-panel dihedral.
+    function gustLock(name,trailingEdge,vertical,pitch=0,roll=0){
         const pad=mesh(name,5,2), hardware=mesh(name+"_hardware",3,2);
         const [x,y,z]=trailingEdge, gap=0.16, thick=0.04, span=0.32, depth=0.62, mid=z+depth/2-0.08;
         const angle=pitch*Math.PI/180, c=Math.cos(angle), s=Math.sin(angle);
-        const tilt=([px,py,pz])=>[px,y+(py-y)*c+(pz-z)*s,z-(py-y)*s+(pz-z)*c];
+        const bank=roll*Math.PI/180*Math.sign(x), cr=Math.cos(bank), sr=Math.sin(bank);
+        const tilt=([px,py,pz])=>{
+            const ty=y+(py-y)*c+(pz-z)*s, tz=z-(py-y)*s+(pz-z)*c;
+            return [x+(px-x)*cr-(ty-y)*sr,y+(px-x)*sr+(ty-y)*cr,tz];
+        };
         const box=(target,center,size)=>boxShape(target,center,size,tilt);
         for(const sign of [-1,1]){
             const offset=sign*(gap/2+thick/2);
@@ -254,12 +259,12 @@ function build(engineConfig, flightConfig) {
             box(hardware,vertical?[x+sign*(gap/2+thick+0.01),y,mid]:[x,y+sign*(gap/2+thick+0.01),mid],[0.04,0.04,0.04]);
         }
         box(pad,[x,y,z-0.10],vertical?[gap+2*thick,span,0.04]:[span,gap+2*thick,0.04]);
-        streamer(name+"_streamer",vertical?[x+gap/2+thick+0.01,y-span/2,z-0.08]:[x+span/2,y-gap/2-thick,z-0.08],1);
+        streamer(name+"_streamer",tilt(vertical?[x+gap/2+thick+0.01,y-span/2,z-0.08]:[x+span/2,y-gap/2-thick,z-0.08]),1);
         restraints.push({name,point:trailingEdge});
     }
     for(const side of [-1,1]){
         const label=side<0?"left":"right", p=restraintPoints;
-        gustLock("Gust_lock_aileron_"+label,aircraftPoint({...p.aileron,lat:side*p.aileron.lat}),false,p.aileron.pitch);
+        gustLock("Gust_lock_aileron_"+label,aircraftPoint({...p.aileron,lat:side*p.aileron.lat}),false,p.aileron.pitch,p.aileron.roll);
         gustLock("Gust_lock_elevator_"+label,aircraftPoint({...p.elevator,lat:side*p.elevator.lat}),false);
     }
     for(const [label,sign] of [["upper",1],["lower",-1]]){
@@ -267,8 +272,8 @@ function build(engineConfig, flightConfig) {
         const sleeve=mesh("Pitot_cover_"+label,6,2);
         tube(sleeve,[[tip[0],tip[1],tip[2]+0.03],[tip[0],tip[1],tip[2]-0.30]],0.035,12);
         box(sleeve,[tip[0],tip[1],tip[2]+0.03],[0.07,0.07,0.012]);
-        // Hang the two streamers on opposite sides so the upper one clears the lower cover.
-        streamer("Pitot_cover_"+label+"_streamer",[tip[0]+sign*0.05,tip[1]-0.035,tip[2]-0.26],sign);
+        // Tie each streamer to the side of its sleeve; opposite sides keep the upper one clear of the lower cover.
+        streamer("Pitot_cover_"+label+"_streamer",[tip[0]+sign*0.034,tip[1],tip[2]-0.15],sign);
         restraints.push({name:"Pitot_cover_"+label,point:tip});
     }
     gustLock("Gust_lock_rudder",aircraftPoint(restraintPoints.rudder),true);
@@ -276,9 +281,11 @@ function build(engineConfig, flightConfig) {
     // Elastic bungee cord sagging between the wheels, with a wire hook around each inboard rim.
     const bungee=mesh("Yoke_bungee",2,2), hooks=mesh("Yoke_bungee_hooks",3,2);
     const inward=yoke.map((end,i)=>Math.sign(yoke[1-i][0]-end[0]));
-    // Hook radius clears the wheel-rim tube so the wire wraps around it rather than through it.
-    const hookRadius=0.032;
-    const eyes=yoke.map((end,i)=>[end[0]+inward[i]*(hookRadius+0.012),end[1]-0.005,end[2]]);
+    // The anchors sit on the lower inboard rim, which slopes about 40 degrees from vertical, so each hook
+    // loop is turned square to the rim instead of lying flat (a flat loop cut through the slanted tube).
+    const hookRadius=0.036, rimSlope=40*Math.PI/180;
+    const hookOut=yoke.map((_end,i)=>[inward[i]*Math.cos(rimSlope),-Math.sin(rimSlope),0]);
+    const eyes=yoke.map((end,i)=>end.map((value,k)=>value+hookOut[i][k]*(hookRadius+0.012)));
     const mid=eyes[0].map((value,k)=>(value+eyes[1][k])/2);
     tube(bungee,curve([eyes[0],
         eyes[0].map((value,k)=>value+(mid[k]-value)*0.5+(k===1?-0.06:0)),
@@ -288,7 +295,7 @@ function build(engineConfig, flightConfig) {
     yoke.forEach((end,i)=>{
         const hook=Array.from({length:13},(_unused,j)=>{
             const a=j/12*Math.PI*1.6, r=hookRadius;
-            return [end[0]+inward[i]*r*Math.cos(a),end[1]-0.005,end[2]+r*Math.sin(a)];
+            return end.map((value,k)=>value+hookOut[i][k]*r*Math.cos(a)+(k===2?r*Math.sin(a):0));
         });
         tube(hooks,[eyes[i],...hook],0.0025,6);
     });

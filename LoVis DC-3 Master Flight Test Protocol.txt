@@ -238,7 +238,8 @@ repair or sign-off on the live record without separate pilot approval.
 BOOT MAINTENANCE / EFB LAYOUT CHECK - 2026-12-07
 - LINE SERVICING must scroll without fluid-grid rows overlapping the status
   or service button. Check both the top and the reachable preheat controls.
-- SHOP OVERHAUL shows DE-ICE BOOTS condition and BOOT USE (EST.) hours.
+- SHOP OVERHAUL shows DE-ICE BOOTS condition (the BOOT USE (EST.) line was
+  removed 2026-12-08; hours are still tracked internally).
   New or pre-tracking archives start at 100% / zero hours once. Previously
   saved boot condition and operating time must survive normal reloads.
 - During ordinary boot use, time accrues only with the structural de-ice
@@ -246,11 +247,22 @@ BOOT MAINTENANCE / EFB LAYOUT CHECK - 2026-12-07
   engines at/below 600 RPM must stop accumulation. This is a use estimate,
   not measured boot inflation or distributor cycles. No effectiveness loss
   or new failure is modeled, even at zero estimated condition.
-- Replacement only if explicitly selected by the pilot: ground, speed below
-  0.5 knots, brake ON, simulation running, both engines/starters fully stopped,
-  boots OFF. REPLACE DE-ICING BOOTS resets only the boot fields and logs one
-  BOOT SVC entry, visible under the maintenance filter. Normal service and
-  generic overhauls must not reset boots. No assistant-operated live service.
+- Renewal only through the 100-HR inspection or OVERHAUL AIRFRAME (no
+  separate REPLACE DE-ICING BOOTS button since 2026-12-08), under their
+  normal parked-service gates. Each restores condition to 100 / zero hours
+  and logs DEICE BOOTS RENEWED. Fluid service, preflight, 25/50-HR and
+  OVERHAUL ENGINES must not reset boots. No assistant-operated live service.
+
+EFB / RESTRAINT FEEDBACK CHECK - 2026-12-08 (pilot-operated)
+- FLIGHT tab: C-47 TROOP OXYGEN box; one ALL TROOPS ON/OFF OXYGEN button
+  shows all 28 on the copilot bank with flow; NOT FITTED on other cabins.
+  Line Servicing oxygen grid no longer has a troop row.
+- PRE-FLIGHT tab: PREFLIGHT INSPECTION box with SIGN PREFLIGHT and status;
+  Shop shows only 25/50/100-HR buttons.
+- Pitot covers: streamer attaches to the sleeve with no visible gap.
+- Aileron gust lock: lowered ~3 in and rolled to follow the trailing edge.
+- Yoke bungee: hooks wrap the lower inboard rims without passing through
+  the wheel handles.
 
 CART AVAILABILITY SETTING (limited ground validation)
 - In Settings, pilot-operated ground check: verify Always Available retains normal CART
