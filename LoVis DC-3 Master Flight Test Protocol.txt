@@ -4278,6 +4278,11 @@ the pump result. Capture fresh, attributable diagnostics before drawing conclusi
       STRUCTURAL ICE and AIRFRAME ICED: NO TAKEOFF at 20 % or more. NEXT:
       confirm the line on the next load; whether native ice decays on the
       ground after precipitation stops is unverified.
+      Boots parked (11:22-11:25): DE-ICER BOOT VALVE ON (STRUCTURAL DEICE
+      SWITCH 1), engines off, snow falling: structural ice held 100 % for
+      about 2.5 min. The "Structural Deice" keybind is the same toggle,
+      not an instant clear. NEXT: repeat with engines running after CART
+      start.
       Settling seed (installed 180 s build): congeal reached 18.2 % and
       battery -14.1 C at -17 C ambient; native oil and CHT still read
       -12.5 C. Commit 27b264c sets native oil/CHT to ambient during the
