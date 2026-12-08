@@ -4229,9 +4229,43 @@ the pump result. Capture fresh, attributable diagnostics before drawing conclusi
       lagging ambient, freeze point -57 C at 100 %. Frost read 0 %: defect,
       AMBIENT RELATIVE HUMIDITY does not exist in MSFS (SimConnect exception
       7) and read 0. Fixed with L:Lovis_Humidity_Est; needs deploy + reload.
+      2026-12-08 cold start (C-47 NATS Classic, -17 C, snow, CART): an
+      earlier failed start had stopped the owner (native RPM briefly below
+      zero); fixed and validated: the owner stayed running. Primer adds 0.05
+      count/s at -17 C (5 s = 0.25). Engine 2 engaged at 0.69 with the primer
+      held and fired at 0.84 after about 4 s cranking; engine 1 engaged at
+      0.77 and fired at 0.92 after 3.5 s. Both started first try. Practical
+      guide: prime 10-15 s, then crank with the primer held. Cold oil
+      pressure 22 psi cranking, 91 psi peak, about 55 psi during the
+      470 RPM sag, then about 80 psi. Engine 2 oil warmed -12 to 30 C in
+      about 1.5 min and to 62 C in 4.5 min at idle: native, faster than
+      expected, open for review. Carb ice: none accreted running at -19 C
+      carburetor air (cold cutoff PASS). Carb heat raised carburetor air
+      -19 to +20 C in about 4 s and melted legacy 100 % ice at about
+      0.85 %/s (PASS). Alcohol: prop 20 %/h and windshield 10 %/h, stopping
+      when switched off (PASS). Congeal built about 1.25 %/min idling,
+      to 35 %; its oil-temperature effect is gated by Engines failure
+      effects (OFF), so it was not tested. A cold-soak seed that follows the
+      settling weather for 180 s after load is installed; validate on the
+      next cold load.
     - Frost: parked at or below 0 C with high humidity, confirm Airframe
       frost rises and the takeoff log entry appears at 20 % or more. Clear
       it with AIRFRAME FROST / SNOW: DE-ICE / BRUSH OFF.
+      2026-12-08 live (-17 C, snow, both engines idling): native STRUCTURAL
+      ICE PCT read 84.7 % and ice was visible on the windshield, but native
+      WINDSHIELD ICE PCT read 0 and, with WINDSHIELD DEICE SWITCH on,
+      WINDSHIELD DEICE ENABLED read 0. The glass ice is therefore most likely
+      native structural ice drawn on the windshield. The LoVis alcohol switch
+      only drains the fluid count, and the frost service clears only the LoVis
+      advisory value. Native structural ice builds 4x faster than Duckworks
+      because LoVis keeps icing_scalar 4 from the merged Icing add-on; this
+      is retained (pilot decision 2026-12-08).
+      NEXT: with ice on the glass, the pilot toggles the windshield switch
+      OFF/ON. Read the switch, WINDSHIELD DEICE ENABLED, WINDSHIELD ICE PCT
+      and STRUCTURAL ICE PCT before and after, and watch the glass for 2
+      minutes. If ENABLED stays 0 or the glass does not change, native
+      windshield de-ice cannot clear the visual; report it, don't add a
+      substitute.
     - Intake ice: in cloud between -15 C and 0 C with carb heat cold, record
       Induction ice, Power factor, MP and RPM. Apply carb heat; confirm
       recovery once carburetor air exceeds +5 C.
