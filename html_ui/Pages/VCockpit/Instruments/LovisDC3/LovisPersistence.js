@@ -2079,12 +2079,15 @@ class LovisPersistence extends BaseInstrument {
 
     updateCarbIce(name, temperature, manifoldPressure, visibleMoist, humidity, dt) {
         if (!Number.isFinite(temperature)) throw new Error("Invalid carburetor temperature: " + name);
+        // Assumption: below about -10 C carburetor air the moisture is already frozen and does not
+        // adhere, so accretion tapers from full at -5 C to none at -10 C.
+        const coldFactor = Math.max(0, Math.min(1, (temperature + 10) / 5));
         if (temperature > 15) {
             this.clampVar(name, -2.5 * Math.min(1, (temperature - 15) / 15) * dt, 0, 100);
         } else if (visibleMoist && manifoldPressure < 25) {
-            this.clampVar(name, 0.45 * dt, 0, 100);
+            this.clampVar(name, 0.45 * coldFactor * dt, 0, 100);
         } else if (humidity > 65 && manifoldPressure < 23) {
-            this.clampVar(name, 0.20 * dt, 0, 100);
+            this.clampVar(name, 0.20 * coldFactor * dt, 0, 100);
         }
     }
 

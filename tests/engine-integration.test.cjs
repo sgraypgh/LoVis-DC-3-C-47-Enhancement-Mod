@@ -6719,9 +6719,9 @@ test("native cold-oil pressure candidate fades without changing the warm table",
             .split(",").map(point => point.trim().split(":").map(Number));
         const scalar = Number(config.match(/^oil_press_tuning_constant\s*=\s*([\d.]+)/m)[1]);
         const deltaPsi = temperature => (at(points, temperature) - at(original, temperature)) * scalar / 144;
-        assert.ok(Math.abs(deltaPsi(500) - 11.25) < 0.001, aircraft);
-        assert.ok(Math.abs(deltaPsi(528) - 11.25) < 0.001, aircraft);
-        assert.ok(deltaPsi(564) > 5 && deltaPsi(564) < 6, aircraft);
+        assert.ok(Math.abs(deltaPsi(500) - 30) < 0.001, aircraft);
+        assert.ok(Math.abs(deltaPsi(528) - 30) < 0.001, aircraft);
+        assert.ok(deltaPsi(564) > 14 && deltaPsi(564) < 16, aircraft);
         for (const temperature of [600, 645, 700]) {
             assert.ok(Math.abs(deltaPsi(temperature)) < 1e-10, `${aircraft}, ${temperature}`);
         }
@@ -7761,6 +7761,25 @@ test("carb-temperature wear follows measured temperature at high power, not heat
         assert.equal(values.get(fault), 2);
         assert.ok(instrument.eventLog.some(entry => entry.includes(`ENG${engine}_CARB_TEMP:41`)));
         assert.equal(values.get(`L:Lovis_Fault_Eng${3 - engine}`), 0);
+    }
+});
+
+test("carb icing does not accrete in very cold carburetor air", () => {
+    for (const [carb, expected] of [[-19.4, 0], [-10, 0], [-7.5, 2.25], [-5, 4.5], [0, 4.5]]) {
+        const { values, instrument } = fixture();
+        values.set("A:AMBIENT TEMPERATURE", -17);
+        values.set("A:AMBIENT PRECIP STATE", 8);
+        values.set("A:AMBIENT IN CLOUD", 1);
+        for (const engine of [1, 2]) {
+            values.set(`A:GENERAL ENG COMBUSTION:${engine}`, 1);
+            values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 12);
+            values.set(`A:RECIP CARBURETOR TEMPERATURE:${engine}`, carb);
+        }
+        instrument.evaluateWearAndBathtub(10);
+        for (const engine of [1, 2]) {
+            assert.ok(Math.abs(values.get(`L:Lovis_Carb_Ice_${engine}`) - expected) < 1e-9,
+                `engine ${engine}, carburetor ${carb} C`);
+        }
     }
 });
 

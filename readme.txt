@@ -568,8 +568,10 @@ The shared oil-temperature RPM factor is unchanged through 2350 RPM and is
 0.945 at 2550 / 0.975 at 2700, instead of 0.97 / 1.0. Both aircraft use
 the same curve. Simulator oil pressure may also change; verify oil temperature
 and pressure in normal operation. No exact transient temperature is promised.
-The native oil-temperature-to-pressure table now adds an estimated 11.25 PSI
-at cold temperatures, fading to the original table by approximately 60 C.
+The native oil-temperature-to-pressure table now adds an estimated 30 PSI
+at cold temperatures (raised from 11.25 PSI on 2026-12-08 after a -17 C
+cold-soak start read only 36-74 PSI at 460-930 RPM with 2-15 C oil, about
+the same as warm idle), fading to the original table by approximately 60 C.
 This assumes the temperature table uses degrees Rankine and the SDK's
 published additive-pressure formula applies; neither is established by these
 offline checks. Warm-table values are unchanged. The gauge continues to show
@@ -4357,6 +4359,9 @@ Target Systems : GAUGE_ndl_carbtemp, GAUGE_ndl_carbtemp2 (CAT),
 * ATMOSPHERIC & THROTTLE-BASED INDUCTION ICING ('L:Lovis_Carb_Ice_1' / '_2')
   - The candidate uses each engine's native carburetor air temperature as an
     approximate icing-risk proxy, together with moisture and manifold pressure.
+    Accretion tapers from full at -5 C carburetor air to none at -10 C and
+    colder (assumption: the moisture is already frozen and does not adhere;
+    added 2026-12-08 after a -17 C snow idle iced to 49 % within a minute).
     At 15°C or below, ice accumulates at 0.45%/sec in cloud, rain or snow
     below 25" Hg, or at 0.20%/sec above 65% estimated humidity below 23" Hg.
     The no-precipitation mask is not treated as precipitation.
