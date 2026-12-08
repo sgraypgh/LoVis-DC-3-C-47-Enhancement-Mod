@@ -58,9 +58,8 @@ function meshPositions(model, directory, entry) {
     return result;
 }
 
-function build(sourceDirectory, targetDirectory = cargoDirectory, modelName = "dc3_Cargo") {
-    const sourcePath = path.join(sourceDirectory, modelName + "_interior_LOD00.gltf");
-    const model = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
+// Applies the Classic gear-selector and hydraulic sight-glass animations to a Duckworks cockpit model.
+function alignHydraulics(model, sourceDirectory) {
     const pax = JSON.parse(fs.readFileSync(path.join(paxDirectory, "dc3PAXL_interior_LOD00.gltf"), "utf8"));
     split(model, "LANDING_GEAR_Lever_Gear", "gearselectorhub", "C47_gearlever_handle", "Lovis_Gear_Handle_Gate");
     split(model, "GAUGE_ndl_total_HydPress", "PRESSURENEEDLEB", "GAUGE_ndl_total_HydPress", "Lovis_Gear_HydPress");
@@ -100,6 +99,13 @@ function build(sourceDirectory, targetDirectory = cargoDirectory, modelName = "d
     original.name = "Lovis_Hyd_SightBall";
     original.samplers = [{...newSampler, ...indices}];
     original.channels[0].sampler = 0;
+    return sightBinary;
+}
+
+function build(sourceDirectory, targetDirectory = cargoDirectory, modelName = "dc3_Cargo") {
+    const sourcePath = path.join(sourceDirectory, modelName + "_interior_LOD00.gltf");
+    const model = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
+    const sightBinary = alignHydraulics(model, sourceDirectory);
     const sperryBinary = require("./Build-SperryModel.cjs").build(model);
     fs.mkdirSync(targetDirectory, {recursive:true});
     fs.writeFileSync(path.join(targetDirectory, modelName + "_interior_LOD00.gltf"), JSON.stringify(model));
@@ -112,4 +118,4 @@ if (require.main === module) {
     build(path.resolve(process.argv[2]));
     console.log("Built LoVis Classic cargo cockpit from the installed Duckworks model.");
 }
-module.exports = {build};
+module.exports = {build, alignHydraulics};

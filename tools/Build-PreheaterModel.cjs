@@ -13,6 +13,31 @@ const visibility = "(L:Lovis_Preheat_Connected, number) 1 == " +
     "(A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and";
 const exhaustCode=visibility;
 const exhaustGuid="{07E2893C-247A-4A87-B857-5B56BCCDEF54}";
+// Gust locks, pitot covers and yoke bungee are independent of the Duckworks chocks; the owner gauge sets
+// L:Lovis_Gust_Locks_Installed on a parked load and from the EFB, and clears it once airborne.
+const restraintsInstalled="(L:Lovis_Gust_Locks_Installed, number) 1 == (A:SIM ON GROUND, bool) and";
+const restraintVisibility=restraintsInstalled+" (A:GROUND VELOCITY, knots) 0.5 &lt; and";
+const controlLockCode=restraintsInstalled+" if{ 0 (&gt;K:AILERON_SET) 0 (&gt;K:ELEVATOR_SET) 0 (&gt;K:RUDDER_SET) }";
+// Aircraft-frame feet (longitudinal, lateral, vertical from the reference datum). The exterior mesh is
+// encrypted; these were adjusted from two rounds of December 7 MSFS screenshots and remain estimates.
+// Ailerons sit at the aileron/flap junction (lowered for 5 deg outer-panel dihedral), elevators across the
+// gap between their inboard ends and the fuselage,
+// and both pitot heads are stacked on the centerline mast. Yoke anchors are the inboard wheel rims
+// measured from the cockpit model (HANDLING_YOKE_Lever_StickLR nodes), so they are per side.
+const restraintPoints={
+    aileron:{lon:-31.2, lat:22.5, vert:-1.5},
+    elevator:{lon:-64.0, lat:1.6, vert:2.0},
+    rudder:{lon:-64.75, lat:0, vert:4.6},
+    pitot:{lon:-5.25, lat:0, vert:-4.9, spacing:1.0},
+    yoke:{pilot:{lon:-5.878, lat:0.771, vert:1.23}, copilot:{lon:-5.786, lat:-0.928, vert:1.23}}
+};
+const streamerTexture="LOVIS_REMOVE_BEFORE_FLIGHT_ALB.PNG";
+function half(value) {
+    if(value===0) return 0;
+    const exponent=Math.floor(Math.log2(Math.abs(value)));
+    const mantissa=Math.round((Math.abs(value)/2**exponent-1)*1024);
+    return (value<0?0x8000:0)|((exponent+15+(mantissa>>10))<<10)|(mantissa&0x3ff);
+}
 function build(engineConfig, flightConfig) {
     const datum = /reference_datum_position\s*=\s*([-\d.]+)/i.exec(flightConfig);
     const pitch = /static_pitch\s*=\s*([-\d.]+)/i.exec(flightConfig);
@@ -31,7 +56,8 @@ function build(engineConfig, flightConfig) {
     });
     const model = {
         asset: {version:"2.0", generator:"LoVis exterior preheater"},
-        scene:0, scenes:[{nodes:[0]}], nodes:[{name:"Lovis_Preheater_Equipment", children:[]}],
+        scene:0, scenes:[{nodes:[0]}], nodes:[{name:"Lovis_Ground_Equipment", children:[1,2]},
+            {name:"Lovis_Preheater_Equipment", children:[]},{name:"Lovis_Restraint_Equipment", children:[]}],
         meshes:[], materials:[], buffers:[], bufferViews:[], accessors:[]
     };
     for (const [name, color, metallic, roughness] of [
@@ -39,8 +65,14 @@ function build(engineConfig, flightConfig) {
         ["Insulating canvas", [0.10,0.105,0.11,1], 0, 0.95],
         ["Duct and straps", [0.075,0.07,0.06,1], 0, 0.95],
         ["Hardware", [0.35,0.34,0.30,1], 0.7, 0.65],
-        ["Insulating front panel", [0.30,0.045,0.035,1], 0, 0.95]
+        ["Insulating front panel", [0.30,0.045,0.035,1], 0, 0.95],
+        ["Gust lock padding", [0.36,0.06,0.045,1], 0, 0.9],
+        ["Remove before flight streamer", [1,1,1,1], 0, 0.85]
     ]) model.materials.push({name, pbrMetallicRoughness:{baseColorFactor:color, metallicFactor:metallic, roughnessFactor:roughness}, doubleSided:true});
+    model.images=[{uri:"BUILD\\PACKAGESOURCES\\SIMOBJECTS\\AIRPLANES\\DOUGLAS-DC3\\TEXTURE\\"+streamerTexture+".DDS",
+        extras:"ASOBO_image_converted_meta"}];
+    model.textures=[{extensions:{MSFT_texture_dds:{source:0}}}];
+    model.materials[6].pbrMetallicRoughness.baseColorTexture={index:0};
     const meshes = [], soundPositions=[];
     const subtract = (a,b) => a.map((value,index) => value-b[index]);
     const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
@@ -49,15 +81,17 @@ function build(engineConfig, flightConfig) {
         assert.ok(length > 1e-8, "Degenerate surface");
         return vector.map(value => value/length);
     };
-    function mesh(name, material) {
-        const result = {name, material, positions:[], normals:[], indices:[]};
+    function mesh(name, material, group = 1) {
+        const result = {name, material, group, positions:[], normals:[], uvs:[], indices:[]};
         meshes.push(result);
         return result;
     }
-    function quad(target, points) {
+    function quad(target, points, uvs) {
         const normal = unit(cross(subtract(points[1],points[0]), subtract(points[2],points[0])));
         const first = target.positions.length/3;
-        for (const point of points) { target.positions.push(...point); target.normals.push(...normal); }
+        points.forEach((point,index) => {
+            target.positions.push(...point); target.normals.push(...normal); target.uvs.push(...(uvs?uvs[index]:[0,0]));
+        });
         target.indices.push(first,first+1,first+2, first,first+2,first+3);
     }
     function box(target, center, size, transform = point => point) {
@@ -117,7 +151,7 @@ function build(engineConfig, flightConfig) {
             box(metal,[cartX+lateral,height,cartZ+0.535],[0.035,0.035,0.018],onGround);
         tube(metal,[onGround([cartX+0.25,0.80,cartZ-0.27]),onGround([cartX+0.25,1.30,cartZ-0.27])],0.065);
         box(dark,[cartX+0.25,1.33,cartZ-0.27],[0.20,0.03,0.20],onGround);
-        model.nodes[0].children.push(model.nodes.length);
+        model.nodes[1].children.push(model.nodes.length);
         model.nodes.push({name:"Lovis_Preheater_Exhaust_"+index,
             translation:onGround([cartX+0.25,1.38,cartZ-0.27]),
             rotation:[Math.sin(angle/2),0,0,Math.cos(angle/2)]});
@@ -187,6 +221,55 @@ function build(engineConfig, flightConfig) {
         tube(mesh("Hose_"+index,2),hose,0.16,12,true);
         tube(metal,[[x,y-0.91,z-0.70],[x,y-0.79,z-0.70]],0.18,20);
     }
+    const aircraftPoint=({lon,lat,vert})=>[lat*ft,vert*ft,(Number(datum[1])+lon)*ft];
+    const restraints=[];
+    function streamer(name,top,lateral){
+        const ribbon=mesh(name,6,2), length=0.75, width=0.06, steps=10;
+        // Separate faces 3 mm apart so the lettering reads correctly (not mirrored) from either side.
+        for(let step=0;step<steps;step++){
+            const at=t=>[top[0]+lateral*0.03*Math.sin(t*Math.PI*2),top[1]-t*length,top[2]-0.04*Math.sin(t*Math.PI)];
+            const u0=step/steps, u1=(step+1)/steps, a=at(u0), b=at(u1);
+            const front=[a,[a[0],a[1],a[2]-width],[b[0],b[1],b[2]-width],b];
+            const normal=unit(cross(subtract(front[1],front[0]),subtract(front[2],front[0])));
+            const shift=(point,sign)=>point.map((value,k)=>value+sign*0.0015*normal[k]);
+            quad(ribbon,front.map(point=>shift(point,1)),[[u0,0],[u0,1],[u1,1],[u1,0]]);
+            quad(ribbon,[front[0],front[3],front[2],front[1]].map(point=>shift(point,-1)),
+                [[u0,1],[u1,1],[u1,0],[u0,0]]);
+        }
+    }
+    // Padded channel clamped across the trailing edge and hinge gap; vertical=true for the rudder.
+    function gustLock(name,trailingEdge,vertical){
+        const pad=mesh(name,5,2), hardware=mesh(name+"_hardware",3,2);
+        const [x,y,z]=trailingEdge, gap=0.16, thick=0.04, span=0.32, depth=0.62, mid=z+depth/2-0.08;
+        for(const sign of [-1,1]){
+            const offset=sign*(gap/2+thick/2);
+            box(pad,vertical?[x+offset,y,mid]:[x,y+offset,mid],vertical?[thick,span,depth]:[span,thick,depth]);
+            box(hardware,vertical?[x+sign*(gap/2+thick+0.01),y,mid]:[x,y+sign*(gap/2+thick+0.01),mid],[0.04,0.04,0.04]);
+        }
+        box(pad,[x,y,z-0.10],vertical?[gap+2*thick,span,0.04]:[span,gap+2*thick,0.04]);
+        streamer(name+"_streamer",vertical?[x+gap/2+thick+0.01,y-span/2,z-0.08]:[x+span/2,y-gap/2-thick,z-0.08],1);
+        restraints.push({name,point:trailingEdge});
+    }
+    for(const side of [-1,1]){
+        const label=side<0?"left":"right", p=restraintPoints;
+        gustLock("Gust_lock_aileron_"+label,aircraftPoint({...p.aileron,lat:side*p.aileron.lat}),false);
+        gustLock("Gust_lock_elevator_"+label,aircraftPoint({...p.elevator,lat:side*p.elevator.lat}),false);
+    }
+    for(const [label,sign] of [["upper",1],["lower",-1]]){
+        const p=restraintPoints.pitot, tip=aircraftPoint({...p,vert:p.vert+sign*p.spacing/2});
+        const sleeve=mesh("Pitot_cover_"+label,6,2);
+        tube(sleeve,[[tip[0],tip[1],tip[2]+0.03],[tip[0],tip[1],tip[2]-0.30]],0.035,12);
+        box(sleeve,[tip[0],tip[1],tip[2]+0.03],[0.07,0.07,0.012]);
+        // Hang the two streamers on opposite sides so the upper one clears the lower cover.
+        streamer("Pitot_cover_"+label+"_streamer",[tip[0]+sign*0.05,tip[1]-0.035,tip[2]-0.26],sign);
+        restraints.push({name:"Pitot_cover_"+label,point:tip});
+    }
+    gustLock("Gust_lock_rudder",aircraftPoint(restraintPoints.rudder),true);
+    const yoke=[restraintPoints.yoke.pilot,restraintPoints.yoke.copilot].map(aircraftPoint);
+    const bungee=mesh("Yoke_bungee",2,2);
+    tube(bungee,curve([yoke[0],[(yoke[0][0]+yoke[1][0])/2,yoke[0][1]-0.04,(yoke[0][2]+yoke[1][2])/2],yoke[1]]),0.007,8);
+    for(const end of yoke) tube(bungee,[[end[0],end[1]-0.025,end[2]],[end[0],end[1]+0.025,end[2]]],0.012,8);
+    restraints.push({name:"Yoke_bungee",point:yoke[0]});
     const chunks=[], metadata=[];
     let length=0;
     function accessor(values, type, componentType, target, bounds={}) {
@@ -222,6 +305,10 @@ function build(engineConfig, flightConfig) {
             }
             [...tangent,-1].forEach((value,axis)=>vertices.writeInt8(Math.round(value*127),offset+12+axis));
             [...normal,1].forEach((value,axis)=>vertices.writeInt8(Math.round(value*127),offset+16+axis));
+            for(let axis=0;axis<2;axis++){
+                const value=half(entry.uvs[vertex*2+axis]);
+                vertices.writeUInt16LE(value,offset+20+axis*2); vertices.writeUInt16LE(value,offset+24+axis*2);
+            }
             for(let axis=0;axis<4;axis++) vertices.writeUInt16LE(0x3c00,offset+28+axis*2);
         }
         const view=model.bufferViews.length;
@@ -243,7 +330,7 @@ function build(engineConfig, flightConfig) {
         const meshIndex=model.meshes.length;
         model.meshes.push({name:entry.name,primitives:[{attributes,indices,material:entry.material,mode:4,
             extras:{ASOBO_primitive:{PrimitiveCount:entry.indices.length/3,VertexType:"VTX",VertexVersion:2}}}]});
-        model.nodes[0].children.push(model.nodes.length);
+        model.nodes[entry.group].children.push(model.nodes.length);
         model.nodes.push({name:entry.name,mesh:meshIndex});
         metadata.push({name:entry.name,min,max,triangles:entry.indices.length/3});
     }
@@ -251,7 +338,7 @@ function build(engineConfig, flightConfig) {
     const boundsMax=[0,1,2].map(axis=>Math.max(...metadata.map(entry=>entry.max[axis])));
     model.asset.extensions={ASOBO_asset_optimized:{MajorVersion:4,MinorVersion:4,
         BoundingBoxMin:boundsMin.join(" "),BoundingBoxMax:boundsMax.join(" ")}};
-    model.extensionsUsed=["ASOBO_asset_optimized"];
+    model.extensionsUsed=["ASOBO_asset_optimized","MSFT_texture_dds"];
     model.buffers.push({uri:"LovisPreheater.bin",byteLength:length});
     const components=[
         '    <Component ID="Lovis_Preheater_Visibility" Node="Lovis_Preheater_Equipment">\n' +
@@ -263,7 +350,16 @@ function build(engineConfig, flightConfig) {
             '      <UseTemplate Name="ASOBO_GT_FX">\n' +
             '        <FX_GUID>'+exhaustGuid+'</FX_GUID>\n' +
             '        <FX_CODE>'+exhaustCode+'</FX_CODE>\n' +
-            '      </UseTemplate>\n    </Component>')
+            '      </UseTemplate>\n    </Component>'),
+        '    <Component ID="Lovis_Restraint_Visibility" Node="Lovis_Restraint_Equipment">\n' +
+        '      <UseTemplate Name="ASOBO_GT_Visibility_Code">\n' +
+        '        <VISIBILITY_CODE>'+restraintVisibility+'</VISIBILITY_CODE>\n' +
+        '      </UseTemplate>\n    </Component>',
+        '    <Component ID="Lovis_Restraint_Control_Locks">\n' +
+        '      <UseTemplate Name="ASOBO_GT_Update">\n' +
+        '        <FREQUENCY>30</FREQUENCY>\n' +
+        '        <UPDATE_CODE>'+controlLockCode+'</UPDATE_CODE>\n' +
+        '      </UseTemplate>\n    </Component>'
     ];
     const xml = '<?xml version="1.0" encoding="utf-8"?>\n' +
         '<ModelInfo guid="{4de9c8fb-fb52-45db-989a-9c9644a268fd}" version="1.1">\n' +
@@ -271,7 +367,7 @@ function build(engineConfig, flightConfig) {
         '  <Behaviors>\n    <Include ModelBehaviorFile="Asobo\\Generic.xml"/>\n' +
         '    <Include ModelBehaviorFile="Asobo\\Generic\\FX.xml"/>\n' +
         components.join("\n")+'\n  </Behaviors>\n</ModelInfo>\n';
-    return {model,binary:Buffer.concat(chunks),xml,components,metadata,engines,soundPositions};
+    return {model,binary:Buffer.concat(chunks),xml,components,metadata,engines,soundPositions,restraints};
 }
 function attach(text) {
     const existing=/^\[model\.\d+\]\s*\r?\nmodel=\.\.\\model\.Preheater\\LovisPreheater\.xml\r?\nparent=exterior\r?\n/m;
@@ -282,29 +378,40 @@ function attach(text) {
         "withExterior_showInterior_hideFirstLod=false").trimEnd()+"\n";
 }
 function detach(model) {
-    const fields=["nodes","meshes","materials","buffers","bufferViews","accessors"];
+    const fields=["nodes","meshes","materials","buffers","bufferViews","accessors","images","textures"];
     const previous=model.extras && model.extras.LovisPreheater;
     if(previous) {
-        for(const field of fields) {
-            assert.equal(model[field].length,previous.end[field],"Geometry appended after preheater: "+field);
+        // Records embedded before streamer lettering did not track images/textures.
+        const tracked=fields.filter(field=>previous.start[field]!==undefined);
+        for(const field of tracked) {
+            assert.equal((model[field]||[]).length,previous.end[field],"Geometry appended after preheater: "+field);
         }
         assert.equal(model.scenes[0].nodes.at(-1),previous.root,"Preheater scene reference changed");
-        for(const field of fields) model[field].length=previous.start[field];
+        for(const field of tracked) if(model[field]) model[field].length=previous.start[field];
         assert.equal(model.scenes[0].nodes.pop(),previous.root,"Preheater scene reference changed");
         delete model.extras.LovisPreheater;
     }
     return model;
 }
 function integrate(model, equipment) {
-    const fields=["nodes","meshes","materials","buffers","bufferViews","accessors"];
+    const fields=["nodes","meshes","materials","buffers","bufferViews","accessors","images","textures"];
     detach(model);
+    model.images=model.images||[]; model.textures=model.textures||[];
     const start=Object.fromEntries(fields.map(field=>[field,model[field].length]));
+    model.images.push(...equipment.images);
+    for(const texture of equipment.textures) model.textures.push({extensions:{MSFT_texture_dds:{
+        source:texture.extensions.MSFT_texture_dds.source+start.images}}});
+    model.extensionsUsed=[...new Set([...(model.extensionsUsed||[]),"MSFT_texture_dds"])];
     for(const buffer of equipment.buffers)
         model.buffers.push({...buffer,uri:"..\\model.Preheater\\"+buffer.uri});
     for(const view of equipment.bufferViews) model.bufferViews.push({...view,buffer:view.buffer+start.buffers});
     for(const accessor of equipment.accessors)
         model.accessors.push({...accessor,bufferView:accessor.bufferView+start.bufferViews});
-    model.materials.push(...equipment.materials);
+    model.materials.push(...equipment.materials.map(material=>{
+        const texture=material.pbrMetallicRoughness.baseColorTexture;
+        return texture?{...material,pbrMetallicRoughness:{...material.pbrMetallicRoughness,
+            baseColorTexture:{...texture,index:texture.index+start.textures}}}:material;
+    }));
     for(const mesh of equipment.meshes) model.meshes.push({...mesh,primitives:mesh.primitives.map(primitive=>({
         ...primitive,material:primitive.material+start.materials,indices:primitive.indices+start.accessors,
         attributes:Object.fromEntries(Object.entries(primitive.attributes).map(([key,value])=>[key,value+start.accessors]))
@@ -332,7 +439,7 @@ function integrate(model, equipment) {
     return model;
 }
 function integrateBehaviors(xml, components){
-    xml=xml.replace(/\s*<Component ID="Lovis_Preheater_(?:Visibility|Exhaust_[01])"[\s\S]*?<\/Component>/g,"");
+    xml=xml.replace(/\s*<Component ID="Lovis_(?:Preheater_(?:Visibility|Exhaust_[01])|Restraint_(?:Visibility|Control_Locks))"[\s\S]*?<\/Component>/g,"");
     assert.equal((xml.match(/<\/Behaviors>/g)||[]).length,1,"Expected one model behavior section");
     if(!/<Include ModelBehaviorFile="Asobo\\Generic\\FX\.xml"\s*\/>/i.test(xml)){
         xml=xml.replace("<Behaviors>",'<Behaviors>\n<Include ModelBehaviorFile="Asobo\\Generic\\FX.xml"/>');
@@ -353,12 +460,10 @@ function write() {
         const directory=path.join(aircraft,"model."+directoryName);
         const gltf=path.join(directory,modelName+"_interior_LOD00.gltf");
         const model=JSON.parse(fs.readFileSync(gltf,"utf8"));
-        if(!directoryName.endsWith("MOD")) {
-            detach(model);
-            require("./Build-CabinHeat.cjs").build(model);
-            fs.writeFileSync(path.join(directory,"LovisOxygenControls.bin"),
-                require("./Build-OxygenAnimations.cjs").build(model));
-        }
+        detach(model);
+        require("./Build-CabinHeat.cjs").build(model);
+        fs.writeFileSync(path.join(directory,"LovisOxygenControls.bin"),
+            require("./Build-OxygenAnimations.cjs").build(model));
         fs.writeFileSync(gltf,JSON.stringify(integrate(model,result.model)));
         const xmlPath=path.join(directory,modelName+"_interior.xml");
         fs.writeFileSync(xmlPath,integrateBehaviors(fs.readFileSync(xmlPath,"utf8"),result.components));
@@ -371,4 +476,5 @@ function write() {
     console.log("Built shared preheater and embedded it in all seven LoVis cockpit models for exterior rendering.");
 }
 if (require.main === module) write();
-module.exports={build,attach,detach,integrate,integrateBehaviors,configurations,visibility,exhaustCode,write};
+module.exports={build,attach,detach,integrate,integrateBehaviors,configurations,visibility,exhaustCode,
+    restraintVisibility,controlLockCode,restraintPoints,write};

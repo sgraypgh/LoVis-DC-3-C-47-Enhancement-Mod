@@ -28,7 +28,7 @@ function fixture(t, options = {}) {
         const replies = [], writes = [], paths = [], reads = [], traffic = [], keyEvents = [];
         const efbSid = hex(++sessionSerial);
         const vars = new Map(fields.map((name, i) => [name.substring(2), { id: 100 + i, value: 1000 + i }]));
-        vars.set("Lovis_Log_Count", { id: 141, value: 8 });
+        vars.set("Lovis_Log_Count", { id: 1900, value: 8 });
         const generated = fs.readFileSync(path.join(path.resolve(__dirname,"..",".."),".build","maintenance","LovisAutomaticOwner20261122-programs.json"), "utf8");
         const extra = new Set([...generated.matchAll(/"L:([^"]+)"/g)].map(m => m[1]));
         for (const name of ["Fire_door", "ExtinguisherPULL", "ExtinguisherSelector", "eng1failcount", "eng2failcount",

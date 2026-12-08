@@ -135,9 +135,11 @@ class LovisMaintenance2 extends BaseInstrument {
                 let hb1 = SimVar.GetSimVarValue("L:Lovis_Hobbs_Eng1", "number") || 0.0;
                 let hb2 = SimVar.GetSimVarValue("L:Lovis_Hobbs_Eng2", "number") || 0.0;
                 let lst = SimVar.GetSimVarValue("L:Lovis_Flight_Last", "number") || 0.0;
-                let hrs = SimVar.GetSimVarValue("L:Lovis_Hours_Since_Insp", "number") || 0.0;
-                let rem = 10.0 - hrs;
-                let inspCol = (hrs >= 10.0) ? "#ff5252" : (hrs >= 8.0 ? "#ffd740" : "#69f0ae");
+                const ages = ["Hours_Since_Insp", "Hours_Since_50Hr_Insp", "Hours_Since_100Hr_Insp"]
+                    .map(field => this.readHealth("L:Lovis_" + field));
+                const rem = ages.every(age => age !== null && age >= 0)
+                    ? Math.min(...ages.map((age, index) => [25, 50, 100][index] - age)) : null;
+                const inspCol = rem === null ? "#ffffff" : rem <= 0 ? "#ff5252" : rem <= 2.5 ? "#ffd740" : "#69f0ae";
 
                 c1.style.color = "#69f0ae";
                 c1.innerHTML = "HB1:" + hb1.toFixed(1).padStart(6, "0") + "<br>HB2:" + hb2.toFixed(1).padStart(6, "0");
@@ -145,7 +147,7 @@ class LovisMaintenance2 extends BaseInstrument {
                 c2.innerHTML = "LAST:" + lst.toFixed(1) + "H<br>&nbsp;";
 
                 n1.style.color = inspCol;
-                n1.innerHTML = "INSP:" + hrs.toFixed(1) + "H<br>" + (rem >= 0 ? ("DUE:" + rem.toFixed(1) + "H") : "OVERDUE!");
+                n1.innerHTML = "INSP:25/50/100<br>" + (rem === null ? "N/A" : rem <= 0 ? "DUE" : rem.toFixed(1) + "H REM");
                 n2.textContent = "";
             }
         } else {

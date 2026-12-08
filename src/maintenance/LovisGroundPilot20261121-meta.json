@@ -40,7 +40,13 @@
     "L:Lovis_Fail_GenReg1",
     "L:Lovis_Fail_GenReg2",
     "L:Lovis_Gen1_Relay_Tripped",
-    "L:Lovis_Gen2_Relay_Tripped"
+    "L:Lovis_Gen2_Relay_Tripped",
+    "L:Lovis_Oxy1_Usable_L",
+    "L:Lovis_Oxy2_Usable_L",
+    "L:Lovis_Wear_Boots_Health",
+    "L:Lovis_Boots_Operating_Hours",
+    "L:Lovis_Hours_Since_50Hr_Insp",
+    "L:Lovis_Hours_Since_100Hr_Insp"
   ],
   "controls": [
     "L:LeftFuelSelector",

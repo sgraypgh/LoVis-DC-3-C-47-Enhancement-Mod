@@ -5,9 +5,22 @@ This mod was developed using VS Code Studio with GitHub and AI.
 Version x.x.x - 11/24/2026
 ================================================================================
 
+EFB TAB LAYOUT (AWAITING MSFS CHECK):
+I. PRE-FLIGHT (LINE SERVICING and WEIGHT / BALANCE pages), II. FLIGHT
+(FLIGHT DATA, CRUISE SETTINGS and DIAGNOSTICS pages), III. SHOP OVERHAUL,
+IV. CONTINUOUS LOG, V. SETTINGS. FLIGHT DATA is read-only: per-engine RPM,
+manifold pressure, blower (HIGH shown amber; civilian DC-3 shows LOW with HIGH
+locked out), fuel flow, CHT (amber above 232 C, red at 260 C), oil temperature
+and pressure and carburetor air temperature, plus IAS (mph / kt), indicated
+altitude, OAT, total flow, fuel remaining and endurance at current flow with
+no reserve. A saved Planning or Diagnostics default page opens FLIGHT on the
+matching page. Older references below to "IV. DIAGNOSTICS" or the Planning
+tab mean FLIGHT > DIAGNOSTICS and FLIGHT > CRUISE SETTINGS / PRE-FLIGHT >
+WEIGHT / BALANCE.
+
 EFB Planning (offline validation only):
-The Planning tab contains Cruise Settings and a Weight / Balance
-what-if planner. Cruise uses the long-range chart in Flying the C-47 v3.14,
+Cruise Settings (FLIGHT tab) and the Weight / Balance
+what-if planner (PRE-FLIGHT tab). Cruise uses the long-range chart in Flying the C-47 v3.14,
 Appendix F, as a provisional simulator reference for both airframes: charted
 RPM, manifold pressure and total two-engine fuel flow are selected by weight
 and altitude band or manually. Live selection uses pressure altitude; the
@@ -199,7 +212,7 @@ before this tuning; no separate distance-specific measurement was recorded.
 Interior audio files, level, distance setting and source positions remain
 unchanged. The pilot accepted the final heater sound and marked it resolved.
 C-47 cabin heating and normal cold-weather candidate - December 6, 2026
-- This is separate from the accepted exterior preheater. The C-47 Classic
+- This is separate from the accepted exterior preheater. C-47 Classic/Retrofit
   uses two exhaust-shroud hot-air supplies. Click the LEFT red lens to
   toggle both warm-air mixing controls between full heat and OFF; mouse
   wheel on LEFT adjusts both together in 10% steps. Click RIGHT to toggle both spill
@@ -216,6 +229,8 @@ C-47 cabin heating and normal cold-weather candidate - December 6, 2026
   emissive intensity to improve visibility; brightness needs pilot checking.
   Heater and oxygen modern/Lock-mode tooltips expose settings through
   dynamic input-event value fields; legacy-mode tooltip text is descriptive.
+  Titles identify the control without ON/OFF or OPEN/CLOSED state, avoiding
+  stale title text contradicting the live value.
   Short clicks retain
   their grouped controls; hold either lens for over 0.5 seconds to test only
   that lamp until release (10 Hz timing). A hold does not toggle the control.
@@ -282,14 +297,66 @@ C-47 cabin heating and normal cold-weather candidate - December 6, 2026
   treated as verified aircraft specifications. Hold tests are approved
   simulator conveniences. The thermal constants above remain assumptions.
 
-C-47 Classic normal crew oxygen candidate - December 7, 2026
+Retrofit alignment candidate - December 7, 2026
+- Installed Retrofit matched the current package, not an old release.
+  Its panel omitted the GNS 530/430 and KAP140 HTML gauges; native Duckworks
+  screen bindings are now restored alongside the existing owner/readouts.
+  Live boot/render confirmation remains pending.
+- Follow-up: pilot confirmed both GNS displays render but KAP140 remained
+  blank. Retrofit also lacked panel.xml instrument configuration. The
+  candidate now explicitly powers KAP140 from autopilot circuit 43 and
+  aligns its model interaction power gate to that circuit. GNS 430 uses
+  NAV/COM 2 on circuit 29; GNS 530 uses NAV/COM 1 on circuit 30.
+- Second follow-up: read-only telemetry showed circuit 43 on, the avionics
+  bus at 24.5 V and the AP preflight complete, yet the screen stayed blank.
+  Unlike the working GNS screens and Duckworks prior art, the KAP140 screen
+  glow was scaled by LoVis' owner-written brightness factor. It now follows
+  KAP140 circuit 43 directly. The pilot confirmed Retrofit AP is purely
+  electronic: the entire Sperry installation is INOP. Its five panel
+  switches, three reference knobs, lighting knob, panel AP valve, red
+  isolation lever and blue selector are fixed placards (hover only); the
+  Sperry gyro faces, indices and differential needle are frozen and the
+  Sperry AP lamp is dark. There is no hydraulic, power lever or
+  engine-RPM disconnect; the KAP140 controls the AP. The main-panel heading
+  bug knob stays operable (retitled Heading Bug) because the KAP140 uses it.
+  The Avionics_BUS has no switch of its own, so KAP140 circuit 43 was live
+  on battery alone; it now follows the avionics master (circuit 28) the same
+  way the GNS circuits 29/30 do. Red "AUTOMATIC / INOPERATIVE" and "PUMP
+  SELECTOR / INOPERATIVE" placards (Retrofit models only) sit beside the
+  pedestal AUTOMATIC lever and over the ENGINE PUMP SELECTOR placard.
+  The front
+  pressure gauge and secondary suction needle revert to the original
+  Duckworks code: the front gauge shows system pressure on the side-gauge
+  scale and the suction needle stays at zero. Live display/engagement
+  acceptance remains pending.
+- The pilot's Collins HB1/HB2, LAST and INSP:25/50/100 screenshot exposed a
+  retained legacy maintenance-display binding in Retrofit. That binding
+  is removed. Both cockpits now leave the native radios unobstructed and
+  use the EFB for maintenance; the invisible persistence owner is retained.
+  No maintenance records or service settings are changed by this removal.
+- Shared electrical, engine/prop/blower, fuel, hydraulics, de-icing,
+  maintenance/fault controls and preheater integrations are retained.
+  Right fuel-selector restoration now handles native tank codes 19/20.
+  C-47 Retrofit also uses the existing heat and oxygen models/animations.
+- Intentional differences remain: Retrofit uses native KAP140, not Classic's
+  custom Sperry controllers. Retrofit now also uses the Classic three-position
+  gear selector/gate, selector-aware lights and horn, gear-line needle,
+  reservoir sight glass and radar-altimeter lamp (pilot decision; reverses
+  the earlier native two-position Retrofit gear). Live Retrofit checks pending.
+  All 323 targeted integration/EFB/model checks pass. Accepted Classic
+  geometry, audio and native configurations are unchanged. Retrofit
+  cockpit and flight acceptance are not implied by offline checks.
+
+C-47 Classic/Retrofit normal crew oxygen candidate - December 7, 2026
 - Pilot and copilot only: one isolated G-1 pilot cylinder; the copilot draws
   from four G-1 other-crew cylinders, with the other three outlets unused.
-  No troop supply/crossfeed, hypoxia
-  effects/protection, refill, service or maintenance persistence is added.
+  No troop supply/crossfeed or hypoxia effects/protection are added.
+  Quantities persist and explicit servicing is
+  provided as described below.
   The lower emergency knobs operate continuous-flow bypasses; they are
-  normally CLOSED, not normal oxygen shutoffs. Civilian DC-3 oxygen remains NOT FITTED; Retrofit
-  implementation/validation remains deferred.
+  normally CLOSED, not normal oxygen shutoffs. Civilian DC-3 oxygen remains
+  NOT FITTED in both cockpits. Retrofit wiring is included; live validation
+  remains pending.
 - Click each regulator BODY to don/remove that simulated mask (approved
   convenience, no visible mask). Click AUTO-MIX lever to change mode.
   AUTO-MIX OFF means PURE OXYGEN ON DEMAND, not oxygen off. Click the
@@ -315,8 +382,13 @@ C-47 Classic normal crew oxygen candidate - December 7, 2026
   performance or a measured human respiration model. The display pulse uses
   a five-second breathing period with 1.5 seconds inhaling; consumption is
   the mean flow, not multiplied by pulse duty cycle.
-- Supplies initialize full once per aircraft session, valves open,
-  AUTO-MIX ON, masks OFF and emergency bypasses CLOSED. Normal demand
+- Remaining bank quantities are saved in each airframe maintenance record,
+  using the same single writer and checkpoints as other consumables.
+  Version-2 archives are checksum-verified before adding full oxygen banks
+  once; existing oil, condition, controls and logs are retained. Version-3
+  and newer archives retain depleted or empty banks without replenishment.
+  Controls still reset each session: valves open, AUTO-MIX ON, masks OFF
+  and emergency bypasses CLOSED. Normal demand
   consumption requires the corresponding mask and open valve. An OPEN
   emergency bypass draws a provisional 6 L/min continuously, whether or
   not the mask is connected, and overrides demand flow; closing the supply
@@ -324,7 +396,16 @@ C-47 Classic normal crew oxygen candidate - December 7, 2026
   calibrations. Pausing stops depletion; electricity is not required for
   pneumatic demand supply. Closing a valve preserves bank pressure but
   drops the modeled downstream line pressure to zero. No leak is invented.
-  These transient states do not modify any existing maintenance archive.
+  LINE SERVICING shows pilot/copilot usable oxygen remaining (%) and modeled
+  bank pressure (PSI) above the separate REFILL BOTH CREW OXYGEN BANKS action.
+  Empty banks remain visible as 0%; missing/invalid readings show N/A, and
+  civilian DC-3 installations show NOT FITTED in both cockpit variants.
+  The separate refill action has
+  a maintenance-log entry. Park stationary, stop both engines/starters,
+  set the brake and close both supply valves and emergency bypasses first.
+  Oil/battery service and overhauls do not replenish oxygen. No failures
+  or physiological effects are added. Offline tests use synthetic records;
+  no installed maintenance records are edited by the assistant.
   This is implemented/offline tested, not yet accepted in the cockpit.
 - Offline validation: 288 focused engine/integration, EFB and equipment
   tests pass with the morning additions. Earlier broader maintenance-owner
@@ -356,8 +437,10 @@ Do not start with equipment connected merely to test the display safeguards.
 CART availability setting (limited ground validation):
 Settings offers Always Available (default), Unavailable and Random.
 The selection is saved separately from maintenance records. Random makes an
-equal-chance draw on aircraft load and each airborne-to-ground transition;
-changing modes or reopening the EFB does not redraw the current visit. This
+equal-chance draw on aircraft load and each airborne-to-ground transition.
+SDK session resets also redraw when the simulator reuses the same gauge.
+Consecutive sessions may legitimately draw the same result.
+Changing modes or reopening the EFB does not redraw the current visit. This
 simulates line-service uncertainty, not actual airport-service detection.
 An unavailable selection rejects a new CART connection and returns the
 switch to OFF. Changing availability never disconnects an already-connected
@@ -645,23 +728,152 @@ the original paints no longer receive those livery-specific LoVis overrides.
 The imported Pennsylvania Central Classic selection loaded its correct cockpit
 in MSFS; other selections and the readable-name metadata remain unverified.
 
-Failure-effects setting candidate (offline validation only):
-Settings offers ON (default) or OFF for LoVis-owned flight-affecting
-failure effects. OFF preserves the maintenance record, wear and fault
-tracking; it suppresses LoVis engine/pump, generator fault, flap, hydraulic
-reserve, prop-feather, fire-cue, carb-ice and plug-fouling effects. Native
-simulator failures and normal generator overcurrent protection remain active.
-OFF waits if an already-applied shared native brake, vacuum or engine failure
-cannot be safely distinguished from another source. ON waits while recorded
-brake/vacuum faults would require an ambiguous native toggle. The pending
-selection can be cancelled by selecting the opposite setting; pending requests
-are not saved across reloads. No service or repair is performed by this switch.
-The preference is saved separately from airframe maintenance records. A
-settings error or a timeout is displayed rather than claiming success.
-Generator fault-test application requires effects ON and cannot be started
-while a setting transition is in progress; recovery remains available.
-The switch, startup ordering and shared native failure handling require MSFS
-validation; do not inject failures without pilot approval.
+Fault effects and inspections candidate (offline validation; MSFS acceptance pending):
+Settings defaults to MASTER TRACK ONLY, overriding five independent groups:
+engines/engine-driven fuel pumps; electrical/generators; hydraulics/gear/flaps;
+wheel brakes; vacuum. Click the master or individual system buttons to toggle
+their staged settings, then use APPLY FAULT SETTINGS to save. Buttons show the
+current draft explicitly; native dropdowns are not used for fault settings.
+Enabling previously suppressed groups requires a second,
+explicit confirmation warning that recorded unrepaired faults will take effect.
+Settings change only on the ground, below 0.5 knots, with parking brake set,
+simulation running and both engines/starters fully stopped. Conditions are
+checked again after the engine/maintenance acknowledgements. No in-flight
+recovery switch is provided. Changes are blocked during a generator test.
+Wear, consumables, faults, squawks and would-have-tripped relay flags continue
+to be recorded in tracking-only mode. Electrical suppression also inhibits
+LoVis relay-trip isolation, not normal manual switching or RPM cut-in/dropout.
+Boot condition remains tracking-only in every mode. Native/third-party failures,
+native icing and normal aircraft controls are outside this preference.
+Disabling does not repair or toggle an already-applied native failure. The UI
+warns when such effects remain and tells the pilot to reload before the next
+flight. Shared native failure toggles cannot isolate another add-on's cause;
+do not treat the controls or a LoVis repair as recovery from external failures.
+Preferences use LOVIS_FAULT_EFFECTS_V1, separate from airframe records. Old
+global-only preferences do not silently opt users into the expanded effects.
+Only explicitly saved new profiles restore enabled groups, and only while
+safely parked on load. Storage, acknowledgement and request errors are shown.
+Generator fault-test application requires master ON and electrical effects ON;
+guarded recovery remains available. No live fault tests are authorized here.
+
+Shop includes a session preflight reminder and persistent 25/50/100 operating-
+hour inspections. These are simulator reminders, not an approved maintenance
+program or certification. Either engine combusting advances aircraft inspection
+time once, not twice; paused/frozen owner frames do not accrue time. 50-hour
+sign-off includes 25-hour; 100-hour includes both. Sign-offs log current modeled
+component findings, supplies, oxygen when fitted, and boot condition/use, but
+do not repair, replenish, clear faults, or change failure probability.
+The arbitrary 10-hour schedule and its infant/overdue probability multipliers
+are retired. The existing unsourced baseline random-event probability remains
+1.5% per operating hour; tracked damage/wear mechanisms continue independently.
+Legacy L:Lovis_Hours_Since_Insp is reused as the 25-hour elapsed counter.
+New 50/100-hour counters migrate as DUE when prior inspection history is
+unknown, rather than inventing sign-offs. Archive v6 has 114 numeric fields;
+v2/v3/v4/v5 records are checksum-verified without rewriting on open, retain prior
+state/logs, and upgrade at the next normal checkpoint. Keep the updated runtime
+with upgraded records; older runtimes cannot read v6.
+
+Individual item work offers INSPECT and separately confirmed OVERHAUL/REPAIR:
+each engine, propeller, generator/regulator, fuel pump and plug set; plus flaps,
+gear, hydraulics, vacuum and brakes. Brakes share one health value and are
+serviced as a pair. Inspection logs findings only. Repair restores only the
+selected item's modeled health/flags and logs its pre-repair findings and work.
+It does not reset unrelated components, fluids, intervals, boots or oxygen.
+Engine-only repair does not overhaul its propeller, generator, pump or plugs.
+Existing full-engine/full-airframe overhaul buttons remain separate broad work.
+All new shop actions require fully stopped parked engines and acknowledge
+completion, rejection or timeout; no automatic retry or live servicing occurred
+during development. Oxygen refill and boot replacement retain their own guards.
+
+Extended maintenance tracking (2026-12-07; cockpit acceptance pending):
+LINE SERVICING includes three independent tire pressure/tread estimates,
+accumulator air precharge, four fuel tank sumps and two carburetor strainers
+(water and sediment), prop/windshield anti-icing alcohol and battery electrolyte.
+Each item has INSPECT / SAMPLE and a separately confirmed service action.
+Use PREVIOUS ITEM / NEXT ITEM to browse the numbered service choices; SHOP
+uses the same buttons for component selection. These replace native HTML
+dropdowns which displayed text but did not open in the simulator EFB.
+Browsing does not log, inspect, service or repair anything. Changing the item
+cancels its previous confirmation; selection locks while work awaits a reply.
+New aircraft/maintenance event lines include the simulator's UTC date and time
+(Zulu), read from SDK E:ABSOLUTE TIME rather than the computer clock. CONTINUOUS
+LOG displays UTC above Hobbs/cycles and COPY LOG retains the saved ISO timestamp.
+Historical untimed entries display TIME UNKNOWN; no date is invented or written
+back into them. Internal recovery/journal marker strings remain unchanged.
+Consecutive identical warnings remain suppressed even as the clock advances;
+explicit repeated inspection/sample actions still receive their own entries.
+Inspection logs estimates only. Service changes only the selected item's listed
+values: inflation does not replace tread; tire replacement also inflates that
+tire; accumulator air service does not add hydraulic fluid; a tank drain does
+not clean its strainer; electrolyte top-up does not charge the SHIP battery.
+Existing oil/hydraulic/battery service and broad overhauls do not replenish these
+new supplies. All new actions require ground, below 0.5 knots, brake set, motion
+running and both engines/starters fully stopped. Alcohol refill additionally
+requires the related de-ice commands OFF. Electrolyte top-up requires SHIP OFF
+and main bus below 1 V (disconnect CART/other power). Requests acknowledge
+completion, refusal or timeout; there is no automatic retry.
+
+All additions are TRACKING ONLY, even with fault effects enabled: no tire or
+braking physics, hydraulic capacity, engine/fuel operation or native de-icing
+effectiveness changes. Drains represent sampling/cleaning until clear, without
+changing native fuel quantity. Alcohol is a bookkeeping proxy tied to existing
+powered de-ice switches; it does not convert the installed electric system to a
+physical alcohol system. Displayed precharge is an estimated isolated-service
+air charge, not the live hydraulic pressure or a native pressure measurement.
+
+Working inflation targets are mains 57.5 PSI (55-60 band) and tail 47.5 PSI
+(45-50 band), and accumulator air 250 PSI. The following are explicitly
+provisional simulator assumptions, not maintenance limits or documented lives:
+- Pressure leaks 0.02 PSI per simulated hour; accumulator air loses 0.01 PSI
+  per either-engine-running hour. Accumulator CHECK band is 225-275 PSI.
+- Main/tail tread loses 0.2/0.12 percentage point per ground nautical mile,
+  multiplied by (1 + applicable brake percent / 50), plus 0.25/0.1 point per
+  observed landing. Tread below 25% displays CHECK; no blowout is applied.
+- Water estimate gains 0.5 mL/hour times relative humidity fraction times
+  tank headspace fraction. Observed positive fuel additions add 0.1 mL water
+  and 0.02 mL sediment per gallon; initial/restored fuel is not a refuel.
+  Running engines transfer proportional estimates from their selected tank
+  into their own strainer using fuel flow, conserving the modeled contents.
+  Any quantity above 0.1 mL displays CHECK. No fuel-quality measurement is
+  claimed, no offline accumulation occurs and no engine fault is introduced.
+- Powered prop/windshield selections consume 20/10 percentage points/hour.
+  Electrolyte loses 0.02 point/hour with SHIP selected. Alcohol below 20% and
+  electrolyte below 75% display CHECK. Values stop at empty; no native effect.
+
+SHOP shows running hours and landing cycles for all 15 individually repairable
+items. Engine/prop/generator/pump/plugs follow their associated engine's
+combustion time; the single vacuum-pump counter follows engine 1. Shared
+airframe items count either engine running once. Cycles are observed landings
+with the item installed, not engine starts. Frozen/paused frames do not accrue
+time, wear or consumption. Inspection sign-offs do not reset component time.
+Selected repair resets only that item's hours/cycles and establishes known
+history; broad engine/airframe overhauls reset only their covered item groups.
+Without a sourced installation-specific interval the interval and due status
+remain UNKNOWN; condition is not used to invent a time-between-overhaul limit.
+Legacy archives gain nominal new supply/tire estimates once, not a maintenance
+sign-off or proof of physical condition. Their component counters start at zero
+TRACKED SINCE UPGRADE with PRIOR HISTORY UNKNOWN until explicit item repair.
+All previously recorded values, faults, logs and inspection ages are retained.
+New explicitly initialized aircraft records start known since-new counters.
+No live saved records were opened, serviced or changed during development.
+
+GROUND RESTRAINTS AND ADOPTED LIMITS (AWAITING MSFS VALIDATION)
+Five external gust locks (two aileron, two elevator, rudder) with red
+streamers lettered REMOVE BEFORE FLIGHT, covers on the two stacked pitot
+heads and a bungee between the yoke rims are separate from
+the Duckworks Aircraft Restraints switch, which keeps the chocks (and the
+extinguishers) for engine start. They are installed automatically when a
+flight loads parked with brake set and engines stopped, and are removed or
+reinstalled with the EFB Line Servicing button below REPLENISH OIL. Removal
+needs the aircraft on the ground at a stop; installation also needs the brake
+set and both engines stopped. While installed on the ground, ailerons,
+elevator and rudder are held neutral. They clear if the aircraft is airborne.
+State is per flight, not saved in the maintenance archive. Positions are
+estimates against the encrypted exterior, adjusted from live screenshots.
+Limits: C-47 VNE 200 mph (<=29,000 lb) / 180 mph (31,000 lb); DC-3 VNE
+190 kt / 219 mph (flight_model max_indicated_speed 190); Va 132 mph assumed;
+gear 160 mph; prop-overspeed wear after 30 s above 2,750 RPM; CHT 232 C
+continuous / 260 C red; low-oil light below 50 psi only.
 
 REQUIREMENTS AND TESTED SETUP
 MSFS 2024 build: 1.9.20.0
@@ -1713,7 +1925,8 @@ candidate's startup correction is installed and tested parked at normal
 voltage; the low-voltage trip thresholds and lifecycle recovery still require
 live verification. CART load sharing and charging are assumptions.
 The installed shared electrical configuration now uses provisional 28 V
-targets of 4.2 A per boost pump, 7 A for pitot heat, 3.5 A for both nav
+targets of 4.2 A per boost pump, 7 A for pitot heat (now 3.5 A FORWARD plus
+3.5 A AFT, see DUAL PITOT HEATERS), 3.5 A for both nav
 light circuits and 18 A per landing light, from the user's browser example.
 These change native circuit loads for both Classic and Retrofit and are not
 historical specifications. Engine-off Classic tests measured approximately
@@ -2117,7 +2330,7 @@ physical capacity, regulator behavior or battery-rate calibration.
 Electrical remains the active system until its outstanding work is resolved.
 
 SYSTEM DIAGNOSTICS SUBTABS (DEPLOYED; LIVE RENDER CHECK PASSED)
-Under IV. DIAGNOSTICS, select ENGINE / PROP, ELECTRICAL, HYDRAULICS, FUEL,
+Under II. FLIGHT > DIAGNOSTICS, select ENGINE / PROP, ELECTRICAL, HYDRAULICS, FUEL,
 AVIONICS, ICING or WEIGHT / BALANCE. Engine remains the default; the chosen system is retained
 while this EFB page instance is open. Only the displayed system is polled,
 using the existing half-second refresh. Diagnostics never write controls,
@@ -2155,7 +2368,7 @@ and zero writes. The user separately confirmed both repaired views work in MSFS.
 Installed on 2026-11-22 with MSFS closed: EFB JavaScript, CSS and actual
 installed layout only. All three installed hashes and every layout entry passed;
 eight maintenance slots, maintenance runtime, WASM and aircraft behavior and
-configuration were unchanged. Open IV. DIAGNOSTICS, then ELECTRICAL after
+configuration were unchanged. Open II. FLIGHT > DIAGNOSTICS, then ELECTRICAL after
 restart to continue the current system's live checks.
 Adding these views does not change the electrical-first testing order.
 The first in-simulator check showed the buttons but reported Engine/Electrical
@@ -2871,8 +3084,11 @@ reference comparator, not confirmation of the P&W-powered simulator fit.
 2. COMPONENT LOGIC & SYSTEM MECHANICS
 --------------------------------------------------------------------------------
 * GAUGE SWITCH GATE
-  The indication is gated by 'A:STRUCTURAL DEICE SWITCH'. With the switch OFF,
-  this gauge model reads 0 PSI; it does not establish actual manifold pressure.
+  The indication is gated by 'A:STRUCTURAL DEICE SWITCH', which LoVis now drives
+  from the DE-ICER BOOT VALVE lever (the former fuel crossfeed lever on the
+  pedestal); the overhead airframe de-ice switch became PITOT HEATER AFT. With
+  the valve OFF, this gauge model reads 0 PSI; it does not establish actual
+  manifold pressure.
 
 * TWO-ENGINE RPM PROXY
   The code uses the higher engine RPM to estimate the gauge indication. This is
@@ -3042,16 +3258,17 @@ The complete system is not validated. Current assumptions and limits:
   The Classic selector initializes to
   NEUTRAL for all starts without changing the native gear handle; initial
   down-line indication is approximated from system pressure for a gear-down
-  start and zero for a gear-up start. The Retrofit selector remains native
-  two-position, with the gear valve initialized open.
+  start and zero for a gear-up start. The Retrofit cockpits now use the same
+  three-position selector (superseding the earlier native two-position
+  Retrofit selector).
   Candidate Classic lights: with indication power, green requires both main
   gear down and selector NEUTRAL; red indicates transit/asymmetry or a
   non-NEUTRAL selector; both are dark when fully up and NEUTRAL. Red for a
   fully up gear with the selector still UP is an assumed selector indication.
   The horn sounds, subject to its existing battery and mute switch, when
   either gear is not down and either throttle is below 20%, or when both are
-  down but the selector is not NEUTRAL. Retrofit keeps its prior two-position
-  light and horn logic. These changes have not yet been checked in MSFS.
+  down but the selector is not NEUTRAL. Retrofit now uses the same light and
+  horn logic. Retrofit has not yet been checked in MSFS.
   Do not rely on neutral
   travel isolation or assume the selector/indications are validated. The first
   v28 live check showed the selector update did not initialize; the workspace
@@ -4011,11 +4228,10 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
     Counts every airborne-to-touchdown cycle and degrades brake/gear health 
     on hard landings (> -450 fpm) or high-speed toe braking (> 52 mph IAS).
 
-* 3-PHASE BATHTUB CURVE & ENGINE-DRIVEN FUEL PUMP FAILURES
-  - Tracks engine runtime since last inspection ('L:Lovis_Hours_Since_Insp') 
-    across three reliability phases: Phase 1 Post-Inspection Infant Mortality 
-    (0.0-1.0 hr), Phase 2 Normal Baseline (1.0-10.0 hrs), and Phase 3 Overdue 
-    Wear-Out (> 10.0 hrs).
+* TRACKED RANDOM EVENTS & ENGINE-DRIVEN FUEL PUMP FAILURES
+  - Uses the modeled 1.5%-per-hour baseline random-event probability while
+    either engine combusts. Inspection sign-offs do not change this rate.
+    The former post-inspection/overdue probability multipliers are retired.
   - Weighted random squawks include hydraulic leaks,
     vacuum pump failure, left/right brake failure, engine failure, and 
     Engine-Driven Fuel Pump failure ('L:Lovis_Fail_EngFPump1' / '_EngFPump2').
@@ -4044,14 +4260,14 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
     shows the active aircraft/livery title and, when provided by MSFS, its
     airline callsign; it does not guess an airline when metadata is missing.
   - Header Strip: Displays live Engine 1 & 2 Hobbs hours ('HB1', 'HB2'),
-    lifetime landing cycles, and hours remaining until the next 10-hour
-    inspection ('INSP DUE' / 'OVERDUE!').
-  - Tab II (Shop Overhaul): Displays live condition percentages for all 11
-    powerplant and airframe components, spark plug fouling %, the untracked
-    de-icing boots entry, and active discrepancies. Boots have no LoVis health or
-    wear model. When parked on the ground (< 50 RPM, Parking Brake ON),
-    three ground-crew buttons execute signed shop actions:
-    - '10-HR INSPECTION'   : Resets the 10-hour inspection timer to 0.0H.
+    lifetime landing cycles, and the soonest 25/50/100-hour inspection
+    ('NEXT INSP' / 'DUE'). Unknown readings show N/A.
+  - Tab II (Shop Overhaul): Displays the 11 existing component conditions,
+    a separate estimated de-icing boot condition and operating time, spark
+    plug fouling %, and active discrepancies. Boot replacement is a separate
+    logged action requiring fully stopped engines and boots switched OFF.
+    When parked on the ground (< 50 RPM, Parking Brake ON),
+    the existing broad ground-crew actions remain available:
     - 'OVERHAUL ENGINES'  : Restores Engines, Props, and Generators to 100%,
                             clears plug fouling/carb ice, and clears engine
                             faults and active fuel-pump/generator/engine failures.
@@ -4177,7 +4393,7 @@ DOUGLAS DC-3 MODIFICATION 16: 24V DC BUS, INDICATIONS & LIGHT DIMMING
 ================================================================================
 Target Systems : systems.cfg ([LIGHTS] & [ELECTRICAL]), Lovis_Electrical_Overrides,
                  GAUGE_ndl_volt, emissive_rearlights, AS140_Screen_1,
-                 LovisPersistence.js (Bathtub Curve & Overhaul Reset)
+                 LovisPersistence.js (Wear, Inspections & Component Work)
 Files Modified : systems.cfg, dc3_interior.xml, dc3_interior_retrofit.xml,
                  LovisPersistence.js
 Scope          : New cockpit indication and protection changes are Classic
@@ -4205,6 +4421,33 @@ Scope          : New cockpit indication and protection changes are Classic
   - The Classic unsupported automatic warm-ground pitot heat trip is suspended. It
     incorrectly used the vacuum fault bit; existing fault bits are retained.
     No replacement thermal protection or pitot damage model is claimed.
+
+* DUAL PITOT HEATERS AND DE-ICER BOOT VALVE (Classic and Retrofit, all airframes)
+  - The aircraft has two stacked pitot heads with separate heater switches.
+    PITOT HEATER FORWARD (upper head) is the native pitot heat switch, circuit
+    11, 3.5 A at 28 V; it feeds the pilot's airspeed indicator and uses MSFS
+    pitot icing. PITOT HEATER AFT (lower head) is the former airframe de-ice
+    switch, now 'L:Lovis_Pitot_Heat_Aft' driving XML circuit 59
+    ('Pitot_Heat_Aft'), 3.5 A on the main DC bus; it feeds the copilot's
+    airspeed indicator. Both heaters together keep the former 7 A total.
+  - MSFS has only one native pitot system, so the copilot needle is split into
+    its own animation ('Lovis_ASI_Copilot_mph'). Modeling assumptions: the AFT
+    head ices below +2 C in cloud or precipitation (~90 s to full blockage)
+    unless its heater circuit is powered (clears in ~30 s); above +2 C unheated
+    ice sheds in ~180 s. Up to 50% ice reads normally, then the needle bleeds
+    toward zero at full blockage. While the FORWARD head is clean the copilot
+    reads the native indicated airspeed; while it is iced the copilot uses true
+    airspeed corrected to sea-level density, scaled by the last clean
+    calibration. Static-port icing and blocked-pitot altitude effects are not
+    modeled for the AFT head. Whether native pitot ice also affects true
+    airspeed is unverified and needs an icing flight check.
+  - The former fuel crossfeed lever (pedestal, node 'PumpCrossfeed') is the
+    DE-ICER BOOT VALVE, as fitted when electric boost pumps replaced crossfeed.
+    It toggles native structural de-ice, so the boot pressure gauge, boot wear
+    and EFB logic are unchanged. A dark DE-ICER / BOOT VALVE placard is fitted
+    beside it. The lever throw direction (-110 degrees) is an estimate.
+  - EFB Diagnostics show FWD/AFT switch and circuit power, FWD native and AFT
+    modeled pitot ice, and pilot/copilot airspeed side by side.
 
 * GENERATOR LOAD AND FAULT LIMITATIONS
   - Classic ammeters use individual native generator-bus loads plus the modeled
@@ -4378,7 +4621,32 @@ It does not refill the native hydraulic reservoir.
 --------------------------------------------------------------------------------
 All 11 component health variables track mechanical condition from 10.0 to 100.0
 on EFB Tab II (76-100% Green | 46-75% Amber | 10-45% Red).
-De-icing boots are listed as NOT TRACKED; no boot health or wear model is defined.
+De-icing boots additionally track estimated condition (0-100%) and powered
+selected operating hours per airframe. Use accrues only with STRUCTURAL
+DEICE SWITCH ON, either engine above 600 RPM, and the simulation advancing
+and unpaused. This follows the existing pressure-indication gate; it is not
+proof of actual boot inflation, counted distributor cycles or ice removal.
+Condition decreases by a provisional 0.5 percentage point per operating hour,
+bounded at zero. This is a simulator maintenance assumption, NOT a sourced
+rubber service life. There is no calendar aging, effectiveness reduction,
+new fault, squawk or automatic replacement.
+
+* L:Lovis_Wear_Boots_Health / L:Lovis_Boots_Operating_Hours
+  - Saved by the existing airframe owner, not a second local-storage record.
+  - New records start at 100% / 0 hours. Legacy v2/v3 records are checksum
+    verified, retain all existing fields and logs, and receive these defaults
+    once. The next normal checkpoint writes schema v5 using the same slots
+    and revision chain. Updated records require the updated runtime.
+* L:Lovis_Cmd_Replace_Boots
+  - EFB Shop Overhaul / REPLACE DE-ICING BOOTS requests explicit replacement.
+    Ground, parking brake, ground speed below 0.5 knots, motion enabled,
+    both engines/starters fully stopped and structural de-icing OFF required.
+  - Restores only boot condition to 100 and resets its use time to zero.
+    Logs BOOT SVC and immediately checkpoints through the existing owner.
+    Routine fluid servicing, inspection and generic airframe overhaul do not
+    reset the boots. Rejected requests do not change tracked condition.
+  - No installed records were edited or live replacements performed during
+    development; offline migration/service checks use synthetic archives.
 
 [Displayed on Manifold Selector Pos 2: BLEED INSTRUMENTS — Engines Page]
 * L:Lovis_Wear_Eng1_Health / L:Lovis_Wear_Eng2_Health (10.0 - 100.0)
@@ -4449,10 +4717,12 @@ De-icing boots are listed as NOT TRACKED; no boot health or wear model is define
     progressively restricts power above 15% and melts when native CAT exceeds
     15°C. Native/custom icing overlap remains unvalidated.
 
-* L:Lovis_Hours_Since_Insp (0.0 - 999.0) — Displayed on Pos 0 (INSP / DUE)
-  - Tracks engine runtime since last 10-hour inspection (Pos 0 + Left Boost
-    Pump ON resets to 0.0H). Drives the 3-phase Bathtub Reliability Curve:
-    0.0-1.0H Infant Mortality | 1.0-10.0H Baseline | > 10.0H Overdue Wear-Out.
+* L:Lovis_Hours_Since_Insp / L:Lovis_Hours_Since_50Hr_Insp /
+  L:Lovis_Hours_Since_100Hr_Insp (0.0 - 999999.0)
+  - Aircraft operating hours since the respective 25/50/100-hour sign-off.
+    Legacy 10-hour reset commands are refused; use the EFB inspection buttons.
+    These counters do not drive a reliability curve. See the candidate section
+    above for migration, inspection scope and individual component work.
 
 * L:Lovis_Landing_Cycles (0 - 99999) — Displayed on Pos 1 (CYC:xxx)
   - Lifetime airframe touchdown counter (+1 per airborne-to-ground transition).
@@ -4474,13 +4744,13 @@ De-icing boots are listed as NOT TRACKED; no boot health or wear model is define
     switched ON (> 18V DC bus), restoring 12.5 PSI bypass pressure.
 
 * L:Lovis_Fail_Gen1 / L:Lovis_Fail_Gen2 / L:Lovis_Fail_Vac (0 or 1)
-  - Bathtub-curve accessory failure flags. The XML intends to synchronize
+  - Modeled random accessory failure flags. The XML intends to synchronize
     these with native alternator and vacuum failures, but execution and
     failure ownership are not yet verified. Toggle events can invert an
     existing native failure; do not assume overhaul safely repairs it.
 
 * L:Lovis_Fail_Eng1 / L:Lovis_Fail_Eng2 / L:Lovis_Fail_BrakeL / L:Lovis_Fail_BrakeR (0 or 1)
-  - Bathtub-curve engine and left/right brake failure flags. Repaired via
+  - Modeled random engine and left/right brake failure flags. Repaired via
     Pos 2 (Engines) or Pos 1 (Brakes) overhaul.
 
 * L:Lovis_Persistence_Ready (-2, 0, 1, or 2)
@@ -4547,9 +4817,14 @@ Open MSFS 2024 EFB Tablet (Tab) -> 'DC-3 Logbook':
 * Tab I  (Line Servicing) : View OIL1, OIL2, HYD, BAT, CO2, LAST LEG -> Click
                             'REPLENISH OIL, HYD & BATTERY' to service the
                             maintenance reserves, not the native reservoir
-* Tab II (Shop Overhaul)  : View 11 component health %, untracked de-icing boots
-                             & active squawks ->
-                            - '10-HR INSPECTION'   : Reset INSP timer to 0.0H
+* Tab II (Shop Overhaul)  : View component health %, estimated boot condition/
+                            operating hours & active squawks ->
+                            - 'REPLACE DE-ICING BOOTS': Separate logged replacement;
+                              fully stopped engines, brake ON, boots OFF
+                            - PREFLIGHT / 25/50/100-HR: Logged findings/sign-off;
+                              no repair or replenishment
+                            - INSPECT SELECTED ITEM: Log condition only
+                            - OVERHAUL / REPAIR SELECTED ITEM: Confirm targeted work
                             - 'OVERHAUL ENGINES'  : Overhaul Eng/Prop/Gen & Plugs
                             - 'OVERHAUL AIRFRAME' : Overhaul Flap/Gear/Hyd/Vac/Brk
 * Tab III (Continuous Log): View 250-entry flight, maintenance & squawk logbook,

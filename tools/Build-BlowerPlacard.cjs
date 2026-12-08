@@ -6,7 +6,7 @@ function artwork(template,pixels) {
     return encode(template,pixels,512,256);
 }
 
-function build(model) {
+function build(model,options={}) {
     const uri="LovisBlowerPlacard.bin";
     let buffer=model.buffers.findIndex(entry=>entry.uri===uri);
     if(buffer<0){buffer=model.buffers.length;model.buffers.push({uri,byteLength:0});}
@@ -35,7 +35,9 @@ function build(model) {
             extras:"ASOBO_image_converted_meta"});}
         let texture=model.textures.findIndex(entry=>entry.extensions?.MSFT_texture_dds?.source===image);
         if(texture<0){texture=model.textures.length;model.textures.push({extensions:{MSFT_texture_dds:{source:image}}});}
-        const label=name==="BLOWER"?"Blower":"Oxygen";
+        const label={BLOWER:"Blower",OXYGEN:"Oxygen",AUTOPILOT_INOP:"Autopilot_Inop",
+            PUMP_SELECTOR_INOP:"Pump_Selector_Inop",DEICER_BOOT:"Deicer_Boot"}[name];
+        assert.ok(label,"Unknown placard: "+name);
         return material("Lovis_"+label+"_Placard_Paint",{
             doubleSided:true,pbrMetallicRoughness:{baseColorTexture:{index:texture},metallicFactor:0,roughnessFactor:0.85}});
     }
@@ -145,6 +147,43 @@ function build(model) {
         }
         const wireMesh=mesh("Lovis_Blower_"+side+"_Wire",vertices,indices,wire);
         node("Lovis_Blower_"+side+"_Wire",{mesh:wireMesh},parent.children);
+    }
+    {
+        // The fuel crossfeed lever became the de-icer boot valve when electric boost pumps were fitted.
+        // Placard mirrors the Retrofit autopilot INOP placard position about the pedestal centreline.
+        const roots=model.scenes[model.scene||0].nodes;
+        const lever=model.nodes.findIndex(entry=>entry.name==="PumpCrossfeed");
+        assert.ok(lever>=0 && roots.includes(lever),"Missing boot valve lever");
+        assert.ok(model.nodes[lever].translation.every((v,i)=>Math.abs(v-[-0.1443,-0.302,4.8214][i])<0.001),
+            "Moved boot valve lever");
+        const face=mesh("Lovis_Deicer_Boot_Placard",[
+            {position:[-0.030,-0.013,0],uv:[0,1]},{position:[0.030,-0.013,0],uv:[1,1]},
+            {position:[0.030,0.013,0],uv:[1,0]},{position:[-0.030,0.013,0],uv:[0,0]}
+        ],[0,1,2,0,2,3],placardMaterial("DEICER_BOOT"));
+        node("Lovis_Deicer_Boot_Placard",{mesh:face,translation:[-0.062,-0.288,4.8232],rotation:[0,-1,0,0]},roots,true);
+    }
+    if(options.retrofit) {
+        // Retrofit has only the electronic autopilot; cover the inherited Sperry/hydraulic AP controls.
+        const roots=model.scenes[model.scene||0].nodes;
+        for(const [name,translation] of [
+            ["AutoPilotMaster",[0.1477,-0.302,4.8214]],["sightglassplacard",[-0.2174,0.6967,3.9899]]
+        ]) {
+            const reference=model.nodes.findIndex(entry=>entry.name===name);
+            assert.ok(reference>=0 && roots.includes(reference),"Missing Retrofit placard reference: "+name);
+            assert.ok(model.nodes[reference].translation.every((v,i)=>Math.abs(v-translation[i])<0.001),
+                "Moved Retrofit placard reference: "+name);
+        }
+        for(const [name,material,halfWidth,halfHeight,translation,rotation] of [
+            ["Lovis_Autopilot_Inop_Placard","AUTOPILOT_INOP",0.030,0.013,[0.065,-0.288,4.8232],[0,-1,0,0]],
+            ["Lovis_Pump_Selector_Inop_Placard","PUMP_SELECTOR_INOP",0.060,0.0345,[-0.2195,0.44925,3.92655],
+                [0,Math.SQRT1_2,0,Math.SQRT1_2]]
+        ]) {
+            const face=mesh(name,[
+                {position:[-halfWidth,-halfHeight,0],uv:[0,1]},{position:[halfWidth,-halfHeight,0],uv:[1,1]},
+                {position:[halfWidth,halfHeight,0],uv:[1,0]},{position:[-halfWidth,halfHeight,0],uv:[0,0]}
+            ],[0,1,2,0,2,3],placardMaterial(material));
+            node(name,{mesh:face,translation,rotation},roots,true);
+        }
     }
     model.buffers[buffer].byteLength=offset;
     return Buffer.concat(chunks);

@@ -93,11 +93,49 @@ record changes, deliberate overheat, dilution or new emergency drills.
    flight checks. Retrofit remains deferred. No maintenance service/reset is
    required or authorized by these checks.
 
+RETROFIT ALIGNMENT CANDIDATE - 2026-12-07
+Pilot-operated acceptance only; do not inject faults or alter live records.
+- Confirm the selected EFB aircraft title is the intended Retrofit airframe.
+  With normal CART/SHIP and avionics power, verify GNS 530/430 boot pages
+  and the KAP140 display render. Both cockpits must retain normal Collins
+  radio-frequency displays without maintenance overlays; use the EFB for
+  maintenance information. The invisible state owner remains active.
+- Follow-up candidate adds explicit HTML power wiring for KAP140 circuit
+  43 and GNS radio indices. Check KAP140 power-on/self-test display without
+  engaging AP, and verify GNS 530 uses COM/NAV 1 while GNS 430 uses 2.
+  Power-off should blank the displays normally. Do not change maintenance
+  data for this check.
+- Retrofit AP is electronic. Engage and disconnect it with the KAP140. Every
+  Sperry control (panel switches and knobs, lighting knob, AP valve, red
+  lever, blue selector) should show INOP on hover and stay fixed when
+  clicked; Sperry gyro faces stay frozen and its AP lamp dark. The main
+  panel Heading Bug knob must still move the KAP140 heading bug. The front
+  pressure gauge should track system hydraulic pressure. KAP140 must stay
+  dark with only the battery on and power up when the avionics master is
+  also on. Red INOP placards should be visible beside the pedestal
+  AUTOMATIC lever and over the ENGINE PUMP SELECTOR placard (Retrofit only).
+- EFB maintenance, supplies, inspection reminders, fault buttons and UTC logs
+  should match Classic functionality. Do not initialize a record or service
+  anything merely to test the page.
+- C-47 Retrofit heat lenses and oxygen controls now use the shared models;
+  observe their tooltip/animation/readbacks using the normal checks below.
+  Civilian DC-3 must remain NOT FITTED. No automatic refill is expected.
+- Retrofit retains KAP140/native AP; Sperry items are INOP. Retrofit now uses
+  the Classic three-position gear selector/gate, selector-aware lights and
+  horn, gear-line needle, sight glass and radar-altimeter lamp (pending live).
+  Electrical source transfer, normal systems and airborne Retrofit acceptance
+  remain pilot validation, not inferred from passing Classic flight checks.
+
 NORMAL CREW OXYGEN CANDIDATE - 2026-12-07
-Pilot-operated C-47 Classic check; do not run emergency/hypoxia drills.
-1. EFB DIAGNOSTICS / CREW OXYGEN should show full 400 PSI pilot/copilot
-   banks, valves OPEN, AUTO-MIX ON and masks OFF on a fresh aircraft session.
+Pilot-operated C-47 Classic/Retrofit check; do not run emergency/hypoxia drills.
+1. EFB DIAGNOSTICS / CREW OXYGEN should restore the saved pilot/copilot
+   banks. New records and the first load of a legacy version-2 archive start
+   at 400 PSI; later sessions retain consumption. Valves OPEN, AUTO-MIX ON
+   and masks OFF still reset each session, independently of saved quantities.
    Columns are PILOT and COPILOT, not left/right engine.
+   LINE SERVICING / C-47 CREW OXYGEN must also show each bank's
+   remaining usable percentage and modeled bank PSI above the refill button.
+   These readings must match Diagnostics and update without servicing.
 2. Click the pilot regulator BODY for mask ON; inspect tooltip/EFB. AUTO-MIX
    may need no bottle oxygen below 8,000 ft. Click its AUTO-MIX lever OFF:
    this means PURE OXYGEN ON DEMAND; average flow should exceed zero.
@@ -118,8 +156,101 @@ Pilot-operated C-47 Classic check; do not run emergency/hypoxia drills.
    flow should show the assumed 6 L/min even without a mask. Close it
    immediately after checking; this is a control/flow check, not a fault
    injection or hypoxia drill. Verify the other bank remains independent.
-6. Civilian DC-3 must show NOT FITTED. No servicing/reset, troop oxygen or
-   persistent bottle accounting is part of this normal-system candidate.
+6. Civilian DC-3 must show NOT FITTED in both cockpit variants.
+7. Persistence check (pilot-operated): note both quantities after normal
+   use, exit normally, then reload the same airframe. Quantities must return
+   without replenishment, while regulator controls reset as above. Another
+   airframe must retain its own quantities. Do not initialize a new record
+   or alter maintenance history for this check.
+8. Explicitly pilot-approved servicing only: park stationary with engines
+   and starters fully stopped, brake set, simulation unpaused, and close
+   both supply valves and emergency bypasses. LINE SERVICING / REFILL BOTH
+   CREW OXYGEN BANKS should acknowledge, restore both banks to 400 PSI and
+   add one oxygen-service entry. Reopen supplies as desired, then verify
+   saved quantities on a later normal reload. Other service/overhaul actions
+   do not replenish oxygen. No fault injection, troop supply or physiological
+   effect is introduced.
+
+FAULT SETTINGS / INSPECTION CANDIDATE - 2026-12-07
+Read-only cockpit acceptance first; do not inject faults or sign/repair live
+maintenance records without separate pilot approval.
+- Settings initially shows MASTER TRACK ONLY unless a new-format profile was
+  explicitly saved. Five independent groups retain their selections under the
+  master. Master/system buttons show their states and toggle a draft; APPLY
+  sends it. All buttons must be fully visible and reachable by scrolling.
+  Enabling a group
+  needs an explicit second confirmation warning about recorded unrepaired faults.
+- Settings lock while moving, airborne, engines turning/starting or brake unset.
+  OFF does not repair active native failures; heed the reload warning before
+  another flight. Native/third-party failures and normal controls remain outside
+  LoVis suppression. Do not use this as an in-flight recovery test.
+- Shop should scroll without overlap at the normal EFB size. Check the session
+  PREFLIGHT reminder and separate 25/50/100-hour due values; exactly the interval
+  is DUE, not one tick later. Unknown old 50/100-hour history starts DUE.
+- Individual-item selector includes each engine, propeller, generator/regulator,
+  fuel pump and plug set, plus flaps, gear, hydraulics, vacuum and brake pair.
+  INSPECT logs findings only; repair needs a separate confirmation.
+- Only if approved on a safely parked, fully engine/starter-stopped aircraft:
+  sign an inspection and check its logged findings. Health, supplies and faults
+  must not change. 50-hour resets 25/50; 100-hour resets all three counters.
+  Preflight is session-only; hours and signed log entries survive a reload.
+- Only with separate repair approval: verify selected-item-only restoration and
+  a work entry. Do not infer native external failures were repaired. Inspect
+  boot/oxygen entries without using their independent service buttons.
+
+EXTENDED MAINTENANCE CANDIDATE - 2026-12-07
+Read-only acceptance first. Do not select INSPECT/SAMPLE (writes a log), service,
+repair or sign-off on the live record without separate pilot approval.
+- LINE SERVICING shows independent left/right/tail pressure and tread, air
+  precharge (not live hydraulic pressure), four tank/two strainer water and
+  sediment estimates, two alcohol reserves and battery electrolyte.
+- Check scrolling, labels and reachable bottom controls at normal EFB size.
+  Use PREVIOUS ITEM / NEXT ITEM without submitting work; verify the numbered
+  service description changes and all 16 choices are reachable. SHOP uses
+  the same buttons for its 15 components. Neither relies on native dropdowns.
+- CONTINUOUS LOG should show simulator UTC date/time with each newly recorded
+  event, alongside Hobbs/cycles. Old untimed entries show TIME UNKNOWN, not a
+  fabricated timestamp. COPY LOG preserves the new saved timestamp. Do not
+  create a maintenance entry on the live record solely to test this without
+  approval; ordinary new flight events can establish normal acceptance.
+- SHOP individual items show hours/landing cycles and UNKNOWN unsourced TBO
+  limits/due. Old records must say PRIOR HISTORY UNKNOWN; opening is not a
+  component overhaul or inspection sign-off. Confirm saved values on reload.
+- During ordinary operation, component hours follow the associated running
+  engine (shared items count either once); cycles are landings, not starts.
+  Pause/frozen clock must not accumulate time, wear or supplies consumption.
+- All new conditions are bookkeeping only. Native tire/braking, fuel flow,
+  hydraulic capacity and de-icing operation must remain unchanged, regardless
+  of fault settings. Contamination is an estimate, not a native fuel sample.
+- Only if specifically approved: INSPECT/SAMPLE logs findings without changing
+  condition; a second-confirmed SERVICE affects only its selected values.
+  Inflation preserves tread; tire replacement inflates only that tire.
+  Accumulator service must not add fluid or change native pressure.
+  Tank drain must leave strainers and other tanks unchanged, and vice versa.
+  Electrolyte top-up must preserve battery charge. General fluid servicing and
+  broad overhauls must not refill these supplies.
+- Work locks airborne, moving, paused, engines turning/starting or brake unset.
+  Alcohol refill also needs related de-ice OFF; electrolyte needs SHIP/CART
+  power OFF and main bus below 1 V. No automatic retry after uncertain results.
+- Only if item repair is separately approved: reset its hours/cycles and known
+  history, preserving every other item's time and all inspection ages.
+
+BOOT MAINTENANCE / EFB LAYOUT CHECK - 2026-12-07
+- LINE SERVICING must scroll without fluid-grid rows overlapping the status
+  or service button. Check both the top and the reachable preheat controls.
+- SHOP OVERHAUL shows DE-ICE BOOTS condition and BOOT USE (EST.) hours.
+  New or pre-tracking archives start at 100% / zero hours once. Previously
+  saved boot condition and operating time must survive normal reloads.
+- During ordinary boot use, time accrues only with the structural de-ice
+  switch ON and either engine above 600 RPM. Pausing, switch OFF or both
+  engines at/below 600 RPM must stop accumulation. This is a use estimate,
+  not measured boot inflation or distributor cycles. No effectiveness loss
+  or new failure is modeled, even at zero estimated condition.
+- Replacement only if explicitly selected by the pilot: ground, speed below
+  0.5 knots, brake ON, simulation running, both engines/starters fully stopped,
+  boots OFF. REPLACE DE-ICING BOOTS resets only the boot fields and logs one
+  BOOT SVC entry, visible under the maintenance filter. Normal service and
+  generic overhauls must not reset boots. No assistant-operated live service.
 
 CART AVAILABILITY SETTING (limited ground validation)
 - In Settings, pilot-operated ground check: verify Always Available retains normal CART
@@ -129,7 +260,9 @@ CART AVAILABILITY SETTING (limited ground validation)
 - With CART already connected, changing the setting must not interrupt power.
   The EFB should show connected and unavailable for a new connection.
 - Random is a simulated equal-chance draw on aircraft load and each landing,
-  not airport-service detection. Mode changes and reopening the EFB do not
+  including a new SDK session that reuses the same gauge. A fresh draw can
+  still give the same result; it is not alternating availability.
+  This is not airport-service detection. Mode changes and reopening the EFB do not
   reroll. Check persistence on reload; airborne-to-ground behavior and Retrofit
   require separate live validation. Return to Always Available after the test
   if desired. CART remains the recommended startup source when available.
@@ -2306,7 +2439,7 @@ Other sections below retain their original expectations; they are not all
 validated acceptance criteria.
 
 Candidate Item 4: Classic gear lights and horn use the three-position
-selector; Retrofit keeps its existing two-position indication and horn.
+selector; Retrofit now uses the same selector, indication and horn.
 EFB engine diagnostics provide native-CHT takeoff (120-205 C) and shutdown
 (below 175 C) references, advisory elapsed time above 230 C (C-47) or 232 C
 (DC-3 conversion), and per-engine
@@ -3491,6 +3624,18 @@ PHASE VI: LANDING AT KNTD & EFB SIGN-OFF (MODS 12, 13, 16)
 [ ] 6.01 — Pitot thermal trip: suspended; the former threshold was not
     substantiated and incorrectly set the vacuum fault bit. No ground pitot
     heat soak test is requested.
+
+[ ] 6.01a — Dual Pitot Heaters, Copilot ASI and De-Icer Boot Valve
+    - Ground (CART, engines off): PITOT HEATER FORWARD and AFT each add about
+      3.5 A; EFB Diagnostics > Icing shows each switch and circuit separately.
+    - De-icer boot valve (former crossfeed lever): moves visibly to ON/OFF,
+      placard readable, boot pressure gauge responds with engines running.
+    - Clean air in flight: pilot and copilot ASI agree within the needle width.
+    - Icing (below +2 C in cloud/precipitation), only if planned by the
+      operator: AFT OFF -> copilot ASI sags after roughly 45-90 s while the
+      pilot ASI stays normal with FORWARD ON; AFT ON -> copilot recovers within
+      about 30 s. With FORWARD OFF, record whether the copilot ASI stays steady
+      while the native pilot ASI fails (true airspeed ice effect unverified).
 
 [ ] 6.02 — EFB DC-3 Logbook Verification & Cross-Session Persistence (Mod 12, 13)
     - Action: Park on KNTD ramp (< 50 RPM, Parking Brake ON), open EFB 'DC-3 Logbook':

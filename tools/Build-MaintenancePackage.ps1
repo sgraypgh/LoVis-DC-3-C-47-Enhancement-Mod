@@ -174,6 +174,14 @@ New-Item -ItemType Directory -Path $generated -Force | Out-Null
     -OutputPath (Join-Path $generated 'LovisOxygenPlacard.rgba') -Oxygen
 & (Join-Path $PSScriptRoot 'Build-BlowerPlacardArtwork.ps1') `
     -OutputPath (Join-Path $generated 'LovisFireWarning.rgba') -FireWarning
+& (Join-Path $PSScriptRoot 'Build-BlowerPlacardArtwork.ps1') `
+    -OutputPath (Join-Path $generated 'LovisAutopilotInop.rgba') -Inop 'AUTOMATIC'
+& (Join-Path $PSScriptRoot 'Build-BlowerPlacardArtwork.ps1') `
+    -OutputPath (Join-Path $generated 'LovisPumpSelectorInop.rgba') -Inop 'PUMP SELECTOR'
+& (Join-Path $PSScriptRoot 'Build-BlowerPlacardArtwork.ps1') `
+    -OutputPath (Join-Path $generated 'LovisDeicerBoot.rgba') -Label 'DE-ICER|BOOT VALVE'
+& (Join-Path $PSScriptRoot 'Build-BlowerPlacardArtwork.ps1') `
+    -OutputPath (Join-Path $generated 'LovisRemoveBeforeFlight.rgba') -Streamer
 $previousDuckworks=$env:LOVIS_DUCKWORKS_AIRCRAFT
 if($DuckworksAircraftRoot){$env:LOVIS_DUCKWORKS_AIRCRAFT=$DuckworksAircraftRoot}
 try {
@@ -244,6 +252,7 @@ foreach($relative in @(
     'ModelBehaviorDefs\LovisDC3\Airframe.xml',
     'ModelBehaviorDefs\LovisDC3\CabinHeat.xml',
     'ModelBehaviorDefs\LovisDC3\Oxygen.xml',
+    'ModelBehaviorDefs\LovisDC3\Deice.xml',
     'ModelBehaviorDefs\LovisDC3\FireWarning.xml',
     'ModelBehaviorDefs\LovisDC3\Hydraulics.xml',
     'html_ui\Pages\VCockpit\Instruments\LovisDC3\LovisPersistence.js',

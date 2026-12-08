@@ -1,4 +1,4 @@
-window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:Lovis_Eng2_Oil_Gal","L:Lovis_Hyd_Fluid_Pct","L:Lovis_Battery_Charge_Pct","L:Lovis_Wear_Eng1_Health","L:Lovis_Wear_Eng2_Health","L:Lovis_Wear_Prop1_Health","L:Lovis_Wear_Prop2_Health","L:Lovis_Wear_Gen1_Health","L:Lovis_Wear_Gen2_Health","L:Lovis_Wear_Flap_Health","L:Lovis_Wear_Gear_Health","L:Lovis_Wear_Hyd_Health","L:Lovis_Wear_Vac_Health","L:Lovis_Wear_Brakes_Health","L:Lovis_Plug_Foul_1","L:Lovis_Plug_Foul_2","L:Lovis_Carb_Ice_1","L:Lovis_Carb_Ice_2","L:Lovis_Hours_Since_Insp","L:Lovis_Hobbs_Eng1","L:Lovis_Hobbs_Eng2","L:Lovis_Flight_Last","L:Lovis_Landing_Cycles","L:Lovis_Fault_Eng1","L:Lovis_Fault_Eng2","L:Lovis_Fault_Sys","L:Lovis_CO2_Bottle_Used","L:Lovis_Fail_Gen1","L:Lovis_Fail_Gen2","L:Lovis_Fail_Vac","L:Lovis_Fail_Eng1","L:Lovis_Fail_Eng2","L:Lovis_Fail_BrakeL","L:Lovis_Fail_BrakeR","L:Lovis_Fail_EngFPump1","L:Lovis_Fail_EngFPump2","L:Lovis_Fail_GenReg1","L:Lovis_Fail_GenReg2","L:Lovis_Gen1_Relay_Tripped","L:Lovis_Gen2_Relay_Tripped"],"controls":["L:LeftFuelSelector","L:RightFuelSelector","L:DC3_fuelquantgauge","L:CarbHeatLock","L:SWITCH_Doormain","L:SWITCH_DoorLuggage","L:Duckworks_Cabin_Door","L:Duckworks_Pilot_sliding_window","L:Duckworks_CoPilot_sliding_window","L:SWITCH_security","L:SEAT_arm"],"mappings":[{"title":"Douglas DC-3 Eastern N18124 - Pax Classic","variant":"Classic","airframe":"DC-3"},{"title":"Douglas DC-3 Eastern N18124 - Pax Retrofit","variant":"Retrofit","airframe":"DC-3"},{"title":"Douglas DC-3 Northwest Airlines 1945","variant":"Classic","airframe":"DC-3"},{"title":"Douglas DC-3 Northwest Airlines 1945 Retrofit","variant":"Retrofit","airframe":"DC-3"},{"title":"Douglas DC-3 Pennsylvania Central NC25693 - Pax Classic","variant":"Classic","airframe":"DC-3"},{"title":"Douglas DC-3 Pennsylvania Central NC25693 - Pax Retrofit","variant":"Retrofit","airframe":"DC-3"},{"title":"Douglas DC-3 JK_C-47_NATS","variant":"Classic","airframe":"C-47"},{"title":"LoVis DC-3 Classic","variant":"Classic","airframe":"DC-3"},{"title":"LoVis DC-3 Retrofit","variant":"Retrofit","airframe":"DC-3"},{"title":"LoVis C-47 Classic","variant":"Classic","airframe":"C-47"},{"title":"LoVis C-47 Retrofit","variant":"Retrofit","airframe":"C-47"}],"electricalComponentIndexes":{"bus":{"MAIN_DC_BUS":1,"MAIN_AC_BUS":2,"BATTERY_BUS":3,"AVIONICS_BUS":4,"LH_ENG_BUS":5,"RH_ENG_BUS":6},"battery":{"MAIN_BATTERY":1,"BATTERY_CART":2},"externalpower":{"EXTERNAL_POWER":1},"generator":{"LH_ALTERNATOR":1,"RH_ALTERNATOR":2},"line":{"MAIN_BATTERY_LINE":1,"BATTERY_CART_LINE":2,"EXTERNAL_POWER_LINE":3,"LH_ALTERNATOR_LINE":4,"LH_ENGINE_BUS_LINE":5,"RH_ALTERNATOR_LINE":6,"RH_ENGINE_BUS_LINE":7,"MAIN_AC_BUS_LINE":8,"BATTERY_BUS_LINE":9,"AVIONICS_BUS_LINE":10,"GENERAL_PANEL_1_LINE":11,"GENERAL_PANEL_2_LINE":12,"STARTER_1_LINE":13,"STARTER_2_LINE":14,"FUEL_PUMP_5_LINE":15,"FUEL_PUMP_6_LINE":16,"STBY_VACUUM_LINE":17,"FLAPS_MOTOR_LINE":18,"AUX_FUEL_PUMP_A_LINE":19,"AUX_FUEL_PUMP_B_LINE":20,"PITOT_HEAT_LINE":21,"PROP_DEICE_LINE":22,"GEAR_MOTOR_LINE":23,"NAV_LIGHT_1_LINE":24,"BEACON_LIGHT_LINE":25,"LANDING_LIGHT_L_LINE":26,"TAXI_LIGHT_LINE":27,"STROBE_LIGHT_1_LINE":28,"INDICATOR_AIRSPEED_LINE":29,"GLARESHIELD_1_LINE":30,"GLARESHIELD_2_LINE":31,"WING_LIGHT_LINE":32,"LOGO_LIGHT_LINE":33,"CABIN_LIGHT_PILOT_LINE":34,"CABIN_LIGHT_COPILOT_LINE":35,"CABIN_LIGHT_PASSENGER_LINE":36,"PEDESTAL_LIGHT_LINE":37,"AVIONICS_1_LINE":38,"PFD_LINE":39,"MFD_LINE":40,"XPNDR_LINE":41,"MARKER_POSITION_LINE":42,"NAV1_LINE":43,"COM1_LINE":44,"NAV2_LINE":45,"COM2_LINE":46,"NAV3_LINE":47,"COM3_LINE":48,"ADC_AHRS_LINE":49,"FIS_LINE":50,"ADF_DME_LINE":51,"AUDIO_LINE":52,"AUTOPILOT_LINE":53,"DIRECTIONAL_GYRO_LINE":54,"ENG_INSTRUMENTS_LINE":55,"GEAR_WRN_LINE":56,"STATIC_HEAT_LINE":57,"ATTITUDE_BACKUP_LINE":58,"SPEED_BACKUP_LINE":59,"LIGHT_RECOGNITION_LINE":60,"LANDING_LIGHT_R_LINE":61,"CABIN_LIGHT_PEDESTAL_LINE":62,"NAV_LIGHT_2_LINE":63,"CABIN_LIGHTS_54_LINE":64,"CABIN_LIGHTS_55_LINE":65,"CABIN_LIGHTS_56_LINE":66,"STARTER_ENERGIZER_LINE":67,"STARTER_MESH_LINE":68},"circuit":{"GENERAL_PANEL_1":1,"GENERAL_PANEL_2":2,"STARTER_1":3,"STARTER_2":4,"FUEL_PUMP_5":5,"FUEL_PUMP_6":6,"STBY_VACUUM":7,"FLAPS_MOTOR":8,"AUX_FUEL_PUMP_A":9,"AUX_FUEL_PUMP_B":10,"PITOT_HEAT":11,"PROP_DEICE":12,"GEAR_MOTOR":13,"NAV_LIGHT_1":14,"BEACON_LIGHT":15,"LANDING_LIGHT_L":16,"TAXI_LIGHT":17,"STROBE_LIGHT_1":18,"INDICATOR_AIRSPEED":19,"GLARESHIELD_1":20,"GLARESHIELD_2":21,"WING_LIGHT":22,"LOGO_LIGHT":23,"CABIN_LIGHT_PILOT":24,"CABIN_LIGHT_COPILOT":25,"CABIN_LIGHT_PASSENGER":26,"PEDESTAL_LIGHT":27,"AVIONICS_1":28,"PFD":29,"MFD":30,"XPNDR":31,"MARKER_POSITION":32,"NAV1":33,"COM1":34,"NAV2":35,"COM2":36,"NAV3":37,"COM3":38,"ADC_AHRS":39,"FIS":40,"ADF_DME":41,"AUDIO":42,"AUTOPILOT":43,"DIRECTIONAL_GYRO":44,"ENG_INSTRUMENTS":45,"GEAR_WRN":46,"STATIC_HEAT":47,"ATTITUDE_BACKUP":48,"SPEED_BACKUP":49,"LIGHT_RECOGNITION":50,"LANDING_LIGHT_R":51,"CABIN_LIGHT_PEDESTAL":52,"NAV_LIGHT_2":53,"CABIN_LIGHTS_54":54,"CABIN_LIGHTS_55":55,"CABIN_LIGHTS_56":56,"STARTER_ENERGIZER":57,"STARTER_MESH":58}},"planning":{"stations":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"1 seats Row 1","arm":-18.58,"compartment":"D"},{"name":"3 seats Row 2","arm":-21.83,"compartment":"D"},{"name":"3 seats Row 3","arm":-25.08,"compartment":"E"},{"name":"3 seats Row 4","arm":-28.33,"compartment":"E"},{"name":"3 seats Row 5","arm":-31.58,"compartment":"F"},{"name":"3 seats Row 6","arm":-34.83,"compartment":"F"},{"name":"2 seats Row 7","arm":-38.08,"compartment":"G"},{"name":"Forward Baggage","arm":-9.719,"compartment":"B"},{"name":"Rear Cargo","arm":-40.27,"compartment":"G"}],"fuelTanks":[{"name":"LEFT MAIN","arm":-20,"capacity":202},{"name":"RIGHT MAIN","arm":-20,"capacity":202},{"name":"CENTER","arm":-23,"capacity":200},{"name":"CENTER2","arm":-23,"capacity":200}],"emptyArm":-20.3,"cargoCompartments":[{"name":"A","start":0,"end":86,"capacity":600},{"name":"B","start":86,"end":136.5,"capacity":800},{"name":"C","start":136.5,"end":177.5,"capacity":1000},{"name":"D","start":177.5,"end":273.5,"capacity":3000},{"name":"E","start":273.5,"end":372.5,"capacity":3000},{"name":"F","start":372.5,"end":450.5,"capacity":2400},{"name":"G","start":450.5,"end":538,"capacity":1300},{"name":"H","start":538,"capacity":350}],"cargoTitles":["LoVis C-47 - Cargo Configuration - Classic","LoVis C-47 - Cargo Configuration - Retrofit"],"cargoStations":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"Cargo B","arm":-9.583333,"compartment":"B"},{"name":"Cargo C","arm":-12.833333,"compartment":"C"},{"name":"Cargo D 1","arm":-18.875,"compartment":"D"},{"name":"Cargo E 1","arm":-26.916667,"compartment":"E"},{"name":"Cargo F","arm":-34.291667,"compartment":"F"},{"name":"Cargo G 1","arm":-41.091667,"compartment":"G"},{"name":"Cargo D 2","arm":-18.875,"compartment":"D"},{"name":"Cargo E 2","arm":-26.916667,"compartment":"E"},{"name":"Cargo G 2","arm":-41.091667,"compartment":"G"}],"troopTitles":["LoVis C-47 - Troop Configuration - Classic","LoVis C-47 - Troop Configuration - Retrofit"],"troopStations":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"Cargo B","arm":-9.583333,"compartment":"B"},{"name":"Cargo C","arm":-12.833333,"compartment":"C"},{"name":"Troops D 10 positions","arm":-18.875,"compartment":"D"},{"name":"Troops E 10 positions","arm":-26.916667,"compartment":"E"},{"name":"Troops F 7 positions","arm":-34.291667,"compartment":"F"},{"name":"Cargo G 1","arm":-41.091667,"compartment":"G"},{"name":"Cargo D","arm":-18.875,"compartment":"D"},{"name":"Cargo E","arm":-26.916667,"compartment":"E"},{"name":"Cargo G 2","arm":-41.091667,"compartment":"G"}],"dc3Configurations":{"cargo":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"Cargo B","arm":-9.583333,"compartment":"B"},{"name":"Cargo C","arm":-12.833333,"compartment":"C"},{"name":"Cargo D 1","arm":-18.875,"compartment":"D"},{"name":"Cargo E 1","arm":-26.916667,"compartment":"E"},{"name":"Cargo F","arm":-34.291667,"compartment":"F"},{"name":"Cargo G 1","arm":-41.091667,"compartment":"G"},{"name":"Cargo D 2","arm":-18.875,"compartment":"D"},{"name":"Cargo E 2","arm":-26.916667,"compartment":"E"},{"name":"Cargo G 2","arm":-41.091667,"compartment":"G"}],"21-seat":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"3 seats Row 1","arm":-18.58,"compartment":"D"},{"name":"3 seats Row 2","arm":-21.746667,"compartment":"D"},{"name":"3 seats Row 3","arm":-24.913333,"compartment":"E"},{"name":"3 seats Row 4","arm":-28.08,"compartment":"E"},{"name":"3 seats Row 5","arm":-31.246667,"compartment":"F"},{"name":"3 seats Row 6","arm":-34.413333,"compartment":"F"},{"name":"3 seats Row 7","arm":-37.58,"compartment":"G"},{"name":"Forward Baggage","arm":-9.719,"compartment":"B"},{"name":"Rear Cargo","arm":-40.27,"compartment":"G"}],"28-seat":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"4 seats Row 1","arm":-17.08,"compartment":"D"},{"name":"4 seats Row 2","arm":-20.163333,"compartment":"D"},{"name":"4 seats Row 3","arm":-23.246667,"compartment":"E"},{"name":"4 seats Row 4","arm":-26.33,"compartment":"E"},{"name":"4 seats Row 5","arm":-29.413333,"compartment":"E"},{"name":"4 seats Row 6","arm":-32.496667,"compartment":"F"},{"name":"4 seats Row 7","arm":-35.58,"compartment":"F"},{"name":"Forward Baggage","arm":-9.719,"compartment":"B"},{"name":"Rear Cargo","arm":-40.27,"compartment":"G"}],"sleeper":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"2 berths Row 1","arm":-18.58,"compartment":"D"},{"name":"2 berths Row 2","arm":-21.83,"compartment":"D"},{"name":"2 berths Row 3","arm":-25.08,"compartment":"E"},{"name":"2 berths Row 4","arm":-28.33,"compartment":"E"},{"name":"2 berths Row 5","arm":-31.58,"compartment":"F"},{"name":"2 berths Row 6","arm":-34.83,"compartment":"F"},{"name":"2 berths Row 7","arm":-38.08,"compartment":"G"},{"name":"Forward Baggage","arm":-9.719,"compartment":"B"},{"name":"Rear Cargo","arm":-40.27,"compartment":"G"}]}}};
+window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:Lovis_Eng2_Oil_Gal","L:Lovis_Hyd_Fluid_Pct","L:Lovis_Battery_Charge_Pct","L:Lovis_Wear_Eng1_Health","L:Lovis_Wear_Eng2_Health","L:Lovis_Wear_Prop1_Health","L:Lovis_Wear_Prop2_Health","L:Lovis_Wear_Gen1_Health","L:Lovis_Wear_Gen2_Health","L:Lovis_Wear_Flap_Health","L:Lovis_Wear_Gear_Health","L:Lovis_Wear_Hyd_Health","L:Lovis_Wear_Vac_Health","L:Lovis_Wear_Brakes_Health","L:Lovis_Plug_Foul_1","L:Lovis_Plug_Foul_2","L:Lovis_Carb_Ice_1","L:Lovis_Carb_Ice_2","L:Lovis_Hours_Since_Insp","L:Lovis_Hobbs_Eng1","L:Lovis_Hobbs_Eng2","L:Lovis_Flight_Last","L:Lovis_Landing_Cycles","L:Lovis_Fault_Eng1","L:Lovis_Fault_Eng2","L:Lovis_Fault_Sys","L:Lovis_CO2_Bottle_Used","L:Lovis_Fail_Gen1","L:Lovis_Fail_Gen2","L:Lovis_Fail_Vac","L:Lovis_Fail_Eng1","L:Lovis_Fail_Eng2","L:Lovis_Fail_BrakeL","L:Lovis_Fail_BrakeR","L:Lovis_Fail_EngFPump1","L:Lovis_Fail_EngFPump2","L:Lovis_Fail_GenReg1","L:Lovis_Fail_GenReg2","L:Lovis_Gen1_Relay_Tripped","L:Lovis_Gen2_Relay_Tripped","L:Lovis_Oxy1_Usable_L","L:Lovis_Oxy2_Usable_L","L:Lovis_Wear_Boots_Health","L:Lovis_Boots_Operating_Hours","L:Lovis_Hours_Since_50Hr_Insp","L:Lovis_Hours_Since_100Hr_Insp","L:Lovis_Tire_Left_Psi","L:Lovis_Tire_Right_Psi","L:Lovis_Tire_Tail_Psi","L:Lovis_Tire_Left_Health","L:Lovis_Tire_Right_Health","L:Lovis_Tire_Tail_Health","L:Lovis_Hyd_Accumulator_Precharge_Psi","L:Lovis_Fuel_Center_Water_Ml","L:Lovis_Fuel_Center_Sediment_Ml","L:Lovis_Fuel_LeftMain_Water_Ml","L:Lovis_Fuel_LeftMain_Sediment_Ml","L:Lovis_Fuel_RightMain_Water_Ml","L:Lovis_Fuel_RightMain_Sediment_Ml","L:Lovis_Fuel_Center2_Water_Ml","L:Lovis_Fuel_Center2_Sediment_Ml","L:Lovis_Fuel_Strainer1_Water_Ml","L:Lovis_Fuel_Strainer1_Sediment_Ml","L:Lovis_Fuel_Strainer2_Water_Ml","L:Lovis_Fuel_Strainer2_Sediment_Ml","L:Lovis_Prop_Alcohol_Pct","L:Lovis_Windshield_Alcohol_Pct","L:Lovis_Battery_Electrolyte_Pct","L:Lovis_Item_1_Hours","L:Lovis_Item_1_Cycles","L:Lovis_Item_1_History_Known","L:Lovis_Item_2_Hours","L:Lovis_Item_2_Cycles","L:Lovis_Item_2_History_Known","L:Lovis_Item_3_Hours","L:Lovis_Item_3_Cycles","L:Lovis_Item_3_History_Known","L:Lovis_Item_4_Hours","L:Lovis_Item_4_Cycles","L:Lovis_Item_4_History_Known","L:Lovis_Item_5_Hours","L:Lovis_Item_5_Cycles","L:Lovis_Item_5_History_Known","L:Lovis_Item_6_Hours","L:Lovis_Item_6_Cycles","L:Lovis_Item_6_History_Known","L:Lovis_Item_7_Hours","L:Lovis_Item_7_Cycles","L:Lovis_Item_7_History_Known","L:Lovis_Item_8_Hours","L:Lovis_Item_8_Cycles","L:Lovis_Item_8_History_Known","L:Lovis_Item_9_Hours","L:Lovis_Item_9_Cycles","L:Lovis_Item_9_History_Known","L:Lovis_Item_10_Hours","L:Lovis_Item_10_Cycles","L:Lovis_Item_10_History_Known","L:Lovis_Item_11_Hours","L:Lovis_Item_11_Cycles","L:Lovis_Item_11_History_Known","L:Lovis_Item_12_Hours","L:Lovis_Item_12_Cycles","L:Lovis_Item_12_History_Known","L:Lovis_Item_13_Hours","L:Lovis_Item_13_Cycles","L:Lovis_Item_13_History_Known","L:Lovis_Item_14_Hours","L:Lovis_Item_14_Cycles","L:Lovis_Item_14_History_Known","L:Lovis_Item_15_Hours","L:Lovis_Item_15_Cycles","L:Lovis_Item_15_History_Known"],"controls":["L:LeftFuelSelector","L:RightFuelSelector","L:DC3_fuelquantgauge","L:CarbHeatLock","L:SWITCH_Doormain","L:SWITCH_DoorLuggage","L:Duckworks_Cabin_Door","L:Duckworks_Pilot_sliding_window","L:Duckworks_CoPilot_sliding_window","L:SWITCH_security","L:SEAT_arm"],"mappings":[{"title":"Douglas DC-3 Eastern N18124 - Pax Classic","variant":"Classic","airframe":"DC-3"},{"title":"Douglas DC-3 Eastern N18124 - Pax Retrofit","variant":"Retrofit","airframe":"DC-3"},{"title":"Douglas DC-3 Northwest Airlines 1945","variant":"Classic","airframe":"DC-3"},{"title":"Douglas DC-3 Northwest Airlines 1945 Retrofit","variant":"Retrofit","airframe":"DC-3"},{"title":"Douglas DC-3 Pennsylvania Central NC25693 - Pax Classic","variant":"Classic","airframe":"DC-3"},{"title":"Douglas DC-3 Pennsylvania Central NC25693 - Pax Retrofit","variant":"Retrofit","airframe":"DC-3"},{"title":"Douglas DC-3 JK_C-47_NATS","variant":"Classic","airframe":"C-47"},{"title":"LoVis DC-3 Classic","variant":"Classic","airframe":"DC-3"},{"title":"LoVis DC-3 Retrofit","variant":"Retrofit","airframe":"DC-3"},{"title":"LoVis C-47 Classic","variant":"Classic","airframe":"C-47"},{"title":"LoVis C-47 Retrofit","variant":"Retrofit","airframe":"C-47"}],"electricalComponentIndexes":{"bus":{"MAIN_DC_BUS":1,"MAIN_AC_BUS":2,"BATTERY_BUS":3,"AVIONICS_BUS":4,"LH_ENG_BUS":5,"RH_ENG_BUS":6},"battery":{"MAIN_BATTERY":1,"BATTERY_CART":2},"externalpower":{"EXTERNAL_POWER":1},"generator":{"LH_ALTERNATOR":1,"RH_ALTERNATOR":2},"line":{"MAIN_BATTERY_LINE":1,"BATTERY_CART_LINE":2,"EXTERNAL_POWER_LINE":3,"LH_ALTERNATOR_LINE":4,"LH_ENGINE_BUS_LINE":5,"RH_ALTERNATOR_LINE":6,"RH_ENGINE_BUS_LINE":7,"MAIN_AC_BUS_LINE":8,"BATTERY_BUS_LINE":9,"AVIONICS_BUS_LINE":10,"GENERAL_PANEL_1_LINE":11,"GENERAL_PANEL_2_LINE":12,"STARTER_1_LINE":13,"STARTER_2_LINE":14,"FUEL_PUMP_5_LINE":15,"FUEL_PUMP_6_LINE":16,"STBY_VACUUM_LINE":17,"FLAPS_MOTOR_LINE":18,"AUX_FUEL_PUMP_A_LINE":19,"AUX_FUEL_PUMP_B_LINE":20,"PITOT_HEAT_LINE":21,"PITOT_HEAT_AFT_LINE":69,"PROP_DEICE_LINE":22,"GEAR_MOTOR_LINE":23,"NAV_LIGHT_1_LINE":24,"BEACON_LIGHT_LINE":25,"LANDING_LIGHT_L_LINE":26,"TAXI_LIGHT_LINE":27,"STROBE_LIGHT_1_LINE":28,"INDICATOR_AIRSPEED_LINE":29,"GLARESHIELD_1_LINE":30,"GLARESHIELD_2_LINE":31,"WING_LIGHT_LINE":32,"LOGO_LIGHT_LINE":33,"CABIN_LIGHT_PILOT_LINE":34,"CABIN_LIGHT_COPILOT_LINE":35,"CABIN_LIGHT_PASSENGER_LINE":36,"PEDESTAL_LIGHT_LINE":37,"AVIONICS_1_LINE":38,"PFD_LINE":39,"MFD_LINE":40,"XPNDR_LINE":41,"MARKER_POSITION_LINE":42,"NAV1_LINE":43,"COM1_LINE":44,"NAV2_LINE":45,"COM2_LINE":46,"NAV3_LINE":47,"COM3_LINE":48,"ADC_AHRS_LINE":49,"FIS_LINE":50,"ADF_DME_LINE":51,"AUDIO_LINE":52,"AUTOPILOT_LINE":53,"DIRECTIONAL_GYRO_LINE":54,"ENG_INSTRUMENTS_LINE":55,"GEAR_WRN_LINE":56,"STATIC_HEAT_LINE":57,"ATTITUDE_BACKUP_LINE":58,"SPEED_BACKUP_LINE":59,"LIGHT_RECOGNITION_LINE":60,"LANDING_LIGHT_R_LINE":61,"CABIN_LIGHT_PEDESTAL_LINE":62,"NAV_LIGHT_2_LINE":63,"CABIN_LIGHTS_54_LINE":64,"CABIN_LIGHTS_55_LINE":65,"CABIN_LIGHTS_56_LINE":66,"STARTER_ENERGIZER_LINE":67,"STARTER_MESH_LINE":68},"circuit":{"GENERAL_PANEL_1":1,"GENERAL_PANEL_2":2,"STARTER_1":3,"STARTER_2":4,"FUEL_PUMP_5":5,"FUEL_PUMP_6":6,"STBY_VACUUM":7,"FLAPS_MOTOR":8,"AUX_FUEL_PUMP_A":9,"AUX_FUEL_PUMP_B":10,"PITOT_HEAT":11,"PITOT_HEAT_AFT":59,"PROP_DEICE":12,"GEAR_MOTOR":13,"NAV_LIGHT_1":14,"BEACON_LIGHT":15,"LANDING_LIGHT_L":16,"TAXI_LIGHT":17,"STROBE_LIGHT_1":18,"INDICATOR_AIRSPEED":19,"GLARESHIELD_1":20,"GLARESHIELD_2":21,"WING_LIGHT":22,"LOGO_LIGHT":23,"CABIN_LIGHT_PILOT":24,"CABIN_LIGHT_COPILOT":25,"CABIN_LIGHT_PASSENGER":26,"PEDESTAL_LIGHT":27,"AVIONICS_1":28,"PFD":29,"MFD":30,"XPNDR":31,"MARKER_POSITION":32,"NAV1":33,"COM1":34,"NAV2":35,"COM2":36,"NAV3":37,"COM3":38,"ADC_AHRS":39,"FIS":40,"ADF_DME":41,"AUDIO":42,"AUTOPILOT":43,"DIRECTIONAL_GYRO":44,"ENG_INSTRUMENTS":45,"GEAR_WRN":46,"STATIC_HEAT":47,"ATTITUDE_BACKUP":48,"SPEED_BACKUP":49,"LIGHT_RECOGNITION":50,"LANDING_LIGHT_R":51,"CABIN_LIGHT_PEDESTAL":52,"NAV_LIGHT_2":53,"CABIN_LIGHTS_54":54,"CABIN_LIGHTS_55":55,"CABIN_LIGHTS_56":56,"STARTER_ENERGIZER":57,"STARTER_MESH":58}},"planning":{"stations":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"1 seats Row 1","arm":-18.58,"compartment":"D"},{"name":"3 seats Row 2","arm":-21.83,"compartment":"D"},{"name":"3 seats Row 3","arm":-25.08,"compartment":"E"},{"name":"3 seats Row 4","arm":-28.33,"compartment":"E"},{"name":"3 seats Row 5","arm":-31.58,"compartment":"F"},{"name":"3 seats Row 6","arm":-34.83,"compartment":"F"},{"name":"2 seats Row 7","arm":-38.08,"compartment":"G"},{"name":"Forward Baggage","arm":-9.719,"compartment":"B"},{"name":"Rear Cargo","arm":-40.27,"compartment":"G"}],"fuelTanks":[{"name":"LEFT MAIN","arm":-20,"capacity":202},{"name":"RIGHT MAIN","arm":-20,"capacity":202},{"name":"CENTER","arm":-23,"capacity":200},{"name":"CENTER2","arm":-23,"capacity":200}],"emptyArm":-20.3,"cargoCompartments":[{"name":"A","start":0,"end":86,"capacity":600},{"name":"B","start":86,"end":136.5,"capacity":800},{"name":"C","start":136.5,"end":177.5,"capacity":1000},{"name":"D","start":177.5,"end":273.5,"capacity":3000},{"name":"E","start":273.5,"end":372.5,"capacity":3000},{"name":"F","start":372.5,"end":450.5,"capacity":2400},{"name":"G","start":450.5,"end":538,"capacity":1300},{"name":"H","start":538,"capacity":350}],"cargoTitles":["LoVis C-47 - Cargo Configuration - Classic","LoVis C-47 - Cargo Configuration - Retrofit"],"cargoStations":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"Cargo B","arm":-9.583333,"compartment":"B"},{"name":"Cargo C","arm":-12.833333,"compartment":"C"},{"name":"Cargo D 1","arm":-18.875,"compartment":"D"},{"name":"Cargo E 1","arm":-26.916667,"compartment":"E"},{"name":"Cargo F","arm":-34.291667,"compartment":"F"},{"name":"Cargo G 1","arm":-41.091667,"compartment":"G"},{"name":"Cargo D 2","arm":-18.875,"compartment":"D"},{"name":"Cargo E 2","arm":-26.916667,"compartment":"E"},{"name":"Cargo G 2","arm":-41.091667,"compartment":"G"}],"troopTitles":["LoVis C-47 - Troop Configuration - Classic","LoVis C-47 - Troop Configuration - Retrofit"],"troopStations":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"Cargo B","arm":-9.583333,"compartment":"B"},{"name":"Cargo C","arm":-12.833333,"compartment":"C"},{"name":"Troops D 10 positions","arm":-18.875,"compartment":"D"},{"name":"Troops E 10 positions","arm":-26.916667,"compartment":"E"},{"name":"Troops F 7 positions","arm":-34.291667,"compartment":"F"},{"name":"Cargo G 1","arm":-41.091667,"compartment":"G"},{"name":"Cargo D","arm":-18.875,"compartment":"D"},{"name":"Cargo E","arm":-26.916667,"compartment":"E"},{"name":"Cargo G 2","arm":-41.091667,"compartment":"G"}],"dc3Configurations":{"cargo":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"Cargo B","arm":-9.583333,"compartment":"B"},{"name":"Cargo C","arm":-12.833333,"compartment":"C"},{"name":"Cargo D 1","arm":-18.875,"compartment":"D"},{"name":"Cargo E 1","arm":-26.916667,"compartment":"E"},{"name":"Cargo F","arm":-34.291667,"compartment":"F"},{"name":"Cargo G 1","arm":-41.091667,"compartment":"G"},{"name":"Cargo D 2","arm":-18.875,"compartment":"D"},{"name":"Cargo E 2","arm":-26.916667,"compartment":"E"},{"name":"Cargo G 2","arm":-41.091667,"compartment":"G"}],"21-seat":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"3 seats Row 1","arm":-18.58,"compartment":"D"},{"name":"3 seats Row 2","arm":-21.746667,"compartment":"D"},{"name":"3 seats Row 3","arm":-24.913333,"compartment":"E"},{"name":"3 seats Row 4","arm":-28.08,"compartment":"E"},{"name":"3 seats Row 5","arm":-31.246667,"compartment":"F"},{"name":"3 seats Row 6","arm":-34.413333,"compartment":"F"},{"name":"3 seats Row 7","arm":-37.58,"compartment":"G"},{"name":"Forward Baggage","arm":-9.719,"compartment":"B"},{"name":"Rear Cargo","arm":-40.27,"compartment":"G"}],"28-seat":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"4 seats Row 1","arm":-17.08,"compartment":"D"},{"name":"4 seats Row 2","arm":-20.163333,"compartment":"D"},{"name":"4 seats Row 3","arm":-23.246667,"compartment":"E"},{"name":"4 seats Row 4","arm":-26.33,"compartment":"E"},{"name":"4 seats Row 5","arm":-29.413333,"compartment":"E"},{"name":"4 seats Row 6","arm":-32.496667,"compartment":"F"},{"name":"4 seats Row 7","arm":-35.58,"compartment":"F"},{"name":"Forward Baggage","arm":-9.719,"compartment":"B"},{"name":"Rear Cargo","arm":-40.27,"compartment":"G"}],"sleeper":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"2 berths Row 1","arm":-18.58,"compartment":"D"},{"name":"2 berths Row 2","arm":-21.83,"compartment":"D"},{"name":"2 berths Row 3","arm":-25.08,"compartment":"E"},{"name":"2 berths Row 4","arm":-28.33,"compartment":"E"},{"name":"2 berths Row 5","arm":-31.58,"compartment":"F"},{"name":"2 berths Row 6","arm":-34.83,"compartment":"F"},{"name":"2 berths Row 7","arm":-38.08,"compartment":"G"},{"name":"Forward Baggage","arm":-9.719,"compartment":"B"},{"name":"Rear Cargo","arm":-40.27,"compartment":"G"}]}},"maintenanceItems":[{"label":"ENGINE 1","health":"Eng1","fault":"Eng1","mask":22,"reset":["Fail_Eng1","Fire_Eng1"],"reading":"Eng1_Oil_Gal","readingLabel":"OIL GAL"},{"label":"ENGINE 2","health":"Eng2","fault":"Eng2","mask":22,"reset":["Fail_Eng2","Fire_Eng2"],"reading":"Eng2_Oil_Gal","readingLabel":"OIL GAL"},{"label":"PROPELLER 1","health":"Prop1","fault":"Eng1","mask":1,"reset":[]},{"label":"PROPELLER 2","health":"Prop2","fault":"Eng2","mask":1,"reset":[]},{"label":"GENERATOR 1 & REGULATOR","health":"Gen1","fault":"Eng1","mask":8,"reset":["Fail_Gen1","Fail_GenReg1","Gen1_Relay_Tripped"]},{"label":"GENERATOR 2 & REGULATOR","health":"Gen2","fault":"Eng2","mask":8,"reset":["Fail_Gen2","Fail_GenReg2","Gen2_Relay_Tripped"]},{"label":"ENGINE 1 FUEL PUMP","fault":"Eng1","mask":32,"reset":["Fail_EngFPump1"]},{"label":"ENGINE 2 FUEL PUMP","fault":"Eng2","mask":32,"reset":["Fail_EngFPump2"]},{"label":"ENGINE 1 PLUG SET","fault":"Eng1","mask":64,"reset":["Plug_Foul_1"],"reading":"Plug_Foul_1","readingLabel":"FOULING %"},{"label":"ENGINE 2 PLUG SET","fault":"Eng2","mask":64,"reset":["Plug_Foul_2"],"reading":"Plug_Foul_2","readingLabel":"FOULING %"},{"label":"WING FLAPS","health":"Flap","fault":"Sys","mask":1,"reset":[]},{"label":"LANDING GEAR","health":"Gear","fault":"Sys","mask":2,"reset":[]},{"label":"HYDRAULICS","health":"Hyd","fault":"Sys","mask":4,"reset":[],"reading":"Hyd_Fluid_Pct","readingLabel":"MAINT RESERVE %"},{"label":"VACUUM PUMP","health":"Vac","fault":"Sys","mask":8,"reset":["Fail_Vac"]},{"label":"WHEEL BRAKES (PAIR)","health":"Brakes","fault":"Sys","mask":16,"reset":["Fail_BrakeL","Fail_BrakeR"]}],"maintenanceSupplies":[{"name":"Tire_Left_Psi","label":"LEFT MAIN TIRE","unit":"PSI","initial":57.5,"max":120,"low":55,"high":60},{"name":"Tire_Right_Psi","label":"RIGHT MAIN TIRE","unit":"PSI","initial":57.5,"max":120,"low":55,"high":60},{"name":"Tire_Tail_Psi","label":"TAIL TIRE","unit":"PSI","initial":47.5,"max":120,"low":45,"high":50},{"name":"Tire_Left_Health","label":"LEFT MAIN TREAD","unit":"%","initial":100,"max":100,"low":25},{"name":"Tire_Right_Health","label":"RIGHT MAIN TREAD","unit":"%","initial":100,"max":100,"low":25},{"name":"Tire_Tail_Health","label":"TAIL TREAD","unit":"%","initial":100,"max":100,"low":25},{"name":"Hyd_Accumulator_Precharge_Psi","label":"ACCUMULATOR AIR PRECHARGE","unit":"PSI","initial":250,"max":1000,"low":225,"high":275},{"name":"Fuel_Center_Water_Ml","label":"LEFT MAIN WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Center_Sediment_Ml","label":"LEFT MAIN SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_LeftMain_Water_Ml","label":"LEFT AUX WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_LeftMain_Sediment_Ml","label":"LEFT AUX SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_RightMain_Water_Ml","label":"RIGHT AUX WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_RightMain_Sediment_Ml","label":"RIGHT AUX SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Center2_Water_Ml","label":"RIGHT MAIN WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Center2_Sediment_Ml","label":"RIGHT MAIN SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Strainer1_Water_Ml","label":"ENGINE 1 STRAINER WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Strainer1_Sediment_Ml","label":"ENGINE 1 STRAINER SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Strainer2_Water_Ml","label":"ENGINE 2 STRAINER WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Strainer2_Sediment_Ml","label":"ENGINE 2 STRAINER SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Prop_Alcohol_Pct","label":"PROP ANTI-ICING ALCOHOL","unit":"%","initial":100,"max":100,"low":20},{"name":"Windshield_Alcohol_Pct","label":"WINDSHIELD ANTI-ICING ALCOHOL","unit":"%","initial":100,"max":100,"low":20},{"name":"Battery_Electrolyte_Pct","label":"BATTERY ELECTROLYTE","unit":"%","initial":100,"max":100,"low":75}],"serviceItems":[{"label":"LEFT MAIN TIRE PRESSURE","action":"INFLATE","values":{"Tire_Left_Psi":57.5}},{"label":"RIGHT MAIN TIRE PRESSURE","action":"INFLATE","values":{"Tire_Right_Psi":57.5}},{"label":"TAIL TIRE PRESSURE","action":"INFLATE","values":{"Tire_Tail_Psi":47.5}},{"label":"LEFT MAIN TIRE","action":"REPLACE & INFLATE","values":{"Tire_Left_Health":100,"Tire_Left_Psi":57.5}},{"label":"RIGHT MAIN TIRE","action":"REPLACE & INFLATE","values":{"Tire_Right_Health":100,"Tire_Right_Psi":57.5}},{"label":"TAIL TIRE","action":"REPLACE & INFLATE","values":{"Tire_Tail_Health":100,"Tire_Tail_Psi":47.5}},{"label":"HYDRAULIC ACCUMULATOR AIR","action":"RECHARGE TO 250 PSI","values":{"Hyd_Accumulator_Precharge_Psi":250}},{"label":"LEFT MAIN TANK SUMP","action":"DRAIN UNTIL CLEAR","values":{"Fuel_Center_Water_Ml":0,"Fuel_Center_Sediment_Ml":0}},{"label":"LEFT AUX TANK SUMP","action":"DRAIN UNTIL CLEAR","values":{"Fuel_LeftMain_Water_Ml":0,"Fuel_LeftMain_Sediment_Ml":0}},{"label":"RIGHT AUX TANK SUMP","action":"DRAIN UNTIL CLEAR","values":{"Fuel_RightMain_Water_Ml":0,"Fuel_RightMain_Sediment_Ml":0}},{"label":"RIGHT MAIN TANK SUMP","action":"DRAIN UNTIL CLEAR","values":{"Fuel_Center2_Water_Ml":0,"Fuel_Center2_Sediment_Ml":0}},{"label":"ENGINE 1 CARBURETOR STRAINER","action":"DRAIN / CLEAN","values":{"Fuel_Strainer1_Water_Ml":0,"Fuel_Strainer1_Sediment_Ml":0}},{"label":"ENGINE 2 CARBURETOR STRAINER","action":"DRAIN / CLEAN","values":{"Fuel_Strainer2_Water_Ml":0,"Fuel_Strainer2_Sediment_Ml":0}},{"label":"PROP ANTI-ICING ALCOHOL","action":"REFILL","values":{"Prop_Alcohol_Pct":100}},{"label":"WINDSHIELD ANTI-ICING ALCOHOL","action":"REFILL","values":{"Windshield_Alcohol_Pct":100}},{"label":"BATTERY ELECTROLYTE","action":"TOP UP","values":{"Battery_Electrolyte_Pct":100}}]};
 (function(root) {
     "use strict";
     function resolve(metadata,title) {
@@ -109,7 +109,8 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
         if(api.current!==driver||driver.owner.phase!=="ready"||
             driver.gauge.aircraftVariant!=="classic"||(generator!==1&&generator!==2))
             error("generator_test_owner_not_idle");
-        if(testId===undefined&&(driver.read("L:Lovis_FailureEffects_Disabled","bool")!==0||
+        if(testId===undefined&&(driver.read("L:Lovis_FaultEffects_Electrical_Enabled","bool")!==1||
+            driver.read("L:Lovis_FailureEffects_Disabled","bool")!==0||
             driver.read("L:Lovis_FailureEffects_Freeze","bool")!==0))
             error("generator_test_requires_failure_effects_on");
         return {title:driver.owner.title,incarnation:driver.token,generator:generator,
@@ -150,7 +151,8 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             if(!Number.isSafeInteger(confirmationTime)||now-confirmationTime < -10||now-confirmationTime>2000)
                 error("generator_test_confirmation_expired");
             if(self.read("MOTION SIMULATION","bool")!==1)error("simulation_not_running");
-            if(options.action==="apply"&&(self.read("L:Lovis_FailureEffects_Disabled","bool")!==0||
+            if(options.action==="apply"&&(self.read("L:Lovis_FaultEffects_Electrical_Enabled","bool")!==1||
+                self.read("L:Lovis_FailureEffects_Disabled","bool")!==0||
                 self.read("L:Lovis_FailureEffects_Freeze","bool")!==0))
                 error("generator_test_requires_failure_effects_on");
         }
@@ -544,6 +546,9 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             if(mapping.airframe!=="C-47"&&mapping.airframe!=="DC-3")error("unsupported_airframe_configuration");
             this.gauge.aircraftVariant=mapping.variant.toLowerCase();
             this.gauge.airframe=mapping.airframe;
+            this.gauge.preflightSigned=false;
+            this.gauge.extendedAirborne=false;
+            this.gauge.previousFuelQuantities=null;
             this.scheduler=new root.LovisAutomaticOwnerRpn20261122.Scheduler(
                 this.programs.variants[mapping.variant.toLowerCase()].programs);
             await this.owner.start({enable:true,confirmSingleWriter:true,confirmProjection:true,
@@ -774,11 +779,25 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
         ["avionics", "AVIONICS / AP", "Circuit power does not certify individual radio operation or warning-lamp rendering. Radio and decision heights are native inputs, not a corrected instrument calibration."],
         ["icing", "COLD WEATHER / ICING", "Cabin heat is the C-47 exhaust-shroud approximation, not the exterior preheater. Left exhaust heats the cabin; right exhaust heats the cockpit. Red warnings indicate a duct above 232 C with electrical supply, not heat ON. Spill valves divert both hot-air supplies. Fluid temperature and flow factor are bounded cold-hydraulic assumptions; compare native valve position and movement before accepting their effect. Manifold moisture is an indication-only model: BLEED LINES clears it; BLEED INSTRUMENTS does not. Carb ice is the LoVis model percentage. Wing, windshield, and prop de-ice switches are native states. De-icer pressure is a steady RPM-derived gauge estimate; the cockpit needle's cyclic pulse is not synchronized here. Neither the estimate nor switch state proves boot inflation or ice removal. Prop circuit power confirms electrical supply only, not prop ice removal."],
         ["weight", "WEIGHT / BALANCE", "These are native weight readbacks, not a loading planner or a center-of-gravity calculation."],
-        ["oxygen", "CREW OXYGEN", "C-47 Classic pilot/copilot oxygen only. Columns are pilot / copilot. Pilot has one isolated G-1; copilot uses the four-cylinder other-crew bank with its other outlets unused. AUTO-MIX OFF means pure oxygen on demand, NOT shutoff. Click regulator body for mask, AUTO-MIX lever for mixture, pipe valve for isolation, and lower knob for emergency continuous flow. Emergency flow uses oxygen even without a mask and is normally closed; 6 L/min is an assumption. Control animations need cockpit validation; no visible masks or animated pressure/flow gauges are modeled. Supplies initialize full each aircraft session and are not saved or refilled through maintenance. Altitude enrichment and breathing cadence are assumptions, anchored to 4.75 man-hours per G-1 at 20,000 ft. No hypoxia effect/protection, troop oxygen or servicing is implemented."]
+        ["oxygen", "CREW OXYGEN", "C-47 Classic/Retrofit pilot/copilot oxygen only. Columns are pilot / copilot. Pilot has one isolated G-1; copilot uses the four-cylinder other-crew bank with its other outlets unused. AUTO-MIX OFF means pure oxygen on demand, NOT shutoff. Click regulator body for mask, AUTO-MIX lever for mixture, pipe valve for isolation, and lower knob for emergency continuous flow. Emergency flow uses oxygen even without a mask and is normally closed; 6 L/min is an assumption. Control animations need cockpit validation; no visible masks or animated pressure/flow gauges are modeled. Remaining supplies are saved with the airframe maintenance record. LINE SERVICING provides a separate logged refill: parked, engines stopped, brake set, both supply valves and emergency bypasses closed. Regulator controls still reset each session. Existing records without oxygen data start with full banks once; subsequent sessions restore quantities. Altitude enrichment and breathing cadence are assumptions, anchored to 4.75 man-hours per G-1 at 20,000 ft. No hypoxia effect/protection or troop oxygen is implemented."]
     ];
     const avionicsSystems = [["avionics", "GENERAL"], ["sperry", "SPERRY"]];
+    const faultGroups = [
+        ["engines", "ENGINES & ENGINE-DRIVEN FUEL PUMPS"],
+        ["electrical", "ELECTRICAL & GENERATORS"],
+        ["hydraulics", "HYDRAULICS, GEAR & FLAPS"],
+        ["brakes", "WHEEL BRAKES"],
+        ["vacuum", "VACUUM"]
+    ];
     const defaultTabKey = "LOVIS_DC3_EFB_DEFAULT_TAB";
-    const defaultTabs = ["tab-service", "tab-shop", "tab-log", "tab-diagnostics", "tab-planning"];
+    const defaultTabs = ["tab-service", "tab-flight", "tab-shop", "tab-log"];
+    // Saved preferences from before Planning and Diagnostics were folded into FLIGHT.
+    const legacyDefaultTabs = { "tab-planning": ["tab-flight", "cruise"], "tab-diagnostics": ["tab-flight", "diagnostics"] };
+    const subPages = { service: ["servicing", "balance"], flight: ["live", "cruise", "diagnostics"] };
+    const subPageIds = {
+        "service-servicing": "service-servicing", "service-balance": "planning-balance",
+        "flight-live": "flight-live", "flight-cruise": "planning-cruise", "flight-diagnostics": "flight-diagnostics"
+    };
     const planning = window.LovisAutomaticOwnerMetadata20261122.planning;
     const cruiseBands = [
         [[1900,30.5,79],[1800,30.5,76],[1700,30,69],[1700,28,64],[1700,26,60]],
@@ -837,6 +856,15 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             this.diagnosticErrors = new Set();
             this.identityErrors = new Set();
             this.serviceReadErrors = new Set();
+            this.oxygenRequestError = "";
+            this.oxygenRequestPending = false;
+            this.oxygenAwaiting = null;
+            this.gustLockRequestError = "";
+            this.gustLockRequestPending = false;
+            this.gustLockAwaiting = null;
+            this.bootRequestError = "";
+            this.bootRequestPending = false;
+            this.bootAwaiting = null;
             this.preheatRequestError = "";
             this.preheatRequestPending = false;
             this.preheatAwaiting = null;
@@ -844,11 +872,14 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             this.cartRequestPending = false;
             this.cartAwaiting = null;
             this.cartRequestError = "";
-            this.planningPage = "cruise";
+            this.servicePage = "servicing";
+            this.flightPage = "live";
             this.planApplyPending = false;
             this.planZone = "";
             this.planZoneFirstIndex = -1;
             this.planPassengerStation = -1;
+            this.maintenanceItem = 1;
+            this.serviceItem = 1;
             this.importNames = new Map();
         }
 
@@ -895,22 +926,24 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                     const pane = root.querySelector("#" + btn.dataset.tab);
                     if (pane) pane.classList.add("active");
                     this.activeTab = btn.dataset.tab;
-                    root.classList[this.activeTab === "tab-diagnostics" ? "add" : "remove"]("lovis-diagnostics-open");
-                    if (this.activeTab === "tab-diagnostics") this.refreshDiagnostics();
-                    if (this.activeTab === "tab-planning") this.refreshPlanning();
+                    this.showSubPages();
                 };
             });
             const defaultTab = root.querySelector("#default-tab");
             const settingsStatus = root.querySelector("#settings-status");
             try {
-                const saved = window.localStorage.getItem(defaultTabKey);
+                let saved = window.localStorage.getItem(defaultTabKey);
+                if (legacyDefaultTabs[saved]) {
+                    this.flightPage = legacyDefaultTabs[saved][1];
+                    saved = legacyDefaultTabs[saved][0];
+                }
                 if (saved && !defaultTabs.includes(saved)) throw new Error("invalid_saved_default_page");
                 defaultTab.value = saved || "tab-service";
                 settingsStatus.textContent = "PREFERENCE IS LOCAL TO THIS DEVICE; DOES NOT CHANGE AIRCRAFT RECORDS.";
             } catch (error) {
                 console.error("LoVis EFB preference could not be read", error);
                 defaultTab.value = "tab-service";
-                settingsStatus.textContent = "PREFERENCE UNAVAILABLE; OPENING LINE SERVICING. " + String(error.message || error);
+                settingsStatus.textContent = "PREFERENCE UNAVAILABLE; OPENING PRE-FLIGHT. " + String(error.message || error);
             }
             const initial = Array.from(root.querySelectorAll(".lovis-tab-btn"))
                 .find(btn => btn.dataset.tab === defaultTab.value);
@@ -927,21 +960,33 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                     settingsStatus.textContent = "PREFERENCE NOT SAVED. " + String(error.message || error);
                 }
             };
-            const failureEffects = root.querySelector("#failure-effects");
-            failureEffects.onchange = async () => {
-                const status = root.querySelector("#failure-effects-status");
-                const request = failureEffects.value === "off" ? 2 : failureEffects.value === "on" ? 1 : 0;
-                failureEffects.disabled = true;
-                try {
-                    if (!request) throw new Error("invalid_failure_effects_selection");
-                    await SimVar.SetSimVarValue("L:Lovis_FailureEffects_Request", "number", request);
-                    status.textContent = "REQUEST SENT; WAITING FOR THE AIRCRAFT.";
-                } catch (error) {
-                    console.error("LoVis failure-effects request could not be sent", error);
-                    status.textContent = "REQUEST FAILED. " + String(error.message || error);
-                    failureEffects.disabled = false;
+            const stageFaultSetting = index => {
+                const button = root.querySelector(index === -1 ? "#failure-effects" : "#fault-" + faultGroups[index][0]);
+                if (button.disabled) return;
+                const mask = this.failureEffectsDraft ? this.failureEffectsDraft.mask :
+                    this.readServiceNumber("L:Lovis_FaultEffects_SystemMask");
+                const disabled = this.failureEffectsDraft ? this.failureEffectsDraft.disabled :
+                    this.readServiceNumber("L:Lovis_FailureEffects_Disabled");
+                if (![0, 1].includes(disabled) || !Number.isInteger(mask) || mask < 0 || mask > 31) {
+                    console.error("LoVis fault settings unavailable for editing");
+                    this.failureEffectsRequestError = "CURRENT FAULT SETTINGS UNAVAILABLE; NO CHANGE STAGED.";
+                    this.refresh();
+                    return;
                 }
+                this.failureEffectsDraft = {
+                    disabled: index === -1 ? 1 - disabled : disabled,
+                    mask: index === -1 ? mask : mask ^ (1 << index),
+                    title: SimVar.GetSimVarValue("TITLE", "string")
+                };
+                this.failureEffectsConfirmation = null;
+                this.failureEffectsRequestError = "";
+                this.refresh();
             };
+            root.querySelector("#failure-effects").onclick = () => stageFaultSetting(-1);
+            faultGroups.forEach(([group], index) => {
+                root.querySelector("#fault-" + group).onclick = () => stageFaultSetting(index);
+            });
+            root.querySelector("#btn-fault-apply").onclick = () => this.requestFailureEffects();
             root.querySelectorAll(".lovis-system-btn").forEach(btn => {
                 btn.onclick = () => this.selectDiagnosticsSystem(btn.dataset.system);
             });
@@ -949,6 +994,9 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 btn.onclick = () => this.selectAvionicsSystem(btn.dataset.system);
             });
             root.querySelector("#btn-service").onclick = () => this.requestMaintenance("L:Lovis_Service_Aircraft");
+            root.querySelector("#btn-boots").onclick = () => this.requestBootReplacement();
+            root.querySelector("#btn-oxygen").onclick = () => this.requestOxygenRefill();
+            root.querySelector("#btn-gust-locks").onclick = () => this.requestGustLocks();
             for (const mode of [1, 2, 3]) {
                 root.querySelector("#preheat-mode-" + mode).onclick = () => {
                     if (root.querySelector("#preheat-mode-" + mode).disabled) return;
@@ -959,11 +1007,13 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             root.querySelector("#btn-preheat").onclick = () => this.requestPreheat();
             for (const mode of [0, 1, 2])
                 root.querySelector("#cart-mode-" + mode).onclick = () => this.requestCartMode(mode);
-            for (const page of ["cruise", "balance"]) {
-                root.querySelector("#planning-" + page).onclick = () => {
-                    this.planningPage = page;
-                    this.refreshPlanning();
-                };
+            for (const [group, pages] of Object.entries(subPages)) {
+                for (const page of pages) {
+                    root.querySelector("#" + subPageIds[group + "-" + page]).onclick = () => {
+                        this[group + "Page"] = page;
+                        this.showSubPages();
+                    };
+                }
             }
             for (const id of ["cruise-altitude", "cruise-weight"]) {
                 root.querySelector("#" + id).value = "auto";
@@ -1001,8 +1051,41 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 this.refreshPlanning();
             };
             root.querySelector("#plan-apply").onclick = () => this.applyLoadingPlan();
-            root.querySelector("#btn-insp").onclick = () => this.requestMaintenance("L:Lovis_Cmd_Reset_Insp");
+            for (const interval of [1, 25, 50, 100])
+                root.querySelector("#btn-insp-" + interval).onclick = () => this.requestShopAction("Inspection", interval);
+            root.querySelector("#btn-item-prev").onclick = () => this.changeWorkItem("Item_Work", -1);
+            root.querySelector("#btn-item-next").onclick = () => this.changeWorkItem("Item_Work", 1);
+            root.querySelector("#btn-item-inspect").onclick = () =>
+                this.requestShopAction("Item_Work", this.maintenanceItem);
+            root.querySelector("#btn-item-repair").onclick = () => {
+                const item = this.maintenanceItem;
+                if (!this.itemRepairConfirmation || this.itemRepairConfirmation.item !== item ||
+                    this.itemRepairConfirmation.title !== SimVar.GetSimVarValue("TITLE", "string") ||
+                    Date.now() >= this.itemRepairConfirmation.expires) {
+                    this.itemRepairConfirmation = { item, title: SimVar.GetSimVarValue("TITLE", "string"), expires: Date.now() + 15000 };
+                    this.refresh();
+                } else {
+                    this.itemRepairConfirmation = null;
+                    this.requestShopAction("Item_Work", 100 + item);
+                }
+            };
             root.querySelector("#btn-ovh-eng").onclick = () => this.requestMaintenance("L:Lovis_Cmd_Overhaul_Eng");
+            root.querySelector("#btn-supply-prev").onclick = () => this.changeWorkItem("Supply_Work", -1);
+            root.querySelector("#btn-supply-next").onclick = () => this.changeWorkItem("Supply_Work", 1);
+            root.querySelector("#btn-supply-inspect").onclick = () =>
+                this.requestShopAction("Supply_Work", this.serviceItem);
+            root.querySelector("#btn-supply-service").onclick = () => {
+                const item = this.serviceItem;
+                const title = SimVar.GetSimVarValue("TITLE", "string");
+                if (!this.supplyConfirmation || this.supplyConfirmation.item !== item ||
+                    this.supplyConfirmation.title !== title || Date.now() >= this.supplyConfirmation.expires) {
+                    this.supplyConfirmation = { item, title, expires: Date.now() + 15000 };
+                    this.refresh();
+                } else {
+                    this.supplyConfirmation = null;
+                    this.requestShopAction("Supply_Work", 100 + item);
+                }
+            };
             root.querySelector("#btn-ovh-sys").onclick = () => this.requestMaintenance("L:Lovis_Cmd_Overhaul_Sys");
             root.querySelector("#log-filter").onchange = (e) => {
                 this.filter = e.target.value;
@@ -1490,6 +1573,202 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             }
             return true;
         }
+        oxygenRefillReady() {
+            const metadata = window.LovisAutomaticOwnerMetadata20261122;
+            const identity = window.LovisAircraftIdentity20261204;
+            const title = typeof SimVar === "undefined" ? "" : SimVar.GetSimVarValue("TITLE", "string");
+            const mapping = metadata && identity && identity.resolve(metadata, title);
+            if (!this.preheatReady() || this.readServiceNumber("MOTION SIMULATION", "bool") !== 1 ||
+                !mapping || mapping.airframe !== "C-47") return false;
+            for (const id of [1, 2]) {
+                if (this.readServiceNumber("GENERAL ENG RPM:" + id, "rpm") !== 0 ||
+                    this.readServiceNumber("L:Lovis_Oxy" + id + "_Valve", "bool") !== 0 ||
+                    this.readServiceNumber("L:Lovis_Oxy" + id + "_Emergency", "bool") !== 0) return false;
+            }
+            return true;
+        }
+        bootReplacementReady() {
+            if (!this.preheatReady() || this.readServiceNumber("MOTION SIMULATION", "bool") !== 1 ||
+                this.readServiceNumber("STRUCTURAL DEICE SWITCH", "bool") !== 0) return false;
+            return [1, 2].every(id => this.readServiceNumber("GENERAL ENG RPM:" + id, "rpm") === 0);
+        }
+        inspectionReady() {
+            return this.preheatReady() && this.readServiceNumber("MOTION SIMULATION", "bool") === 1 &&
+                [1, 2].every(id => this.readServiceNumber("GENERAL ENG RPM:" + id, "rpm") === 0);
+        }
+        supplyServiceReady(item) {
+            if (!item || !this.inspectionReady()) return false;
+            if ("Prop_Alcohol_Pct" in item.values &&
+                [1, 2].some(id => this.readServiceNumber("PROP DEICE SWITCH:" + id) !== 0)) return false;
+            if ("Windshield_Alcohol_Pct" in item.values && this.readServiceNumber("WINDSHIELD DEICE SWITCH") !== 0) return false;
+            if ("Battery_Electrolyte_Pct" in item.values) {
+                const volts = this.readServiceNumber("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS");
+                if (this.readServiceNumber("ELECTRICAL MASTER BATTERY:Main_Battery") !== 0 ||
+                    volts === null || volts < 0 || volts >= 1) return false;
+            }
+            return true;
+        }
+        async requestFailureEffects() {
+            if (this.failureEffectsRequestPending || this.failureEffectsAwaiting) return;
+            const draft = this.failureEffectsDraft;
+            this.failureEffectsRequestError = "";
+            const receipt = this.readServiceNumber("L:Lovis_FaultEffects_Receipt");
+            const active = this.readServiceNumber("L:Lovis_FaultEffects_EnabledMask");
+            if (!draft || ![0, 1].includes(draft.disabled) || !Number.isInteger(draft.mask) || draft.mask < 0 ||
+                draft.mask > 31 || !this.inspectionReady() || !Number.isInteger(active) || active < 0 || active > 31 ||
+                !Number.isSafeInteger(receipt) || receipt < 0 || SimVar.GetSimVarValue("TITLE", "string") !== draft.title) {
+                this.failureEffectsRequestError = "SETTING LOCKED: PARK, STOP BOTH ENGINES FULLY AND SET BRAKE.";
+                this.refresh();
+                return;
+            }
+            const key = JSON.stringify(draft);
+            const activating = !draft.disabled && (draft.mask & ~active) !== 0;
+            if (activating && (!this.failureEffectsConfirmation || this.failureEffectsConfirmation.key !== key ||
+                Date.now() >= this.failureEffectsConfirmation.expires)) {
+                this.failureEffectsConfirmation = { key, expires: Date.now() + 15000 };
+                this.refresh();
+                return;
+            }
+            this.failureEffectsConfirmation = null;
+            this.failureEffectsRequestPending = true;
+            this.refresh();
+            try {
+                await SimVar.SetSimVarValue("L:Lovis_FailureEffects_Request", "number",
+                    100 + draft.mask + (draft.disabled ? 0 : 32) + (activating ? 64 : 0));
+                this.failureEffectsAwaiting = { receipt, title: draft.title, expires: Date.now() + 15000 };
+            } catch (error) {
+                console.error("LoVis failure-effects request could not be sent", error);
+                this.failureEffectsRequestError = "REQUEST FAILED: " + String(error.message || error);
+            } finally {
+                this.failureEffectsRequestPending = false;
+                this.refresh();
+            }
+        }
+        changeWorkItem(kind, direction) {
+            if (!["Item_Work", "Supply_Work"].includes(kind) || ![-1, 1].includes(direction))
+                throw new Error("invalid_work_item_navigation");
+            const action = this.shopRequests && this.shopRequests[kind];
+            if (action && (action.pending || action.awaiting)) return;
+            const metadata = window.LovisAutomaticOwnerMetadata20261122;
+            const supply = kind === "Supply_Work";
+            const items = supply ? metadata.serviceItems : metadata.maintenanceItems;
+            const field = supply ? "serviceItem" : "maintenanceItem";
+            this[field] = (this[field] - 1 + direction + items.length) % items.length + 1;
+            if (supply) this.supplyConfirmation = null;
+            else this.itemRepairConfirmation = null;
+            this.refresh();
+        }
+        async requestShopAction(kind, request) {
+            const state = this.shopRequests || (this.shopRequests = {});
+            const prior = state[kind];
+            if (prior && (prior.pending || prior.awaiting)) return;
+            const action = state[kind] = { error: "" };
+            const items = kind === "Supply_Work" ? window.LovisAutomaticOwnerMetadata20261122.serviceItems :
+                window.LovisAutomaticOwnerMetadata20261122.maintenanceItems;
+            const valid = kind === "Inspection" ? [1, 25, 50, 100].includes(request) :
+                ["Item_Work", "Supply_Work"].includes(kind) && Number.isInteger(request) &&
+                ((request >= 1 && request <= items.length) || (request > 100 && request <= 100 + items.length));
+            const receipt = this.readServiceNumber("L:Lovis_" + kind + "_Receipt");
+            if (!valid || !this.inspectionReady() || !Number.isSafeInteger(receipt) || receipt < 0 ||
+                (kind === "Supply_Work" && request > 100 && !this.supplyServiceReady(items[request - 101]))) {
+                action.error = "REQUEST LOCKED: PARK, STOP BOTH ENGINES FULLY AND SET BRAKE; OWNER MUST BE READY.";
+                if (kind === "Supply_Work") action.error += " ALCOHOL: DE-ICE OFF. ELECTROLYTE: SHIP/CART POWER OFF.";
+                this.refresh();
+                return;
+            }
+            action.pending = true;
+            this.refresh();
+            try {
+                const title = SimVar.GetSimVarValue("TITLE", "string");
+                await SimVar.SetSimVarValue("L:Lovis_Cmd_" + kind, "number", request);
+                action.awaiting = { receipt, title, expires: Date.now() + 10000 };
+            } catch (error) {
+                console.error("LoVis shop request failed: " + kind, error);
+                action.error = "REQUEST FAILED: " + String(error.message || error);
+            } finally {
+                action.pending = false;
+                this.refresh();
+            }
+        }
+        async requestBootReplacement() {
+            if (this.bootRequestPending || this.bootAwaiting) return;
+            const receipt = this.readServiceNumber("L:Lovis_Boots_Service_Receipt");
+            this.bootRequestError = "";
+            if (!this.bootReplacementReady()) {
+                this.bootRequestError = "REPLACEMENT LOCKED: PARK, STOP ENGINES, SET BRAKE AND SWITCH BOOTS OFF.";
+                this.refresh();
+                return;
+            }
+            if (!Number.isSafeInteger(receipt) || receipt < 0) {
+                this.bootRequestError = "BOOT SERVICE STATUS UNAVAILABLE.";
+                this.refresh();
+                return;
+            }
+            this.bootRequestPending = true;
+            this.refresh();
+            try {
+                await SimVar.SetSimVarValue("L:Lovis_Cmd_Replace_Boots", "bool", 1);
+                this.bootAwaiting = { receipt, expires: Date.now() + 10000 };
+            } catch (error) {
+                console.error("LoVis boot replacement request failed", error);
+                this.bootRequestError = "BOOT REPLACEMENT REQUEST FAILED.";
+            } finally {
+                this.bootRequestPending = false;
+                this.refresh();
+            }
+        }
+        async requestGustLocks() {
+            if (this.gustLockRequestPending || this.gustLockAwaiting) return;
+            const installed = this.readServiceNumber("L:Lovis_Gust_Locks_Installed");
+            const status = this.readServiceNumber("L:Lovis_Gust_Locks_Status");
+            const receipt = this.readServiceNumber("L:Lovis_Gust_Locks_Receipt");
+            if (![0, 1].includes(installed) || ![1, -1].includes(status) || !Number.isSafeInteger(receipt) || receipt < 0) {
+                this.gustLockRequestError = "GUST LOCK STATUS UNAVAILABLE.";
+                this.refresh();
+                return;
+            }
+            this.gustLockRequestPending = true;
+            this.gustLockRequestError = "";
+            this.refresh();
+            try {
+                await SimVar.SetSimVarValue("L:Lovis_Gust_Locks_Request", "number", installed ? 2 : 1);
+                this.gustLockAwaiting = { receipt, expires: Date.now() + 10000 };
+            } catch (error) {
+                console.error("LoVis gust lock request failed", error);
+                this.gustLockRequestError = "GUST LOCK REQUEST FAILED.";
+            } finally {
+                this.gustLockRequestPending = false;
+                this.refresh();
+            }
+        }
+        async requestOxygenRefill() {
+            if (this.oxygenRequestPending || this.oxygenAwaiting) return;
+            const receipt = this.readServiceNumber("L:Lovis_Oxygen_Service_Receipt");
+            if (!this.oxygenRefillReady()) {
+                this.oxygenRequestError =
+                    "REFILL LOCKED: PARK, STOP ENGINES, SET BRAKE AND CLOSE BOTH SUPPLY / EMERGENCY VALVES.";
+                this.refresh();
+                return;
+            }
+            if (!Number.isSafeInteger(receipt) || receipt < 0) {
+                this.oxygenRequestError = "OXYGEN SERVICE STATUS UNAVAILABLE.";
+                this.refresh();
+                return;
+            }
+            this.oxygenRequestPending = true;
+            this.oxygenRequestError = "";
+            this.refresh();
+            try {
+                await SimVar.SetSimVarValue("L:Lovis_Cmd_Refill_Oxygen", "bool", 1);
+                this.oxygenAwaiting = { receipt, expires: Date.now() + 10000 };
+            } catch (error) {
+                console.error("LoVis oxygen refill request failed", error);
+                this.oxygenRequestError = "OXYGEN REFILL REQUEST FAILED.";
+            } finally {
+                this.oxygenRequestPending = false;
+                this.refresh();
+            }
+        }
         async requestPreheat() {
             if (this.preheatRequestPending || this.preheatAwaiting) return;
             const root = this.rootRef.getOrDefault();
@@ -1621,16 +1900,79 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 this.refreshPlanning();
             }
         }
+        showSubPages() {
+            const root = this.rootRef.getOrDefault();
+            if (!root) return;
+            for (const [group, pages] of Object.entries(subPages)) {
+                for (const page of pages) {
+                    const id = subPageIds[group + "-" + page];
+                    const selected = this[group + "Page"] === page;
+                    root.querySelector("#" + id).classList[selected ? "add" : "remove"]("active");
+                    root.querySelector("#" + id).setAttribute("aria-pressed", selected ? "true" : "false");
+                    root.querySelector("#" + id + "-page").hidden = !selected;
+                }
+            }
+            root.classList[this.diagnosticsOpen() ? "add" : "remove"]("lovis-diagnostics-open");
+            this.refreshActivePage();
+        }
+
+        diagnosticsOpen() { return this.activeTab === "tab-flight" && this.flightPage === "diagnostics"; }
+
+        refreshActivePage() {
+            if (this.diagnosticsOpen()) this.refreshDiagnostics();
+            if (this.activeTab === "tab-flight" && this.flightPage === "live") this.refreshFlightData();
+            if ((this.activeTab === "tab-flight" && this.flightPage === "cruise") ||
+                (this.activeTab === "tab-service" && this.servicePage === "balance")) this.refreshPlanning();
+        }
+
+        refreshFlightData() {
+            const root = this.rootRef.getOrDefault();
+            if (!root) return;
+            const read = (name, unit) => this.readServiceNumber(name, unit);
+            const fixed = (value, digits, unit = "") => value === null ? "N/A" : value.toFixed(digits) + unit;
+            const cell = (text, color = "") => color ? `<td class="${color}">${text}</td>` : `<td>${text}</td>`;
+            const civil = read("L:Lovis_Airframe_Civil") === 1;
+            const engine = (name, unit, format, classify = () => "") => [1, 2].map(i => {
+                const value = read(name + ":" + i, unit);
+                return cell(format(value), value === null ? "" : classify(value));
+            }).join("");
+            const shared = text => `<td colspan="2">${text}</td>`;
+            const ias = read("AIRSPEED INDICATED", "knots");
+            const flows = [1, 2].map(i => read("ENG FUEL FLOW GPH:" + i, "gallons per hour"));
+            const totalFlow = flows.some(v => v === null || v < 0) ? null : flows[0] + flows[1];
+            const fuel = read("FUEL TOTAL QUANTITY", "gallons");
+            const endurance = fuel === null || totalFlow === null || totalFlow < 1 ? null : fuel / totalFlow;
+            const rows = [
+                ["RPM", engine("GENERAL ENG RPM", "rpm", v => fixed(v, 0))],
+                ["Manifold pressure", engine("RECIP ENG MANIFOLD PRESSURE", "inHg", v => fixed(v, 1, " INHG"))],
+                ["Blower", [1, 2].map(i => {
+                    const high = read("L:C47_supercharger_eng" + i);
+                    return cell(civil ? "LOW (HIGH LOCKED OUT)" : high === 1 ? "HIGH" : high === 0 ? "LOW" : "N/A",
+                        high === 1 && !civil ? "ink-warn" : "");
+                }).join("")],
+                ["Fuel flow", engine("ENG FUEL FLOW GPH", "gallons per hour", v => fixed(v, 1, " GAL/HR"))],
+                ["CHT", engine("ENG CYLINDER HEAD TEMPERATURE", "celsius", v => fixed(v, 0, " C"),
+                    v => v >= 260 ? "ink-red" : v > 232 ? "ink-warn" : "")],
+                ["Oil temperature", engine("ENG OIL TEMPERATURE", "celsius", v => fixed(v, 0, " C"))],
+                ["Oil pressure", engine("ENG OIL PRESSURE", "psi", v => fixed(v, 0, " PSI"))],
+                ["Carb air temperature", engine("RECIP CARBURETOR TEMPERATURE", "celsius", v => fixed(v, 1, " C"))],
+                ["Indicated airspeed", shared(ias === null ? "N/A" :
+                    (ias * 1.150779).toFixed(0) + " MPH / " + ias.toFixed(0) + " KT")],
+                ["Indicated altitude", shared(fixed(read("INDICATED ALTITUDE", "feet"), 0, " FT"))],
+                ["Outside air temperature", shared(fixed(read("AMBIENT TEMPERATURE", "celsius"), 1, " C"))],
+                ["Total fuel flow", shared(fixed(totalFlow, 1, " GAL/HR"))],
+                ["Fuel remaining", shared(fixed(fuel, 0, " GAL"))],
+                ["Endurance at current flow", shared(endurance === null ? "N/A" :
+                    Math.floor(endurance) + " H " + String(Math.floor(endurance % 1 * 60)).padStart(2, "0") + " MIN")]
+            ];
+            root.querySelector("#flight-live-body").innerHTML =
+                rows.map(([label, values]) => `<tr><td>${label}</td>${values}</tr>`).join("");
+        }
+
         refreshPlanning() {
             const root = this.rootRef.getOrDefault();
             if (!root) return;
-            for (const page of ["cruise", "balance"]) {
-                const active = this.planningPage === page;
-                root.querySelector("#planning-" + page).classList[active ? "add" : "remove"]("active");
-                root.querySelector("#planning-" + page).setAttribute("aria-pressed", active ? "true" : "false");
-                root.querySelector("#planning-" + page + "-page").hidden = !active;
-            }
-            if (this.planningPage === "cruise") {
+            if (this.flightPage === "cruise") {
                 const altitude = this.readServiceNumber("PRESSURE ALTITUDE", "feet");
                 const weight = this.readServiceNumber("TOTAL WEIGHT", "pounds");
                 const altitudeChoice = root.querySelector("#cruise-altitude").value;
@@ -1665,8 +2007,8 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                     formatted("GENERAL ENG RPM:2", "rpm", 0) + " RPM / " +
                     formatted("RECIP ENG MANIFOLD PRESSURE:2", "inHg", 1) + " INHG | TOTAL FLOW: " +
                     (flow1 === null || flow2 === null || flow1 < 0 || flow2 < 0 ? "N/A" : (flow1 + flow2).toFixed(1) + " GAL/HR");
-                return;
             }
+            if (this.servicePage !== "balance") return;
             const count = this.readServiceNumber("PAYLOAD STATION COUNT");
             const empty = this.readServiceNumber("EMPTY WEIGHT", "pounds");
             const gross = this.readServiceNumber("TOTAL WEIGHT", "pounds");
@@ -1914,40 +2256,137 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             const airframe = airframeName(title);
             root.querySelector("#airframe-identity").textContent = airframe ? "DOUGLAS " + airframe : "AIRCRAFT TYPE UNAVAILABLE";
             root.querySelector("#airframe-reference").textContent = airframe === "C-47"
-                ? "C-47 WORKING REFERENCES: TAKEOFF 31,100 LB; LANDING 27,000 LB; VNE 200 MPH AT OR BELOW 29,000 LB, 180 MPH AT 31,000 LB; POWERED APPROACH 85-90 MPH AT 27,000 LB."
+                ? "C-47 WORKING REFERENCES: TAKEOFF 31,100 LB; LANDING 27,000 LB; VNE 200 MPH AT OR BELOW 29,000 LB, 180 MPH AT 31,000 LB; VA 132 MPH; POWERED APPROACH 85-90 MPH AT 27,000 LB."
                 : airframe === "DC-3"
-                    ? "DC-3 CONVERSION WORKING REFERENCES: PASSENGER TAKEOFF 26,200 LB; LANDING 26,000 LB; VNE 257 MPH; APPROACH 95-100 MPH AT 26,000 LB."
+                    ? "DC-3 CONVERSION WORKING REFERENCES: PASSENGER TAKEOFF 26,200 LB; LANDING 26,000 LB; VNE 219 MPH; VA 132 MPH; APPROACH 95-100 MPH AT 26,000 LB."
                     : "AIRFRAME REFERENCES UNAVAILABLE FOR THIS TITLE.";
             const failureEffects = root.querySelector("#failure-effects");
             const failureStatus = this.readServiceNumber("L:Lovis_FailureEffects_Status");
             const disabled = this.readServiceNumber("L:Lovis_FailureEffects_Disabled");
-            failureEffects.value = failureStatus === 4 ? "off" : failureStatus === 6 ? "on" :
-                disabled === 1 ? "off" : "on";
-            failureEffects.disabled = failureStatus === 0 || failureStatus === 3 || failureStatus === 5 || failureStatus === null;
-            root.querySelector("#failure-effects-status").textContent = ({
+            const faultReceipt = this.readServiceNumber("L:Lovis_FaultEffects_Receipt");
+            if (this.failureEffectsAwaiting) {
+                if (this.failureEffectsAwaiting.title !== title || Date.now() >= this.failureEffectsAwaiting.expires) {
+                    this.failureEffectsAwaiting = null;
+                    this.failureEffectsRequestError = "SETTING NOT CONFIRMED; CHECK AIRCRAFT STATUS. NO AUTOMATIC RETRY.";
+                } else if (Number.isSafeInteger(faultReceipt) && faultReceipt > this.failureEffectsAwaiting.receipt && failureStatus !== 3) {
+                    this.failureEffectsAwaiting = null;
+                    this.failureEffectsDraft = null;
+                }
+            }
+            if (this.failureEffectsDraft && this.failureEffectsDraft.title !== title) {
+                this.failureEffectsDraft = null;
+                this.failureEffectsConfirmation = null;
+            }
+            if (this.failureEffectsConfirmation && (!this.inspectionReady() || Date.now() >= this.failureEffectsConfirmation.expires))
+                this.failureEffectsConfirmation = null;
+            const faultDraft = this.failureEffectsDraft;
+            const faultDisabled = faultDraft ? faultDraft.disabled : disabled;
+            const faultMask = faultDraft ? faultDraft.mask : this.readServiceNumber("L:Lovis_FaultEffects_SystemMask");
+            const faultKnown = [0, 1].includes(faultDisabled) && Number.isInteger(faultMask) && faultMask >= 0 && faultMask <= 31;
+            const faultLocked = !this.inspectionReady() || failureStatus === 0 || failureStatus === 3 ||
+                failureStatus === 5 || failureStatus === null || !faultKnown ||
+                !!this.failureEffectsRequestPending || !!this.failureEffectsAwaiting;
+            failureEffects.textContent = !faultKnown ? "MASTER: UNAVAILABLE" :
+                faultDisabled === 1 ? "MASTER: TRACK ONLY" : "MASTER: EFFECTS ON";
+            failureEffects.setAttribute("aria-pressed", faultKnown && faultDisabled === 0 ? "true" : "false");
+            failureEffects.disabled = faultLocked;
+            faultGroups.forEach(([group, label], index) => {
+                const button = root.querySelector("#fault-" + group);
+                const enabled = faultKnown && (faultMask & (1 << index)) !== 0;
+                button.textContent = label + ": " + (!faultKnown ? "UNAVAILABLE" :
+                    enabled ? "EFFECTS ON WHEN MASTER ON" : "TRACK ONLY");
+                button.setAttribute("aria-pressed", enabled ? "true" : "false");
+                button.disabled = faultLocked;
+            });
+            root.querySelector("#btn-fault-apply").disabled = faultLocked || !faultDraft;
+            root.querySelector("#btn-fault-apply").textContent = this.failureEffectsConfirmation
+                ? "CONFIRM FAULT EFFECTS FOR SELECTED SYSTEMS" : "APPLY FAULT SETTINGS";
+            root.querySelector("#failure-effects-status").textContent = this.failureEffectsRequestError ||
+                (this.failureEffectsConfirmation ? "WARNING: RECORDED UNREPAIRED FAULTS WILL TAKE EFFECT IN SELECTED SYSTEMS. THIS DOES NOT REPAIR OR OVERRIDE EXTERNAL MSFS FAILURES. CONFIRM WITHIN 15 SECONDS." :
+                this.failureEffectsAwaiting || this.failureEffectsRequestPending ? "REQUEST SENT; WAITING FOR THE AIRCRAFT." : ({
                 0: "WAITING FOR AIRCRAFT SETTINGS.",
-                1: "EFFECTS ON. FAULTS AND WEAR ARE TRACKED.",
-                2: "EFFECTS OFF. FAULTS AND WEAR ARE STILL TRACKED.",
+                1: "MASTER ON; ONLY SELECTED SYSTEMS APPLY LOVIS FAULT EFFECTS. ALL FAULTS AND WEAR ARE TRACKED.",
+                2: "MASTER TRACK ONLY. ALL FAULTS AND WEAR ARE STILL TRACKED.",
                 3: "WAITING FOR THE AIRCRAFT TO CHECK ACTIVE FAILURES.",
-                4: "OFF PENDING: AN ACTIVE SHARED NATIVE FAILURE MUST BE RESOLVED FIRST. SELECT ON TO CANCEL.",
+                4: "SETTINGS SAVED; NEW EFFECTS SUPPRESSED FOR DISABLED SYSTEMS. ALREADY-APPLIED NATIVE FAILURES REMAIN; RELOAD BEFORE THE NEXT FLIGHT. NO REPAIR WAS PERFORMED.",
                 5: "SETTINGS ERROR. CHECK THE AIRCRAFT LOG AND RELOAD; THE CURRENT STATE IS NOT CONFIRMED.",
-                6: "ON PENDING: RESOLVE RECORDED BRAKE OR VACUUM FAILURES FIRST. SELECT OFF TO CANCEL.",
-                7: "SETTING UNCHANGED: A GENERATOR TEST IS RUNNING."
-            })[failureStatus] || "FAILURE-EFFECTS SETTING UNAVAILABLE.";
+                6: "SETTING UNCHANGED: ENABLING EFFECTS REQUIRES EXPLICIT CONFIRMATION.",
+                7: "SETTING UNCHANGED: A GENERATOR TEST IS RUNNING.",
+                8: "SETTING NOT APPLIED: PARK WITH ENGINES FULLY STOPPED AND BRAKE SET. NO IN-FLIGHT CHANGES."
+            })[failureStatus] || "FAILURE-EFFECTS SETTING UNAVAILABLE.");
             root.querySelector("#livery-identity").textContent = title
                 ? this.liveryName(title) + (airline ? " | AIRLINE CALLSIGN: " + airline : "")
                 : airline ? "AIRLINE CALLSIGN: " + airline : "AIRCRAFT: UNAVAILABLE";
             const hb1 = g("L:Lovis_Hobbs_Eng1"), hb2 = g("L:Lovis_Hobbs_Eng2"), cyc = Math.round(g("L:Lovis_Landing_Cycles"));
-            const insp = g("L:Lovis_Hours_Since_Insp"), due = Math.max(0, 10 - insp);
+            const inspectionAges = [25, 50, 100].map(interval =>
+                this.readServiceNumber("L:Lovis_" + (interval === 25 ? "Hours_Since_Insp" : "Hours_Since_" + interval + "Hr_Insp")));
+            const inspectionKnown = inspectionAges.every(age => age !== null && age >= 0);
+            const inspectionDue = inspectionKnown ? Math.min(...inspectionAges.map((age, index) => [25, 50, 100][index] - age)) : null;
 
             root.querySelector("#val-hb1").textContent = hb1.toFixed(1);
             root.querySelector("#val-hb2").textContent = hb2.toFixed(1);
             root.querySelector("#val-cyc").textContent = cyc;
             const dueEl = root.querySelector("#val-due");
-            dueEl.textContent = insp > 10 ? "OVERDUE!" : due.toFixed(1);
-            dueEl.className = insp > 10 ? "ink-red" : (insp > 8.5 ? "ink-warn" : "ink-ok");
+            dueEl.textContent = inspectionDue === null ? "N/A" : inspectionDue <= 0 ? "DUE" : inspectionDue.toFixed(1);
+            dueEl.className = inspectionDue === null ? "" : inspectionDue <= 0 ? "ink-red" : inspectionDue <= 2.5 ? "ink-warn" : "ink-ok";
+            root.querySelector("#inspection-grid").innerHTML =
+                '<div class="lovis-row"><span>PREFLIGHT (THIS SESSION)</span><span>' +
+                (this.maintenanceStatus() === "gauge" ? "UNAVAILABLE" :
+                    this.readServiceNumber("L:Lovis_Inspection_Preflight_Signed") === 1 ? "SIGNED" : "DUE") + "</span></div>" +
+                inspectionAges.map((age, index) => {
+                    const interval = [25, 50, 100][index];
+                    return '<div class="lovis-row"><span>' + interval + '-HR INSPECTION</span><span class="' +
+                        (age === null || age < 0 ? "" : age >= interval ? "ink-red" : interval - age <= 2.5 ? "ink-warn" : "ink-ok") +
+                        '">' + (age === null || age < 0 ? "N/A" : age >= interval
+                        ? "DUE / " + (age - interval).toFixed(1) + " H OVER" : (interval - age).toFixed(1) + " H REMAIN") + "</span></div>";
+                }).join("");
 
             const read = name => this.readServiceNumber(name);
+            const metadata = window.LovisAutomaticOwnerMetadata20261122;
+            const oxygenAircraft = window.LovisAircraftIdentity20261204.resolve(metadata, title);
+            const oxygenFitted = oxygenAircraft && oxygenAircraft.airframe === "C-47";
+            root.querySelector("#oxygen-grid").innerHTML = [
+                ["PILOT OXYGEN REMAINING", 1, "Quantity_Pct", "%", 100],
+                ["COPILOT OXYGEN REMAINING", 2, "Quantity_Pct", "%", 100],
+                ["PILOT BANK PRESSURE", 1, "Pressure_Psi", "PSI", 400],
+                ["COPILOT BANK PRESSURE", 2, "Pressure_Psi", "PSI", 400]
+            ].map(([label, bank, field, unit, maximum]) => {
+                const value = oxygenFitted ? read("L:Lovis_Oxy" + bank + "_" + field) : null;
+                const display = airframe === "DC-3" ? "NOT FITTED" :
+                    value !== null && value >= 0 && value <= maximum ? value.toFixed(1) + " " + unit : "N/A";
+                return '<div class="lovis-row"><span>' + label + "</span><span>" + display + "</span></div>";
+            }).join("");
+            root.querySelector("#supplies-grid").innerHTML = metadata.maintenanceSupplies.map(item => {
+                const value = read("L:Lovis_" + item.name);
+                const valid = value !== null && value >= 0 && value <= item.max;
+                const warning = valid && ((item.low !== undefined && value < item.low) ||
+                    (item.high !== undefined && value > item.high));
+                return '<div class="lovis-row"><span>' + item.label + '</span><span class="' +
+                    (!valid ? "" : warning ? "ink-warn" : "ink-ok") + '">' +
+                    (valid ? value.toFixed(item.unit === "ML" ? 2 : 1) + " " + item.unit + (warning ? " CHECK" : "") : "N/A") +
+                    "</span></div>";
+            }).join("");
+            const selectedItem = this.maintenanceItem;
+            const component = metadata.maintenanceItems[selectedItem - 1];
+            root.querySelector("#maintenance-item").textContent = selectedItem + " / " +
+                metadata.maintenanceItems.length + " - " + component.label;
+            const supplyItem = metadata.serviceItems[this.serviceItem - 1];
+            root.querySelector("#service-item").textContent = this.serviceItem + " / " +
+                metadata.serviceItems.length + " - " + supplyItem.label + " - " + supplyItem.action;
+            const itemPrefix = "L:Lovis_Item_" + selectedItem + "_";
+            const itemHours = read(itemPrefix + "Hours"), itemCycles = read(itemPrefix + "Cycles");
+            const historyKnown = read(itemPrefix + "History_Known");
+            const validItemTime = component && itemHours !== null && itemHours >= 0 &&
+                Number.isSafeInteger(itemCycles) && itemCycles >= 0 && [0, 1].includes(historyKnown);
+            const interval = component && component.overhaulHours;
+            const itemRemaining = validItemTime && historyKnown === 1 && Number.isFinite(interval) && interval > 0
+                ? interval - itemHours : null;
+            root.querySelector("#item-time-status").textContent = validItemTime
+                ? (historyKnown ? "SINCE NEW / LAST RECORDED REPAIR: " : "TRACKED SINCE UPGRADE (PRIOR HISTORY UNKNOWN): ") +
+                    itemHours.toFixed(2) + " H / " + itemCycles + " LANDINGS. " +
+                    (Number.isFinite(interval) && interval > 0 ? "INTERVAL " + interval + " H; " : "INTERVAL UNKNOWN; ") +
+                    (itemRemaining === null ? "DUE UNKNOWN." : itemRemaining <= 0 ? "OVERHAUL DUE." : itemRemaining.toFixed(1) + " H REMAIN.")
+                : "COMPONENT TIME UNAVAILABLE; INTERVAL / DUE UNKNOWN.";
             const o1 = read("L:Lovis_Eng1_Oil_Gal"), o2 = read("L:Lovis_Eng2_Oil_Gal");
             const hy = read("L:Lovis_Hyd_Fluid_Pct");
             const reservoir = read("L:Lovis_Hyd_Reservoir_Pct");
@@ -1966,19 +2405,21 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 `<div class="lovis-row"><span>CO2 FIRE BOTTLE</span><span class="${co2 === "EMPTY" ? "ink-red" : "ink-ok"}">${co2}</span></div>` +
                 `<div class="lovis-row"><span>LAST FLIGHT LEG</span><span class="ink-ok">${g("L:Lovis_Flight_Last").toFixed(1)} HRS</span></div>`;
 
+            const bootHours = read("L:Lovis_Boots_Operating_Hours");
             const items = [
                 ["ENG 1 CYL/BRG", read("L:Lovis_Wear_Eng1_Health")], ["ENG 2 CYL/BRG", read("L:Lovis_Wear_Eng2_Health")],
                 ["PROP 1 GOV/HUB", read("L:Lovis_Wear_Prop1_Health")], ["PROP 2 GOV/HUB", read("L:Lovis_Wear_Prop2_Health")],
                 ["GEN 1 BRUSHES", read("L:Lovis_Wear_Gen1_Health")], ["GEN 2 BRUSHES", read("L:Lovis_Wear_Gen2_Health")],
                 ["WING FLAPS", read("L:Lovis_Wear_Flap_Health")], ["LANDING GEAR", read("L:Lovis_Wear_Gear_Health")],
                 ["HYD SEALS/LINES", read("L:Lovis_Wear_Hyd_Health")], ["VACUUM PUMP", read("L:Lovis_Wear_Vac_Health")],
-                ["DE-ICE BOOTS", "NOT TRACKED", ""],
-                ["WHEEL BRAKES", read("L:Lovis_Wear_Brakes_Health")], ["PLUG FOUL L/R", Math.round(g("L:Lovis_Plug_Foul_1")) + "% / " + Math.round(g("L:Lovis_Plug_Foul_2")) + "%"]
+                ["DE-ICE BOOTS", read("L:Lovis_Wear_Boots_Health")],
+                ["WHEEL BRAKES", read("L:Lovis_Wear_Brakes_Health")], ["PLUG FOUL L/R", Math.round(g("L:Lovis_Plug_Foul_1")) + "% / " + Math.round(g("L:Lovis_Plug_Foul_2")) + "%"],
+                ["BOOT USE (EST.)", bootHours === null ? null : bootHours.toFixed(2) + " HRS", ""]
             ];
             root.querySelector("#health-grid").innerHTML = items.map(([lbl, v, statusClass]) => {
                 if (v === null) return `<div class="lovis-row"><span>${lbl}</span><span class="">N/A</span></div>`;
                 if (typeof v === "string") return `<div class="lovis-row"><span>${lbl}</span><span class="${statusClass === undefined ? "ink-ok" : statusClass}">${v}</span></div>`;
-                return `<div class="lovis-row"><span>${lbl}</span><span class="${this.cls(v,75,45)}">${v.toFixed(0)}%</span></div>`;
+                return `<div class="lovis-row"><span>${lbl}</span><span class="${this.cls(v,75,45)}">${v.toFixed(lbl === "DE-ICE BOOTS" ? 1 : 0)}%</span></div>`;
             }).join("");
 
             const sqk = [];
@@ -2005,10 +2446,124 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 ? "MAINTENANCE STATUS UNAVAILABLE — PERSISTENCE GAUGE NOT READY"
                 : [f1, f2, fs].includes(null) ? "FAULT STATUS UNAVAILABLE" : "";
             sqEl.textContent = sqk.concat(warning ? [warning] : []).join("  |  ") ||
-                "NO OPEN DISCREPANCIES — AIRWORTHY";
+                "NO RECORDED SQUAWKS; REVIEW INSPECTIONS AND CONDITION";
             sqEl.className = "lovis-squawks " + (sqk.length ? "ink-red" : warning ? "ink-warn" : "ink-ok");
 
-            ["#btn-service", "#btn-insp", "#btn-ovh-eng", "#btn-ovh-sys"].forEach(id => root.querySelector(id).disabled = maintenance !== "ready");
+            ["#btn-service", "#btn-ovh-eng", "#btn-ovh-sys"].forEach(id => root.querySelector(id).disabled = maintenance !== "ready");
+            for (const [kind, selector] of [["Inspection", "#inspection-action-status"], ["Item_Work", "#item-work-status"],
+                ["Supply_Work", "#supply-work-status"]]) {
+                const action = this.shopRequests && this.shopRequests[kind];
+                const receipt = read("L:Lovis_" + kind + "_Receipt");
+                if (action && action.awaiting) {
+                    if (action.awaiting.title !== title) {
+                        action.awaiting = null;
+                        action.error = "AIRCRAFT CHANGED; REQUEST RESULT NOT CONFIRMED.";
+                    } else if (Number.isSafeInteger(receipt) && receipt > action.awaiting.receipt) {
+                        action.awaiting = null;
+                    } else if (Date.now() >= action.awaiting.expires) {
+                        action.awaiting = null;
+                        action.error = "REQUEST NOT CONFIRMED; CHECK AIRCRAFT STATUS. NO AUTOMATIC RETRY.";
+                    }
+                }
+                const pending = action && (action.pending || action.awaiting);
+                const status = read("L:Lovis_" + kind + "_Status");
+                root.querySelector(selector).textContent = (action && action.error) ||
+                    (pending ? "REQUEST SENT; WAITING FOR THE AIRCRAFT." :
+                        status === 1 ? "INSPECTION RECORDED; FINDINGS LOGGED. NO REPAIRS PERFORMED." :
+                        status === 2 ? "SELECTED ITEM " + (kind === "Supply_Work" ? "SERVICED" : "REPAIRED") + "; BEFORE-WORK FINDINGS AND WORK LOGGED." :
+                        status === -1 ? "REQUEST REFUSED: PARK, STOP ENGINES FULLY AND SET BRAKE. ALCOHOL: DE-ICE OFF. ELECTROLYTE: SHIP/CART POWER OFF." :
+                        status === -2 ? "INVALID SHOP REQUEST REFUSED." :
+                        status === -3 ? "LEGACY 10-HOUR COMMAND RETIRED; USE THE INSPECTIONS BELOW." :
+                        "PARK, STOP ENGINES FULLY AND SET BRAKE.");
+                if (kind === "Inspection") {
+                    for (const interval of [1, 25, 50, 100])
+                        root.querySelector("#btn-insp-" + interval).disabled = !!pending || !this.inspectionReady();
+                } else if (kind === "Item_Work") {
+                    for (const id of ["#btn-item-prev", "#btn-item-next"]) root.querySelector(id).disabled = !!pending;
+                    root.querySelector("#btn-item-inspect").disabled = !!pending || !this.inspectionReady();
+                    root.querySelector("#btn-item-repair").disabled = !!pending || !this.inspectionReady();
+                } else {
+                    for (const id of ["#btn-supply-prev", "#btn-supply-next"]) root.querySelector(id).disabled = !!pending;
+                    root.querySelector("#btn-supply-inspect").disabled = !!pending || !this.inspectionReady();
+                    root.querySelector("#btn-supply-service").disabled = !!pending ||
+                        !this.supplyServiceReady(metadata.serviceItems[this.serviceItem - 1]);
+                }
+            }
+            if (this.supplyConfirmation && (!this.inspectionReady() || this.supplyConfirmation.title !== title ||
+                Date.now() >= this.supplyConfirmation.expires)) this.supplyConfirmation = null;
+            root.querySelector("#btn-supply-service").textContent = this.supplyConfirmation
+                ? "CONFIRM SELECTED SERVICE" : "SERVICE SELECTED ITEM";
+            if (this.supplyConfirmation) {
+                const item = metadata.serviceItems[this.supplyConfirmation.item - 1];
+                root.querySelector("#supply-work-status").textContent = item
+                    ? "CONFIRM " + item.label + ": " + item.action + ". ONLY THIS ITEM CHANGES; OTHER SUPPLIES, FAULTS AND INSPECTIONS ARE RETAINED."
+                    : "INVALID SERVICE SELECTION.";
+            }
+            if (this.itemRepairConfirmation && (!this.inspectionReady() || this.itemRepairConfirmation.title !== title ||
+                Date.now() >= this.itemRepairConfirmation.expires))
+                this.itemRepairConfirmation = null;
+            root.querySelector("#btn-item-repair").textContent = this.itemRepairConfirmation
+                ? "CONFIRM SELECTED ITEM REPAIR" : "OVERHAUL / REPAIR SELECTED ITEM";
+            if (this.itemRepairConfirmation) {
+                const item = window.LovisAutomaticOwnerMetadata20261122.maintenanceItems[this.itemRepairConfirmation.item - 1];
+                root.querySelector("#item-work-status").textContent = item
+                    ? "CONFIRM " + item.label + ": RESETS ITS CONDITION AND RECORDED FAULTS ONLY. FLUIDS AND INSPECTION INTERVALS ARE NOT RESET."
+                    : "INVALID ITEM SELECTION.";
+            }
+            const bootReceipt = this.readServiceNumber("L:Lovis_Boots_Service_Receipt");
+            if (this.bootAwaiting) {
+                if (Number.isSafeInteger(bootReceipt) && bootReceipt > this.bootAwaiting.receipt) {
+                    this.bootAwaiting = null;
+                } else if (Date.now() >= this.bootAwaiting.expires) {
+                    this.bootAwaiting = null;
+                    this.bootRequestError = "BOOT REPLACEMENT NOT CONFIRMED; CHECK AIRCRAFT STATUS. NO AUTOMATIC RETRY.";
+                }
+            }
+            root.querySelector("#btn-boots").disabled = this.bootRequestPending || !!this.bootAwaiting || !this.bootReplacementReady();
+            const bootStatus = this.readServiceNumber("L:Lovis_Boots_Service_Status");
+            root.querySelector("#boot-service-status").textContent = this.bootRequestError ||
+                (this.bootRequestPending || this.bootAwaiting ? "BOOT REPLACEMENT REQUEST SENT; WAITING FOR THE AIRCRAFT." : "") ||
+                (bootStatus === 1 ? "LAST BOOT REPLACEMENT COMPLETED; MAINTENANCE ENTRY RECORDED." :
+                    bootStatus === -1 ? "BOOT REPLACEMENT REFUSED; CHECK GROUND AND SWITCH CONDITIONS." :
+                    "PARK, STOP ENGINES, SET BRAKE AND SWITCH BOOTS OFF.");
+            const oxygenReceipt = this.readServiceNumber("L:Lovis_Oxygen_Service_Receipt");
+            if (this.oxygenAwaiting) {
+                if (Number.isSafeInteger(oxygenReceipt) && oxygenReceipt > this.oxygenAwaiting.receipt) {
+                    this.oxygenAwaiting = null;
+                } else if (Date.now() >= this.oxygenAwaiting.expires) {
+                    this.oxygenAwaiting = null;
+                    this.oxygenRequestError = "OXYGEN REFILL NOT CONFIRMED; CHECK AIRCRAFT STATUS. NO AUTOMATIC RETRY.";
+                }
+            }
+            root.querySelector("#btn-oxygen").disabled = this.oxygenRequestPending || !!this.oxygenAwaiting || !this.oxygenRefillReady();
+            const oxygenStatus = this.readServiceNumber("L:Lovis_Oxygen_Service_Status");
+            root.querySelector("#oxygen-service-status").textContent = this.oxygenRequestError ||
+                (this.oxygenRequestPending || this.oxygenAwaiting ? "OXYGEN REFILL REQUEST SENT; WAITING FOR THE AIRCRAFT." : "") || (oxygenStatus === 1
+                ? "LAST OXYGEN REFILL COMPLETED; MAINTENANCE ENTRY RECORDED."
+                : oxygenStatus === -1 ? "OXYGEN REFILL REFUSED — CHECK GROUND AND VALVE CONDITIONS."
+                : "PARK, STOP ENGINES, SET BRAKE AND CLOSE BOTH SUPPLY / EMERGENCY VALVES.");
+            const gustReceipt = this.readServiceNumber("L:Lovis_Gust_Locks_Receipt");
+            if (this.gustLockAwaiting) {
+                if (Number.isSafeInteger(gustReceipt) && gustReceipt > this.gustLockAwaiting.receipt) {
+                    this.gustLockAwaiting = null;
+                } else if (Date.now() >= this.gustLockAwaiting.expires) {
+                    this.gustLockAwaiting = null;
+                    this.gustLockRequestError = "GUST LOCK REQUEST NOT CONFIRMED; CHECK AIRCRAFT STATUS. NO AUTOMATIC RETRY.";
+                }
+            }
+            const gustInstalled = this.readServiceNumber("L:Lovis_Gust_Locks_Installed");
+            const gustStatus = this.readServiceNumber("L:Lovis_Gust_Locks_Status");
+            root.querySelector("#btn-gust-locks").textContent = gustInstalled === 1
+                ? "REMOVE GUST LOCKS, PITOT COVERS & BUNGEE" : "INSTALL GUST LOCKS, PITOT COVERS & BUNGEE";
+            root.querySelector("#btn-gust-locks").disabled = this.gustLockRequestPending || !!this.gustLockAwaiting ||
+                ![0, 1].includes(gustInstalled) || ![1, -1].includes(gustStatus);
+            root.querySelector("#gust-lock-status").textContent = this.gustLockRequestError ||
+                (this.gustLockRequestPending || this.gustLockAwaiting ? "GROUND CREW REQUEST SENT; WAITING FOR THE AIRCRAFT." : "") ||
+                (gustStatus === 5 ? "GUST LOCK STATUS FAILED; RELOAD THE AIRCRAFT." :
+                    ![1, -1].includes(gustStatus) || ![0, 1].includes(gustInstalled) ? "GUST LOCK STATUS NOT READY." :
+                    gustStatus === -1 ? "REQUEST REFUSED: REMOVE ON THE GROUND AT A STOP; INSTALL PARKED, BRAKE SET, ENGINES STOPPED." :
+                    gustInstalled === 1 ? "GUST LOCKS (5), PITOT COVERS AND YOKE BUNGEE INSTALLED; CONTROLS HELD NEUTRAL. CHOCKS ARE SEPARATE." :
+                    "GUST LOCKS, PITOT COVERS AND YOKE BUNGEE REMOVED AND STOWED.");
             root.querySelector("#ramp-status").textContent = maintenance === "gauge"
                 ? "PERSISTENCE GAUGE NOT READY — SERVICING UNAVAILABLE"
                 : maintenance === "unavailable" ? "RAMP STATUS UNAVAILABLE — SERVICING LOCKED"
@@ -2095,8 +2650,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                     (cartConnected ? "CART CONNECTED. " : "") +
                     (cartUnavailable ? "NEW CART CONNECTION UNAVAILABLE." : "CART AVAILABLE FOR A NEW CONNECTION."));
 
-            if (this.activeTab === "tab-diagnostics") this.refreshDiagnostics();
-            if (this.activeTab === "tab-planning") this.refreshPlanning();
+            this.refreshActivePage();
             this.renderLog();
         }
 
@@ -2128,7 +2682,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             root.querySelector("#generator-test-preparation").hidden = system !== "electrical";
             root.querySelector("#avionics-subtabs").hidden = system !== "avionics";
             root.querySelector("#diagnostics-scroll").scrollTop = 0;
-            if (this.activeTab === "tab-diagnostics") this.refreshDiagnostics();
+            if (this.diagnosticsOpen()) this.refreshDiagnostics();
         }
 
         refreshDiagnostics() {
@@ -2187,25 +2741,9 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             const sperryVacuumIndication = () => {
                 if (read("L:Lovis_Sperry_Installed", "bool") === 1)
                     return shared("L:Lovis_Sperry_Vacuum", "inHg", value => number(value, 2, " inHg"));
-                const suction = read("SUCTION PRESSURE", "inHg");
-                const rpm1 = read("GENERAL ENG RPM:1", "rpm");
-                const rpm2 = read("GENERAL ENG RPM:2", "rpm");
-                let indication = null;
-                if (suction !== null && rpm1 !== null && rpm2 !== null) {
-                    const rpm = Math.max(rpm1, rpm2);
-                    indication = Math.max(suction - 0.9, 0);
-                    if (rpm < 1400) {
-                        const limit = rpm < 500 ? Math.max(rpm, 0) / 500 * 1.5 :
-                            rpm < 800 ? (rpm - 500) / 300 + 1.5 :
-                            rpm < 1000 ? (rpm - 800) / 200 * 0.75 + 2.5 :
-                            (rpm - 1000) / 400 * 0.75 + 3.25;
-                        indication = Math.min(indication, limit);
-                    }
-                }
                 return {
-                    values: [colored(indication, value => number(value, 2, " inHg"), () => "", "td", ' colspan="2"')],
-                    source: source(["SUCTION PRESSURE", "GENERAL ENG RPM:1", "GENERAL ENG RPM:2"],
-                        "inHg / rpm; modeled gauge estimate")
+                    values: ['<td colspan="2">NOT INSTALLED</td>'],
+                    source: source(["L:Lovis_Sperry_Installed"], "bool; Retrofit Sperry removed, needle fixed at zero")
                 };
             };
             const deicePressureIndication = () => {
@@ -2367,8 +2905,10 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                     ["Landing lights", shared("LIGHT LANDING ON", "bool", flag, active)],
                     ["Avionics master", shared("AVIONICS MASTER SWITCH", "bool", flag, active)],
                     ["Avionics circuit power", shared("CIRCUIT ON:Avionics_1", "bool", flag, active)],
-                    ["Pitot heat switch", shared("PITOT HEAT", "bool", flag, active)],
-                    ["Pitot circuit power", shared("CIRCUIT ON:Pitot_Heat", "bool", flag, active)]
+                    ["Pitot heater FWD switch", shared("PITOT HEAT", "bool", flag, active)],
+                    ["Pitot heater FWD circuit power", shared("CIRCUIT ON:Pitot_Heat", "bool", flag, active)],
+                    ["Pitot heater AFT switch", shared("L:Lovis_Pitot_Heat_Aft", "bool", flag, active)],
+                    ["Pitot heater AFT circuit power", shared("CIRCUIT ON:Pitot_Heat_Aft", "bool", flag, active)]
                 ],
                 hydraulic: () => [
                     ["Legacy engine pressure", engine(i => "ENG HYDRAULIC PRESSURE:" + i, "psi", v => number(v, 1, " PSI"))],
@@ -2427,14 +2967,23 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                     ["Left / right heat lamp display", engine(i => "L:Lovis_Heat" + i + "_Lamp", "bool", flag, active)],
                     ["MP line moisture (modeled)", engine(i => "L:1:Lovis_MP" + i + "_Moisture", "number", v => number(v === null ? null : v * 100, 1, "%"))],
                     ["Sensed manifold pressure", engine(i => "L:1:Lovis_MP" + i + "_Sensed", "number", v => number(v, 2, " inHg"))],
-                    ["Wing de-ice switch", shared("STRUCTURAL DEICE SWITCH", "bool", flag, active)],
+                    ["De-icer boot valve", shared("STRUCTURAL DEICE SWITCH", "bool", flag, active)],
                     ["De-icer pressure (steady gauge estimate)", deicePressureIndication()],
                     ["Windshield de-ice switch", shared("WINDSHIELD DEICE SWITCH", "bool", flag, active)],
                     ["Propeller de-ice switch", shared("PROP DEICE SWITCH:1", "bool", flag, active)],
                     ["Prop de-ice circuit power", shared("CIRCUIT ON:Prop_Deice", "bool", flag, active)],
                     ["LoVis carb ice", engine(i => "L:Lovis_Carb_Ice_" + i, "number", v => number(v, 2, "%"), carbIce)],
-                    ["Pitot heat switch", shared("PITOT HEAT", "bool", flag, active)],
-                    ["Pitot circuit power", shared("CIRCUIT ON:Pitot_Heat", "bool", flag, active)],
+                    ["Pitot heater FWD switch", shared("PITOT HEAT", "bool", flag, active)],
+                    ["Pitot heater FWD circuit power", shared("CIRCUIT ON:Pitot_Heat", "bool", flag, active)],
+                    ["FWD pitot ice (native, pilot ASI)", shared("PITOT ICE PCT", "percent", v => number(v, 1, "%"))],
+                    ["Pitot heater AFT switch", shared("L:Lovis_Pitot_Heat_Aft", "bool", flag, active)],
+                    ["Pitot heater AFT circuit power", shared("CIRCUIT ON:Pitot_Heat_Aft", "bool", flag, active)],
+                    ["AFT pitot ice (modeled, copilot ASI)", shared("L:Lovis_Pitot_Aft_Ice", "number", v => number(v === null ? null : v * 100, 1, "%"))],
+                    ["Pilot / copilot ASI", {
+                        values: [colored(read("AIRSPEED INDICATED", "mph"), v => number(v, 0, " MPH"), () => "", "td"),
+                            colored(read("L:Lovis_ASI_Copilot_mph", "number"), v => number(v, 0, " MPH"), () => "", "td")],
+                        source: source(["AIRSPEED INDICATED", "L:Lovis_ASI_Copilot_mph"], "mph")
+                    }],
                     ["On ground", shared("SIM ON GROUND", "bool", flag)]
                 ],
                 oxygen: () => {
@@ -2494,14 +3043,19 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             });
             root.querySelector("#log-tbody").innerHTML = filtered.length
                 ? filtered.map(r => {
+                    const stamped = /^(H[0-9.]+ C[0-9]+) (\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):\d{2}\.\d{3}Z (.*)$/.exec(r);
                     const parts = r.split(" ");
-                    const meta = parts.slice(0, 2).join(" ");
-                    const desc = parts.slice(2).join(" ");
+                    const meta = stamped ? stamped[1] : parts.slice(0, 2).join(" ");
+                    const desc = stamped ? stamped[7] : parts.slice(2).join(" ");
+                    const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+                    const timestamp = stamped
+                        ? `${Number(stamped[4])} ${months[Number(stamped[3]) - 1]} ${stamped[2]}<br>${stamped[5]}${stamped[6]}Z`
+                        : "TIME UNKNOWN";
                     const isMx = desc.includes("INSP") || desc.includes("OVERHAUL") || desc.includes("SVC");
                     const isFlt = desc.includes("FLT");
                     const cls = isMx ? "ink-ok" : (isFlt ? "" : "ink-red");
                     const sign = isMx ? "A&P MECH #41" : (isFlt ? "PIC LOGGED" : "OPEN SQUAWK");
-                    return `<tr><td>${meta}</td><td class="${cls}">${desc}</td><td>${sign}</td></tr>`;
+                    return `<tr><td><div class="lovis-log-time">${timestamp}</div>${meta}</td><td class="${cls}">${desc}</td><td>${sign}</td></tr>`;
                 }).join("")
                 : `<tr><td colspan="3">NO LOGBOOK ENTRIES IN THIS CATEGORY</td></tr>`;
         }
@@ -2519,24 +3073,52 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                         h("div", null, "ENG 1 HOBBS: ", h("span", { id: "val-hb1" }, "0.0"), " HRS"),
                         h("div", null, "ENG 2 HOBBS: ", h("span", { id: "val-hb2" }, "0.0"), " HRS"),
                         h("div", null, "LANDINGS: ", h("span", { id: "val-cyc" }, "0")),
-                        h("div", null, "INSP DUE: ", h("span", { id: "val-due" }, "10.0"), " HRS")
+                        h("div", null, "NEXT INSP: ", h("span", { id: "val-due" }, "N/A"), " HRS")
                     ),
                     h("div", { class: "lovis-tabs" },
-                        h("button", { class: "lovis-tab-btn active", "data-tab": "tab-service" }, "I. LINE SERVICING"),
-                        h("button", { class: "lovis-tab-btn", "data-tab": "tab-shop" }, "II. SHOP OVERHAUL"),
-                        h("button", { class: "lovis-tab-btn", "data-tab": "tab-log" }, "III. CONTINUOUS LOG"),
-                        h("button", { class: "lovis-tab-btn", "data-tab": "tab-diagnostics" }, "IV. DIAGNOSTICS"),
-                        h("button", { class: "lovis-tab-btn", "data-tab": "tab-settings" }, "V. SETTINGS"),
-                        h("button", { class: "lovis-tab-btn", "data-tab": "tab-planning" }, "VI. PLANNING")
+                        h("button", { class: "lovis-tab-btn active", "data-tab": "tab-service" }, "I. PRE-FLIGHT"),
+                        h("button", { class: "lovis-tab-btn", "data-tab": "tab-flight" }, "II. FLIGHT"),
+                        h("button", { class: "lovis-tab-btn", "data-tab": "tab-shop" }, "III. SHOP OVERHAUL"),
+                        h("button", { class: "lovis-tab-btn", "data-tab": "tab-log" }, "IV. CONTINUOUS LOG"),
+                        h("button", { class: "lovis-tab-btn", "data-tab": "tab-settings" }, "V. SETTINGS")
                     ),
                     h("div", { id: "tab-service", class: "lovis-pane active" },
+                        h("div", { class: "lovis-planning-tabs", role: "group", "aria-label": "Pre-flight pages" },
+                            h("button", { id: "service-servicing", class: "lovis-preheat-mode active", "aria-pressed": "true" }, "LINE SERVICING"),
+                            h("button", { id: "planning-balance", class: "lovis-preheat-mode", "aria-pressed": "false" }, "WEIGHT / BALANCE")
+                        ),
+                        h("div", { id: "service-servicing-page", class: "lovis-planning-page" },
                         h("div", { class: "lovis-sec-hdr" }, "FLUID QUANTITIES & ELECTRICAL RESERVE"),
                         h("div", { class: "lovis-note" }, "READINGS MAY NOT BE INITIALIZED IMMEDIATELY AFTER LOADING."),
                         h("div", { class: "lovis-note" }, "HYD SERVICE REPLENISHES THE MAINTENANCE RESERVE, NOT THE NATIVE RESERVOIR."),
                         h("div", { class: "lovis-grid", id: "fluids-grid" }),
                         h("div", { class: "lovis-stamp-box" },
                             h("div", { id: "ramp-status", class: "lovis-note" }, "PARK ON GROUND (<50 RPM, BRAKE SET) FOR RAMP WORK"),
-                            h("button", { id: "btn-service", class: "lovis-stamp-btn" }, "REPLENISH OIL, MAINT HYD & BATTERY")
+                            h("button", { id: "btn-service", class: "lovis-stamp-btn" }, "REPLENISH OIL, MAINT HYD & BATTERY"),
+                            h("div", { id: "gust-lock-status", class: "lovis-note" }),
+                            h("button", { id: "btn-gust-locks", class: "lovis-stamp-btn" }, "REMOVE GUST LOCKS, PITOT COVERS & BUNGEE")
+                        ),
+                        h("div", { class: "lovis-stamp-box" },
+                            h("div", { class: "lovis-sec-hdr" }, "TIRES, AIR CHARGE, FUEL SAMPLES & CONSUMABLES"),
+                            h("div", { class: "lovis-note" }, "PERSISTENT BOOKKEEPING ESTIMATES ONLY. NO NEW FAILURE EFFECTS OR CHANGES TO NATIVE TIRE, FUEL, HYDRAULIC OR DE-ICING OPERATION."),
+                            h("div", { class: "lovis-grid", id: "supplies-grid" }),
+                            h("div", { class: "lovis-item-picker", role: "group", "aria-label": "Supply or tire selection" },
+                                h("button", { id: "btn-supply-prev", class: "lovis-stamp-btn" }, "PREVIOUS ITEM"),
+                                h("button", { id: "btn-supply-next", class: "lovis-stamp-btn" }, "NEXT ITEM")
+                            ),
+                            h("div", { id: "service-item", class: "lovis-selected-item", role: "status", "aria-live": "polite" }),
+                            h("div", { class: "lovis-note" }, "INSPECT / SAMPLE LOGS CURRENT ESTIMATES WITHOUT SERVICING. SERVICE NEEDS A SECOND CONFIRMATION. FUEL DRAINING CLEARS ONLY THE SELECTED SUMP OR STRAINER; NATIVE FUEL QUANTITY IS UNCHANGED."),
+                            h("div", { class: "lovis-note" }, "AIR PRECHARGE IS SEPARATE FROM FLUID AND NATIVE ACCUMULATOR PRESSURE. ALCOHOL REFILL: RELATED DE-ICE OFF. ELECTROLYTE TOP-UP: SHIP/CART POWER OFF; DOES NOT CHARGE BATTERY."),
+                            h("div", { id: "supply-work-status", class: "lovis-note" }),
+                            h("button", { id: "btn-supply-inspect", class: "lovis-stamp-btn" }, "INSPECT / SAMPLE SELECTED ITEM"),
+                            h("button", { id: "btn-supply-service", class: "lovis-stamp-btn" }, "SERVICE SELECTED ITEM")
+                        ),
+                        h("div", { class: "lovis-stamp-box" },
+                            h("div", { class: "lovis-sec-hdr" }, "C-47 CREW OXYGEN"),
+                            h("div", { class: "lovis-grid", id: "oxygen-grid" }),
+                            h("div", { class: "lovis-note" }, "BANK QUANTITIES ARE SAVED PER AIRFRAME. REFILL IS SEPARATE FROM OIL/BATTERY SERVICE."),
+                            h("div", { id: "oxygen-service-status", class: "lovis-note" }),
+                            h("button", { id: "btn-oxygen", class: "lovis-stamp-btn" }, "REFILL BOTH CREW OXYGEN BANKS")
                         ),
                         h("div", { class: "lovis-stamp-box" },
                             h("div", { class: "lovis-sec-hdr" }, "ENGINE PREHEAT"),
@@ -2554,99 +3136,6 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                             h("div", { id: "preheat-status", class: "lovis-note" }, "PREHEAT STATUS UNAVAILABLE."),
                             h("div", { id: "preheat-temperatures", class: "lovis-note" }, "ENGINE TEMPERATURES UNAVAILABLE.")
                         )
-                    ),
-                    h("div", { id: "tab-shop", class: "lovis-pane" },
-                        h("div", { class: "lovis-sec-hdr" }, "POWERPLANT & AIRFRAME CONDITION"),
-                        h("div", { class: "lovis-note" }, "READINGS MAY NOT BE INITIALIZED IMMEDIATELY AFTER LOADING."),
-                        h("div", { class: "lovis-grid", id: "health-grid" }),
-                        h("div", { class: "lovis-sec-hdr" }, "ACTIVE SQUAWKS & DISCREPANCIES"),
-                        h("div", { id: "squawk-list", class: "lovis-squawks" }, "NO OPEN DISCREPANCIES"),
-                        h("div", { class: "lovis-actions" },
-                            h("button", { id: "btn-insp", class: "lovis-stamp-btn" }, "10-HR INSPECTION"),
-                            h("button", { id: "btn-ovh-eng", class: "lovis-stamp-btn" }, "OVERHAUL ENGINES"),
-                            h("button", { id: "btn-ovh-sys", class: "lovis-stamp-btn" }, "OVERHAUL AIRFRAME")
-                        )
-                    ),
-                    h("div", { id: "tab-log", class: "lovis-pane" },
-                        h("div", { class: "lovis-log-bar" },
-                            h("select", { id: "log-filter" },
-                                h("option", { value: "ALL" }, "ALL ENTRIES"),
-                                h("option", { value: "FLT" }, "FLIGHT LEGS"),
-                                h("option", { value: "MX" }, "INSPECTIONS & OVERHAULS"),
-                                h("option", { value: "SQK" }, "SQUAWKS & FAULTS")
-                            ),
-                            h("button", { id: "btn-copy-log", class: "lovis-mini-btn" }, "COPY LOG"),
-                            h("button", { id: "btn-clear-log", class: "lovis-mini-btn danger" }, "CLEAR"),
-                            h("button", { id: "btn-initialize-owner", class: "lovis-mini-btn", disabled: true }, "INITIALIZE NEW RECORD")
-                        ),
-                        h("div", { id: "owner-log-status", class: "lovis-note" }, "WAITING FOR PER-AIRCRAFT OWNER"),
-                        h("div", { class: "lovis-tbl-wrap" },
-                            h("table", { class: "lovis-tbl lovis-log-table" },
-                                h("thead", null,
-                                    h("tr", null,
-                                        h("th", null, "HOBBS / CYC"),
-                                        h("th", null, "ENTRY / DISCREPANCY"),
-                                        h("th", null, "SIGN-OFF")
-                                    )
-                                ),
-                                h("tbody", { id: "log-tbody" })
-                            )
-                        )
-                    ),
-                    h("div", { id: "tab-settings", class: "lovis-pane" },
-                        h("div", { class: "lovis-sec-hdr" }, "LOGBOOK PREFERENCES"),
-                        h("div", { id: "airframe-reference", class: "lovis-note" }, "AIRFRAME REFERENCES UNAVAILABLE"),
-                        h("div", { class: "lovis-note" }, "WORKING REFERENCES ONLY; FLIGHT-MODEL MOUNTING AND PERFORMANCE REQUIRE MSFS VALIDATION."),
-                        h("label", { for: "default-tab", class: "lovis-note" }, "PAGE TO OPEN WHEN THE LOGBOOK STARTS"),
-                        h("select", { id: "default-tab" },
-                            h("option", { value: "tab-service" }, "LINE SERVICING"),
-                            h("option", { value: "tab-shop" }, "SHOP OVERHAUL"),
-                            h("option", { value: "tab-log" }, "CONTINUOUS LOG"),
-                            h("option", { value: "tab-diagnostics" }, "DIAGNOSTICS"),
-                            h("option", { value: "tab-planning" }, "PLANNING")
-                        ),
-                        h("div", { id: "settings-status", class: "lovis-note" }, "READING PREFERENCE"),
-                        h("label", { for: "failure-effects", class: "lovis-note" }, "LOVIS FAILURE EFFECTS"),
-                        h("select", { id: "failure-effects", disabled: true },
-                            h("option", { value: "on" }, "ON"),
-                            h("option", { value: "off" }, "OFF")
-                        ),
-                        h("div", { id: "failure-effects-status", class: "lovis-note" }, "WAITING FOR AIRCRAFT SETTINGS"),
-                        h("div", { class: "lovis-note" }, "FAULTS AND WEAR REMAIN RECORDED. NATIVE FAILURES AND GENERATOR OVERCURRENT PROTECTION ARE NOT DISABLED."),
-                        h("div", { class: "lovis-sec-hdr" }, "CART AVAILABILITY"),
-                        h("div", { class: "lovis-note" }, "SIMULATED LINE SERVICE; NOT AIRPORT SERVICE DETECTION. RANDOM IS REDRAWN ON AIRCRAFT LOAD AND LANDING."),
-                        h("div", { class: "lovis-preheat-modes", role: "group", "aria-label": "Cart availability" },
-                            h("button", { id: "cart-mode-0", class: "lovis-preheat-mode", "aria-pressed": "false" }, "ALWAYS AVAILABLE"),
-                            h("button", { id: "cart-mode-1", class: "lovis-preheat-mode", "aria-pressed": "false" }, "UNAVAILABLE"),
-                            h("button", { id: "cart-mode-2", class: "lovis-preheat-mode", "aria-pressed": "false" }, "RANDOM")
-                        ),
-                        h("div", { id: "cart-status", class: "lovis-note" }, "CART STATUS UNAVAILABLE.")
-                    ),
-                    h("div", { id: "tab-planning", class: "lovis-pane" },
-                        h("div", { class: "lovis-planning-tabs", role: "group", "aria-label": "Planning pages" },
-                            h("button", { id: "planning-cruise", class: "lovis-preheat-mode active", "aria-pressed": "true" }, "CRUISE SETTINGS"),
-                            h("button", { id: "planning-balance", class: "lovis-preheat-mode", "aria-pressed": "false" }, "WEIGHT / BALANCE")
-                        ),
-                        h("div", { id: "planning-cruise-page", class: "lovis-planning-page" },
-                            h("div", { class: "lovis-sec-hdr" }, "LONG-RANGE CRUISE REFERENCE"),
-                            h("div", { class: "lovis-note" }, "SIMULATOR PLANNING AID ONLY; NOT APPROVED OPERATING DATA. ORIGINAL ENGINE INSTALLATION, TEMPERATURE AND COWL CONDITIONS ARE UNCONFIRMED."),
-                            h("div", { class: "lovis-note" }, "REFERENCE: FLYING THE C-47, APPENDIX F; A PROXY FOR BOTH AIRFRAMES. CHART ALTITUDE TYPE IS NOT SPECIFIED; LIVE SELECTION USES PRESSURE ALTITUDE. FUEL FLOW IS FOR BOTH ENGINES."),
-                            h("label", { for: "cruise-altitude", class: "lovis-note" }, "ALTITUDE BAND (FT)"),
-                            h("select", { id: "cruise-altitude" },
-                                h("option", { value: "auto" }, "CURRENT PRESSURE ALTITUDE"),
-                                ...cruiseBands.map((_band, index) => h("option", { value: String(index) },
-                                    (index * 2000) + "-" + ((index + 1) * 2000)))
-                            ),
-                            h("label", { for: "cruise-weight", class: "lovis-note" }, "GROSS WEIGHT BAND (LB)"),
-                            h("select", { id: "cruise-weight" },
-                                h("option", { value: "auto" }, "CURRENT GROSS WEIGHT"),
-                                ...weightBands.map((band, index) => h("option", { value: String(index) },
-                                    band[0] + "-" + band[1]))
-                            ),
-                            h("div", { id: "cruise-band", class: "lovis-note" }),
-                            h("div", { id: "cruise-reference", class: "lovis-sec-hdr" }, "REFERENCE UNAVAILABLE."),
-                            h("div", { id: "cruise-live", class: "lovis-note" }, "LIVE ENGINE DATA UNAVAILABLE."),
-                            h("div", { class: "lovis-note" }, "WORKING CLIMB REFERENCE: 2350 RPM / 35-36 INHG AUTO RICH, PILOT-SUPPLIED; APPLICABILITY AND LIMITS REQUIRE CONFIRMATION. HIGH BLOWER IS LOCKED OUT ON THE CIVILIAN DC-3.")
                         ),
                         h("div", { id: "planning-balance-page", class: "lovis-planning-page", hidden: true },
                             h("div", { class: "lovis-sec-hdr" }, "WEIGHT / BALANCE WHAT-IF"),
@@ -2710,7 +3199,143 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                             h("div", { id: "plan-apply-status", class: "lovis-note" }, "APPLY CHANGES ONLY ENTERED FIELDS; PARTIAL APPLICATION IS POSSIBLE.")
                         )
                     ),
-                    h("div", { id: "tab-diagnostics", class: "lovis-pane" },
+                    h("div", { id: "tab-shop", class: "lovis-pane" },
+                        h("div", { class: "lovis-sec-hdr" }, "POWERPLANT & AIRFRAME CONDITION"),
+                        h("div", { class: "lovis-note" }, "READINGS MAY NOT BE INITIALIZED IMMEDIATELY AFTER LOADING."),
+                        h("div", { class: "lovis-grid", id: "health-grid" }),
+                        h("div", { class: "lovis-sec-hdr" }, "ACTIVE SQUAWKS & DISCREPANCIES"),
+                        h("div", { id: "squawk-list", class: "lovis-squawks" }, "NO OPEN DISCREPANCIES"),
+                        h("div", { class: "lovis-stamp-box" },
+                            h("div", { class: "lovis-sec-hdr" }, "INSPECTIONS & DUE TIMES"),
+                            h("div", { class: "lovis-grid", id: "inspection-grid" }),
+                            h("div", { class: "lovis-note" }, "SIMULATOR SCHEDULE, NOT AN APPROVED MAINTENANCE PROGRAM. HOURS COUNT EITHER ENGINE RUNNING, ONCE FOR THE AIRCRAFT. 50-HR INCLUDES 25-HR; 100-HR INCLUDES BOTH. NO AUTOMATIC REPAIRS OR OVERDUE FAILURE PENALTY."),
+                            h("div", { class: "lovis-note" }, "PREFLIGHT IS A SESSION REMINDER AND RECORDED REVIEW OF MODELED CONDITIONS, NOT A PHYSICAL INSPECTION. REVIEW FINDINGS IN THE LOG."),
+                            h("div", { id: "inspection-action-status", class: "lovis-note" }),
+                            h("div", { class: "lovis-actions lovis-inspection-actions" },
+                                ...[1, 25, 50, 100].map(interval => h("button", { id: "btn-insp-" + interval, class: "lovis-stamp-btn" },
+                                    interval === 1 ? "SIGN PREFLIGHT" : "SIGN " + interval + "-HR"))
+                            )
+                        ),
+                        h("div", { class: "lovis-stamp-box" },
+                            h("div", { class: "lovis-sec-hdr" }, "INDIVIDUAL ITEM WORK"),
+                            h("div", { class: "lovis-item-picker", role: "group", "aria-label": "Component selection" },
+                                h("button", { id: "btn-item-prev", class: "lovis-stamp-btn" }, "PREVIOUS ITEM"),
+                                h("button", { id: "btn-item-next", class: "lovis-stamp-btn" }, "NEXT ITEM")
+                            ),
+                            h("div", { id: "maintenance-item", class: "lovis-selected-item", role: "status", "aria-live": "polite" }),
+                            h("div", { class: "lovis-note" }, "INSPECT LOGS FINDINGS ONLY. REPAIR IS A SEPARATE CONFIRMED ACTION FOR THE SELECTED ITEM. BRAKES SHARE ONE CONDITION MODEL AND ARE SERVICED AS A PAIR."),
+                            h("div", { id: "item-work-status", class: "lovis-note" }),
+                            h("div", { id: "item-time-status", class: "lovis-note" }),
+                            h("div", { class: "lovis-note" }, "ENGINE-SIDE ITEMS COUNT THEIR ENGINE'S RUNNING HOURS; SHARED ITEMS COUNT EITHER ENGINE ONCE. CYCLES ARE LANDINGS, NOT STARTS. UNSOURCED OVERHAUL LIMITS REMAIN UNKNOWN. ONLY REPAIR RESETS THE SELECTED ITEM'S TIME."),
+                            h("button", { id: "btn-item-inspect", class: "lovis-stamp-btn" }, "INSPECT SELECTED ITEM"),
+                            h("button", { id: "btn-item-repair", class: "lovis-stamp-btn" }, "OVERHAUL / REPAIR SELECTED ITEM")
+                        ),
+                        h("div", { class: "lovis-stamp-box" },
+                            h("div", { class: "lovis-sec-hdr" }, "DE-ICING BOOT MAINTENANCE"),
+                            h("div", { class: "lovis-note" }, "SAVED CONDITION ESTIMATE: 0.5 PERCENTAGE POINT PER OPERATING HOUR. NO EFFECTIVENESS LOSS OR NEW FAILURES."),
+                            h("div", { class: "lovis-note" }, "USE COUNTS BOOTS SELECTED ON WITH EITHER ENGINE ABOVE 600 RPM; NOT MEASURED INFLATION CYCLES. REPLACEMENT RESETS BOOT CONDITION AND USE ONLY."),
+                            h("div", { id: "boot-service-status", class: "lovis-note" }),
+                            h("button", { id: "btn-boots", class: "lovis-stamp-btn" }, "REPLACE DE-ICING BOOTS")
+                        ),
+                        h("div", { class: "lovis-actions" },
+                            h("button", { id: "btn-ovh-eng", class: "lovis-stamp-btn" }, "OVERHAUL ENGINES"),
+                            h("button", { id: "btn-ovh-sys", class: "lovis-stamp-btn" }, "OVERHAUL AIRFRAME")
+                        )
+                    ),
+                    h("div", { id: "tab-log", class: "lovis-pane" },
+                        h("div", { class: "lovis-log-bar" },
+                            h("select", { id: "log-filter" },
+                                h("option", { value: "ALL" }, "ALL ENTRIES"),
+                                h("option", { value: "FLT" }, "FLIGHT LEGS"),
+                                h("option", { value: "MX" }, "INSPECTIONS & OVERHAULS"),
+                                h("option", { value: "SQK" }, "SQUAWKS & FAULTS")
+                            ),
+                            h("button", { id: "btn-copy-log", class: "lovis-mini-btn" }, "COPY LOG"),
+                            h("button", { id: "btn-clear-log", class: "lovis-mini-btn danger" }, "CLEAR"),
+                            h("button", { id: "btn-initialize-owner", class: "lovis-mini-btn", disabled: true }, "INITIALIZE NEW RECORD")
+                        ),
+                        h("div", { id: "owner-log-status", class: "lovis-note" }, "WAITING FOR PER-AIRCRAFT OWNER"),
+                        h("div", { class: "lovis-tbl-wrap" },
+                            h("table", { class: "lovis-tbl lovis-log-table" },
+                                h("thead", null,
+                                    h("tr", null,
+                                        h("th", null, "SIM UTC / HOBBS / CYC"),
+                                        h("th", null, "ENTRY / DISCREPANCY"),
+                                        h("th", null, "SIGN-OFF")
+                                    )
+                                ),
+                                h("tbody", { id: "log-tbody" })
+                            )
+                        )
+                    ),
+                    h("div", { id: "tab-settings", class: "lovis-pane" },
+                        h("div", { class: "lovis-sec-hdr" }, "LOGBOOK PREFERENCES"),
+                        h("div", { id: "airframe-reference", class: "lovis-note" }, "AIRFRAME REFERENCES UNAVAILABLE"),
+                        h("div", { class: "lovis-note" }, "WORKING REFERENCES ONLY; FLIGHT-MODEL MOUNTING AND PERFORMANCE REQUIRE MSFS VALIDATION."),
+                        h("label", { for: "default-tab", class: "lovis-note" }, "PAGE TO OPEN WHEN THE LOGBOOK STARTS"),
+                        h("select", { id: "default-tab" },
+                            h("option", { value: "tab-service" }, "PRE-FLIGHT"),
+                            h("option", { value: "tab-flight" }, "FLIGHT"),
+                            h("option", { value: "tab-shop" }, "SHOP OVERHAUL"),
+                            h("option", { value: "tab-log" }, "CONTINUOUS LOG")
+                        ),
+                        h("div", { id: "settings-status", class: "lovis-note" }, "READING PREFERENCE"),
+                        h("div", { class: "lovis-note" }, "LOVIS FAULT EFFECTS - TRACK ONLY BY DEFAULT"),
+                        h("button", { id: "failure-effects", class: "lovis-stamp-btn lovis-fault-toggle", "aria-pressed": "false", disabled: true }, "MASTER: UNAVAILABLE"),
+                        ...faultGroups.map(([group, label]) =>
+                            h("button", { id: "fault-" + group, class: "lovis-stamp-btn lovis-fault-toggle", "aria-pressed": "false", disabled: true }, label + ": UNAVAILABLE")),
+                        h("div", { class: "lovis-note" }, "CLICK A MASTER OR SYSTEM BUTTON TO STAGE A CHANGE, THEN APPLY TO SAVE."),
+                        h("button", { id: "btn-fault-apply", class: "lovis-stamp-btn", disabled: true }, "APPLY FAULT SETTINGS"),
+                        h("div", { id: "failure-effects-status", class: "lovis-note" }, "WAITING FOR AIRCRAFT SETTINGS"),
+                        h("div", { class: "lovis-note" }, "MASTER TRACK ONLY OVERRIDES ALL FIVE SYSTEMS. WEAR, SQUAWKS, CONSUMABLES AND WOULD-HAVE-TRIPPED GENERATOR RELAYS CONTINUE TO BE RECORDED. SETTINGS CHANGE ONLY WHILE SAFELY PARKED WITH ENGINES FULLY STOPPED."),
+                        h("div", { class: "lovis-note" }, "NOT AN IN-FLIGHT RECOVERY OR REPAIR SWITCH. ALREADY-APPLIED SHARED NATIVE FAILURES MAY REQUIRE RELOADING. NATIVE/THIRD-PARTY FAILURES AND NORMAL PILOT CONTROLS ARE NOT DISABLED. BOOTS REMAIN TRACKING-ONLY."),
+                        h("div", { class: "lovis-sec-hdr" }, "CART AVAILABILITY"),
+                        h("div", { class: "lovis-note" }, "SIMULATED LINE SERVICE; NOT AIRPORT SERVICE DETECTION. RANDOM IS REDRAWN ON AIRCRAFT LOAD AND LANDING."),
+                        h("div", { class: "lovis-preheat-modes", role: "group", "aria-label": "Cart availability" },
+                            h("button", { id: "cart-mode-0", class: "lovis-preheat-mode", "aria-pressed": "false" }, "ALWAYS AVAILABLE"),
+                            h("button", { id: "cart-mode-1", class: "lovis-preheat-mode", "aria-pressed": "false" }, "UNAVAILABLE"),
+                            h("button", { id: "cart-mode-2", class: "lovis-preheat-mode", "aria-pressed": "false" }, "RANDOM")
+                        ),
+                        h("div", { id: "cart-status", class: "lovis-note" }, "CART STATUS UNAVAILABLE.")
+                    ),
+                    h("div", { id: "tab-flight", class: "lovis-pane" },
+                        h("div", { class: "lovis-planning-tabs", role: "group", "aria-label": "Flight pages" },
+                            h("button", { id: "flight-live", class: "lovis-preheat-mode active", "aria-pressed": "true" }, "FLIGHT DATA"),
+                            h("button", { id: "planning-cruise", class: "lovis-preheat-mode", "aria-pressed": "false" }, "CRUISE SETTINGS"),
+                            h("button", { id: "flight-diagnostics", class: "lovis-preheat-mode", "aria-pressed": "false" }, "DIAGNOSTICS")
+                        ),
+                        h("div", { id: "flight-live-page", class: "lovis-planning-page" },
+                            h("div", { class: "lovis-sec-hdr" }, "LIVE FLIGHT DATA - READ ONLY"),
+                            h("div", { class: "lovis-tbl-wrap" },
+                                h("table", { class: "lovis-tbl lovis-flight-data" },
+                                    h("thead", null, h("tr", null, h("th", null, "READING"), h("th", null, "ENG 1"), h("th", null, "ENG 2"))),
+                                    h("tbody", { id: "flight-live-body" })
+                                )
+                            ),
+                            h("div", { class: "lovis-note" }, "CHT AMBER ABOVE 232 C CONTINUOUS, RED AT 260 C. ENDURANCE IS TOTAL FUEL AT CURRENT TOTAL FLOW, NO RESERVE.")
+                        ),
+                        h("div", { id: "planning-cruise-page", class: "lovis-planning-page", hidden: true },
+                            h("div", { class: "lovis-sec-hdr" }, "LONG-RANGE CRUISE REFERENCE"),
+                            h("div", { class: "lovis-note" }, "SIMULATOR PLANNING AID ONLY; NOT APPROVED OPERATING DATA. ORIGINAL ENGINE INSTALLATION, TEMPERATURE AND COWL CONDITIONS ARE UNCONFIRMED."),
+                            h("div", { class: "lovis-note" }, "REFERENCE: FLYING THE C-47, APPENDIX F; A PROXY FOR BOTH AIRFRAMES. CHART ALTITUDE TYPE IS NOT SPECIFIED; LIVE SELECTION USES PRESSURE ALTITUDE. FUEL FLOW IS FOR BOTH ENGINES."),
+                            h("label", { for: "cruise-altitude", class: "lovis-note" }, "ALTITUDE BAND (FT)"),
+                            h("select", { id: "cruise-altitude" },
+                                h("option", { value: "auto" }, "CURRENT PRESSURE ALTITUDE"),
+                                ...cruiseBands.map((_band, index) => h("option", { value: String(index) },
+                                    (index * 2000) + "-" + ((index + 1) * 2000)))
+                            ),
+                            h("label", { for: "cruise-weight", class: "lovis-note" }, "GROSS WEIGHT BAND (LB)"),
+                            h("select", { id: "cruise-weight" },
+                                h("option", { value: "auto" }, "CURRENT GROSS WEIGHT"),
+                                ...weightBands.map((band, index) => h("option", { value: String(index) },
+                                    band[0] + "-" + band[1]))
+                            ),
+                            h("div", { id: "cruise-band", class: "lovis-note" }),
+                            h("div", { id: "cruise-reference", class: "lovis-sec-hdr" }, "REFERENCE UNAVAILABLE."),
+                            h("div", { id: "cruise-live", class: "lovis-note" }, "LIVE ENGINE DATA UNAVAILABLE."),
+                            h("div", { class: "lovis-note" }, "WORKING CLIMB REFERENCE: 2350 RPM / 35-36 INHG AUTO RICH, PILOT-SUPPLIED; APPLICABILITY AND LIMITS REQUIRE CONFIRMATION. HIGH BLOWER IS LOCKED OUT ON THE CIVILIAN DC-3.")
+                        ),
+                        h("div", { id: "flight-diagnostics-page", class: "lovis-planning-page", hidden: true },
                         h("div", { class: "lovis-system-tabs", role: "group", "aria-label": "Diagnostics systems" },
                             ...diagnosticSystems.map(([id, label]) => h("button", {
                                 class: "lovis-system-btn" + (id === this.diagnosticsSystem ? " active" : ""),
@@ -2766,6 +3391,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                                 ),
                                 h("tbody", { id: "diagnostics-body" })
                             )
+                        )
                         )
                     )
                 )

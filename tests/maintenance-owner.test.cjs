@@ -7,7 +7,10 @@ const generatedDirectory=process.env.LOVIS_TEST_GENERATED_DIR ||
 const {Owner}=require(path.join(sourceDirectory,"LovisAutomaticOwner20261122.js"));
 const {Scheduler,execute}=require(path.join(sourceDirectory,"LovisAutomaticOwner20261122-rpn.js"));
 const {parse,Machine}=require(path.join(sourceDirectory,"LovisXmlMaintenanceBarrier20261121-rpn.cjs"));
-const meta=require(path.join(sourceDirectory,"LovisGroundPilot20261121-meta.json"));
+const maintenanceMetadata=require(path.join(sourceDirectory,"programs-template.json")).metadata;
+const meta={...require(path.join(sourceDirectory,"LovisGroundPilot20261121-meta.json")),
+    fields:maintenanceMetadata.fields,maintenanceItems:maintenanceMetadata.maintenanceItems,
+    maintenanceSupplies:maintenanceMetadata.maintenanceSupplies,serviceItems:maintenanceMetadata.serviceItems};
 const shim={exports:require("./fixtures/msfs-wasm.cjs")};
 test("electrical component metadata excludes hydraulic lines",()=>{
     const programs=require(path.join(generatedDirectory,"LovisAutomaticOwner20261122-programs.json"));
@@ -162,6 +165,235 @@ function generatorTestRequest(e,generator=1) {
     return {title:e.owner.title,incarnation:e.owner.incarnation,generator,
         testId:"a".repeat(32),action:"apply",confirm:true};
 }
+test("oxygen quantities persist in the native archive without saving regulator controls", async t => {
+    const e=setup(t);
+    e.initial.values[meta.fields.indexOf("L:Lovis_Oxy1_Usable_L")]=123.5;
+    e.initial.values[meta.fields.indexOf("L:Lovis_Oxy2_Usable_L")]=456.25;
+    await e.start("create");
+    await e.owner.checkpoint();
+    await e.env.close();
+    const next=setup(t,{},e.f);
+    await next.start("open");
+    assert.equal(next.owner.state.values[meta.fields.indexOf("L:Lovis_Oxy1_Usable_L")],123.5);
+    assert.equal(next.owner.state.values[meta.fields.indexOf("L:Lovis_Oxy2_Usable_L")],456.25);
+    assert.equal(meta.controls.some(name=>name.includes("Lovis_Oxy")),false);
+});
+for (const version of [2,3,4,5]) test("legacy v"+version+" archives gain maintenance tracking without losing prior state", async t => {
+    const e=setup(t);
+    e.initial.log=["existing maintenance history"];
+    e.initial.values[41]=123.5;
+    e.initial.values[42]=456.25;
+    e.initial.values[43]=72.5;e.initial.values[44]=11.25;
+    if(version===5){e.initial.values[45]=12.5;e.initial.values[46]=34.5;}
+    await e.start("create");
+    await e.env.close();
+    const slots=e.f.files().filter(([name])=>name.includes("lovis_aircraft_v2_"))
+        .sort((a,b)=>JSON.parse(a[1]).revision-JSON.parse(b[1]).revision);
+    assert.equal(slots.length,2);
+    const checksum=raw=>{
+        let hash=14695981039346656037n;
+        for(const byte of Buffer.from(raw))hash=BigInt.asUintN(64,(hash^BigInt(byte))*1099511628211n);
+        return hash.toString(16).padStart(16,"0");
+    };
+    let parent="";
+    for(const [name,bytes] of slots) {
+        let raw=bytes.toString().replace('"version":6','"version":'+version)
+            .replace(/"parent":"[^"]*"/,'"parent":"'+parent+'"')
+            .replace(/,"checksum":"[^"]*"}$/,"}");
+        for(const field of meta.fields.slice(47))raw=raw.replace(new RegExp(',"'+field+'":[^,}]+'),"");
+        if(version<5)raw=raw.replace(/,"L:Lovis_Hours_Since_(?:50|100)Hr_Insp":[^,}]+/g,"");
+        if(version===2)raw=raw.replace(/,"L:Lovis_Oxy[12]_Usable_L":[^,}]+/g,"");
+        if(version<4)raw=raw.replace(/,"L:Lovis_(?:Wear_Boots_Health|Boots_Operating_Hours)":[^,}]+/g,"");
+        parent=checksum(raw);
+        raw=raw.slice(0,-1)+',"checksum":"'+parent+'"}';
+        fs.writeFileSync(path.join(e.f.root,name),raw);
+    }
+    const before=e.f.files();
+    const next=setup(t,{},e.f);
+    await next.start("open");
+    assert.deepEqual(next.owner.state.values.slice(0,41),e.initial.values.slice(0,41));
+    assert.deepEqual(next.owner.state.log,e.initial.log);
+    assert.deepEqual(next.owner.state.controls,e.initial.controls);
+    assert.equal(next.owner.state.values[41],version===2?821.18855232:123.5);
+    assert.equal(next.owner.state.values[42],version===2?821.18855232*4:456.25);
+    assert.equal(next.owner.state.values[43],version<4?100:72.5);
+    assert.equal(next.owner.state.values[44],version<4?0:11.25);
+    assert.equal(next.owner.state.values[45],version<5?50:12.5,"Unknown inspection history is due, not silently signed");
+    assert.equal(next.owner.state.values[46],version<5?100:34.5);
+    for(const supply of maintenanceMetadata.maintenanceSupplies)
+        assert.equal(next.owner.state.values[meta.fields.indexOf("L:Lovis_"+supply.name)],supply.initial,supply.name);
+    for(let i=69;i<114;i++)assert.equal(next.owner.state.values[i],0,"No invented component overhaul history");
+    assert.deepEqual(e.f.files(),before,"Opening old records must not rewrite them");
+    next.owner.state.values[41]=0;
+    next.owner.state.values[43]=61.25;
+    next.owner.state.values[44]=77.5;
+    next.owner.state.values[45]=12.5;
+    next.owner.state.values[46]=34.5;
+    await next.owner.checkpoint();
+    await next.env.close();
+    const restored=setup(t,{},e.f);
+    await restored.start("open");
+    assert.equal(restored.owner.state.values[41],0,"An empty bank must remain empty");
+    assert.equal(restored.owner.state.values[43],61.25);
+    assert.equal(restored.owner.state.values[44],77.5);
+    assert.equal(restored.owner.state.values[45],12.5);
+    assert.equal(restored.owner.state.values[46],34.5);
+    const invalid=structuredClone(restored.owner.state);
+    invalid.values[41]=-1;
+    assert.throws(()=>restored.request("commit",{sequence:restored.owner.sequence+1,
+        state:invalid,checkpoint:true,clearApplied:false}),/invalid_or_stale_commit/);
+    invalid.values[41]=0;
+    invalid.values[43]=101;
+    assert.throws(()=>restored.request("commit",{sequence:restored.owner.sequence+1,
+        state:invalid,checkpoint:true,clearApplied:false}),/invalid_or_stale_commit/);
+    invalid.values[43]=50;
+    invalid.values[45]=-1;
+    assert.throws(()=>restored.request("commit",{sequence:restored.owner.sequence+1,
+        state:invalid,checkpoint:true,clearApplied:false}),/invalid_or_stale_commit/);
+});
+test("simulator UTC log timestamps survive native checkpoint and reopen unchanged", async t => {
+    const e=setup(t);
+    await e.start("create");
+    const utc="1944-06-06T04:30:00.000Z";
+    e.native.set("E:ABSOLUTE TIME",(Date.parse(utc)-Date.parse("0001-01-01T00:00:00.000Z"))/1000);
+    e.env.xml=()=>e.gauge.recordLog("UTC CHECKPOINT TEST");
+    await e.owner.frame(0.2);
+    const saved=e.request("checkpoint_read").state;
+    assert.ok(saved.log.some(line=>line.includes(utc+" UTC CHECKPOINT TEST")));
+    await e.env.close();
+    const next=setup(t,{},e.f);
+    await next.start("open");
+    assert.deepEqual(next.owner.state.log,saved.log);
+});
+
+test("extended supplies and component histories survive native service checkpoint and reopen", async t => {
+    const e=setup(t);
+    const index=name=>meta.fields.indexOf("L:Lovis_"+name);
+    e.initial.values[index("Tire_Left_Psi")]=49;
+    e.initial.values[index("Hyd_Accumulator_Precharge_Psi")]=180;
+    e.initial.values[index("Fuel_Center_Water_Ml")]=8;
+    e.initial.values[index("Fuel_Strainer1_Water_Ml")]=3;
+    e.initial.values[index("Prop_Alcohol_Pct")]=22;
+    e.initial.values[index("Item_1_Hours")]=120;
+    e.initial.values[index("Item_2_Hours")]=180;
+    await e.start("create");
+    e.gauge.airframe="DC-3";
+    e.native.set("L:Lovis_Cmd_Supply_Work",108);
+    await e.owner.frame(0.2);
+    let saved=e.request("checkpoint_read").state;
+    assert.equal(saved.values[index("Fuel_Center_Water_Ml")],0);
+    assert.equal(saved.values[index("Fuel_Strainer1_Water_Ml")],3);
+    assert.equal(saved.values[index("Hyd_Accumulator_Precharge_Psi")],180);
+    e.native.set("L:Lovis_Cmd_Supply_Work",107);
+    await e.owner.frame(0.2);
+    saved=e.request("checkpoint_read").state;
+    assert.equal(saved.values[index("Hyd_Accumulator_Precharge_Psi")],250);
+    assert.equal(saved.values[2],40,"Accumulator service cannot replenish hydraulic fluid");
+    e.native.set("L:Lovis_Cmd_Item_Work",101);
+    await e.owner.frame(0.2);
+    saved=e.request("checkpoint_read").state;
+    assert.equal(saved.values[index("Item_1_Hours")],0);
+    assert.equal(saved.values[index("Item_1_History_Known")],1);
+    assert.equal(saved.values[index("Item_2_Hours")],180);
+    const beforePause=e.owner.state.values.slice(47);
+    e.options.freezeClock=true;
+    await e.owner.frame(0.2);
+    assert.deepEqual(e.owner.state.values.slice(47),beforePause,"Frozen frames cannot consume or age supplies");
+    assert.deepEqual(e.failures,[]);
+    await e.env.close();
+    const next=setup(t,{},e.f);
+    await next.start("open");
+    assert.deepEqual(next.owner.state.values,saved.values);
+    for(const [field,value]of [["Tire_Left_Psi",-1],["Tire_Left_Health",101],
+        ["Fuel_Center_Water_Ml",10001],["Item_1_Cycles",0.5],["Item_1_History_Known",2]]) {
+        const invalid=structuredClone(next.owner.state);
+        invalid.values[index(field)]=value;
+        assert.throws(()=>next.request("commit",{sequence:next.owner.sequence+1,
+            state:invalid,checkpoint:true,clearApplied:false}),/invalid_or_stale_commit/,field);
+    }
+});
+
+test("native owner checkpoints inspection and individual repair without touching unrelated state", async t => {
+    const e=setup(t);
+    e.initial.values[19]=26;e.initial.values[45]=51;e.initial.values[46]=101;
+    e.initial.values[4]=42;e.initial.values[24]=127;e.initial.values[31]=1;
+    await e.start("create");
+    e.gauge.airframe="DC-3";e.gauge.aircraftVariant="classic";
+    e.owner.meta.maintenanceItems=require("../src/maintenance/programs-template.json").metadata.maintenanceItems;
+    e.native.set("L:Lovis_Cmd_Inspection",100);
+    await e.owner.frame(0.2);
+    assert.deepEqual(e.failures,[]);
+    let saved=e.request("checkpoint_read").state;
+    assert.equal(saved.values[19],0);assert.equal(saved.values[45],0);assert.equal(saved.values[46],0);
+    assert.equal(saved.values[4],42);assert.equal(saved.values[24],127);assert.equal(saved.values[31],1);
+    e.native.set("L:Lovis_Cmd_Item_Work",101);
+    await e.owner.frame(0.2);
+    saved=e.request("checkpoint_read").state;
+    assert.equal(saved.values[4],100);
+    assert.equal(saved.values[24],127&~22);
+    assert.equal(saved.values[31],0);
+    assert.equal(saved.values[6],e.initial.values[6]);
+    assert.ok(saved.log.some(line=>line.includes("ITEM OVERHAUL ENGINE 1")));
+    await e.env.close();
+    const next=setup(t,{},e.f);
+    await next.start("open");
+    assert.deepEqual(next.owner.state.values,saved.values);
+    assert.equal(next.gauge.preflightSigned,false);
+});
+test("boot replacement is checkpointed by the native owner and preserves other supplies", async t => {
+    const e=setup(t);
+    e.initial.values[43]=60;
+    e.initial.values[44]=80;
+    await e.start("create");
+    e.gauge.airframe="DC-3";
+    e.native.set("STRUCTURAL DEICE SWITCH",1);
+    e.native.set("GENERAL ENG RPM:2",601);
+    await e.owner.frame(0.2);
+    assert.ok(Math.abs(e.owner.state.values[44]-(80+0.2/3600))<1e-10);
+    const used=e.owner.state.values[44];
+    e.options.freezeClock=true;
+    await e.owner.frame(0.2);
+    assert.equal(e.owner.state.values[44],used);
+    e.options.freezeClock=false;
+    e.native.set("STRUCTURAL DEICE SWITCH",0);
+    e.native.set("GENERAL ENG RPM:2",0);
+    e.native.set("L:Lovis_Cmd_Replace_Boots",1);
+    await e.owner.frame(0.2);
+    assert.deepEqual(e.failures,[]);
+    assert.equal(e.owner.state.values[43],100);
+    assert.equal(e.owner.state.values[44],0);
+    assert.deepEqual(e.owner.state.values.slice(0,43),e.initial.values.slice(0,43));
+    const saved=e.request("checkpoint_read").state;
+    assert.equal(saved.values[43],100);
+    assert.equal(saved.values[44],0);
+    assert.ok(saved.log.some(line=>line.includes("DEICE BOOTS REPLACED")));
+});
+test("C-47 owner consumes oxygen and checkpoints an explicitly requested refill", async t => {
+    const e=setup(t);
+    e.title("LoVis C-47 Classic");
+    e.initial.values[41]=100;
+    e.initial.values[42]=200;
+    e.native.set("L:Lovis_Oxy1_Valve",1);
+    e.native.set("L:Lovis_Oxy1_Mask",1);
+    e.native.set("L:Lovis_Oxy1_AutoMix",1);
+    e.native.set("PRESSURE ALTITUDE",20000);
+    await e.start("create");
+    e.gauge.aircraftVariant="classic";
+    e.gauge.airframe="C-47";
+    await e.owner.frame(0.2);
+    assert.ok(e.owner.state.values[41]<100);
+    assert.equal(e.owner.state.values[42],200);
+    e.native.set("L:Lovis_Oxy1_Valve",0);
+    e.native.set("L:Lovis_Cmd_Refill_Oxygen",1);
+    await e.owner.frame(0.2);
+    assert.deepEqual(e.failures,[]);
+    assert.equal(e.owner.state.values[41],821.18855232);
+    assert.equal(e.owner.state.values[42],821.18855232*4);
+    assert.ok(e.owner.state.log.some(line=>line.includes("OXYGEN SVC")));
+    const saved=e.request("checkpoint_read").state;
+    assert.equal(saved.values[41],e.owner.state.values[41]);
+    assert.equal(saved.values[42],e.owner.state.values[42]);
+});
 test("read-only checkpoint inspection distinguishes saved and working state and refuses uncertain reads",async t=>{
     const e=setup(t);e.initial.log=["saved"];await e.start("create");
     const before=e.f.files(),initialWrites=e.a.writes.length;
@@ -1168,6 +1400,14 @@ function browserSetup(t,options={},existingFixture) {
     const context=view();
     vm.runInContext(fs.readFileSync(path.join(generatedDirectory,"LovisAutomaticOwner20261122-gauge.js"),"utf8"),context);
     const gauge=new Instrument(),flush=()=>new Promise(resolve=>setImmediate(resolve));
+    if(!options.failureEffectsVars) {
+        gauge.failureEffectsPhase="ready";
+        for(const [index,group] of ["Engines","Electrical","Hydraulics","Brakes","Vacuum"].entries()) {
+            const name="Lovis_FaultEffects_"+group+"_Enabled";
+            if(!a.vars.has(name))a.vars.set(name,{id:2002000+index,value:0});
+            a.vars.get(name).value=1;
+        }
+    }
     return {f,a,context,gauge,native,nativeReads,requests,diagnostics,stores,view,flush,
         broadcast:receipt=>listeners.forEach(callback=>callback(JSON.stringify(receipt))),
         pulseDeadlines(count) {
@@ -1372,6 +1612,9 @@ test("browser generator-test preparation is read-only and execution requires exp
     e.a.vars.set("Lovis_FailureEffects_Disabled",{id:1001000,value:1});
     assert.throws(()=>driver.prepareGeneratorIsolationTest(1),/requires_failure_effects_on/);
     e.a.vars.get("Lovis_FailureEffects_Disabled").value=0;
+    e.a.vars.get("Lovis_FaultEffects_Electrical_Enabled").value=0;
+    assert.throws(()=>driver.prepareGeneratorIsolationTest(1),/requires_failure_effects_on/);
+    e.a.vars.get("Lovis_FaultEffects_Electrical_Enabled").value=1;
     const prepared=driver.prepareGeneratorIsolationTest(1);
     assert.equal(prepared.confirm,false);
     assert.equal(prepared.action,"apply");
@@ -2304,6 +2547,32 @@ test("browser reopens its saved record after SDK reset without saving reset nati
     assert.equal(e.a.vars.get("Lovis_Eng1_Oil_Gal").value,12);
     assert.ok(driver.owner.state.log.includes("saved before reset"));
 });
+test("CART redraws RANDOM after SDK reset on the same gauge",async t=>{
+    const e=browserSetup(t);
+    e.stores.set("LOVIS_CART_AVAILABILITY_MODE","2");
+    ["Unavailable","Mode","Status","Request","Receipt"].forEach((name,index)=>
+        e.a.vars.set("Lovis_Cart_"+name,{id:2010000+index,value:0}));
+    let draws=0;
+    e.context.Math=Object.assign(Object.create(Math),{random:()=>++draws===1?0.8:0.2});
+    await e.tick();const driver=e.driver();driver.makeOwner();
+    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        controls:meta.controls.map(()=>0),log:[]};
+    initial.values.splice(0,4,12,13,70,60);
+    await driver.start("create",initial);
+    for(let i=0;i<8;++i)await e.tick();
+    assert.equal(e.a.vars.get("Lovis_Cart_Mode").value,2);
+    assert.equal(e.a.vars.get("Lovis_Cart_Unavailable").value,1);
+    assert.equal(draws,1);
+    e.a.reset();await e.flush();
+    await e.tick(8);await e.tick();
+    assert.equal(driver.owner.phase,"ready",driver.owner.reason);
+    assert.equal(draws,2,"new SDK session must redraw without replacing the gauge");
+    assert.equal(e.a.vars.get("Lovis_Cart_Mode").value,2);
+    assert.equal(e.a.vars.get("Lovis_Cart_Unavailable").value,0);
+    for(let i=0;i<8;++i)await e.tick();
+    assert.equal(draws,2,"ordinary updates must retain the session draw");
+    assert.equal(e.stores.get("LOVIS_CART_AVAILABILITY_MODE"),"2");
+});
 test("NATS cargo title starts the Classic owner only after explicit record initialization",async t=>{
     const e=browserSetup(t);
     e.title("Douglas DC-3 JK_C-47_NATS");
@@ -2382,7 +2651,7 @@ test("failure-effects handshake works through the real owner without changing sa
     }
     assert.equal(e.a.vars.get("Lovis_FailureEffects_Disabled").value,1);
     assert.equal(e.a.vars.get("Lovis_FailureEffects_Status").value,2);
-    assert.equal(e.stores.get("LOVIS_FAILURE_EFFECTS_DISABLED"),"1");
+    assert.equal(JSON.parse(e.stores.get("LOVIS_FAULT_EFFECTS_V1")).disabled,1);
     assert.equal(driver.owner.state.values[meta.fields.indexOf("L:Lovis_Fault_Sys")],16);
     assert.equal(driver.owner.phase,"ready",driver.owner.reason);
 });

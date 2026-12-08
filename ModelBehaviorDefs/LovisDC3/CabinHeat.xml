@@ -102,7 +102,7 @@
         <UseTemplate Name="Lovis_Cabin_Heat_Duct"><ID>2</ID><ROOM_TIME>180</ROOM_TIME></UseTemplate>
         <UseTemplate Name="Lovis_Cabin_Heat_Lens">
             <NODE_ID>leftheatwarnOFF</NODE_ID><ID>1</ID>
-            <CONTROL>Lovis_CabinHeat_Enabled</CONTROL><TITLE>Cabin Heat - Toggle Both Mixing Controls</TITLE>
+            <CONTROL>Lovis_CabinHeat_Enabled</CONTROL><TITLE>Cabin Heat - Both Mixing Controls</TITLE>
             <SHORT_EXTRA>(L:Lovis_CabinHeat_Enabled, bool) 100 * (&gt;L:Lovis_CabinHeat_Mix_Pct, number)</SHORT_EXTRA>
             <WHEEL_UP_CODE>(L:Lovis_Airframe_Civil, bool) ! if{ (L:Lovis_CabinHeat_Mix_Pct, number) 10 + 100 min (&gt;L:Lovis_CabinHeat_Mix_Pct, number) (L:Lovis_CabinHeat_Mix_Pct, number) 0 &gt; (&gt;L:Lovis_CabinHeat_Enabled, bool) }</WHEEL_UP_CODE>
             <WHEEL_DOWN_CODE>(L:Lovis_Airframe_Civil, bool) ! if{ (L:Lovis_CabinHeat_Mix_Pct, number) 10 - 0 max (&gt;L:Lovis_CabinHeat_Mix_Pct, number) (L:Lovis_CabinHeat_Mix_Pct, number) 0 &gt; (&gt;L:Lovis_CabinHeat_Enabled, bool) }</WHEEL_DOWN_CODE>
@@ -114,7 +114,7 @@
         </UseTemplate>
         <UseTemplate Name="Lovis_Cabin_Heat_Lens">
             <NODE_ID>rightheatwarnOFF</NODE_ID><ID>2</ID>
-            <CONTROL>Lovis_CabinHeat_Spill</CONTROL><TITLE>Heat Spill Valves - Toggle Both</TITLE>
+            <CONTROL>Lovis_CabinHeat_Spill</CONTROL><TITLE>Heat Spill Valves - Both</TITLE>
             <SHORT_EXTRA/>
             <VALUE>(L:Lovis_CabinHeat_Spill, bool) if{ 'OPEN' } els{ 'CLOSED' }</VALUE>
             <TOOLTIP>Short click toggles both spill valves. Hold 0.5 seconds to test RIGHT lamp until release.</TOOLTIP>

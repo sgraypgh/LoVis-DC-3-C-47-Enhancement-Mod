@@ -768,8 +768,11 @@
         <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="DEICE_Switch_Windshield" 				SimVar="WINDSHIELD DEICE SWITCH" 		Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
 		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="DEICE_Switch_Pitotheat" 				SimVar="PITOT HEAT SWITCH" 				Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
         <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="DEICE_Switch_Pitotheat" 				SimVar="PITOT HEAT SWITCH" 				Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
-		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="DEICE_Switch_Airframe" 				SimVar="STRUCTURAL DEICE SWITCH" 		Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
-        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="DEICE_Switch_Airframe" 				SimVar="STRUCTURAL DEICE SWITCH" 		Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		<!-- LoVis: this switch is now Pitot Heater AFT; the de-icer boot valve is the former crossfeed lever. -->
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="DEICE_Switch_Airframe" 				LocalVar="Lovis_Pitot_Heat_Aft" 		Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="DEICE_Switch_Airframe" 				LocalVar="Lovis_Pitot_Heat_Aft" 		Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		<Sound WwiseData="true" WwiseEvent="lever_supercharger_fwd" 		NodeName="PumpCrossfeed" 				SimVar="STRUCTURAL DEICE SWITCH" 		Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_supercharger_aft"  		NodeName="PumpCrossfeed" 				SimVar="STRUCTURAL DEICE SWITCH" 		Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
 	
 		<!-- Primer switches -->	
 		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="SWITCH_Engine_primer1" 				SimVar="RECIP ENG PRIMER"               Units="BOOLEAN" Index="1" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>

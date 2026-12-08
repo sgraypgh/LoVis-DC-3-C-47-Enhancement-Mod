@@ -80,7 +80,7 @@ BATTERY AND SOURCE VOLTAGE CHECKS - BEFORE START
 [RETAINED] Trims ............................................... NEUTRAL
 [RETAINED] Autopilot ........................................... OFF
 [RETAINED] AP hydraulic shutoff valve .......................... CLOSED
-[RETAINED] Crossfeed ........................................... OFF
+[CURRENT] De-icer boot valve (former crossfeed lever) ......... OFF
 [CURRENT] Gear ................................................ DOWN, VERIFY
 [CURRENT] Gear latch .......................................... LOCKED
 [CURRENT] Gear hydraulic selector ............................. NEUTRAL
@@ -90,6 +90,9 @@ BATTERY AND SOURCE VOLTAGE CHECKS - BEFORE START
 
 HAND-PUMP AND START SETUP
 [RETAINED] Chocks, doors, propeller area ........................ CHECK
+[CURRENT] Gust locks (5), pitot covers, yoke bungee ........... REMOVED
+          EFB Pre-Flight > Line Servicing: REMOVE GUST LOCKS, PITOT COVERS & BUNGEE.
+          Controls free and correct. Chocks stay in for start.
 [CURRENT] Star hydraulic shutoff valve ........................ OPEN TO PUMP
 [CURRENT] Hand pump ........................................... BUILD PRESSURE
           Original 500+ PSI is retained as the practical preparation target.
@@ -276,7 +279,9 @@ REMOVED FROM ROUTINE RUN-UP
 BEFORE TAKEOFF, CLIMB AND CRUISE - PERFORMANCE VALUES PROVISIONAL
 
 [RETAINED] Radios / transponder / lights ....................... SET AS REQUIRED
-[RETAINED] Pitot heat / anti-ice ................................ AS REQUIRED
+[CURRENT] Pitot heaters FWD and AFT ........................... AS REQUIRED
+          FWD feeds the pilot ASI, AFT the copilot ASI; about 3.5 A each.
+[CURRENT] De-icer boot valve ................................... AS REQUIRED
 [RETAINED] Fuel boost pumps .................................... ON
 [CURRENT] Fuel selectors ...................................... RESPECTIVE MAINS
 [RETAINED] Trims ............................................... TAKEOFF SETTING
@@ -373,7 +378,8 @@ AFTER LANDING
 [RETAINED] Flaps ............................................... UP, THEN NEUTRAL
 [RETAINED] Trims ............................................... NEUTRAL
 [CURRENT] Tailwheel for taxi turns ............................ UNLOCK
-[RETAINED] Boost pumps, landing lights, pitot heat .............. OFF AS APPROPRIATE
+[CURRENT] Boost pumps, landing lights, pitot heaters FWD/AFT ... OFF AS APPROPRIATE
+[CURRENT] De-icer boot valve ................................... OFF
 [RETAINED] Cowl flaps .......................................... OPEN FOR GROUND COOLING
 [RETAINED] Transponder ......................................... AS REQUIRED
 
@@ -410,6 +416,10 @@ HISTORICAL AIRSPEED TABLE - MPH, NOT AN OPERATING LIMIT TABLE
 V1 80 | V2 90 | Va 150 | Vb 105 | Vfe 129 | Vle/Vlo 155 | Vmc 89
 Vne 250 | Vr 97 | Vref 85-90 | Vs 77 | Vs1 75 | Vso 71
 Vx 97 | Vxse 74 | Vy 120 | Vyse 110
+ADOPTED LIMITS (supersede the historical Va/Vne/Vle above):
+  C-47 VNE 200 MPH at or below 29,000 lb; 180 MPH at 31,000 lb.
+  DC-3 VNE 219 MPH (190 KT) at 26,200 lb. Va 132 MPH both (assumed).
+  Gear extended 160 MPH.
 For this test plan, Vr is 97 MPH. Vref 85-90 MPH is the approach-speed
 reference; weight/configuration and source applicability still need review.
 Other conflicts: quarter-flap instruction <150 vs table Vfe 129; half flap

@@ -7,7 +7,9 @@ const controls = [
     ["Lovis_Oxy1_Valve_Anim", "oxypipevalve", 2, 60],
     ["Lovis_Oxy2_Valve_Anim", "oxypipevalve002", 2, 60],
     ["Lovis_Oxy1_Emergency_Anim", "OXYKNOB001", 2, 90],
-    ["Lovis_Oxy2_Emergency_Anim", "OXYKNOB004", 2, 90]
+    ["Lovis_Oxy2_Emergency_Anim", "OXYKNOB004", 2, 90],
+    // Former fuel crossfeed lever, repurposed as the de-icer boot valve; mirrors the Sperry lever's 110 degree throw.
+    ["Lovis_Boot_Valve_Anim", "PumpCrossfeed", 2, -110]
 ];
 
 function multiply(a, b) {

@@ -34,11 +34,18 @@
 .lovis-diagnostic-limits summary { cursor: pointer; font-weight: bold; }
 .lovis-diagnostic-limits .lovis-note { margin: 6px 0 0; }
 #generator-preparation-snapshot { max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-#tab-diagnostics { min-height: 0; overflow-y: auto; }
+#tab-flight { min-height: 0; overflow-y: auto; }
+#tab-flight > .lovis-planning-tabs, #flight-live-page, #planning-cruise-page { flex-shrink: 0; }
+#flight-diagnostics-page:not([hidden]) { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+#flight-diagnostics-page > * { flex-shrink: 0; }
+#flight-diagnostics-page > #diagnostics-scroll { flex: 1 1 auto; }
+.lovis-flight-data { table-layout: fixed; }
+.lovis-flight-data th:nth-child(2), .lovis-flight-data th:nth-child(3) { width: 27%; }
+.lovis-flight-data td:nth-child(n+2) { text-align: right; }
 #tab-settings { min-height: 0; overflow-y: auto; }
 #tab-settings > * { flex-shrink: 0; }
-#tab-planning { min-height: 0; overflow-y: auto; }
-#tab-planning > * { flex-shrink: 0; }
+#tab-settings > .lovis-stamp-btn { flex: 0 0 auto; min-height: 38px; margin: 0 0 8px; }
+.lovis-fault-toggle { text-align: left; }
 .lovis-planning-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
 .lovis-planning-page[hidden] { display: none; }
 .lovis-planning-page select { display: block; max-width: 100%; margin: 4px 0 10px; }
@@ -97,13 +104,15 @@
 @media (max-width: 480px) {
     .lovis-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
     .lovis-tab-btn { margin-right: 0; }
+    #tab-service .lovis-row, #tab-shop .lovis-row { width: 100%; }
 }
 @media (max-height: 700px) {
     .lovis-efb-cover.lovis-diagnostics-open { padding-top: 14px; padding-bottom: 14px; }
 }
 .lovis-pane { display: none; flex: 1; flex-direction: column; overflow: hidden; }
 .lovis-pane.active { display: flex; }
-#tab-service { min-height: 0; overflow-y: auto; }
+#tab-service, #tab-shop { min-height: 0; overflow-y: auto; }
+#tab-service > *, #tab-shop > * { flex-shrink: 0; }
 #tab-service .lovis-stamp-box { flex-shrink: 0; margin-top: 12px; }
 .lovis-preheat-controls {
     display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 8px 0;
@@ -124,11 +133,23 @@
 .lovis-row {
     width: 48%; display: flex; justify-content: space-between; font-size: 13px; font-weight: bold;
     border-bottom: 1px solid #b5a282; padding: 4px 0; margin-bottom: 4px;
+    min-width: 0; align-items: baseline;
 }
+.lovis-row > span:first-child { min-width: 0; padding-right: 6px; overflow-wrap: break-word; }
+.lovis-row > span:last-child { flex-shrink: 0; }
 .ink-ok { color: #145a28; } .ink-warn { color: #9c5700; } .ink-red { color: #a11616; }
 .lovis-stamp-box { margin-top: auto; text-align: center; padding-top: 10px; border-top: 1px solid #8c7353; }
 .lovis-note { font-size: 11px; font-weight: bold; color: #4a3826; margin-bottom: 8px; }
 .lovis-actions { display: flex; margin-top: auto; padding-top: 8px; }
+.lovis-inspection-actions { flex-wrap: wrap; gap: 6px; }
+.lovis-inspection-actions .lovis-stamp-btn { flex: 1 1 40%; margin-right: 0; }
+#tab-settings select { max-width: 100%; }
+.lovis-item-picker { display: flex; margin: 8px 0; }
+.lovis-item-picker .lovis-stamp-btn { min-width: 0; }
+.lovis-selected-item {
+    padding: 8px; margin-bottom: 8px; border: 1px solid #7d6548;
+    background-color: #e4d5b7; font-size: 12px; font-weight: bold; overflow-wrap: anywhere;
+}
 .lovis-stamp-btn {
     flex: 1; padding: 9px 8px; margin-right: 6px; font-family: inherit; font-size: 12px; font-weight: bold;
     color: #16324a; background-color: #efe4ca; border: 2px solid #16324a; cursor: pointer;
@@ -140,7 +161,7 @@
     font-size: 12px; font-weight: bold; padding: 8px 10px;
     border: 1px solid #8c7353; background-color: #fbf5e6; min-height: 36px;
 }
-.lovis-log-bar { display: flex; margin-bottom: 8px; }
+.lovis-log-bar { display: flex; flex-wrap: wrap; row-gap: 6px; margin-bottom: 8px; }
 .lovis-log-bar select, .lovis-mini-btn {
     font-family: inherit; font-size: 12px; font-weight: bold; padding: 4px 8px; margin-right: 6px;
     background-color: #efe3c8; border: 1px solid #7d6548; color: #1b140d; cursor: pointer;
@@ -151,8 +172,9 @@
 .lovis-tbl th { background-color: #dfd0b2; text-align: left; padding: 5px 8px; border-bottom: 1px solid #5c4630; }
 .lovis-tbl td { padding: 5px 8px; border-bottom: 1px solid #c9b99a; font-weight: bold; }
 .lovis-log-table { table-layout: fixed; }
-.lovis-log-table th:first-child { width: 20%; }
-.lovis-log-table th:last-child { width: 25%; }
+.lovis-log-table th:first-child { width: 28%; }
+.lovis-log-table th:last-child { width: 22%; }
+.lovis-log-time { font-size: 10px; margin-bottom: 4px; }
 .lovis-log-table td { overflow-wrap: break-word; word-break: break-all; }
 .lovis-diagnostics { table-layout: fixed; }
 .lovis-diagnostics th:nth-child(2), .lovis-diagnostics th:nth-child(3) { width: 15%; }

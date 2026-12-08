@@ -54,6 +54,17 @@
         <FX_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and</FX_CODE>
       </UseTemplate>
     </Component>
+    <Component ID="Lovis_Restraint_Visibility" Node="Lovis_Restraint_Equipment">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Gust_Locks_Installed, number) 1 == (A:SIM ON GROUND, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Restraint_Control_Locks">
+      <UseTemplate Name="ASOBO_GT_Update">
+        <FREQUENCY>30</FREQUENCY>
+        <UPDATE_CODE>(L:Lovis_Gust_Locks_Installed, number) 1 == (A:SIM ON GROUND, bool) and if{ 0 (&gt;K:AILERON_SET) 0 (&gt;K:ELEVATOR_SET) 0 (&gt;K:RUDDER_SET) }</UPDATE_CODE>
+      </UseTemplate>
+    </Component>
 </Behaviors>
 
 </ModelInfo>

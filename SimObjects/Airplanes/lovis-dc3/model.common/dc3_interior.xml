@@ -22,6 +22,10 @@
 <Include ModelBehaviorFile="LovisDC3\FireWarning.xml"/>
 <Include ModelBehaviorFile="LovisDC3\CabinHeat.xml"/>
 <Include ModelBehaviorFile="LovisDC3\Oxygen.xml"/>
+<Include ModelBehaviorFile="LovisDC3\Deice.xml"/>
+<Component ID="Lovis_Pitot_Heaters_And_Boot_Valve">
+    <UseTemplate Name="Lovis_Pitot_And_Boot_Controls"/>
+</Component>
 <Component ID="Lovis_Normal_Crew_Oxygen">
     <UseTemplate Name="Lovis_Crew_Oxygen"/>
 </Component>
@@ -726,10 +730,10 @@
     <UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
         <EMISSIVE_CODE>
             (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 6 &gt; if{
-                (L:Lovis_Fire_Eng1, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+                (L:Lovis_Fire_Eng1, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                     (E:SIMULATION TIME, seconds) 0.5 % 0.25 &lt;
                 } els{
-                    (A:ENG OIL PRESSURE:1, psi) 65 &lt; (A:ENG OIL PRESSURE:1, psi) 105 &gt; or
+                    (A:ENG OIL PRESSURE:1, psi) 50 &lt;
                 }
             } els{ 0 }
         </EMISSIVE_CODE>
@@ -740,10 +744,10 @@
     <UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
         <EMISSIVE_CODE>
             (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 6 &gt; if{
-                (L:Lovis_Fire_Eng2, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+                (L:Lovis_Fire_Eng2, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                     (E:SIMULATION TIME, seconds) 0.5 % 0.25 &lt;
                 } els{
-                    (A:ENG OIL PRESSURE:2, psi) 65 &lt; (A:ENG OIL PRESSURE:2, psi) 105 &gt; or
+                    (A:ENG OIL PRESSURE:2, psi) 50 &lt;
                 }
             } els{ 0 }
         </EMISSIVE_CODE>
@@ -754,10 +758,10 @@
     <ANIM_NAME>light_annunciator_oil_pressure0</ANIM_NAME>
     <ANIM_CODE>
         (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 6 &gt; if{
-            (L:Lovis_Fire_Eng1, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+            (L:Lovis_Fire_Eng1, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                 (E:SIMULATION TIME, seconds) 0.5 % 0.25 &lt;
             } els{
-                (A:ENG OIL PRESSURE:1, psi) 20.3 &lt;
+                (A:ENG OIL PRESSURE:1, psi) 50 &lt;
             }
         } els{ 0 }
     </ANIM_CODE>
@@ -768,10 +772,10 @@
     <ANIM_NAME>light_annunciator_oil_pressure1</ANIM_NAME>
     <ANIM_CODE>
         (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 6 &gt; if{
-            (L:Lovis_Fire_Eng2, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+            (L:Lovis_Fire_Eng2, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                 (E:SIMULATION TIME, seconds) 0.5 % 0.25 &lt;
             } els{
-                (A:ENG OIL PRESSURE:2, psi) 20.3 &lt;
+                (A:ENG OIL PRESSURE:2, psi) 50 &lt;
             }
         } els{ 0 }
     </ANIM_CODE>
@@ -1082,7 +1086,7 @@
 			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
 			<TT_DESCRIPTION>'Operate the right propeller feather button'</TT_DESCRIPTION>
 			<TT_DESCRIPTION_ID/>
-			<ONVAR>1 (&gt;L:DC3_propfeather2,bool) (L:Lovis_Eng2_Oil_Gal, number) 10.0 &gt;= (L:Lovis_FailureEffects_Disabled, bool) or if{ 0 (&gt;K:PROP_PITCH2_SET) }</ONVAR>
+			<ONVAR>1 (&gt;L:DC3_propfeather2,bool) (L:Lovis_Eng2_Oil_Gal, number) 10.0 &gt;= (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or or if{ 0 (&gt;K:PROP_PITCH2_SET) }</ONVAR>
 			<OFFVAR>0 (&gt;L:DC3_propfeather2,bool) 16383  (&gt;K:PROP_PITCH2_SET)</OFFVAR>
 		</UseTemplate>
   
@@ -1097,7 +1101,7 @@
 			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
 			<TT_DESCRIPTION>'Operate the left propeller feather button'</TT_DESCRIPTION>
 			<TT_DESCRIPTION_ID/>
-			<ONVAR>1 (&gt;L:DC3_propfeather1,bool) (L:Lovis_Eng1_Oil_Gal, number) 10.0 &gt;= (L:Lovis_FailureEffects_Disabled, bool) or if{ 0 (&gt;K:PROP_PITCH1_SET) }</ONVAR>
+			<ONVAR>1 (&gt;L:DC3_propfeather1,bool) (L:Lovis_Eng1_Oil_Gal, number) 10.0 &gt;= (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or or if{ 0 (&gt;K:PROP_PITCH1_SET) }</ONVAR>
 			<OFFVAR>0 (&gt;L:DC3_propfeather1,bool) 16383  (&gt;K:PROP_PITCH1_SET)</OFFVAR>
 		</UseTemplate>
 
@@ -1489,12 +1493,7 @@
 		<UseTemplate Name="ASOBO_DEICE_Switch_Pitot_Template">
 		</UseTemplate>
 
-				<UseTemplate Name="ASOBO_DEICE_Switch_Airframe_Template">
-					<NODE_ID>DEICE_Switch_Airframe</NODE_ID>
-					<ANIM_NAME>DEICE_Switch_Airframe</ANIM_NAME>
-					<SWITCH_TYPE>ON_OFF</SWITCH_TYPE>
-					<INTERACTION_TYPE>SWITCH</INTERACTION_TYPE>
-				</UseTemplate>
+				<!-- LoVis: DEICE_Switch_Airframe is Pitot Heater AFT (LovisDC3\Deice.xml). -->
 
 
 
@@ -2863,7 +2862,7 @@
                     (A:GENERAL ENG FUEL PUMP SWITCH:1,bool) if{ 1 (&gt;K:TOGGLE_ELECT_FUEL_PUMP1) }
                     (A:GENERAL ENG FUEL PUMP SWITCH:2,bool) if{ 1 (&gt;K:TOGGLE_ELECT_FUEL_PUMP2) }					
 
-					1 (&gt;K:PITOT_HEAT_OFF)
+					1 (&gt;K:PITOT_HEAT_OFF) 0 (&gt;L:Lovis_Pitot_Heat_Aft, bool)
                     0 (&gt;K:MAGNETO1_SET)
                     0 (&gt;K:MAGNETO2_SET)
                     0 (&gt;L:collins_com2_power, bool)
@@ -3299,7 +3298,7 @@
                     } els{
                     (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (A:ELECTRICAL GENERATOR SWITCH:'LH_Alternator'_n, bool) and
                     (A:GENERAL ENG RPM:1, rpm) 0 &gt; and (A:ELECTRICAL GENERATOR VOLTAGE:'LH_Alternator'_n, volts) 0 &gt; and
-                    (A:LINE CONNECTION ON:'LH_Alternator_Line'_n, bool) and (L:Lovis_Gen1_Relay_Tripped, bool) ! and (L:Lovis_Fail_Gen1, bool) ! (L:Lovis_FailureEffects_Disabled, bool) or and
+                    (A:LINE CONNECTION ON:'LH_Alternator_Line'_n, bool) and (L:Lovis_Gen1_Relay_Tripped, bool) (L:Lovis_FailureEffects_Disabled, bool) ! (L:Lovis_FaultEffects_Electrical_Enabled, bool) and and ! and (L:Lovis_Fail_Gen1, bool) ! (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Electrical_Enabled, bool) ! or or and
                     (L:Lovis_Persistence_Ready, number) 2 == if{ (L:1:Lovis_Gen1_CutIn_Latched, bool) and }
                     if{ (A:ELECTRICAL GENERATOR AMPS:'LH_Alternator'_n, amperes) 0 max 80 min } els{ 0 }
                     } 80 +
@@ -3317,7 +3316,7 @@
                     } els{
                     (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (A:ELECTRICAL GENERATOR SWITCH:'RH_Alternator'_n, bool) and
                     (A:GENERAL ENG RPM:2, rpm) 0 &gt; and (A:ELECTRICAL GENERATOR VOLTAGE:'RH_Alternator'_n, volts) 0 &gt; and
-                    (A:LINE CONNECTION ON:'RH_Alternator_Line'_n, bool) and (L:Lovis_Gen2_Relay_Tripped, bool) ! and (L:Lovis_Fail_Gen2, bool) ! (L:Lovis_FailureEffects_Disabled, bool) or and
+                    (A:LINE CONNECTION ON:'RH_Alternator_Line'_n, bool) and (L:Lovis_Gen2_Relay_Tripped, bool) (L:Lovis_FailureEffects_Disabled, bool) ! (L:Lovis_FaultEffects_Electrical_Enabled, bool) and and ! and (L:Lovis_Fail_Gen2, bool) ! (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Electrical_Enabled, bool) ! or or and
                     (L:Lovis_Persistence_Ready, number) 2 == if{ (L:1:Lovis_Gen2_CutIn_Latched, bool) and }
                     if{ (A:ELECTRICAL GENERATOR AMPS:'RH_Alternator'_n, amperes) 0 max 80 min } els{ 0 }
                     } 80 +
@@ -3370,7 +3369,7 @@
                 <ANIM_NAME>GAUGE_ndl_cyltemp</ANIM_NAME>
                 <ANIM_CODE>
                     (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 15.5 &gt; if{
-                        (L:Lovis_Fire_Eng1, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+                        (L:Lovis_Fire_Eng1, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                             (E:SIMULATION TIME, seconds) 0.25 % 0.125 &lt; if{ 400 } els{ 365 }
                         } els{
                             (A:ENG CYLINDER HEAD TEMPERATURE:1, celsius)
@@ -3386,7 +3385,7 @@
                 <ANIM_NAME>GAUGE_ndl_cyltemp2</ANIM_NAME>
                 <ANIM_CODE>
                     (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 15.5 &gt; if{
-                        (L:Lovis_Fire_Eng2, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+                        (L:Lovis_Fire_Eng2, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                             (E:SIMULATION TIME, seconds) 0.25 % 0.125 &lt; if{ 400 } els{ 365 }
                         } els{
                             (A:ENG CYLINDER HEAD TEMPERATURE:2, celsius)
@@ -3404,7 +3403,7 @@
             <UseTemplate Name="AH_GT_Part_Anim">
                 <ANIM_NAME>GAUGE_ndl_eng1_fuelpress</ANIM_NAME>
                 <ANIM_CODE>
-                    (L:Lovis_Fail_EngFPump1, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+                    (L:Lovis_Fail_EngFPump1, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                         (A:GENERAL ENG FUEL PUMP ON:1, bool) (L:Duckworks_Switch_Fuel_Pump_1, bool) or
                         (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 14.5 &gt; and 1 (A:LINE CONNECTION ON:'Fuel_Pump_5_Line'_n, bool) and and
                         (A:FUEL TANK SELECTOR:1, enum) 0 != and (A:FUEL SELECTED QUANTITY:1, gallons) 0 &gt; and if{ 12.5 } els{ 0 }
@@ -3433,7 +3432,7 @@
             <UseTemplate Name="AH_GT_Part_Anim">
                 <ANIM_NAME>GAUGE_ndl_eng2_fuelpress</ANIM_NAME>
                 <ANIM_CODE>
-                    (L:Lovis_Fail_EngFPump2, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+                    (L:Lovis_Fail_EngFPump2, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                         (A:GENERAL ENG FUEL PUMP ON:2, bool) (L:Duckworks_Switch_Fuel_Pump_2, bool) or
                         (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 14.5 &gt; and 1 (A:LINE CONNECTION ON:'Fuel_Pump_6_Line'_n, bool) and and
                         (A:FUEL TANK SELECTOR:2, enum) 0 != and (A:FUEL SELECTED QUANTITY:2, gallons) 0 &gt; and if{ 12.5 } els{ 0 }

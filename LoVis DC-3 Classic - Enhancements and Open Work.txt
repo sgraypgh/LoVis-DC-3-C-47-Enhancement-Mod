@@ -1,5 +1,5 @@
 LOVIS DC-3 CLASSIC - ENHANCEMENTS AND OPEN WORK
-Status: December 5, 2026
+Status: December 7, 2026
 
 Scope: Classic cockpit and its supporting systems. This is a project status
 summary, not an operating checklist or an assertion of real-world aircraft
@@ -11,6 +11,17 @@ validation is stated separately: implementation does not imply every operating
 condition has passed. Retrofit is deferred until Classic is complete.
 
 CURRENT HANDOFF
+- Extended tracking adds separate tire pressure/tread, accumulator air,
+  fuel sumps/strainers, anti-icing alcohol and battery electrolyte, with
+  inspection/sample and confirmed item-only service. All remain tracking-only.
+  The 15 repairable components now track hours/landing cycles; unsourced
+  overhaul intervals/due and legacy prior history are explicitly UNKNOWN.
+  Archive v6 retains v2-v5 records. New live EFB acceptance remains pending.
+- Maintenance candidate now includes default tracking-only master/five-system
+  effect settings, session preflight and saved 25/50/100-hour inspections,
+  plus individual-item inspection and confirmed repair. Sign-offs do not
+  repair faults; item repair does not reset unrelated state. New live EFB
+  checks remain pending; no fault-injection approval is implied.
 - The pilot reported the revised fire lettering is much better. The prior
   texture and layout remain backed up in session files under
   fire-lettering-backup-20261204-205536688.
@@ -185,9 +196,7 @@ GROUND HANDLING / TAILWHEEL
 - The pilot reported satisfactory C-47 Classic unlocked turns without
   continued braking, normal braking, and locked-wheel tracking. A subsequent
   normal flight was completed.
-- Earlier differential-power-only steering trials failed; the pilot asked to
-  set that investigation aside. Do not restart it without a new request.
-  Tail lift under heavy braking and crosswind handling remain separate
+- Tail lift under heavy braking and crosswind handling remain separate
   observations; earlier trials are retained in the master flight protocol.
 
 HYDRAULICS, GEAR AND FLAPS
@@ -227,6 +236,10 @@ DE-ICING / CARBURETOR HEAT
   carb-temperature calibration and power dependence in flight.
 
 MAINTENANCE AND FAULT MODEL
+- De-icing boots now have saved estimated condition and selected/powered
+  operating hours, with separate logged ground-only replacement. Wear is a
+  provisional 0.5 percentage point per operating hour, not a manual service
+  life. No boot-effectiveness reduction or new failures are introduced.
 - The active carb-temperature wear rule uses CAT above 40 C and MP above
   32 inHg, not heat-lever position. The unsupported altitude-based HIGH-
   blower wear rule was removed; takeoff-power exposure remains an
@@ -235,11 +248,14 @@ MAINTENANCE AND FAULT MODEL
   persistence, servicing and fault-protection behavior separately from normal
   aircraft operation. Do not clear records or induce faults without approval.
 
-FUTURE OXYGEN SYSTEM
+CREW OXYGEN SYSTEM
 - Civilian INOPERATIVE tags are installed near both regulators; their revised
-  appearance still needs checking. No functional oxygen operation was found
-  in the inspected behavior, so the tags are not proof of simulated shutdown.
-  A reference for a future enhancement is saved at:
+  appearance still needs checking. Civilian supply is explicitly disabled.
+- C-47 Classic pilot/copilot demand oxygen, independent bank consumption,
+  per-airframe saved quantities and a separate logged ground-only refill are
+  implemented. Regulator controls still reset each session. Live control,
+  save/reload and pilot-approved refill validation remain pending.
+- Troop supply and Retrofit remain unimplemented. The regulator reference is:
   C:\Users\Scott\OneDrive\DC3-C47\LoVis pilot oxygen regulator reference.png
 
 FIRE PANEL AND LIVERY PREVIEWS

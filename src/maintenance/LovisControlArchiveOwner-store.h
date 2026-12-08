@@ -6,7 +6,7 @@
 #include <vector>
 
 namespace lovis {
-constexpr size_t StateFieldCount = 41;
+constexpr size_t StateFieldCount = 114;
 extern const char* const StateFieldNames[StateFieldCount];
 
 constexpr size_t ControlFieldCount = 11;
@@ -19,6 +19,7 @@ struct AircraftState {
 };
 
 bool validAircraftState(const AircraftState& state);
+void initializeExtendedMaintenance(AircraftState& state, bool historyKnown);
 
 struct StoredState {
     uint64_t revision;

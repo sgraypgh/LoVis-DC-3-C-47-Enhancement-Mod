@@ -1,7 +1,106 @@
 LOVIS DC-3 CLASSIC - OUTSTANDING WORK SUMMARY
 Status: December 7, 2026
 
+DECEMBER 7 PILOT DECISIONS AND CONFIRMATIONS
+- Confirmed live: heater-lamp brightness; oxygen control animations,
+  emergency flow and refill; EFB PREVIOUS/NEXT item buttons, fault ON/OFF
+  buttons, UTC log times and oxygen rows; RANDOM cart session reset; W&B
+  over-limit rejection and fuel Apply.
+- Awaiting suitable weather: natural carb-ice recovery and prop-ice removal.
+- Limits adopted: gear extended 160 mph (unchanged); propeller overspeed
+  wear after more than 30 s above 2,750 RPM; CHT 232 C continuous / 260 C
+  red line for both airframes (read from the cockpit dial); low-oil light
+  below 50 psi only (dial low red arc; high-pressure trigger removed).
+- VNE/Va working values: C-47 VNE 200 mph at or below 29,000 lb, 180 mph at
+  31,000 lb (Dakota IV Pilot's Notes); DC-3 VNE 190 kt / 219 mph at
+  26,200 lb (DC-3 Systems GTM; replaces the unsourced 257 mph placard).
+  Va 132 mph (GTM 105-115 kt upper value) for both is an assumption; no
+  Va enforcement is modeled.
+- Restraints: five external gust locks (two aileron, two elevator, rudder)
+  with streamers, a bungee between the yokes and two pitot covers follow the
+  DC-3 crew-chief notes. They are separate from the Duckworks chocks switch
+  (chocks and extinguishers stay for start): installed on a parked
+  cold-and-dark load, removed/reinstalled from the EFB beside REPLENISH OIL,
+  cleared if airborne. Locks hold ailerons, elevator and rudder neutral on
+  the ground; "off-neutral" rigging could not be confirmed and is not
+  modeled. Positions were corrected from two rounds of live screenshots
+  (elevator locks aft/inboard, rudder lock across the fin gap, aileron
+  locks at the flap junction, stacked pitot covers, bungee between the
+  yoke rims, streamers lettered REMOVE BEFORE FLIGHT on both faces) and
+  still need a third live placement check.
+- Not planned: prop-sync beat audio, extra blower/backfire/pump sounds,
+  CART tied to airport services, oil-cooler shutters (not fitted). Period
+  radios/navigation on hold. Period cockpit lighting is covered by the
+  Duckworks lighting rework. No inverter is modeled; windshield and prop
+  de-ice switches are Duckworks controls.
+- Dual pitot heat and boot valve (built, awaiting live check): PITOT HEATER
+  FORWARD (native, pilot ASI) and AFT (former airframe de-ice switch, XML
+  circuit 59, copilot ASI with modeled AFT-head icing), 3.5 A each. The
+  former crossfeed lever is the DE-ICER BOOT VALVE (native structural de-ice)
+  with a placard; lever direction and placard placement need checking.
+- Approved, not yet started: cold-weather batch (cold-soak starts, oil-cooler
+  congealing, pre-takeoff airframe frost/ice, intake ice, pitot icing after
+  native review, fuel icing, low CHT in long cold descents, frozen-battery
+  damage); troop oxygen supply; governor runaway and magneto faults;
+  engine-driven pump failure and brake fade; fuel faults and electrical fire.
+- Later flight checks: single-engine/engine-out, stall/slow flight, trim and
+  control forces, hot weather, emergency descent checklist.
+
 CHECKPOINT - heater / oxygen visual validation still pending
+- RANDOM cart availability now detects a new SDK session even when the gauge
+  instance is reused. A regression reproduced the stale unavailable draw;
+  session reset now redraws without changing the saved mode or live CART
+  connection. A fresh 50/50 draw can still repeat the previous result.
+- Line Servicing adds pilot/copilot oxygen remaining (%) and bank pressure
+  (PSI) above the existing separate refill action. Settings replaces native
+  fault dropdowns with explicit master/system toggle buttons; Apply retains
+  confirmation and parked/stopped guards. Button heights no longer depend on
+  spare flex space. These new cockpit changes await simulator acceptance.
+- Service and Shop item selection now uses PREVIOUS ITEM / NEXT ITEM buttons
+  with numbered labels instead of the native dropdowns that did not open in
+  MSFS. Navigation cancels confirmation and locks while selected work awaits
+  acknowledgement. Simulator acceptance of the replacement remains pending.
+- New normal log entries save simulator UTC date/time with Hobbs/cycles.
+  Historical untimed entries show TIME UNKNOWN; saved text and internal
+  recovery markers are preserved. Twelve focused selector/logging checks
+  pass, including native save/reopen of the original UTC timestamp.
+- Extended maintenance now tracks three tire pressures/tread conditions,
+  separate accumulator air, four tank sumps/two strainers, anti-icing alcohol
+  and battery electrolyte. Separate inspect/sample and confirmed selected
+  service actions leave unrelated supplies/faults untouched. No new effects.
+- All 15 repairable components gain hours/landing cycles; unsourced overhaul
+  intervals and due status remain UNKNOWN. Legacy history is explicitly
+  unknown, not a fictitious overhaul. Archive v6 retains v2-v5 records.
+- Extended candidate: 75/75 focused checks and 444/451 combined checks pass;
+  the same seven named broader-test baseline failures remain. Live acceptance
+  is pending; no maintenance records have been accessed or serviced.
+- Maintenance candidate adds TRACK ONLY by default, master plus five system
+  fault-effect switches, parked/engine-stopped settings and explicit activation
+  warnings. Tracking continues; switching OFF is not native failure repair.
+- Shop replaces the 10-hour device with session preflight and saved 25/50/100
+  operating-hour reminders and logged condition findings. Inspection sign-offs
+  do not repair faults or alter random-event probability.
+- Individual component INSPECT and confirmed OVERHAUL/REPAIR actions cover
+  each engine/propeller/generator-regulator/pump/plug set, flaps, gear,
+  hydraulics, vacuum and the shared brake pair. Oxygen/boots stay separate.
+- Archive v5 retains v2/v3/v4 records; unknown 50/100-hour history migrates DUE.
+  No live maintenance records were accessed. New cockpit acceptance is pending.
+- Latest candidate: 65/65 focused tests pass; 435/442 combined tests pass.
+  The seven failures are from the prior recorded broader-owner baseline, not
+  new inspection/fault tests. Shop/Settings browser checks at 612x820, 600x800
+  and 480x640 show no overlap or horizontal overflow and reachable controls.
+- Servicing/shop pages now preserve natural section heights and scroll;
+  fluid-grid labels wrap instead of overlapping adjacent values.
+- De-icing boot maintenance tracks estimated condition and operating hours
+  per airframe, with separate logged ground replacement. Use follows boots
+  ON and either engine above 600 RPM; provisional wear is 0.5 percentage
+  point per operating hour, not a documented service life. No new failures
+  or changes to native de-icing effectiveness are introduced.
+  Legacy v2/v3 archives retain prior state and gain 100% / zero hours once.
+  Offline validation: 425/433 tests pass; the eight named broader-owner
+  failures match the recorded baseline exactly. Browser layout checks at
+  612x820, 600x800 and 480x640 show no section/row overlap and reachable
+  bottom controls. MSFS cockpit acceptance remains pending.
 - Latest installed candidate links modern/Lock-mode heater and oxygen
   tooltip values to input-event entries and increases heater-lamp emissive
   intensity. Pilot confirmation of state text, brightness and hold/release
@@ -13,6 +112,45 @@ CHECKPOINT - heater / oxygen visual validation still pending
   livery/loading, preheater and crew-system work since commit 9588d90.
   Prior pilot acceptance below remains valid. Retrofit-specific checks
   and unmeasured icing items are not newly claimed complete.
+
+RETROFIT ALIGNMENT CANDIDATE - December 7, 2026
+- Follow-up pilot check: both GNS displays now render; KAP140 stays blank.
+  Missing panel.xml instrument configuration is now supplied: AP circuit
+  43 for KAP140, separate NAV/COM 2/1 for GNS 430/530 on circuits 29/30.
+  KAP140 model interaction gate also uses circuit 43. Telemetry then showed
+  circuit 43/avionics power present while the screen stayed blank; the
+  screen glow no longer depends on LoVis' brightness factor and follows
+  circuit 43. Retrofit AP is electronic: all Sperry controls, gyro faces and
+  lamp are fixed INOP with no disconnect; front gauge and suction needle
+  revert to Duckworks code. KAP140 circuit 43 now follows the avionics
+  master (it was live on battery alone); red INOP placards mark the pedestal
+  AUTOMATIC lever and ENGINE PUMP SELECTOR. Live acceptance remains pending.
+- Pilot's Collins screenshot exposed Retrofit's retained legacy radio
+  maintenance-display binding, already absent in Classic. Removed that
+  binding as requested: both cockpits use EFB-only maintenance displays,
+  preserve native radio frequencies and keep the invisible state owner.
+- Pilot screenshot shows blank GNS 530/430 and autopilot displays with battery
+  and avionics switches reported ON. The Retrofit panel omitted all three
+  display-gauge bindings; these now match the installed Duckworks WT GNS and
+  KAP140 panel definitions. Cockpit boot/render acceptance remains pending.
+- Installed Retrofit files matched the repository, not an old deployment.
+  The Collins maintenance readout in the second screenshot already contains
+  the current 25/50/100-hour inspection display.
+- Shared owner/EFB, native electrical network and source logic, engine/prop/
+  blower logic, fuel routing, hydraulic/flap/pressure models, cold-fluid
+  response, de-icing, fire warnings, preheater and maintenance/fault controls
+  were checked for shared wiring. Retrofit right-selector restoration lacked
+  OR operators for native tank codes 19/20; both variants now restore all
+  supported selector indications correctly.
+- C-47 Retrofit now binds the existing heat and oxygen equipment to the
+  shared models, lit heater lenses and six oxygen-control animations.
+  Both C-47 cockpits use the same saved banks, consumption, inspection and
+  explicitly guarded refill behavior. Civilian DC-3 remains NOT FITTED.
+  No archive schema change or automatic refill is introduced.
+- Intentional differences remain: Retrofit keeps GNS/KAP140 (Sperry INOP);
+  Classic keeps its custom Sperry. Both now use the three-position
+  selector/down-line gauge, sight glass and radar-altimeter lamp. Classic flight acceptance is
+  preserved, not inherited by Retrofit. Live Retrofit validation is pending.
 
 LATEST PILOT ACCEPTANCE - supersedes older pending-test labels below
 - The pilot confirmed that the last flight covered normal Classic engine
@@ -30,8 +168,7 @@ LATEST PILOT ACCEPTANCE - supersedes older pending-test labels below
 - Remaining observations include natural icing recovery/independent prop-ice
   removal and manifold-line moisture buildup/bleeding when conditions permit.
   Further cold-weather characterization and new enhancements are separate
-  follow-up work. Oil dilution and differential-power taxi investigation
-  remain set aside. Maintenance/fault expansion requires separate approval.
+  follow-up work. Maintenance/fault expansion requires separate approval.
 
 OVERNIGHT COLD-WEATHER / CABIN-HEAT CANDIDATE - December 6, 2026
 - C-47 Classic grouped cabin-heat and spill controls, independent powered
@@ -46,7 +183,7 @@ OVERNIGHT COLD-WEATHER / CABIN-HEAT CANDIDATE - December 6, 2026
   126/134 passed; the same eight fixture/status failures reproduce with
   the previously installed EFB. No maintenance-algorithm changes were made.
 - No heater/fire-test linkage. No deliberate overheat or fault injection.
-  Oil dilution stays set aside. See the morning normal oxygen candidate below.
+  See the morning normal oxygen candidate below.
   Native icing/thermal behavior and later cold-weather fault candidates are
   not newly replaced or implemented by this package.
 
@@ -66,11 +203,20 @@ MORNING HEATER / CREW OXYGEN ADDITIONS - December 7, 2026
   OFF = pure demand, pressure/quantity/depletion and read-only EFB page.
   Consumption is anchored to the manual's 4.75 man-hours per G-1 at 20k ft;
   interpolation and breathing timing are explicitly documented assumptions.
-- Fresh-session full supplies only, no archive changes or service/refill.
+- Quantities now belong to the airframe archive, with a separate logged
+  ground-only refill in LINE SERVICING. Legacy version-2 records receive
+  full banks once after checksum verification; later loads retain depletion.
+  Regulator controls remain session-reset. No live refill has been performed.
   No physiological effect, troop supply or Retrofit implementation is
   claimed. New control animations and emergency bypass (assumed 6 L/min)
   are implemented but need pilot visual and flow validation.
   Oxygen is ready for normal cockpit validation, not yet pilot accepted.
+- Persistence/refill offline validation: native WASM build succeeded;
+  291 focused system/EFB/model tests pass. Broader owner tests are 129/137,
+  with exactly the same eight named failures as the recorded baseline.
+  Synthetic archive tests cover v2-to-v3 migration, retained empty supply,
+  bank restoration, normal consumption and explicit logged refill.
+  Live save/reload and pilot-operated refill acceptance remain pending.
 - Morning focused validation: 288 engine/integration, EFB and model tests
   pass. The prior eight broader owner-fixture failures are unchanged in scope.
 
@@ -225,7 +371,7 @@ SYSTEMS WITH GROUND CHECKS DONE - flight confirmation still needed
    the Classic selector-dependent gear lights and horn in normal use.
    With power, both mains down and the handle in NEUTRAL, green does not
    independently confirm latch security or mechanical down-lock.
-   Retrofit retains its two-position behavior; live checks remain pending.
+   Retrofit now uses the same selector, lights and horn; live checks pending.
 
 9. Fuel
    Why: in-flight selector use, tank switching and stable fuel pressure have
@@ -259,10 +405,8 @@ LATER OR SEPARATE
 
 14. Ground handling
     The pilot reported satisfactory unlocked turns without continued braking,
-    normal braking and locked-wheel tracking in C-47 Classic. Differential-
-    power-only steering was set aside at the pilot's direction; do not resume
-    that investigation without a new request. Earlier tail lift under heavy
-    braking and crosswind handling remain separate observations.
+    normal braking and locked-wheel tracking in C-47 Classic. Earlier tail
+    lift under heavy braking and crosswind handling remain separate observations.
 
 15. Retrofit variant
     Deferred until Classic is complete. It has its own ground and flight
@@ -287,12 +431,13 @@ LATER OR SEPARATE
 ======================================================================
 
 CURRENT TRACKING
-- Time and counters: engine Hobbs meters, last-leg time, hours since the
-  10-hour inspection (drives the random-failure curve), landing cycles.
+- Time and counters: engine Hobbs meters, last-leg time, saved 25/50/100-hour
+  inspection elapsed times, session preflight reminder and landing cycles.
 - Line servicing: oil, hydraulic and battery reserves; single-shot CO2 bottle.
 - Component health: engines, propellers, generators, flaps, gear,
   hydraulics, vacuum and brakes.
-- Repairs: 10-hour inspection, engine overhaul and airframe overhaul.
+- Inspections record findings without repair. Individual-item repairs and
+  separate full-engine/full-airframe overhauls are available while parked.
 
 CURRENT SQUAWKS (all speed limits in mph IAS)
 Engine
@@ -354,10 +499,12 @@ RULES THAT STILL NEED REVIEW (reference conflicts are detailed in section 6)
    five consecutive minutes above 95 C. The five-minute rule is an assumed
    short-period allowance, not a documented damage threshold. Low pressure
    and a run-up with oil below 40 C are not separately flagged.
-8. The 10-hour inspection is a simulator device. Real practice is daily and
-   preflight checks, 25/50/100-hour service tasks and phased inspections.
-   The random-failure curve built on it is a gameplay choice, not DC-3
-   reliability data; consider making it optional.
+8. The 10-hour device and its infant/overdue random-probability multipliers
+   are retired. Session preflight and 25/50/100-hour due tracking/sign-offs
+   are implemented as simulator reminders, not a certified maintenance program.
+   The remaining 1.5%-per-hour baseline random-event rate is not reliability
+   data. Master/system effect switches preserve tracking without applying
+   suppressed LoVis symptoms.
 9. BRK limits (-450 fpm hard landing, 52/29 mph braking) have no reference
    source. The maintenance manual's documented caution is setting the
    parking brake while brakes are hot after landing (drum/shoe damage).
@@ -374,18 +521,21 @@ RULES THAT STILL NEED REVIEW (reference conflicts are detailed in section 6)
     entries are in mph.
 
 INSPECTIONS AND SERVICING NOT YET MODELED (from the maintenance references)
-- Daily/preflight, between-flight and after-flight inspections.
-- 25/50/100-hour lubrication and service tasks with due tracking.
+- Calendar/daily, between-flight and after-flight scheduling beyond the
+  implemented session preflight reminder.
+- Physical lubrication/service tasks beyond the implemented 25/50/100-hour
+  due tracking, modeled findings and sign-offs.
 - Spark plugs: replace every 100 engine hours or sooner.
-- Engine and propeller time since overhaul with a due status (the exact TBO
-  for this R-1830-90C/Hydromatic installation still needs a source).
-- Hydraulic accumulator air precharge (250 psi) tracked apart from fluid.
-- Tire pressure and wear: mains 55-60 psi, tailwheel 45-50 psi.
-- Fuel tank sump and carburetor strainer draining for water and sediment.
-- Propeller and windshield anti-icing alcohol quantity and refill.
-- Oxygen cylinder pressure and recharge (with the oxygen system).
-- Battery electrolyte level and specific gravity.
-- Oil dilution and engine preheat as cold-weather servicing.
+- Source installation-specific overhaul/replacement intervals. Component
+  hours/landing cycles are implemented; unsourced limits/due status are UNKNOWN.
+- Battery specific gravity and physical maintenance procedures beyond the
+  newly implemented electrolyte estimate/top-up.
+
+NEW TRACKING IMPLEMENTED (normal aircraft behavior unchanged)
+- Separate estimated accumulator air precharge (250 PSI), tire pressures
+  and wear, fuel tank sump/strainer water/sediment and isolated draining.
+- Propeller/windshield anti-icing alcohol and battery electrolyte estimates,
+  guarded refill/top-up, inspections and logged work. See readme assumptions.
 
 CANDIDATE ADDITIONS (later work; normal operation comes first)
 Ranked by realism and how well the simulator can support them. The pilot
@@ -451,13 +601,9 @@ IN PROGRESS - implemented candidates awaiting validation or a decision
 - De-icing and carb heat: propeller-ice removal, the gauge-only de-ice
   pulse, native/custom icing overlap, carb-temperature calibration.
 
-SET ASIDE
-- Low-speed differential-power taxi steering. Several contact, friction and
-  steering trials failed and were reversed. Revisit only on a new request.
-
 NOT STARTED
 - Oxygen extensions beyond the new pilot/copilot candidate:
-  troop supply, servicing/persistence and Retrofit remain
+  troop supply and Retrofit remain
   unimplemented. Civilian oxygen-INOP tags' appearance still needs checking.
   A reference is at
   C:\Users\Scott\OneDrive\DC3-C47\LoVis pilot oxygen regulator reference.png.
@@ -495,26 +641,24 @@ before any change. Normal operation comes first.
 1. Cold oil pressure and warm-up: a native cold-pressure table candidate is
    prepared; its response and stopped-engine behavior need live verification.
    Warm-up time before run-up is not independently represented.
-2. Oil dilution: the fuel-dilution procedure used before a cold shutdown.
-   First confirm whether the cockpit has dilution switches.
-3. Oil cooler congealing: oil that is too cold to flow through the cooler,
+2. Oil cooler congealing: oil that is too cold to flow through the cooler,
    giving high oil temperature in cold air. A surge/congeal fault is a
    possible later fault candidate.
-4. Cold-soak starting: more priming and slower cranking after a cold soak;
+3. Cold-soak starting: more priming and slower cranking after a cold soak;
    preheat as a ground-crew service.
-5. Battery in the cold: reduced capacity and voltage at low temperature,
+4. Battery in the cold: reduced capacity and voltage at low temperature,
    affecting SHIP starts (CART remains the standard start).
-6. Hydraulic fluid in the cold: slower gear, flap and cowl movement and
+5. Hydraulic fluid in the cold: slower gear, flap and cowl movement and
    slower pressure build until the fluid warms.
-7. Ground icing: frost or ice on the airframe before takeoff (needs a
+6. Ground icing: frost or ice on the airframe before takeoff (needs a
    deicing ground service), and brakes or the tailwheel lock freezing.
-8. Induction ice: impact ice on the air intake, separate from carb ice,
+7. Induction ice: impact ice on the air intake, separate from carb ice,
    cleared by carb heat or alternate air.
-9. Instruments: pitot or static icing when the heat is off (check native
+8. Instruments: pitot or static icing when the heat is off (check native
    coverage first); slow vacuum gyros in cold-soaked conditions.
-10. Fuel: water in the fuel freezing in lines or strainers (later fault
+9. Fuel: water in the fuel freezing in lines or strainers (later fault
     candidate).
-11. Cold CHT: low cylinder-head temperature in long cold descents, beyond
+10. Cold CHT: low cylinder-head temperature in long cold descents, beyond
     the existing shock-cooling rule.
 
 ======================================================================
@@ -627,8 +771,8 @@ D. CHT limits. Choose between the 245 C redline (Ground Training Manual)
    The checklist's 232 C ground note is confirmed by the R-1830
    maintenance manual and S1C3-G instructions (see the OCR review, R-06).
 E. VNE and Va. References give 207, 250 and 262.5 mph for the never-exceed
-   speed and 138-150 mph for maneuvering speed. The checklist table is
-   still marked pending.
+   speed and 138-150 mph for maneuvering speed. DECIDED Dec 7: see the
+   pilot decisions at the top (C-47 200/180 mph, DC-3 219 mph, Va 132).
 
 CONFLICTS TO CORRECT ONCE CONFIRMED
 - HIGH-blower power exposure and continuous-operation guidance need validation.

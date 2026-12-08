@@ -92,7 +92,8 @@
         if(api.current!==driver||driver.owner.phase!=="ready"||
             driver.gauge.aircraftVariant!=="classic"||(generator!==1&&generator!==2))
             error("generator_test_owner_not_idle");
-        if(testId===undefined&&(driver.read("L:Lovis_FailureEffects_Disabled","bool")!==0||
+        if(testId===undefined&&(driver.read("L:Lovis_FaultEffects_Electrical_Enabled","bool")!==1||
+            driver.read("L:Lovis_FailureEffects_Disabled","bool")!==0||
             driver.read("L:Lovis_FailureEffects_Freeze","bool")!==0))
             error("generator_test_requires_failure_effects_on");
         return {title:driver.owner.title,incarnation:driver.token,generator:generator,
@@ -133,7 +134,8 @@
             if(!Number.isSafeInteger(confirmationTime)||now-confirmationTime < -10||now-confirmationTime>2000)
                 error("generator_test_confirmation_expired");
             if(self.read("MOTION SIMULATION","bool")!==1)error("simulation_not_running");
-            if(options.action==="apply"&&(self.read("L:Lovis_FailureEffects_Disabled","bool")!==0||
+            if(options.action==="apply"&&(self.read("L:Lovis_FaultEffects_Electrical_Enabled","bool")!==1||
+                self.read("L:Lovis_FailureEffects_Disabled","bool")!==0||
                 self.read("L:Lovis_FailureEffects_Freeze","bool")!==0))
                 error("generator_test_requires_failure_effects_on");
         }
@@ -527,6 +529,9 @@
             if(mapping.airframe!=="C-47"&&mapping.airframe!=="DC-3")error("unsupported_airframe_configuration");
             this.gauge.aircraftVariant=mapping.variant.toLowerCase();
             this.gauge.airframe=mapping.airframe;
+            this.gauge.preflightSigned=false;
+            this.gauge.extendedAirborne=false;
+            this.gauge.previousFuelQuantities=null;
             this.scheduler=new root.LovisAutomaticOwnerRpn20261122.Scheduler(
                 this.programs.variants[mapping.variant.toLowerCase()].programs);
             await this.owner.start({enable:true,confirmSingleWriter:true,confirmProjection:true,

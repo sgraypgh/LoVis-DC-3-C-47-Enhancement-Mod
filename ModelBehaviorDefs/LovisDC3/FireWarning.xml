@@ -29,7 +29,7 @@
             <LAMP_CODE>
                 (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 6 &gt;
                 (L:Lovis_Fire_Test, bool)
-                (L:Lovis_Fire_Eng1, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and or
+                (L:Lovis_Fire_Eng1, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and or
                 (A:GENERAL ENG FIRE DETECTED:1, bool) or and
             </LAMP_CODE>
         </UseTemplate>
@@ -38,7 +38,7 @@
             <LAMP_CODE>
                 (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 6 &gt;
                 (L:Lovis_Fire_Test, bool)
-                (L:Lovis_Fire_Eng2, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and or
+                (L:Lovis_Fire_Eng2, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and or
                 (A:GENERAL ENG FIRE DETECTED:2, bool) or and
             </LAMP_CODE>
         </UseTemplate>

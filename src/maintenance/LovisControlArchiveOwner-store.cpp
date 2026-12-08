@@ -28,7 +28,35 @@ const char* const StateFieldNames[StateFieldCount] = {
     "L:Lovis_Fail_Vac", "L:Lovis_Fail_Eng1", "L:Lovis_Fail_Eng2",
     "L:Lovis_Fail_BrakeL", "L:Lovis_Fail_BrakeR", "L:Lovis_Fail_EngFPump1",
     "L:Lovis_Fail_EngFPump2", "L:Lovis_Fail_GenReg1", "L:Lovis_Fail_GenReg2",
-    "L:Lovis_Gen1_Relay_Tripped", "L:Lovis_Gen2_Relay_Tripped"
+    "L:Lovis_Gen1_Relay_Tripped", "L:Lovis_Gen2_Relay_Tripped",
+    "L:Lovis_Oxy1_Usable_L", "L:Lovis_Oxy2_Usable_L",
+    "L:Lovis_Wear_Boots_Health", "L:Lovis_Boots_Operating_Hours",
+    "L:Lovis_Hours_Since_50Hr_Insp", "L:Lovis_Hours_Since_100Hr_Insp",
+    "L:Lovis_Tire_Left_Psi", "L:Lovis_Tire_Right_Psi", "L:Lovis_Tire_Tail_Psi",
+    "L:Lovis_Tire_Left_Health", "L:Lovis_Tire_Right_Health", "L:Lovis_Tire_Tail_Health",
+    "L:Lovis_Hyd_Accumulator_Precharge_Psi",
+    "L:Lovis_Fuel_Center_Water_Ml", "L:Lovis_Fuel_Center_Sediment_Ml",
+    "L:Lovis_Fuel_LeftMain_Water_Ml", "L:Lovis_Fuel_LeftMain_Sediment_Ml",
+    "L:Lovis_Fuel_RightMain_Water_Ml", "L:Lovis_Fuel_RightMain_Sediment_Ml",
+    "L:Lovis_Fuel_Center2_Water_Ml", "L:Lovis_Fuel_Center2_Sediment_Ml",
+    "L:Lovis_Fuel_Strainer1_Water_Ml", "L:Lovis_Fuel_Strainer1_Sediment_Ml",
+    "L:Lovis_Fuel_Strainer2_Water_Ml", "L:Lovis_Fuel_Strainer2_Sediment_Ml",
+    "L:Lovis_Prop_Alcohol_Pct", "L:Lovis_Windshield_Alcohol_Pct", "L:Lovis_Battery_Electrolyte_Pct",
+    "L:Lovis_Item_1_Hours", "L:Lovis_Item_1_Cycles", "L:Lovis_Item_1_History_Known",
+    "L:Lovis_Item_2_Hours", "L:Lovis_Item_2_Cycles", "L:Lovis_Item_2_History_Known",
+    "L:Lovis_Item_3_Hours", "L:Lovis_Item_3_Cycles", "L:Lovis_Item_3_History_Known",
+    "L:Lovis_Item_4_Hours", "L:Lovis_Item_4_Cycles", "L:Lovis_Item_4_History_Known",
+    "L:Lovis_Item_5_Hours", "L:Lovis_Item_5_Cycles", "L:Lovis_Item_5_History_Known",
+    "L:Lovis_Item_6_Hours", "L:Lovis_Item_6_Cycles", "L:Lovis_Item_6_History_Known",
+    "L:Lovis_Item_7_Hours", "L:Lovis_Item_7_Cycles", "L:Lovis_Item_7_History_Known",
+    "L:Lovis_Item_8_Hours", "L:Lovis_Item_8_Cycles", "L:Lovis_Item_8_History_Known",
+    "L:Lovis_Item_9_Hours", "L:Lovis_Item_9_Cycles", "L:Lovis_Item_9_History_Known",
+    "L:Lovis_Item_10_Hours", "L:Lovis_Item_10_Cycles", "L:Lovis_Item_10_History_Known",
+    "L:Lovis_Item_11_Hours", "L:Lovis_Item_11_Cycles", "L:Lovis_Item_11_History_Known",
+    "L:Lovis_Item_12_Hours", "L:Lovis_Item_12_Cycles", "L:Lovis_Item_12_History_Known",
+    "L:Lovis_Item_13_Hours", "L:Lovis_Item_13_Cycles", "L:Lovis_Item_13_History_Known",
+    "L:Lovis_Item_14_Hours", "L:Lovis_Item_14_Cycles", "L:Lovis_Item_14_History_Known",
+    "L:Lovis_Item_15_Hours", "L:Lovis_Item_15_Cycles", "L:Lovis_Item_15_History_Known"
 };
 
 const char* const ControlFieldNames[ControlFieldCount] = {"L:LeftFuelSelector", "L:RightFuelSelector", "L:DC3_fuelquantgauge", "L:CarbHeatLock", "L:SWITCH_Doormain", "L:SWITCH_DoorLuggage", "L:Duckworks_Cabin_Door", "L:Duckworks_Pilot_sliding_window", "L:Duckworks_CoPilot_sliding_window", "L:SWITCH_security", "L:SEAT_arm"};
@@ -44,7 +72,12 @@ struct Record {
     std::string parent;
     std::string checksum;
     AircraftState state;
+    int version = 6;
 };
+
+size_t fieldCountForVersion(int version) {
+    return version == 2 ? 41 : version == 3 ? 43 : version == 4 ? 45 : version == 5 ? 47 : StateFieldCount;
+}
 
 std::string checksum(const std::string& data) {
     uint64_t hash = UINT64_C(14695981039346656037);
@@ -68,12 +101,12 @@ std::string serialize(const std::string& title, const Record& record, bool inclu
     rapidjson::StringBuffer buffer;
     rapidjson::Writer<rapidjson::StringBuffer> out(buffer);
     out.StartObject();
-    out.Key("version"); out.Int(2);
+    out.Key("version"); out.Int(record.version);
     out.Key("title"); out.String(title.data(), static_cast<rapidjson::SizeType>(title.size()));
     out.Key("revision"); out.Uint64(record.revision);
     out.Key("parent"); out.String(record.parent.data(), static_cast<rapidjson::SizeType>(record.parent.size()));
     out.Key("values"); out.StartObject();
-    for (size_t i = 0; i < StateFieldCount; ++i) {
+    for (size_t i = 0; i < fieldCountForVersion(record.version); ++i) {
         out.Key(StateFieldNames[i]);
         out.Double(record.state.values[i]);
     }
@@ -113,19 +146,29 @@ bool parse(const std::string& raw, const std::string& title, unsigned slot, Reco
     rapidjson::Document json;
     json.Parse<rapidjson::kParseFullPrecisionFlag>(raw.data(), raw.size());
     if (json.HasParseError() || !exactMembers(json) || !json["version"].IsInt() ||
-        json["version"].GetInt() != 2 || !json["title"].IsString() ||
+        (json["version"].GetInt() < 2 || json["version"].GetInt() > 6) || !json["title"].IsString() ||
         std::string(json["title"].GetString(), json["title"].GetStringLength()) != title ||
         !json["revision"].IsUint64() || json["revision"].GetUint64() == 0 ||
         (json["revision"].GetUint64() - 1) % 2 != slot ||
         !json["parent"].IsString() || !json["checksum"].IsString() ||
-        !json["values"].IsObject() || json["values"].MemberCount() != StateFieldCount ||
+        !json["values"].IsObject() ||
+        json["values"].MemberCount() != fieldCountForVersion(json["version"].GetInt()) ||
         !json["log"].IsArray() || json["log"].Size() > MaxLogSize) return false;
+    record.version = json["version"].GetInt();
     record.revision = json["revision"].GetUint64();
     record.parent.assign(json["parent"].GetString(), json["parent"].GetStringLength());
     record.checksum.assign(json["checksum"].GetString(), json["checksum"].GetStringLength());
     if ((record.revision == 1 && !record.parent.empty()) ||
         (record.revision > 1 && record.parent.size() != 16) || record.checksum.size() != 16) return false;
-    for (size_t i = 0; i < StateFieldCount; ++i) {
+    record.state.values.fill(0);
+    record.state.values[41] = 821.18855232;
+    record.state.values[42] = 821.18855232 * 4;
+    record.state.values[43] = 100;
+    record.state.values[44] = 0;
+    record.state.values[45] = 50;
+    record.state.values[46] = 100;
+    initializeExtendedMaintenance(record.state, false);
+    for (size_t i = 0; i < fieldCountForVersion(record.version); ++i) {
         const auto& values = json["values"];
         unsigned matches = 0;
         for (auto member = values.MemberBegin(); member != values.MemberEnd(); ++member) {
@@ -277,9 +320,32 @@ StoreResult exclusiveFile(const std::string& path, const std::string& raw,
 }
 }
 
+void initializeExtendedMaintenance(AircraftState& state, bool historyKnown) {
+    for (size_t i = 47; i < StateFieldCount; ++i) state.values[i] = 0;
+    state.values[47] = state.values[48] = 57.5;
+    state.values[49] = 47.5;
+    for (size_t i : {50, 51, 52, 66, 67, 68}) state.values[i] = 100;
+    state.values[53] = 250;
+    for (size_t i = 71; i < StateFieldCount; i += 3) state.values[i] = historyKnown ? 1 : 0;
+}
+
 bool validAircraftState(const AircraftState& state) {
     if (state.log.size() > MaxLogSize) return false;
     for (double value : state.values) if (!std::isfinite(value)) return false;
+    if (state.values[41] < 0 || state.values[41] > 821.18855232 ||
+        state.values[42] < 0 || state.values[42] > 821.18855232 * 4) return false;
+    if (state.values[43] < 0 || state.values[43] > 100 || state.values[44] < 0) return false;
+    if (state.values[19] < 0 || state.values[45] < 0 || state.values[46] < 0) return false;
+    for (size_t i = 47; i < StateFieldCount; ++i) {
+        const double value = state.values[i];
+        if (value < 0) return false;
+        if (i < 50 && value > 120) return false;
+        if (((i >= 50 && i <= 52) || (i >= 66 && i <= 68)) && value > 100) return false;
+        if (i == 53 && value > 1000) return false;
+        if (i >= 54 && i <= 65 && value > 10000) return false;
+        if (i >= 69 && ((i - 69) % 3 == 2 ? value != 0 && value != 1 :
+            value > 999999999 || ((i - 69) % 3 == 1 && std::floor(value) != value))) return false;
+    }
     for (double value : state.controls) if (!std::isfinite(value)) return false;
     for (const std::string& entry : state.log) {
         if (entry.size() > MaxLogEntrySize || entry.find('\0') != std::string::npos) return false;

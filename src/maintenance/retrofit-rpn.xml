@@ -30,13 +30,13 @@
                         1 (&gt;L:Lovis_Gen2_Relay_Tripped, bool)
                     }
 
-                    (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (A:ELECTRICAL GENERATOR SWITCH:'LH_Alternator'_n, bool) and (A:GENERAL ENG RPM:1, rpm) 0 &gt; and (A:ELECTRICAL GENERATOR VOLTAGE:'LH_Alternator'_n, volts) 0 &gt; and (A:ELECTRICAL GENERATOR AMPS:'LH_Alternator'_n, amperes) 0 &gt; and (L:Lovis_Gen1_Relay_Tripped, bool) ! and (L:Lovis_Fail_Gen1, bool) ! (L:Lovis_FailureEffects_Disabled, bool) or and (A:LINE CONNECTION ON:'LH_Alternator_Line'_n, bool) and sp4
-                    (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (A:ELECTRICAL GENERATOR SWITCH:'RH_Alternator'_n, bool) and (A:GENERAL ENG RPM:2, rpm) 0 &gt; and (A:ELECTRICAL GENERATOR VOLTAGE:'RH_Alternator'_n, volts) 0 &gt; and (A:ELECTRICAL GENERATOR AMPS:'RH_Alternator'_n, amperes) 0 &gt; and (L:Lovis_Gen2_Relay_Tripped, bool) ! and (L:Lovis_Fail_Gen2, bool) ! (L:Lovis_FailureEffects_Disabled, bool) or and (A:LINE CONNECTION ON:'RH_Alternator_Line'_n, bool) and sp5
+                    (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (A:ELECTRICAL GENERATOR SWITCH:'LH_Alternator'_n, bool) and (A:GENERAL ENG RPM:1, rpm) 0 &gt; and (A:ELECTRICAL GENERATOR VOLTAGE:'LH_Alternator'_n, volts) 0 &gt; and (A:ELECTRICAL GENERATOR AMPS:'LH_Alternator'_n, amperes) 0 &gt; and (L:Lovis_Gen1_Relay_Tripped, bool) (L:Lovis_FailureEffects_Disabled, bool) ! (L:Lovis_FaultEffects_Electrical_Enabled, bool) and and ! and (L:Lovis_Fail_Gen1, bool) ! (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Electrical_Enabled, bool) ! or or and (A:LINE CONNECTION ON:'LH_Alternator_Line'_n, bool) and sp4
+                    (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (A:ELECTRICAL GENERATOR SWITCH:'RH_Alternator'_n, bool) and (A:GENERAL ENG RPM:2, rpm) 0 &gt; and (A:ELECTRICAL GENERATOR VOLTAGE:'RH_Alternator'_n, volts) 0 &gt; and (A:ELECTRICAL GENERATOR AMPS:'RH_Alternator'_n, amperes) 0 &gt; and (L:Lovis_Gen2_Relay_Tripped, bool) (L:Lovis_FailureEffects_Disabled, bool) ! (L:Lovis_FaultEffects_Electrical_Enabled, bool) and and ! and (L:Lovis_Fail_Gen2, bool) ! (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Electrical_Enabled, bool) ! or or and (A:LINE CONNECTION ON:'RH_Alternator_Line'_n, bool) and sp5
                     l4 (&gt;L:Lovis_Gen1_Online, bool)
                     l5 (&gt;L:Lovis_Gen2_Online, bool)
 
-                    (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (L:1:Lovis_Gen1_CutIn_Latched, bool) and (A:GENERAL ENG RPM:1, rpm) 0 &gt; and (A:LINE CONNECTION ON:'LH_Alternator_Line'_n, bool) and (L:Lovis_Fail_Gen1, bool) ! (L:Lovis_FailureEffects_Disabled, bool) or and (L:Lovis_Gen1_Relay_Tripped, bool) ! and sp2
-                    (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (L:1:Lovis_Gen2_CutIn_Latched, bool) and (A:GENERAL ENG RPM:2, rpm) 0 &gt; and (A:LINE CONNECTION ON:'RH_Alternator_Line'_n, bool) and (L:Lovis_Fail_Gen2, bool) ! (L:Lovis_FailureEffects_Disabled, bool) or and (L:Lovis_Gen2_Relay_Tripped, bool) ! and sp3
+                    (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (L:1:Lovis_Gen1_CutIn_Latched, bool) and (A:GENERAL ENG RPM:1, rpm) 0 &gt; and (A:LINE CONNECTION ON:'LH_Alternator_Line'_n, bool) and (L:Lovis_Fail_Gen1, bool) ! (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Electrical_Enabled, bool) ! or or and (L:Lovis_Gen1_Relay_Tripped, bool) (L:Lovis_FailureEffects_Disabled, bool) ! (L:Lovis_FaultEffects_Electrical_Enabled, bool) and and ! and sp2
+                    (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (L:1:Lovis_Gen2_CutIn_Latched, bool) and (A:GENERAL ENG RPM:2, rpm) 0 &gt; and (A:LINE CONNECTION ON:'RH_Alternator_Line'_n, bool) and (L:Lovis_Fail_Gen2, bool) ! (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Electrical_Enabled, bool) ! or or and (L:Lovis_Gen2_Relay_Tripped, bool) (L:Lovis_FailureEffects_Disabled, bool) ! (L:Lovis_FaultEffects_Electrical_Enabled, bool) and and ! and sp3
                     (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 0 max sp0
                     (A:ELECTRICAL BATTERY LOAD:'Main_Battery'_n, amperes) sp6
                     (L:Lovis_Battery_Charge_Pct, number) 0 max 100 min 100 / sp7
@@ -118,8 +118,8 @@
 
             (A:FUEL TANK SELECTOR:2,number) 0 == if{ 0 (&gt;L:RightFuelSelector, number) }
             (A:FUEL TANK SELECTOR:2,number) 4 == (A:FUEL TANK SELECTOR:2,number) 6 == or if{ 1 (&gt;L:RightFuelSelector, number) }
-            (A:FUEL TANK SELECTOR:2,number) 19 == (A:FUEL TANK SELECTOR:2,number) 2 == if{ 2 (&gt;L:RightFuelSelector, number) }
-            (A:FUEL TANK SELECTOR:2,number) 20 == (A:FUEL TANK SELECTOR:2,number) 3 == if{ 3 (&gt;L:RightFuelSelector, number) }
+            (A:FUEL TANK SELECTOR:2,number) 19 == (A:FUEL TANK SELECTOR:2,number) 2 == or if{ 2 (&gt;L:RightFuelSelector, number) }
+            (A:FUEL TANK SELECTOR:2,number) 20 == (A:FUEL TANK SELECTOR:2,number) 3 == or if{ 3 (&gt;L:RightFuelSelector, number) }
             (A:FUEL TANK SELECTOR:2,number) 5 == (A:FUEL TANK SELECTOR:2,number) 7 == or if{ 4 (&gt;L:RightFuelSelector, number) }
 
             1 (&gt;L:SWITCH_starter, number)
@@ -129,7 +129,7 @@
 
             (A:PLANE ALT ABOVE GROUND, feet) 0.01 * (&gt;L:radioheightcheck,number)
 
-            (A:GENERAL ENG THROTTLE LEVER POSITION:1,percent) 20 &lt; (A:GENERAL ENG THROTTLE LEVER POSITION:2,percent) 20 &lt; || (A:GEAR HANDLE POSITION, bool) 0 == and (L:Duckworks_Switch_Landing_Gear_Horn, bool) 0 == and if{ 1 (&gt;L:throttlewarn,bool) } els{ 0 (&gt;L:throttlewarn,bool) }
+            (A:GEAR LEFT POSITION,percent) 100 != (A:GEAR RIGHT POSITION,percent) 100 != or (A:GENERAL ENG THROTTLE LEVER POSITION:1,percent) 20 &lt; (A:GENERAL ENG THROTTLE LEVER POSITION:2,percent) 20 &lt; or and (A:GEAR LEFT POSITION,percent) 100 == (A:GEAR RIGHT POSITION,percent) 100 == and (L:Lovis_GearSelector, number) 1 != and or (L:Duckworks_Switch_Landing_Gear_Horn, bool) 0 == and if{ 1 (&gt;L:throttlewarn,bool) } els{ 0 (&gt;L:throttlewarn,bool) }
 
 
             (L:DC3_lever_cowl_flaps0, number) 2 == (L:DC3_lever_cowl_flaps1, number) 2 == || if{ 
@@ -226,19 +226,19 @@
                         (L:Lovis_Wear_Vac_Health, number) 0 &lt; if{ 100.0 (&gt;L:Lovis_Wear_Vac_Health, number) }
 
                         <!-- Flap overspeed jam (< 40%) -->
-                        (L:Lovis_Wear_Flap_Health, number) 40 &lt; (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) 5 &gt; and (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+                        (L:Lovis_Wear_Flap_Health, number) 40 &lt; (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) 5 &gt; and (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) ! or ! and if{
                             0 (&gt;K:FLAPS_SET)
                         }
 
                         <!-- Native MSFS Failure Sync -->
                         0 (&gt;L:Lovis_Fail_Gen1_Applied, bool)
                         0 (&gt;L:Lovis_Fail_Gen2_Applied, bool)
-                        (L:Lovis_Fail_Vac, bool) (L:Lovis_Fail_Vac_Applied, bool) ! and (L:Lovis_FailureEffects_Disabled, bool) ! and (L:Lovis_FailureEffects_Freeze, bool) ! and if{ 1 (&gt;K:TOGGLE_VACUUM_FAILURE) 1 (&gt;L:Lovis_Fail_Vac_Applied, bool) }
-                        (L:Lovis_Fail_Vac, bool) ! (L:Lovis_Fail_Vac_Applied, bool) and (L:Lovis_FailureEffects_Freeze, bool) ! and if{ 1 (&gt;K:TOGGLE_VACUUM_FAILURE) 0 (&gt;L:Lovis_Fail_Vac_Applied, bool) }
-                        (L:Lovis_Fail_BrakeL, bool) (L:Lovis_Fail_BrakeL_Applied, bool) ! and (L:Lovis_FailureEffects_Disabled, bool) ! and (L:Lovis_FailureEffects_Freeze, bool) ! and if{ 1 (&gt;K:TOGGLE_LEFT_BRAKE_FAILURE) 1 (&gt;L:Lovis_Fail_BrakeL_Applied, bool) }
-                        (L:Lovis_Fail_BrakeL, bool) ! (L:Lovis_Fail_BrakeL_Applied, bool) and (L:Lovis_FailureEffects_Freeze, bool) ! and if{ 1 (&gt;K:TOGGLE_LEFT_BRAKE_FAILURE) 0 (&gt;L:Lovis_Fail_BrakeL_Applied, bool) }
-                        (L:Lovis_Fail_BrakeR, bool) (L:Lovis_Fail_BrakeR_Applied, bool) ! and (L:Lovis_FailureEffects_Disabled, bool) ! and (L:Lovis_FailureEffects_Freeze, bool) ! and if{ 1 (&gt;K:TOGGLE_RIGHT_BRAKE_FAILURE) 1 (&gt;L:Lovis_Fail_BrakeR_Applied, bool) }
-                        (L:Lovis_Fail_BrakeR, bool) ! (L:Lovis_Fail_BrakeR_Applied, bool) and (L:Lovis_FailureEffects_Freeze, bool) ! and if{ 1 (&gt;K:TOGGLE_RIGHT_BRAKE_FAILURE) 0 (&gt;L:Lovis_Fail_BrakeR_Applied, bool) }
+                        (L:Lovis_Fail_Vac, bool) (L:Lovis_Fail_Vac_Applied, bool) ! and (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Vacuum_Enabled, bool) ! or ! and (L:Lovis_FailureEffects_Freeze, bool) ! and if{ 1 (&gt;K:TOGGLE_VACUUM_FAILURE) 1 (&gt;L:Lovis_Fail_Vac_Applied, bool) }
+                        (L:Lovis_Fail_Vac, bool) ! (L:Lovis_Fail_Vac_Applied, bool) and (L:Lovis_FailureEffects_Freeze, bool) ! and (L:Lovis_FailureEffects_Disabled, bool) ! and (L:Lovis_FaultEffects_Vacuum_Enabled, bool) and if{ 1 (&gt;K:TOGGLE_VACUUM_FAILURE) 0 (&gt;L:Lovis_Fail_Vac_Applied, bool) }
+                        (L:Lovis_Fail_BrakeL, bool) (L:Lovis_Fail_BrakeL_Applied, bool) ! and (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Brakes_Enabled, bool) ! or ! and (L:Lovis_FailureEffects_Freeze, bool) ! and if{ 1 (&gt;K:TOGGLE_LEFT_BRAKE_FAILURE) 1 (&gt;L:Lovis_Fail_BrakeL_Applied, bool) }
+                        (L:Lovis_Fail_BrakeL, bool) ! (L:Lovis_Fail_BrakeL_Applied, bool) and (L:Lovis_FailureEffects_Freeze, bool) ! and (L:Lovis_FailureEffects_Disabled, bool) ! and (L:Lovis_FaultEffects_Brakes_Enabled, bool) and if{ 1 (&gt;K:TOGGLE_LEFT_BRAKE_FAILURE) 0 (&gt;L:Lovis_Fail_BrakeL_Applied, bool) }
+                        (L:Lovis_Fail_BrakeR, bool) (L:Lovis_Fail_BrakeR_Applied, bool) ! and (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Brakes_Enabled, bool) ! or ! and (L:Lovis_FailureEffects_Freeze, bool) ! and if{ 1 (&gt;K:TOGGLE_RIGHT_BRAKE_FAILURE) 1 (&gt;L:Lovis_Fail_BrakeR_Applied, bool) }
+                        (L:Lovis_Fail_BrakeR, bool) ! (L:Lovis_Fail_BrakeR_Applied, bool) and (L:Lovis_FailureEffects_Freeze, bool) ! and (L:Lovis_FailureEffects_Disabled, bool) ! and (L:Lovis_FaultEffects_Brakes_Enabled, bool) and if{ 1 (&gt;K:TOGGLE_RIGHT_BRAKE_FAILURE) 0 (&gt;L:Lovis_Fail_BrakeR_Applied, bool) }
 
                     }
                 </Update>

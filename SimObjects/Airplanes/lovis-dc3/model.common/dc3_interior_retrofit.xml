@@ -20,242 +20,198 @@
 <Include ModelBehaviorFile="LovisDC3\Airframe.xml"/>
 <Include ModelBehaviorFile="LovisDC3\Hydraulics.xml"/>
 <Include ModelBehaviorFile="LovisDC3\FireWarning.xml"/>
+<Include ModelBehaviorFile="LovisDC3\CabinHeat.xml"/>
+<Include ModelBehaviorFile="LovisDC3\Oxygen.xml"/>
+<Include ModelBehaviorFile="LovisDC3\Deice.xml"/>
+<Component ID="Lovis_Pitot_Heaters_And_Boot_Valve">
+    <UseTemplate Name="Lovis_Pitot_And_Boot_Controls"/>
+</Component>
+<Component ID="Lovis_Normal_Crew_Oxygen">
+    <UseTemplate Name="Lovis_Crew_Oxygen"/>
+</Component>
+<Component ID="Lovis_Cabin_Heating_System">
+    <UseTemplate Name="Lovis_Cabin_Heating"/>
+</Component>
 <Component ID="Lovis_Fire_Warning_Panel">
     <UseTemplate Name="Lovis_Fire_Warning_Panel"/>
 </Component>
 
+<!-- Retrofit: Sperry A-3 gyropilot removed. Every Sperry switch, knob, gyro face and lamp is
+     fixed and placarded INOP; the electronic KAP140 is the only autopilot. -->
 <Component ID="SPERRY">
-	<!-- ## switches  -->
 <Component ID="sperry_switches">
-		<UseTemplate Name="AH_modern_switch_template">
-			<NODE_ID>SPERRY_Switch_dgcage</NODE_ID>
+	<Component ID="SPERRY_Switch_dgcage" Node="SPERRY_Switch_dgcage">
+		<UseTemplate Name="ASOBO_GT_MouseRect">
+			<MOUSEFLAGS>Move</MOUSEFLAGS>
+			<TOOLTIPID>Sperry attitude cage INOP</TOOLTIPID>
+			<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
+			<TOOLTIP_TITLE>'Sperry Attitude Cage - INOP'</TOOLTIP_TITLE>
+			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+			<TT_DESCRIPTION>'Sperry autopilot removed; use the KAP140'</TT_DESCRIPTION>
+			<TT_DESCRIPTION_ID/>
+		</UseTemplate>
+		<UseTemplate Name="ASOBO_GT_Anim_Code">
 			<ANIM_NAME>SPERRY_Switch_dgcage</ANIM_NAME>
-			<ANIM_CODE>(L:SPERRY_dgcage,bool)</ANIM_CODE>
+			<ANIM_CODE>0</ANIM_CODE>
 			<ANIM_LENGTH>1</ANIM_LENGTH>
-			<ANIM_LAG>5</ANIM_LAG>
-			<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-			<TOOLTIP_TITLE>'Sperry Attitude Cage'</TOOLTIP_TITLE>
-			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-			<TT_DESCRIPTION>'Cage or uncage the attitude reference'</TT_DESCRIPTION>
-			<TT_DESCRIPTION_ID/>
-			<ONVAR>1 (&gt;L:SPERRY_dgcage, bool)</ONVAR>
-			<OFFVAR>0 (&gt;L:SPERRY_dgcage, bool)</OFFVAR>
-		</UseTemplate>
-
-			<UseTemplate Name="AH_modern_switch_template">
-			<NODE_ID>SPERRY_Switch_althold</NODE_ID>
-			<ANIM_NAME>SPERRY_Switch_althold</ANIM_NAME>
-			<ANIM_CODE>(A:AUTOPILOT PITCH HOLD,bool)</ANIM_CODE>
-			<ANIM_LENGTH>1</ANIM_LENGTH>
-			<ANIM_LAG>5</ANIM_LAG>
-			<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-			<TOOLTIP_TITLE>'Sperry Pitch Hold'</TOOLTIP_TITLE>
-			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-			<TT_DESCRIPTION>'Control Sperry pitch hold'</TT_DESCRIPTION>
-			<TT_DESCRIPTION_ID/>
-			<ONVAR>1 (&gt;K:AP_ATT_HOLD_ON)</ONVAR>
-			<OFFVAR>1 (&gt;K:AP_ATT_HOLD_ON)</OFFVAR>
-		</UseTemplate>
-
-		<UseTemplate Name="AH_modern_switch_template">
-			<NODE_ID>SPERRY_Switch_hdghold</NODE_ID>
-			<ANIM_NAME>SPERRY_Switch_hdghold</ANIM_NAME>
-			<ANIM_CODE>(A:AUTOPILOT HEADING LOCK,bool)</ANIM_CODE>
-			<ANIM_LENGTH>1</ANIM_LENGTH>
-			<ANIM_LAG>5</ANIM_LAG>
-			<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-			<TOOLTIP_TITLE>'Sperry Heading Hold'</TOOLTIP_TITLE>
-			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-			<TT_DESCRIPTION>'Control Sperry heading hold'</TT_DESCRIPTION>
-			<TT_DESCRIPTION_ID/>
-			<ONVAR>1 (&gt;K:AP_PANEL_HEADING_HOLD)</ONVAR>
-			<OFFVAR>1 (&gt;K:AP_PANEL_HEADING_HOLD)</OFFVAR>
-		</UseTemplate>
-
-		<UseTemplate Name="AH_modern_switch_template">
-			<NODE_ID>SPERRY_Switch_AP_master</NODE_ID>
-			<ANIM_NAME>SPERRY_Switch_AP_master</ANIM_NAME>
-			<ANIM_CODE>(A:AUTOPILOT MASTER,bool)</ANIM_CODE>
-			<ANIM_LENGTH>1</ANIM_LENGTH>
-			<ANIM_LAG>5</ANIM_LAG>
-			<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-			<TOOLTIP_TITLE>'Sperry Power'</TOOLTIP_TITLE>
-			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-			<TT_DESCRIPTION>'Control the gyropilot power'</TT_DESCRIPTION>
-			<TT_DESCRIPTION_ID/>
-			<ONVAR>1 (&gt;K:AP_MASTER)</ONVAR>
-			<OFFVAR>1 (&gt;K:AP_MASTER)</OFFVAR>
-		</UseTemplate>
-
-		<UseTemplate Name="AH_modern_switch_template">
-			<NODE_ID>SPERRY_Switch_heading_cage</NODE_ID>
-			<ANIM_NAME>SPERRY_Switch_heading_cage</ANIM_NAME>
-			<ANIM_CODE>(L:sperrycomplock,bool)</ANIM_CODE>
-			<ANIM_LENGTH>1</ANIM_LENGTH>
-			<ANIM_LAG>5</ANIM_LAG>
-			<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-			<TOOLTIP_TITLE>'Sperry Heading Cage'</TOOLTIP_TITLE>
-			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-			<TT_DESCRIPTION>'Cage or uncage the heading reference'</TT_DESCRIPTION>
-			<TT_DESCRIPTION_ID/>
-			<ONVAR>1 (&gt;L:sperrycomplock,bool)</ONVAR>
-			<OFFVAR>0 (&gt;L:sperrycomplock,bool)</OFFVAR>
-		</UseTemplate>
-
-		
-
-</Component>
-	<!-- ## gauges  -->
-<Component ID="sperry_gauges">
-	<UseTemplate Name="ASOBO_GT_Anim_Code">
-						<ANIM_NAME>SPERRY_gauge_AP_pitch</ANIM_NAME>
-						<ANIM_CODE>(A:Autopilot pitch hold ref, degrees) 50 + </ANIM_CODE>
-						<ANIM_LENGTH>100</ANIM_LENGTH>
-		 </UseTemplate>
-
-			 <UseTemplate Name="ASOBO_GT_Anim_Code">
-			<ANIM_NAME>SPERRY_gauge_attitude_pitch</ANIM_NAME>
-			<ANIM_CODE>(L:SPERRY_dgcage,bool) 0 == if{ (A:ATTITUDE INDICATOR PITCH DEGREES, degree) 60 + }</ANIM_CODE>
-			<ANIM_LENGTH>120</ANIM_LENGTH>
-		  </UseTemplate>
-
-<UseTemplate Name="ASOBO_GT_Anim_Code">
-			<ANIM_NAME>SPERRY_gauge_attitude_bank</ANIM_NAME>
-			<ANIM_CODE>(L:SPERRY_dgcage,bool) 0 == if{ (A:ATTITUDE INDICATOR BANK DEGREES, degree) dnor }</ANIM_CODE>
-			<ANIM_LENGTH>360</ANIM_LENGTH>
-		  </UseTemplate>
-
-
-<UseTemplate Name="ASOBO_GT_Anim_Code">
-				<ANIM_NAME>SPERRY_gauge_AP_heading</ANIM_NAME>
-				<ANIM_CODE>(L:sperrycomplock,bool) 0 == if{ (A:AUTOPILOT HEADING LOCK DIR, degrees) }</ANIM_CODE>
-				<ANIM_LENGTH>360</ANIM_LENGTH>
-			</UseTemplate>
-
-
-			<UseTemplate Name="ASOBO_GT_Anim_Code">
-				<ANIM_NAME>SPERRY_gauge_dg</ANIM_NAME>
-				<ANIM_CODE>(L:sperrycomplock,bool) 0 == if{ (A:PLANE HEADING DEGREES GYRO, degree) }</ANIM_CODE>
-				<ANIM_LENGTH>360</ANIM_LENGTH>
-			</UseTemplate>
-
-			<UseTemplate Name="ASOBO_GT_Anim_Code">
-				<ANIM_NAME>SPERRY_gauge_attitude_wing</ANIM_NAME>
-				<ANIM_CODE>(L:SPERRY_gauge_attitude_wing,number)</ANIM_CODE>
-				<ANIM_LENGTH>100</ANIM_LENGTH>
-			</UseTemplate>
-
-<!-- ## LoVis Sperry differential suction indication -->
-			<UseTemplate Name="ASOBO_GT_Anim_Code">
-				<ANIM_NAME>SPERRY_gauge_vacuum_needle</ANIM_NAME>
-				<ANIM_CODE>
-					(A:SUCTION PRESSURE, inHg) 0.90 - 0 max
-					(A:GENERAL ENG RPM:1, rpm) (A:GENERAL ENG RPM:2, rpm) max sp0
-					l0 1400 &lt; if{
-						l0 500 &lt; if{
-							l0 0 max 500 / 1.5 *
-						} els{ l0 800 &lt; if{
-							l0 500 - 300 / 1.5 +
-						} els{ l0 1000 &lt; if{
-							l0 800 - 200 / 0.75 * 2.5 +
-						} els{
-							l0 1000 - 400 / 0.75 * 3.25 +
-						} } }
-						min
-					}
-				</ANIM_CODE>
-				<ANIM_LENGTH>8</ANIM_LENGTH>
-			</UseTemplate>
-
-</Component>
-
-	<!-- ## sperry_lights  -->
-	<Component ID="SPERRY_APLIGHT" Node="SPERRY_AP_on">
-		<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-			<EMISSIVE_CODE>(A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 0 &gt; (A:AUTOPILOT MASTER, Bool) and</EMISSIVE_CODE>
 		</UseTemplate>
 	</Component>
-
-	<!-- ## knobs  -->
+	<Component ID="SPERRY_Switch_althold" Node="SPERRY_Switch_althold">
+		<UseTemplate Name="ASOBO_GT_MouseRect">
+			<MOUSEFLAGS>Move</MOUSEFLAGS>
+			<TOOLTIPID>Sperry pitch hold INOP</TOOLTIPID>
+			<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
+			<TOOLTIP_TITLE>'Sperry Pitch Hold - INOP'</TOOLTIP_TITLE>
+			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+			<TT_DESCRIPTION>'Sperry autopilot removed; use the KAP140'</TT_DESCRIPTION>
+			<TT_DESCRIPTION_ID/>
+		</UseTemplate>
+		<UseTemplate Name="ASOBO_GT_Anim_Code">
+			<ANIM_NAME>SPERRY_Switch_althold</ANIM_NAME>
+			<ANIM_CODE>0</ANIM_CODE>
+			<ANIM_LENGTH>1</ANIM_LENGTH>
+		</UseTemplate>
+	</Component>
+	<Component ID="SPERRY_Switch_hdghold" Node="SPERRY_Switch_hdghold">
+		<UseTemplate Name="ASOBO_GT_MouseRect">
+			<MOUSEFLAGS>Move</MOUSEFLAGS>
+			<TOOLTIPID>Sperry heading hold INOP</TOOLTIPID>
+			<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
+			<TOOLTIP_TITLE>'Sperry Heading Hold - INOP'</TOOLTIP_TITLE>
+			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+			<TT_DESCRIPTION>'Sperry autopilot removed; use the KAP140'</TT_DESCRIPTION>
+			<TT_DESCRIPTION_ID/>
+		</UseTemplate>
+		<UseTemplate Name="ASOBO_GT_Anim_Code">
+			<ANIM_NAME>SPERRY_Switch_hdghold</ANIM_NAME>
+			<ANIM_CODE>0</ANIM_CODE>
+			<ANIM_LENGTH>1</ANIM_LENGTH>
+		</UseTemplate>
+	</Component>
+	<Component ID="SPERRY_Switch_AP_master" Node="SPERRY_Switch_AP_master">
+		<UseTemplate Name="ASOBO_GT_MouseRect">
+			<MOUSEFLAGS>Move</MOUSEFLAGS>
+			<TOOLTIPID>Sperry power INOP</TOOLTIPID>
+			<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
+			<TOOLTIP_TITLE>'Sperry Power - INOP'</TOOLTIP_TITLE>
+			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+			<TT_DESCRIPTION>'Sperry autopilot removed; use the KAP140'</TT_DESCRIPTION>
+			<TT_DESCRIPTION_ID/>
+		</UseTemplate>
+		<UseTemplate Name="ASOBO_GT_Anim_Code">
+			<ANIM_NAME>SPERRY_Switch_AP_master</ANIM_NAME>
+			<ANIM_CODE>0</ANIM_CODE>
+			<ANIM_LENGTH>1</ANIM_LENGTH>
+		</UseTemplate>
+	</Component>
+	<Component ID="SPERRY_Switch_heading_cage" Node="SPERRY_Switch_heading_cage">
+		<UseTemplate Name="ASOBO_GT_MouseRect">
+			<MOUSEFLAGS>Move</MOUSEFLAGS>
+			<TOOLTIPID>Sperry heading cage INOP</TOOLTIPID>
+			<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
+			<TOOLTIP_TITLE>'Sperry Heading Cage - INOP'</TOOLTIP_TITLE>
+			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+			<TT_DESCRIPTION>'Sperry autopilot removed; use the KAP140'</TT_DESCRIPTION>
+			<TT_DESCRIPTION_ID/>
+		</UseTemplate>
+		<UseTemplate Name="ASOBO_GT_Anim_Code">
+			<ANIM_NAME>SPERRY_Switch_heading_cage</ANIM_NAME>
+			<ANIM_CODE>0</ANIM_CODE>
+			<ANIM_LENGTH>1</ANIM_LENGTH>
+		</UseTemplate>
+	</Component>
+</Component>
+<Component ID="sperry_gauges">
+	<UseTemplate Name="ASOBO_GT_Anim_Code">
+		<ANIM_NAME>SPERRY_gauge_AP_pitch</ANIM_NAME>
+		<ANIM_CODE>50</ANIM_CODE>
+		<ANIM_LENGTH>100</ANIM_LENGTH>
+	</UseTemplate>
+	<UseTemplate Name="ASOBO_GT_Anim_Code">
+		<ANIM_NAME>SPERRY_gauge_attitude_pitch</ANIM_NAME>
+		<ANIM_CODE>60</ANIM_CODE>
+		<ANIM_LENGTH>120</ANIM_LENGTH>
+	</UseTemplate>
+	<UseTemplate Name="ASOBO_GT_Anim_Code">
+		<ANIM_NAME>SPERRY_gauge_attitude_bank</ANIM_NAME>
+		<ANIM_CODE>0</ANIM_CODE>
+		<ANIM_LENGTH>360</ANIM_LENGTH>
+	</UseTemplate>
+	<UseTemplate Name="ASOBO_GT_Anim_Code">
+		<ANIM_NAME>SPERRY_gauge_AP_heading</ANIM_NAME>
+		<ANIM_CODE>0</ANIM_CODE>
+		<ANIM_LENGTH>360</ANIM_LENGTH>
+	</UseTemplate>
+	<UseTemplate Name="ASOBO_GT_Anim_Code">
+		<ANIM_NAME>SPERRY_gauge_dg</ANIM_NAME>
+		<ANIM_CODE>0</ANIM_CODE>
+		<ANIM_LENGTH>360</ANIM_LENGTH>
+	</UseTemplate>
+	<UseTemplate Name="ASOBO_GT_Anim_Code">
+		<ANIM_NAME>SPERRY_gauge_attitude_wing</ANIM_NAME>
+		<ANIM_CODE>0</ANIM_CODE>
+		<ANIM_LENGTH>100</ANIM_LENGTH>
+	</UseTemplate>
+	<UseTemplate Name="ASOBO_GT_Anim_Code">
+		<ANIM_NAME>SPERRY_gauge_vacuum_needle</ANIM_NAME>
+		<ANIM_CODE>0</ANIM_CODE>
+		<ANIM_LENGTH>8</ANIM_LENGTH>
+	</UseTemplate>
+</Component>
+	<Component ID="SPERRY_APLIGHT" Node="SPERRY_AP_on">
+		<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+			<EMISSIVE_CODE>0</EMISSIVE_CODE>
+		</UseTemplate>
+	</Component>
 <Component ID="Sperry_knobs">
-
-<UseTemplate Name="AH_modern_knob_template">
-				<NODE_ID>SPERRY_knob_desired_heading</NODE_ID>
-				<ANIM_NAME>SPERRY_knob_desired_heading</ANIM_NAME>  
-			 <HIGHLIGHT_NODE_ID>SPERRY_knob_desired_heading</HIGHLIGHT_NODE_ID> 
-		<ANIM_CODE>(A:AUTOPILOT HEADING LOCK DIR, degrees)</ANIM_CODE>        
+	<Component ID="SPERRY_knob_desired_heading" Node="SPERRY_knob_desired_heading">
+		<UseTemplate Name="ASOBO_GT_MouseRect">
+			<MOUSEFLAGS>Move</MOUSEFLAGS>
+			<TOOLTIPID>Sperry heading reference INOP</TOOLTIPID>
 			<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-			<TOOLTIP_TITLE>'Sperry Heading Reference'</TOOLTIP_TITLE>
+			<TOOLTIP_TITLE>'Sperry Heading Reference - INOP'</TOOLTIP_TITLE>
 			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-			<TT_DESCRIPTION>'Adjust the desired heading'</TT_DESCRIPTION>
+			<TT_DESCRIPTION>'Sperry autopilot removed; use the KAP140'</TT_DESCRIPTION>
 			<TT_DESCRIPTION_ID/>
-				<TT_INTERACTION>PRIMARY_DOWN+X_AXIS</TT_INTERACTION>
-				<TT_INTERACTION_LOCKABLE>X_AXIS</TT_INTERACTION_LOCKABLE>
-				<TT_VALUE_IS_DYNAMIC>true</TT_VALUE_IS_DYNAMIC>   
-				<TT_ICON>ROTATE</TT_ICON>
-				<ANIM_LENGTH>360</ANIM_LENGTH>
-			   <ANTICLOCKWISE_CODE>(L:sperrycomplock,bool) 0 == if{ 1 (&gt;K:HEADING_BUG_INC) }</ANTICLOCKWISE_CODE>
-				<CLOCKWISE_CODE>(L:sperrycomplock,bool) 0 == if{ 1 (&gt;K:HEADING_BUG_DEC) }</CLOCKWISE_CODE>
-				<GET_STATE_EXTERNAL>(A:AUTOPILOT HEADING LOCK DIR, degrees)</GET_STATE_EXTERNAL>
-				<FORMAT_VALUE>'%dÂ°' @sprintf</FORMAT_VALUE>
-			</UseTemplate>
-
-<UseTemplate Name="AH_modern_knob_template">
-				<NODE_ID>SPERRY_knob_pitchadjust</NODE_ID>
-				<ANIM_NAME>SPERRY_knob_pitchadjust</ANIM_NAME>  
-			 <HIGHLIGHT_NODE_ID>SPERRY_knob_pitchadjust</HIGHLIGHT_NODE_ID> 
-		<ANIM_CODE>(A:Autopilot pitch hold ref, degrees) 30 +</ANIM_CODE>        
+		</UseTemplate>
+		<UseTemplate Name="ASOBO_GT_Anim_Code">
+			<ANIM_NAME>SPERRY_knob_desired_heading</ANIM_NAME>
+			<ANIM_CODE>0</ANIM_CODE>
+			<ANIM_LENGTH>360</ANIM_LENGTH>
+		</UseTemplate>
+	</Component>
+	<Component ID="SPERRY_knob_pitchadjust" Node="SPERRY_knob_pitchadjust">
+		<UseTemplate Name="ASOBO_GT_MouseRect">
+			<MOUSEFLAGS>Move</MOUSEFLAGS>
+			<TOOLTIPID>Sperry pitch reference INOP</TOOLTIPID>
 			<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-			<TOOLTIP_TITLE>'Sperry Pitch Reference'</TOOLTIP_TITLE>
+			<TOOLTIP_TITLE>'Sperry Pitch Reference - INOP'</TOOLTIP_TITLE>
 			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-			<TT_DESCRIPTION>'Adjust the Sperry pitch reference'</TT_DESCRIPTION>
+			<TT_DESCRIPTION>'Sperry autopilot removed; use the KAP140'</TT_DESCRIPTION>
 			<TT_DESCRIPTION_ID/>
-				<TT_INTERACTION>PRIMARY_DOWN+X_AXIS</TT_INTERACTION>
-				<TT_INTERACTION_LOCKABLE>X_AXIS</TT_INTERACTION_LOCKABLE>
-				<TT_VALUE_IS_DYNAMIC>true</TT_VALUE_IS_DYNAMIC>   
-				<TT_ICON>ROTATE</TT_ICON>
-				<ANIM_LENGTH>60</ANIM_LENGTH>
-				<MIN_VALUE>-30</MIN_VALUE>
-			<MAX_VALUE>30</MAX_VALUE>
-			   <ANTICLOCKWISE_CODE>1 (&gt;K:AP_PITCH_REF_INC_UP)</ANTICLOCKWISE_CODE>
-				<CLOCKWISE_CODE>1 (&gt;K:AP_PITCH_REF_INC_DN)</CLOCKWISE_CODE>
-				<GET_STATE_EXTERNAL>(A:Autopilot pitch hold ref, degrees) </GET_STATE_EXTERNAL>
-				<FORMAT_VALUE>'%dÂ°' @sprintf</FORMAT_VALUE>
-			</UseTemplate>
-
-
-
-<UseTemplate Name="AH_modern_knob_template">
-				<NODE_ID>SPERRY_knob_attitude_wing</NODE_ID>
-				<ANIM_NAME>SPERRY_knob_attitude_wing</ANIM_NAME>             
+		</UseTemplate>
+		<UseTemplate Name="ASOBO_GT_Anim_Code">
+			<ANIM_NAME>SPERRY_knob_pitchadjust</ANIM_NAME>
+			<ANIM_CODE>30</ANIM_CODE>
+			<ANIM_LENGTH>60</ANIM_LENGTH>
+		</UseTemplate>
+	</Component>
+	<Component ID="SPERRY_knob_attitude_wing" Node="SPERRY_knob_attitude_wing">
+		<UseTemplate Name="ASOBO_GT_MouseRect">
+			<MOUSEFLAGS>Move</MOUSEFLAGS>
+			<TOOLTIPID>Sperry wing reference INOP</TOOLTIPID>
 			<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-			<TOOLTIP_TITLE>'Sperry Wing Reference'</TOOLTIP_TITLE>
+			<TOOLTIP_TITLE>'Sperry Wing Reference - INOP'</TOOLTIP_TITLE>
 			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-			<TT_DESCRIPTION>'Adjust the wing reference'</TT_DESCRIPTION>
+			<TT_DESCRIPTION>'Sperry autopilot removed; use the KAP140'</TT_DESCRIPTION>
 			<TT_DESCRIPTION_ID/>
-				<TT_INTERACTION>PRIMARY_DOWN+X_AXIS</TT_INTERACTION>
-				<TT_INTERACTION_LOCKABLE>X_AXIS</TT_INTERACTION_LOCKABLE>
-				<TT_VALUE_IS_DYNAMIC>true</TT_VALUE_IS_DYNAMIC>   
-				<TT_ICON>ROTATE</TT_ICON>
-				<ANIM_LENGTH>100</ANIM_LENGTH>
-				<MIN_VALUE>0</MIN_VALUE>
-			<MAX_VALUE>100</MAX_VALUE>
-				<ANIM_CODE>(L:SPERRY_knob_attitude_wing, number)</ANIM_CODE>
-				<HIGHLIGHT_NODE_ID>SPERRY_knob_attitude_wing</HIGHLIGHT_NODE_ID>
-				<CLOCKWISE_CODE>
-					(L:SPERRY_knob_attitude_wing, number) 2 + 100 min (&gt;L:SPERRY_knob_attitude_wing, number)
-					(L:SPERRY_gauge_attitude_wing, number) 2 + 100 min (&gt;L:SPERRY_gauge_attitude_wing, number)
-				</CLOCKWISE_CODE>
-				<ANTICLOCKWISE_CODE>
-					(L:SPERRY_knob_attitude_wing, number) 2 - 0 max (&gt;L:SPERRY_knob_attitude_wing, number)
-					(L:SPERRY_gauge_attitude_wing, number) 2 - 0 max (&gt;L:SPERRY_gauge_attitude_wing, number)                   
-				</ANTICLOCKWISE_CODE>
-				<!--<SET_STATE_EXTERNAL>(&gt;L:SPERRY_knob_attitude_wing, number)</SET_STATE_EXTERNAL> -->
-				<GET_STATE_EXTERNAL>(L:SPERRY_knob_attitude_wing, number)</GET_STATE_EXTERNAL>
-		<FORMAT_VALUE>'%d%%' @sprintf</FORMAT_VALUE>
-			</UseTemplate>
-
-
+		</UseTemplate>
+		<UseTemplate Name="ASOBO_GT_Anim_Code">
+			<ANIM_NAME>SPERRY_knob_attitude_wing</ANIM_NAME>
+			<ANIM_CODE>0</ANIM_CODE>
+			<ANIM_LENGTH>100</ANIM_LENGTH>
+		</UseTemplate>
+	</Component>
 </Component>
 </Component>
 
@@ -648,6 +604,16 @@
         <VISIBILITY_CODE>
             (A:CIRCUIT ON:'Avionics_1'_n, Bool)
             (A:Radio Height, feet) (A:DECISION HEIGHT, feet) &lt; and
+            if{ 0 } els{ 1 }
+        </VISIBILITY_CODE>
+    </UseTemplate>
+</Component>
+
+<Component ID="lowaltvisON" Node="lowaltvisON">
+    <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>
+            (A:CIRCUIT ON:'Avionics_1'_n, Bool)
+            (A:Radio Height, feet) (A:DECISION HEIGHT, feet) &lt; and
             if{ 1 } els{ 0 }
         </VISIBILITY_CODE>
     </UseTemplate>
@@ -657,10 +623,10 @@
     <UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
         <EMISSIVE_CODE>
             (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 6 &gt; if{
-                (L:Lovis_Fire_Eng1, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+                (L:Lovis_Fire_Eng1, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                     (E:SIMULATION TIME, seconds) 0.5 % 0.25 &lt;
                 } els{
-                    (A:ENG OIL PRESSURE:1, psi) 65 &lt; (A:ENG OIL PRESSURE:1, psi) 105 &gt; or
+                    (A:ENG OIL PRESSURE:1, psi) 50 &lt;
                 }
             } els{ 0 }
         </EMISSIVE_CODE>
@@ -671,10 +637,10 @@
     <UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
         <EMISSIVE_CODE>
             (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 6 &gt; if{
-                (L:Lovis_Fire_Eng2, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+                (L:Lovis_Fire_Eng2, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                     (E:SIMULATION TIME, seconds) 0.5 % 0.25 &lt;
                 } els{
-                    (A:ENG OIL PRESSURE:2, psi) 65 &lt; (A:ENG OIL PRESSURE:2, psi) 105 &gt; or
+                    (A:ENG OIL PRESSURE:2, psi) 50 &lt;
                 }
             } els{ 0 }
         </EMISSIVE_CODE>
@@ -685,10 +651,10 @@
     <ANIM_NAME>light_annunciator_oil_pressure0</ANIM_NAME>
     <ANIM_CODE>
         (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 6 &gt; if{
-            (L:Lovis_Fire_Eng1, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+            (L:Lovis_Fire_Eng1, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                 (E:SIMULATION TIME, seconds) 0.5 % 0.25 &lt;
             } els{
-                (A:ENG OIL PRESSURE:1, psi) 20.3 &lt;
+                (A:ENG OIL PRESSURE:1, psi) 50 &lt;
             }
         } els{ 0 }
     </ANIM_CODE>
@@ -699,10 +665,10 @@
     <ANIM_NAME>light_annunciator_oil_pressure1</ANIM_NAME>
     <ANIM_CODE>
         (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 6 &gt; if{
-            (L:Lovis_Fire_Eng2, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+            (L:Lovis_Fire_Eng2, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                 (E:SIMULATION TIME, seconds) 0.5 % 0.25 &lt;
             } els{
-                (A:ENG OIL PRESSURE:2, psi) 20.3 &lt;
+                (A:ENG OIL PRESSURE:2, psi) 50 &lt;
             }
         } els{ 0 }
     </ANIM_CODE>
@@ -801,7 +767,7 @@
 			<PART_ID>gearselectorhub</PART_ID>
 		</UseTemplate>
 	  <UseTemplate Name="ASOBO_GT_Visibility_Code">
-		  <VISIBILITY_CODE>(L:SWITCH_gearlever_hider,bool)</VISIBILITY_CODE>
+		  <VISIBILITY_CODE>1</VISIBILITY_CODE>
 		  </UseTemplate>
 </Component>
 
@@ -810,7 +776,7 @@
 			<PART_ID>Gearselectordummy</PART_ID>
 		</UseTemplate>
 <UseTemplate Name="ASOBO_GT_Visibility_Code">
-		  <VISIBILITY_CODE>(L:SWITCH_gearlever_hider,bool) !</VISIBILITY_CODE>
+		  <VISIBILITY_CODE>0</VISIBILITY_CODE>
 		  </UseTemplate>
 </Component>
 
@@ -863,7 +829,7 @@
 </Component>
 	  
 				<Component ID="LANDING_GEAR_Lever_Gear">
-					<UseTemplate Name="ASOBO_LANDING_GEAR_Lever_Gear_Template"/>
+					<UseTemplate Name="Lovis_Landing_Gear_Selector"/>
 				</Component>
 
     	<Component ID="ENGINE_Throttle_Levers">
@@ -1013,7 +979,7 @@
 			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
 			<TT_DESCRIPTION>'Operate the right propeller feather button'</TT_DESCRIPTION>
 			<TT_DESCRIPTION_ID/>
-			<ONVAR>1 (&gt;L:DC3_propfeather2,bool) (L:Lovis_Eng2_Oil_Gal, number) 10.0 &gt;= (L:Lovis_FailureEffects_Disabled, bool) or if{ 0 (&gt;K:PROP_PITCH2_SET) }</ONVAR>
+			<ONVAR>1 (&gt;L:DC3_propfeather2,bool) (L:Lovis_Eng2_Oil_Gal, number) 10.0 &gt;= (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or or if{ 0 (&gt;K:PROP_PITCH2_SET) }</ONVAR>
 			<OFFVAR>0 (&gt;L:DC3_propfeather2,bool) 16383  (&gt;K:PROP_PITCH2_SET)</OFFVAR>
 		</UseTemplate>
   
@@ -1028,7 +994,7 @@
 			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
 			<TT_DESCRIPTION>'Operate the left propeller feather button'</TT_DESCRIPTION>
 			<TT_DESCRIPTION_ID/>
-			<ONVAR>1 (&gt;L:DC3_propfeather1,bool) (L:Lovis_Eng1_Oil_Gal, number) 10.0 &gt;= (L:Lovis_FailureEffects_Disabled, bool) or if{ 0 (&gt;K:PROP_PITCH1_SET) }</ONVAR>
+			<ONVAR>1 (&gt;L:DC3_propfeather1,bool) (L:Lovis_Eng1_Oil_Gal, number) 10.0 &gt;= (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or or if{ 0 (&gt;K:PROP_PITCH1_SET) }</ONVAR>
 			<OFFVAR>0 (&gt;L:DC3_propfeather1,bool) 16383  (&gt;K:PROP_PITCH1_SET)</OFFVAR>
 		</UseTemplate>
 
@@ -1211,7 +1177,7 @@
 			  <UseTemplate Name="ASOBO_GT_Anim_Code">
 			<ANIM_NAME>GAUGE_ndl_SUCTION</ANIM_NAME>
 			<PART_ID>GAUGE_ndl_SUCTION</PART_ID>
-			<ANIM_CODE>(L:APhydroValve, bool) (L:Duckworks_Switch_AP_Emergency_Position, bool) and if{ (A:SUCTION PRESSURE,inHg) 10 * } els{ 0 }</ANIM_CODE>
+			<ANIM_CODE>(L:APhydroValve, bool) 0 == (L:HydPumpSelectorHandle,bool) &amp;&amp; if{ (A:Suction Pressure,inHg) 10 * } els{ 0 }</ANIM_CODE>
 			<ANIM_LENGTH>80</ANIM_LENGTH>
 			<ANIM_LAG>5</ANIM_LAG>
 		  </UseTemplate>
@@ -1422,12 +1388,7 @@
 		<UseTemplate Name="ASOBO_DEICE_Switch_Pitot_Template">
 		</UseTemplate>
 
-				<UseTemplate Name="ASOBO_DEICE_Switch_Airframe_Template">
-					<NODE_ID>DEICE_Switch_Airframe</NODE_ID>
-					<ANIM_NAME>DEICE_Switch_Airframe</ANIM_NAME>
-					<SWITCH_TYPE>ON_OFF</SWITCH_TYPE>
-					<INTERACTION_TYPE>SWITCH</INTERACTION_TYPE>
-				</UseTemplate>
+				<!-- LoVis: DEICE_Switch_Airframe is Pitot Heater AFT (LovisDC3\Deice.xml). -->
 
 
 
@@ -1512,22 +1473,23 @@
 
 <Component ID="Hydraulic_panel_custom">
 
-<UseTemplate Name="AH_modern_switch_template">
-			<NODE_ID>APhydroValve</NODE_ID>
-			<ANIM_NAME>APhydroValve_anim</ANIM_NAME>
-			<ANIM_CODE>(L:APhydroValve, bool)</ANIM_CODE>
-			<ANIM_LENGTH>1</ANIM_LENGTH>
-			<ANIM_LAG>5</ANIM_LAG>
-			<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-			<TOOLTIP_TITLE>'Emergency Autopilot Valve'</TOOLTIP_TITLE>
-			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-			<TT_DESCRIPTION>'Control emergency hydraulic supply to the autopilot'</TT_DESCRIPTION>
-			<TT_DESCRIPTION_ID/>
-			<TTVALON>COCKPIT.TOOLTIPS.ENABLED.ON</TTVALON>
-			<TTVALOFF>COCKPIT.TOOLTIPS.ENABLED.OFF</TTVALOFF>
-			<ONVAR>1 (&gt;L:APhydroValve, bool)</ONVAR>
-			<OFFVAR>0 (&gt;L:APhydroValve, bool)</OFFVAR>
-		</UseTemplate>
+<!-- Retrofit: Sperry hydraulic autopilot removed; AP valve fixed closed and placarded INOP. -->
+		<Component ID="APhydroValve" Node="APhydroValve">
+			<UseTemplate Name="ASOBO_GT_MouseRect">
+				<MOUSEFLAGS>Move</MOUSEFLAGS>
+				<TOOLTIPID>Autopilot valve INOP</TOOLTIPID>
+				<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
+				<TOOLTIP_TITLE>'Autopilot Valve - INOP'</TOOLTIP_TITLE>
+				<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+				<TT_DESCRIPTION>'Sperry autopilot removed; valve capped closed'</TT_DESCRIPTION>
+				<TT_DESCRIPTION_ID/>
+			</UseTemplate>
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>APhydroValve_anim</ANIM_NAME>
+				<ANIM_LENGTH>1</ANIM_LENGTH>
+				<ANIM_CODE>0</ANIM_CODE>
+			</UseTemplate>
+		</Component>
 
 	<Component ID="flap_hackjeebs" Node="FlapHandlea">
 		<UseTemplate Name="ASOBO_GT_Part_ID">
@@ -2026,7 +1988,7 @@
                 <HIGHLIGHT_NODE_ID>DC3_nonAP_heading</HIGHLIGHT_NODE_ID>
                 <ANIM_CODE>(A:AUTOPILOT HEADING LOCK DIR, degrees)</ANIM_CODE>
                 <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-                <TOOLTIP_TITLE>'Sperry Heading Reference'</TOOLTIP_TITLE>
+                <TOOLTIP_TITLE>'Heading Bug'</TOOLTIP_TITLE>
                 <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
                 <TT_DESCRIPTION>'Adjust the desired heading'</TT_DESCRIPTION>
                 <TT_DESCRIPTION_ID/>
@@ -2051,6 +2013,9 @@
                         29 (&gt;K:ELECTRICAL_CIRCUIT_TOGGLE)
                         30 (&gt;K:ELECTRICAL_CIRCUIT_TOGGLE)
                     }
+                    (A:CIRCUIT ON:'Avionics_1'_n, Bool) (A:CIRCUIT ON:43, Bool) != if{
+                        43 (&gt;K:ELECTRICAL_CIRCUIT_TOGGLE)
+                    }
                 </Update>
             <!-- Yokehider clickspots -->
             <UseTemplate Name="Duckworks_Yoke_Hide_Template">
@@ -2064,19 +2029,19 @@
             <!--Landing gear lights -->
             <UseTemplate Name="Duckworks_Visibility_Code_Template">
                 <NODE_ID>gear_green_off</NODE_ID>
-                <VISIBILITY_CODE>(A:GEAR LEFT POSITION,percent) 100 != (A:GEAR RIGHT POSITION,percent) 100 != or (L:powercheck, bool) 0 == or</VISIBILITY_CODE>
+                <VISIBILITY_CODE>(A:GEAR LEFT POSITION,percent) 100 != (A:GEAR RIGHT POSITION,percent) 100 != or (L:Lovis_GearSelector, number) 1 != or (L:powercheck, bool) 0 == or</VISIBILITY_CODE>
             </UseTemplate>
             <UseTemplate Name="Duckworks_Visibility_Code_Template">
                 <NODE_ID>gear_green_on</NODE_ID>
-                <VISIBILITY_CODE>(A:GEAR LEFT POSITION,percent) 100 == (A:GEAR RIGHT POSITION,percent) 100 == and (L:powercheck, bool) 1 == and</VISIBILITY_CODE>
+                <VISIBILITY_CODE>(A:GEAR LEFT POSITION,percent) 100 == (A:GEAR RIGHT POSITION,percent) 100 == and (L:Lovis_GearSelector, number) 1 == and (L:powercheck, bool) 1 == and</VISIBILITY_CODE>
             </UseTemplate>
             <UseTemplate Name="Duckworks_Visibility_Code_Template">
                 <NODE_ID>gear_red_on</NODE_ID>
-                <VISIBILITY_CODE>(A:GEAR LEFT POSITION,percent) 100 != (A:GEAR RIGHT POSITION,percent) 100 != or (L:powercheck, bool) 1 == and</VISIBILITY_CODE>
+                <VISIBILITY_CODE>(A:GEAR LEFT POSITION,percent) 100 != (A:GEAR RIGHT POSITION,percent) 100 != or (A:GEAR LEFT POSITION,percent) 0 != (A:GEAR RIGHT POSITION,percent) 0 != or and (L:Lovis_GearSelector, number) 1 != or (L:powercheck, bool) 1 == and</VISIBILITY_CODE>
             </UseTemplate>
             <UseTemplate Name="Duckworks_Visibility_Code_Template">
                 <NODE_ID>gear_red_off</NODE_ID>
-                <VISIBILITY_CODE>(A:GEAR LEFT POSITION,percent) 100 == (A:GEAR RIGHT POSITION,percent) 100 == and (L:powercheck, bool) 0 == or</VISIBILITY_CODE>
+                <VISIBILITY_CODE>(A:GEAR LEFT POSITION,percent) 100 != (A:GEAR RIGHT POSITION,percent) 100 != or (A:GEAR LEFT POSITION,percent) 0 != (A:GEAR RIGHT POSITION,percent) 0 != or and (L:Lovis_GearSelector, number) 1 != or 0 == (L:powercheck, bool) 0 == or</VISIBILITY_CODE>
             </UseTemplate>
             <!-- Starter switches --> 
             <UseTemplate Name="Duckworks_Switch_Starter_Energize_Template">
@@ -2374,12 +2339,13 @@
             <!-- AP / GNS emissive -->
             <UseTemplate Name="ASOBO_KAP140_Template">
                 <POTENTIOMETER>1</POTENTIOMETER>
-                <CIRCUIT>29</CIRCUIT>
+                <CIRCUIT>43</CIRCUIT>
+                <FAILURE>(A:CIRCUIT ON:43, Bool)</FAILURE>
                 <ID>1</ID>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AS140_Screen_1</NODE_ID>
-                <EMISSIVE_CODE>(A:CIRCUIT ON:'Avionics_1'_n, Bool) (L:Lovis_Bus_Brightness_Factor, number) *</EMISSIVE_CODE>
+                <EMISSIVE_CODE>(A:CIRCUIT ON:43, Bool)</EMISSIVE_CODE>
             </UseTemplate>
             <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
                 <NODE_ID>AUTOPILOT_Frame_1</NODE_ID>
@@ -2582,22 +2548,23 @@
                 <TOOLTIP_TITLE>'Compass Light'</TOOLTIP_TITLE>
                 <TOOLTIPID>Compass light</TOOLTIPID>
             </UseTemplate>
-            <!-- Sperry Illumination -->
-            <UseTemplate Name="ASOBO_LIGHTING_Knob_Potentiometer_Template">
-                <NODE_ID>SPERRY_switch_lights</NODE_ID>
-                <ANIM_NAME>SPERRY_switch_lights</ANIM_NAME>                
-                <POTENTIOMETER>3</POTENTIOMETER>
-                <INTERACTION_TYPE>KNOB</INTERACTION_TYPE>
-                <LIGHT_TYPE>PANEL</LIGHT_TYPE>
-                <SIMVAR_INDEX>0</SIMVAR_INDEX>
-                <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-                <TOOLTIP_TITLE>'Sperry Lighting'</TOOLTIP_TITLE>
-                <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-                <TT_DESCRIPTION>'Adjust Sperry lighting'</TT_DESCRIPTION>
-                <TT_DESCRIPTION_ID/>
-                <WWISE_EVENT>autopilot_heading_knob</WWISE_EVENT>
-                <COUNT>20</COUNT>
-            </UseTemplate>
+            <!-- Sperry Illumination: unit removed; knob fixed OFF and placarded INOP. -->
+            <Component ID="SPERRY_switch_lights" Node="SPERRY_switch_lights">
+                <UseTemplate Name="ASOBO_GT_MouseRect">
+                    <MOUSEFLAGS>Move</MOUSEFLAGS>
+                    <TOOLTIPID>Sperry lighting INOP</TOOLTIPID>
+                    <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
+                    <TOOLTIP_TITLE>'Sperry Lighting - INOP'</TOOLTIP_TITLE>
+                    <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+                    <TT_DESCRIPTION>'Sperry autopilot removed'</TT_DESCRIPTION>
+                    <TT_DESCRIPTION_ID/>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_GT_Anim_Code">
+                    <ANIM_NAME>SPERRY_switch_lights</ANIM_NAME>
+                    <ANIM_CODE>0</ANIM_CODE>
+                    <ANIM_LENGTH>100</ANIM_LENGTH>
+                </UseTemplate>
+            </Component>
             <!-- Cockpit / Pedestal Light -->
             <UseTemplate Name="ASOBO_LIGHTING_Switch_Light_Cabin_Template">
                 <NODE_ID>DEICE_Switch_Engine</NODE_ID>
@@ -2722,7 +2689,7 @@
                     (A:GENERAL ENG FUEL PUMP SWITCH:1,bool) if{ 1 (&gt;K:TOGGLE_ELECT_FUEL_PUMP1) }
                     (A:GENERAL ENG FUEL PUMP SWITCH:2,bool) if{ 1 (&gt;K:TOGGLE_ELECT_FUEL_PUMP2) }					
 
-					1 (&gt;K:PITOT_HEAT_OFF)
+					1 (&gt;K:PITOT_HEAT_OFF) 0 (&gt;L:Lovis_Pitot_Heat_Aft, bool)
                     0 (&gt;K:MAGNETO1_SET)
                     0 (&gt;K:MAGNETO2_SET)
                     0 (&gt;L:collins_com2_power, bool)
@@ -3035,55 +3002,29 @@
             </UseTemplate>
 
 			<!-- AUTOPILOT -->
+            <!-- Retrofit: Sperry isolation lever fixed OFF and placarded INOP. The electronic KAP140
+                 depends only on its own circuit, AP button and yoke disconnect. -->
             <Component ID="AutoPilotMaster" Node="AutoPilotMaster">
                 <UseTemplate Name="ASOBO_GT_MouseRect">
-                    <DRAG_SCALAR>0.007</DRAG_SCALAR>
-                    <MOUSEFLAGS>LeftSingle</MOUSEFLAGS>
-                    <CURSOR>Hand</CURSOR>
-                    <CALLBACKCODE_DEFAULT_IM>(M:Event) 'LeftSingle' scmp 0 == if{ (L:Duckworks_Switch_AP_Emergency_Position, bool) ! (&gt;L:Duckworks_Switch_AP_Emergency_Position, bool) }</CALLBACKCODE_DEFAULT_IM>
-                    <TOOLTIPID>Emergency autopilot power</TOOLTIPID>
+                    <MOUSEFLAGS>Move</MOUSEFLAGS>
+                    <TOOLTIPID>Sperry autopilot isolation INOP</TOOLTIPID>
                     <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-                    <TOOLTIP_TITLE>'Emergency Autopilot Power'</TOOLTIP_TITLE>
+                    <TOOLTIP_TITLE>'Sperry Autopilot - INOP'</TOOLTIP_TITLE>
                     <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-                    <TT_DESCRIPTION>'Control emergency autopilot power'</TT_DESCRIPTION>
+                    <TT_DESCRIPTION>'Sperry autopilot removed; use the KAP140'</TT_DESCRIPTION>
                     <TT_DESCRIPTION_ID/>
                 </UseTemplate>
                 <UseTemplate Name="ASOBO_GT_Anim_Code">
                     <ANIM_NAME>AutoPilotMaster_anim</ANIM_NAME>
                     <ANIM_LENGTH>1</ANIM_LENGTH>
-                    <ANIM_LAG>5</ANIM_LAG>
-                    <ANIM_CODE>(L:Duckworks_Switch_AP_Emergency_Position, bool) if{ 1 } els{ 0 }</ANIM_CODE>
+                    <ANIM_CODE>0</ANIM_CODE>
                 </UseTemplate>
-                <UseTemplate Name="ASOBO_GT_AnimTriggers_SoundEvent">
-                    <ANIM_NAME>AutoPilotMaster_anim</ANIM_NAME>
-                    <WWISE_EVENT>magneto_switch</WWISE_EVENT>
+                <UseTemplate Name="ASOBO_GT_Anim_Code">
+                    <ANIM_NAME>AutoPilotMaster</ANIM_NAME>
+                    <ANIM_LENGTH>1</ANIM_LENGTH>
+                    <ANIM_CODE>0</ANIM_CODE>
                 </UseTemplate>
             </Component>
-
-            <UseTemplate Name="AH_modern_switch_template">
-                <NODE_ID>AutoPilotMaster</NODE_ID>
-                <ANIM_NAME>AutoPilotMaster</ANIM_NAME>
-                <ANIM_CODE>(L:Duckworks_Switch_AP_Emergency_Position, bool)</ANIM_CODE>
-                <ANIM_LENGTH>1</ANIM_LENGTH>
-                <ANIM_LAG>5</ANIM_LAG>
-                <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-                <TOOLTIP_TITLE>'Emergency Autopilot Power'</TOOLTIP_TITLE>
-                <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-                <TT_DESCRIPTION>'Control emergency autopilot power'</TT_DESCRIPTION>
-                <TT_DESCRIPTION_ID/>
-                <ONVAR>1 (&gt;L:Duckworks_Switch_AP_Emergency_Position, bool)</ONVAR>
-                <OFFVAR>0 (&gt;L:Duckworks_Switch_AP_Emergency_Position, bool)</OFFVAR>
-            </UseTemplate>
-            <Update Frequency="5">
-                    (L:HydPumpSelectorHandle, bool) 0 == (A:AUTOPILOT MASTER, bool) and
-                    (L:Duckworks_Switch_AP_Emergency_Position, bool) 0 == (A:AUTOPILOT MASTER, bool) and or
-                    (L:APhydroValve, bool) 0 == (A:AUTOPILOT MASTER, bool) and or
-                    (L:Lovis_Hyd_System_Pressure_Psi, number) 650 &lt; (A:AUTOPILOT MASTER, bool) and or
-                    (A:GENERAL ENG RPM:1, rpm) (A:GENERAL ENG RPM:2, rpm) max 600 &lt;= (A:AUTOPILOT MASTER, bool) and or
-                    (L:Lovis_Hyd_Effective_Reservoir_Pct, number) 30 &lt;= (A:AUTOPILOT MASTER, bool) and or if{
-                        1 (&gt;K:AP_MASTER)
-                    }
-                </Update>
 
             <!-- COWL FLAP DRAG -->
             <UseTemplate Name="Duckworks_Cowl_Flap_Drag_Template">
@@ -3138,12 +3079,38 @@
             </UseTemplate>
 
             <!--HYDRAULIC PUMP SELECTOR -->
-            <UseTemplate Name="Duckworks_Hydraulic_Pump_Template">
-                <NODE_ID>HydPumpSelectorHandle</NODE_ID>                
-                <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-                <TOOLTIP_TITLE>'Hydraulic Pump Selector'</TOOLTIP_TITLE>
-                <TOOLTIPID>Hydraulic pump selector</TOOLTIPID>
-            </UseTemplate>
+            <!-- Retrofit: Sperry gyro-pilot selector fixed aft (HYDRAULIC) and placarded INOP. -->
+            <Component ID="HydPumpSelectorHandle" Node="HydPumpSelectorHandle">
+                <UseTemplate Name="ASOBO_GT_MouseRect">
+                    <MOUSEFLAGS>Move</MOUSEFLAGS>
+                    <TOOLTIPID>Gyro pilot selector INOP</TOOLTIPID>
+                    <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
+                    <TOOLTIP_TITLE>'Gyro Pilot Selector - INOP'</TOOLTIP_TITLE>
+                    <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+                    <TT_DESCRIPTION>'Sperry autopilot removed; selector secured aft'</TT_DESCRIPTION>
+                    <TT_DESCRIPTION_ID/>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_GT_Anim_Code">
+                    <ANIM_NAME>HydPumpSelectorHandle_anim</ANIM_NAME>
+                    <ANIM_CODE>0</ANIM_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_GT_Anim_Code">
+                    <ANIM_NAME>pumpselectorhub_anim</ANIM_NAME>
+                    <ANIM_CODE>0</ANIM_CODE>
+                </UseTemplate>
+                <UseTemplate Name="ASOBO_GT_Update">
+                    <FREQUENCY>1</FREQUENCY>
+                    <UPDATE_CODE>
+                        0 (&gt;L:HydPumpSelectorHandle, bool)
+                        0 (&gt;L:APhydroValve, bool)
+                        0 (&gt;L:Duckworks_Switch_AP_Emergency_Position, bool)
+                        0 (&gt;L:SPERRY_dgcage, bool)
+                        0 (&gt;L:sperrycomplock, bool)
+                        0 (&gt;L:Lovis_Base_Pot3, number)
+                        (A:LIGHT POTENTIOMETER:3, percent) 0 &gt; if{ 0 (&gt;K:LIGHT_POTENTIOMETER_3_SET) }
+                    </UPDATE_CODE>
+                </UseTemplate>
+            </Component>
 
             <!-- GPS BRIGHTNESS -->
             <UseTemplate Name="Duckworks_Lvar_Toggle_Template">
@@ -3185,7 +3152,7 @@
                     } els{
                     (A:GENERAL ENG MASTER ALTERNATOR:1, bool) (A:ELECTRICAL GENERATOR SWITCH:'LH_Alternator'_n, bool) and
                     (A:GENERAL ENG RPM:1, rpm) 0 &gt; and (A:ELECTRICAL GENERATOR VOLTAGE:'LH_Alternator'_n, volts) 0 &gt; and
-                    (A:LINE CONNECTION ON:'LH_Alternator_Line'_n, bool) and (L:Lovis_Gen1_Relay_Tripped, bool) ! and (L:Lovis_Fail_Gen1, bool) ! (L:Lovis_FailureEffects_Disabled, bool) or and
+                    (A:LINE CONNECTION ON:'LH_Alternator_Line'_n, bool) and (L:Lovis_Gen1_Relay_Tripped, bool) (L:Lovis_FailureEffects_Disabled, bool) ! (L:Lovis_FaultEffects_Electrical_Enabled, bool) and and ! and (L:Lovis_Fail_Gen1, bool) ! (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Electrical_Enabled, bool) ! or or and
                     (L:Lovis_Persistence_Ready, number) 2 == if{ (L:1:Lovis_Gen1_CutIn_Latched, bool) and }
                     if{ (A:ELECTRICAL GENERATOR AMPS:'LH_Alternator'_n, amperes) 0 max 80 min } els{ 0 }
                     } 80 +
@@ -3203,7 +3170,7 @@
                     } els{
                     (A:GENERAL ENG MASTER ALTERNATOR:2, bool) (A:ELECTRICAL GENERATOR SWITCH:'RH_Alternator'_n, bool) and
                     (A:GENERAL ENG RPM:2, rpm) 0 &gt; and (A:ELECTRICAL GENERATOR VOLTAGE:'RH_Alternator'_n, volts) 0 &gt; and
-                    (A:LINE CONNECTION ON:'RH_Alternator_Line'_n, bool) and (L:Lovis_Gen2_Relay_Tripped, bool) ! and (L:Lovis_Fail_Gen2, bool) ! (L:Lovis_FailureEffects_Disabled, bool) or and
+                    (A:LINE CONNECTION ON:'RH_Alternator_Line'_n, bool) and (L:Lovis_Gen2_Relay_Tripped, bool) (L:Lovis_FailureEffects_Disabled, bool) ! (L:Lovis_FaultEffects_Electrical_Enabled, bool) and and ! and (L:Lovis_Fail_Gen2, bool) ! (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Electrical_Enabled, bool) ! or or and
                     (L:Lovis_Persistence_Ready, number) 2 == if{ (L:1:Lovis_Gen2_CutIn_Latched, bool) and }
                     if{ (A:ELECTRICAL GENERATOR AMPS:'RH_Alternator'_n, amperes) 0 max 80 min } els{ 0 }
                     } 80 +
@@ -3218,25 +3185,19 @@
             <!-- Relief-Valve Bypass Overheating Monitor ("Splitting the Valves" Neutral Discipline) -->
             <Update Frequency="10"> 0 </Update>
 
-            <!-- AP oil pressure: the needle's 200 frames cover about 71.5 degrees, not the full dial. -->
+            <!-- Front panel: original Duckworks indication. With the selector secured aft this is
+                 main-system pressure on the side-gauge scale (psi / 10). -->
             <UseTemplate Name="AH_GT_Part_Anim">
                 <ANIM_NAME>GAUGE_ndl_eng1_HydPress</ANIM_NAME>
                 <ANIM_CODE>
-                    (L:APhydroValve, bool) if{
-                        (A:GENERAL ENG RPM:1, rpm) (A:GENERAL ENG RPM:2, rpm) max s0
-                        l0 600 &gt; (L:Lovis_Hyd_Effective_Reservoir_Pct, number) 30 &gt; and if{
-                            (L:Duckworks_Switch_AP_Emergency_Position, bool) if{
-                                75
-                            } els{
-                                60
-                            }
-                            (A:GEAR LEFT POSITION, percent) 1 &gt; (A:GEAR LEFT POSITION, percent) 99 &lt; and if{ 15 - }
-                            1.6783 * 0 max 200 min
-                        } els{ 0 }
-                    } els{ 0 }
+                    (A:General eng combustion:1,bool) 0 != (L:HydPumpSelectorHandle,bool) 1 ==  and if{
+                        (L:totalhydraulicpress,number) 75 +
+                    } els{
+                        (L:hydpumpcount, number) 10 * 1.25 *
+                    }
                 </ANIM_CODE>
                 <ANIM_LENGTH>200</ANIM_LENGTH>
-                <ANIM_LAG>10</ANIM_LAG>
+                <ANIM_LAG>5</ANIM_LAG>
             </UseTemplate>
 
             <!-- Side Panel: shared main-system and landing-gear indication -->
@@ -3251,6 +3212,15 @@
 
         </Component>
 
+        <Component ID="Lovis_Landing_Gear_Pressure_Gauge" Node="GAUGE_ndl_total_HydPress">
+            <UseTemplate Name="AH_GT_Part_Anim">
+                <ANIM_NAME>Lovis_Gear_HydPress</ANIM_NAME>
+                <ANIM_CODE>(L:Lovis_Hyd_GearDownLine_Psi, number) 10 /</ANIM_CODE>
+                <ANIM_LENGTH>200</ANIM_LENGTH>
+                <ANIM_LAG>10</ANIM_LAG>
+            </UseTemplate>
+        </Component>
+
         <!-- ## LoVis Electrical Resistance-Bulb Temperature Gauge Power Overrides -->
         <Component ID="Lovis_Temp_Gauge_Power_Overrides">
             <!-- Left Cylinder Head Temperature: powered native indication and fire cue -->
@@ -3258,7 +3228,7 @@
                 <ANIM_NAME>GAUGE_ndl_cyltemp</ANIM_NAME>
                 <ANIM_CODE>
                     (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 15.5 &gt; if{
-                        (L:Lovis_Fire_Eng1, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+                        (L:Lovis_Fire_Eng1, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                             (E:SIMULATION TIME, seconds) 0.25 % 0.125 &lt; if{ 400 } els{ 365 }
                         } els{
                             (A:ENG CYLINDER HEAD TEMPERATURE:1, celsius)
@@ -3274,7 +3244,7 @@
                 <ANIM_NAME>GAUGE_ndl_cyltemp2</ANIM_NAME>
                 <ANIM_CODE>
                     (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 15.5 &gt; if{
-                        (L:Lovis_Fire_Eng2, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+                        (L:Lovis_Fire_Eng2, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                             (E:SIMULATION TIME, seconds) 0.25 % 0.125 &lt; if{ 400 } els{ 365 }
                         } els{
                             (A:ENG CYLINDER HEAD TEMPERATURE:2, celsius)
@@ -3292,7 +3262,7 @@
             <UseTemplate Name="AH_GT_Part_Anim">
                 <ANIM_NAME>GAUGE_ndl_eng1_fuelpress</ANIM_NAME>
                 <ANIM_CODE>
-                    (L:Lovis_Fail_EngFPump1, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+                    (L:Lovis_Fail_EngFPump1, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                         (A:GENERAL ENG FUEL PUMP ON:1, bool) (L:Duckworks_Switch_Fuel_Pump_1, bool) or
                         (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 14.5 &gt; and 1 (A:LINE CONNECTION ON:'Fuel_Pump_5_Line'_n, bool) and and
                         (A:FUEL TANK SELECTOR:1, enum) 0 != and (A:FUEL SELECTED QUANTITY:1, gallons) 0 &gt; and if{ 12.5 } els{ 0 }
@@ -3321,7 +3291,7 @@
             <UseTemplate Name="AH_GT_Part_Anim">
                 <ANIM_NAME>GAUGE_ndl_eng2_fuelpress</ANIM_NAME>
                 <ANIM_CODE>
-                    (L:Lovis_Fail_EngFPump2, bool) (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+                    (L:Lovis_Fail_EngFPump2, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                         (A:GENERAL ENG FUEL PUMP ON:2, bool) (L:Duckworks_Switch_Fuel_Pump_2, bool) or
                         (L:Lovis_Persistence_Ready, number) 2 == if{ (L:Lovis_Calc_Bus_Volts, number) } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, Volts) } 14.5 &gt; and 1 (A:LINE CONNECTION ON:'Fuel_Pump_6_Line'_n, bool) and and
                         (A:FUEL TANK SELECTOR:2, enum) 0 != and (A:FUEL SELECTED QUANTITY:2, gallons) 0 &gt; and if{ 12.5 } els{ 0 }

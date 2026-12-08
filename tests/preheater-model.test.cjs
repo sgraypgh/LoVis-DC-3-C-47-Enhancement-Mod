@@ -1,12 +1,13 @@
 "use strict";
 const test=require("node:test"), assert=require("node:assert/strict"), fs=require("node:fs"), path=require("node:path");
-const {build,attach,detach,integrate,integrateBehaviors,visibility,exhaustCode}=require("../tools/Build-PreheaterModel.cjs");
+const {build,attach,detach,integrate,integrateBehaviors,visibility,exhaustCode,
+    restraintVisibility,controlLockCode}=require("../tools/Build-PreheaterModel.cjs");
 const {buildWave,buildCockpitWave,integrateSound}=require("../tools/Build-PreheaterSound.cjs");
 const aircraft=path.join(__dirname,"..","SimObjects","Airplanes","lovis-dc3");
 function fixture() {
     return build(fs.readFileSync(path.join(aircraft,"engines.cfg"),"utf8"),fs.readFileSync(path.join(aircraft,"flight_model.cfg"),"utf8"));
 }
-test("oxygen control animation builder is bounded, targets only six controls and is idempotent",()=>{
+test("oxygen and boot valve control animation builder is bounded, targets only listed controls and is idempotent",()=>{
     const oxygen=require("../tools/Build-OxygenAnimations.cjs");
     const model=JSON.parse(fs.readFileSync(path.join(aircraft,"model.PaxLeftDoor","dc3PAXL_interior_LOD00.gltf"),"utf8"));
     detach(model);
@@ -56,6 +57,23 @@ test("native heat lenses gain lit counterparts without moving geometry or breaki
     heatLights(model);
     assert.deepEqual(model,once);
 });
+test("all Retrofit models ship oxygen animations and heat lamp geometry",()=>{
+    const oxygen=require("../tools/Build-OxygenAnimations.cjs");
+    for(const [directory,name] of [["PaxLeftDoorMOD","dc3PAXL"],["cargoMOD","dc3_Cargo"],["PaxCargoMOD","dc3_PaxCargo"]]){
+        const location=path.join(aircraft,"model."+directory);
+        const model=JSON.parse(fs.readFileSync(path.join(location,name+"_interior_LOD00.gltf"),"utf8"));
+        detach(model);
+        for(const [animation,node] of oxygen.controls){
+            const bound=model.animations.filter(entry=>entry.name===animation);
+            assert.equal(bound.length,1,directory+": "+animation);
+            assert.equal(model.nodes[bound[0].channels[0].target.node].name,node);
+        }
+        assert.deepEqual(oxygen.build(model),fs.readFileSync(path.join(location,"LovisOxygenControls.bin")));
+        for(const side of ["left","right"])
+            assert.equal(model.nodes.filter(node=>node.name===side+"heatwarnON").length,1,directory+": "+side);
+    }
+});
+
 test("preheater generates valid bounded geometry and keeps covers behind both propellers",()=>{
     const result=fixture();
     assert.equal(result.binary.length,result.model.buffers[0].byteLength);
@@ -145,10 +163,13 @@ test("direct integration preserves existing geometry and remaps shared buffer re
     const model=integrate(structuredClone(original),equipment);
     assert.deepEqual(model.nodes[0],original.nodes[0]);
     assert.deepEqual(model.scenes[0].nodes,[0,1]);
-    assert.equal(model.nodes[1].name,"Lovis_Preheater_Equipment");
+    assert.equal(model.nodes[1].name,"Lovis_Ground_Equipment");
+    const heaterGroup=model.nodes.find(node=>node.name==="Lovis_Preheater_Equipment");
+    const restraintGroup=model.nodes.find(node=>node.name==="Lovis_Restraint_Equipment");
+    assert.deepEqual(model.nodes[1].children,[model.nodes.indexOf(heaterGroup),model.nodes.indexOf(restraintGroup)]);
     for(const name of ["Lovis_Preheater_Exhaust_0","Lovis_Preheater_Exhaust_1"]){
         const node=model.nodes.find(entry=>entry.name===name);
-        assert.ok(model.nodes[1].children.includes(model.nodes.indexOf(node)),"Exhaust helper detached from equipment");
+        assert.ok(heaterGroup.children.includes(model.nodes.indexOf(node)),"Exhaust helper detached from equipment");
         assert.ok(node.translation.every(Number.isFinite));
     }
     assert.equal(model.buffers[0].uri,"..\\model.Preheater\\LovisPreheater.bin");
@@ -167,7 +188,7 @@ test("exhaust behaviors preserve aircraft components and rebuild without duplica
     assert.equal(integrateBehaviors(integrated,components),integrated);
     assert.equal((integrated.match(/ModelBehaviorFile="Asobo\\Generic\\FX\.xml"/g)||[]).length,1,
         "Smoke template is not explicitly loaded");
-    for(const component of components.slice(1)){
+    for(const component of components.slice(1).filter(component=>/Node="/.test(component))){
         const name=/Node="([^"]+)"/.exec(component)[1];
         assert.ok(model.nodes.some(node=>node.name===name),"Effect references a missing chimney helper");
     }
@@ -306,4 +327,54 @@ test("heater sound uses ground-level sources and lower cockpit volume",()=>{
     }
     assert.throws(()=>integrateSound(original.replace('WwiseEvent="Existing"','WwiseEvent="custom_ground_sound_01"'),soundPositions),
         /slots already in use/);
+});
+test("restraints install five external gust locks, a yoke bungee and two pitot covers in their own group",()=>{
+    const {model,metadata,restraints}=fixture();
+    const group=model.nodes.find(node=>node.name==="Lovis_Restraint_Equipment");
+    const names=group.children.map(index=>model.nodes[index].name);
+    for(const name of ["Gust_lock_aileron_left","Gust_lock_aileron_right","Gust_lock_elevator_left",
+        "Gust_lock_elevator_right","Gust_lock_rudder","Yoke_bungee","Pitot_cover_upper","Pitot_cover_lower"])
+        assert.ok(names.includes(name),name);
+    assert.equal(names.filter(name=>/^Gust_lock_[a-z]+(_left|_right)?$/.test(name)).length,5);
+    assert.equal(names.filter(name=>/streamer/.test(name)).length,7,"Every external lock and cover carries a streamer");
+    const heater=model.nodes.find(node=>node.name==="Lovis_Preheater_Equipment");
+    assert.ok(!heater.children.some(index=>/Gust|Pitot|Yoke/.test(model.nodes[index].name)),
+        "Restraints must not inherit preheater visibility");
+    for(const entry of metadata.filter(entry=>/streamer/.test(entry.name))){
+        const parent=restraints.find(item=>entry.name.startsWith(item.name));
+        assert.ok(entry.max[1]<=parent.point[1]+0.01 && entry.min[1]<parent.point[1]-0.6,entry.name+" does not hang below its lock");
+    }
+    const lock=side=>metadata.find(entry=>entry.name==="Gust_lock_aileron_"+side);
+    assert.ok(Math.abs((lock("left").min[0]+lock("left").max[0])+(lock("right").min[0]+lock("right").max[0]))<1e-5,
+        "Aileron locks are not mirrored");
+    const pitot=name=>restraints.find(item=>item.name===name).point;
+    assert.ok(pitot("Pitot_cover_upper")[1]>pitot("Pitot_cover_lower")[1]+0.05,"Pitot heads are stacked on one mast");
+    assert.equal(pitot("Pitot_cover_upper")[0],pitot("Pitot_cover_lower")[0]);
+    const streamerMaterial=model.materials.find(material=>material.name==="Remove before flight streamer");
+    const image=model.images[model.textures[streamerMaterial.pbrMetallicRoughness.baseColorTexture.index]
+        .extensions.MSFT_texture_dds.source];
+    assert.match(image.uri,/LOVIS_REMOVE_BEFORE_FLIGHT_ALB\.PNG\.DDS$/);
+    const embedded=JSON.parse(fs.readFileSync(path.join(aircraft,"model.PaxLeftDoor","dc3PAXL_interior_LOD00.gltf"),"utf8"));
+    detach(embedded);
+    const before={images:embedded.images.length,textures:embedded.textures.length};
+    integrate(embedded,model);
+    const material=embedded.materials.find(entry=>entry.name==="Remove before flight streamer");
+    const texture=embedded.textures[material.pbrMetallicRoughness.baseColorTexture.index];
+    assert.match(embedded.images[texture.extensions.MSFT_texture_dds.source].uri,/REMOVE_BEFORE_FLIGHT/);
+    detach(embedded);
+    assert.deepEqual({images:embedded.images.length,textures:embedded.textures.length},before);
+});
+test("restraint visibility and control locks act only while restrained on the ground",()=>{
+    const {parse,Machine}=require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
+    const show=parse(restraintVisibility.replace(/&lt;/g,"<")), hold=parse(controlLockCode.replace(/&gt;/g,">"));
+    const values={"L:Lovis_Gust_Locks_Installed":1,"A:SIM ON GROUND":1,"A:GROUND VELOCITY":0};
+    assert.deepEqual(new Machine(values).execute(show).stack,[1]);
+    const held=new Machine(values).execute(hold);
+    assert.deepEqual(held.writes.map(write=>write[0]||write.name||write).map(String).sort().length,3);
+    for(const [name,value] of [["L:Lovis_Gust_Locks_Installed",0],["A:SIM ON GROUND",0]]){
+        assert.deepEqual(new Machine({...values,[name]:value}).execute(show).stack,[0],name);
+        assert.deepEqual(new Machine({...values,[name]:value}).execute(hold).writes,[],name);
+    }
+    assert.deepEqual(new Machine({...values,"A:GROUND VELOCITY":2}).execute(show).stack,[0]);
+    assert.ok(!/SWITCH_security/.test(restraintVisibility+controlLockCode),"Duckworks chocks must stay independent");
 });

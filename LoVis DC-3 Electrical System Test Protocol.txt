@@ -973,7 +973,9 @@ PROVISIONAL NATIVE CIRCUIT LOAD CANDIDATE
 =========================================
 At the user's direction, the shared configuration uses the browser array's fallback
 targets where an existing native circuit has an unambiguous corresponding
-load: 4.2 A for each boost pump, 7 A for the combined pitot circuit,
+load: 4.2 A for each boost pump, 7 A for the combined pitot circuit
+(later split into 3.5 A PITOT HEATER FORWARD, native circuit 11, and 3.5 A
+PITOT HEATER AFT, XML circuit 59; each switch should add about 3.5 A),
 3.5 A across both navigation-light circuits and 18 A for each landing light,
 at 28 V and maximum circuit power. These are
 engineering assumptions, not verified ratings for the modeled installation.

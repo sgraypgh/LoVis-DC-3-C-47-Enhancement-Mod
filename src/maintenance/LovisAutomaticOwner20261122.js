@@ -103,10 +103,13 @@
             var advancing=dt>0&&time!==this.lastTime,controlsReady=false;
             if(advancing) {
                 this.env.xml(this,dt);
+                this.gauge.updateCrewOxygen(dt);
+                this.gauge.updateDeiceBootMaintenance(dt);
                 if(this.gauge.aircraftVariant==="classic"||this.gauge.aircraftVariant==="retrofit")
                     this.gauge.updateNativeBattery();
                 else fail("maintenance_aircraft_variant_unavailable");
                 controlsReady=this.env.controls?this.env.controls(this,dt):true;
+                if(controlsReady)this.gauge.updateExtendedMaintenance(dt);
             }
             if(typeof controlsReady!=="boolean")fail("invalid_control_readiness");
             if(controlsReady)this.gauge.checkCockpitActions(dt);

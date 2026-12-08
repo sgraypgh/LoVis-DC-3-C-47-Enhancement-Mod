@@ -28,7 +28,7 @@ function fixture(withSimVar = true, options = {}) {
         focus() { this.focused = true; },
         classList: { add() {}, remove() {} }
     });
-    const tabs = ["tab-service", "tab-shop", "tab-log", "tab-diagnostics", "tab-settings", "tab-planning"].map(tab => ({
+    const tabs = ["tab-service", "tab-flight", "tab-shop", "tab-log", "tab-settings"].map(tab => ({
         ...makeNode(), dataset: { tab }
     }));
     const systems = ["engine", "electrical", "hydraulic", "fuel", "avionics", "icing", "weight", "oxygen"].map(system => ({
@@ -126,6 +126,273 @@ function fixture(withSimVar = true, options = {}) {
     return { app, page, root, tabs, systems, avionicsSystems, values, reads, writes, copies, errors, storage, tick: () => interval(), cleared: () => cleared };
 }
 
+test("shop UI shows exact inspection due thresholds and requires a separate item repair confirmation", async () => {
+    const f=fixture();
+    f.values.set("TITLE","LoVis DC-3 Classic");f.page.ownerReceipt.title="LoVis DC-3 Classic";
+    for (const [name,value] of [["SIM ON GROUND",1],["BRAKE PARKING INDICATOR",1],["MOTION SIMULATION",1],
+        ["L:Lovis_Hours_Since_Insp",24.9],["L:Lovis_Hours_Since_50Hr_Insp",49.9],
+        ["L:Lovis_Hours_Since_100Hr_Insp",99.9]]) f.values.set(name,value);
+    f.page.onAfterRender();
+    assert.equal(f.root.querySelector("#val-due").textContent,"0.1");
+    f.values.set("L:Lovis_Hours_Since_50Hr_Insp",50);
+    f.page.refresh();
+    assert.equal(f.root.querySelector("#val-due").textContent,"DUE");
+    assert.match(f.root.querySelector("#inspection-grid").innerHTML,/50-HR INSPECTION.*DUE \/ 0.0 H OVER/);
+    f.values.set("L:Lovis_Hours_Since_50Hr_Insp",NaN);
+    f.page.refresh();
+    assert.equal(f.root.querySelector("#val-due").textContent,"N/A");
+    f.root.querySelector("#btn-item-repair").onclick();
+    assert.deepEqual(f.writes,[]);
+    assert.match(f.root.querySelector("#item-work-status").textContent,/CONFIRM ENGINE 1/);
+    f.root.querySelector("#btn-item-repair").onclick();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(f.writes,[["L:Lovis_Cmd_Item_Work","number",101]]);
+    assert.match(f.root.querySelector("#item-work-status").textContent,/WAITING/);
+    f.values.set("L:Lovis_Item_Work_Receipt",1);f.values.set("L:Lovis_Item_Work_Status",2);
+    f.page.refresh();
+    assert.match(f.root.querySelector("#item-work-status").textContent,/SELECTED ITEM REPAIRED/);
+    f.values.set("GENERAL ENG RPM:1",0.1);
+    await f.page.requestShopAction("Inspection",100);
+    assert.equal(f.writes.length,1);
+    assert.match(f.root.querySelector("#inspection-action-status").textContent,/REQUEST LOCKED/);
+    f.page.onClose();
+});
+
+for(const [kind,prefix,field,catalog,confirmation]of [
+    ["Item_Work","item","maintenanceItem","maintenanceItems","itemRepairConfirmation"],
+    ["Supply_Work","supply","serviceItem","serviceItems","supplyConfirmation"]
+])test(kind+" item buttons reach every choice, wrap, cancel confirmation and lock pending work",async()=>{
+    const f=fixture();
+    f.values.set("TITLE","LoVis DC-3 Classic");f.page.ownerReceipt.title="LoVis DC-3 Classic";
+    for(const name of ["SIM ON GROUND","BRAKE PARKING INDICATOR","MOTION SIMULATION"])f.values.set(name,1);
+    f.page.onAfterRender();
+    const items=metadata[catalog],selector=kind==="Item_Work"?"#maintenance-item":"#service-item";
+    const next=f.root.querySelector("#btn-"+prefix+"-next");
+    const previous=f.root.querySelector("#btn-"+prefix+"-prev");
+    for(let i=0;i<items.length;i++){
+        assert.equal(f.page[field],i+1);
+        assert.ok(f.root.querySelector(selector).textContent.includes(items[i].label));
+        next.onclick();
+    }
+    assert.equal(f.page[field],1,"Wrap after last item");
+    previous.onclick();
+    assert.equal(f.page[field],items.length,"Wrap before first item");
+    assert.deepEqual(f.writes,[],"Browsing choices never writes maintenance state");
+    f.root.querySelector(kind==="Item_Work"?"#btn-item-repair":"#btn-supply-service").onclick();
+    assert.ok(f.page[confirmation]);
+    previous.onclick();
+    assert.equal(f.page[confirmation],null,"Changing selection cancels the previous repair/service confirmation");
+    assert.deepEqual(f.writes,[]);
+    await f.root.querySelector("#btn-"+prefix+"-inspect").onclick();
+    assert.deepEqual(f.writes,[["L:Lovis_Cmd_"+kind,"number",items.length-1]]);
+    assert.equal(next.disabled,true);
+    assert.equal(previous.disabled,true);
+    next.onclick();
+    assert.equal(f.page[field],items.length-1,"Pending work retains the selected item");
+    f.values.set("L:Lovis_"+kind+"_Receipt",1);f.values.set("L:Lovis_"+kind+"_Status",1);
+    f.page.refresh();
+    assert.equal(next.disabled,false);
+    next.onclick();
+    assert.equal(f.page[field],items.length);
+    f.page.onClose();
+});
+
+test("continuous log shows saved simulator UTC without inventing timestamps for legacy entries", async () => {
+    const f=fixture();
+    const log=[
+        "H1.8 C1 1944-02-29T23:59:59.500Z BOOT SVC: DEICE BOOTS REPLACED",
+        "H1.7 C1 OLD EVENT"
+    ];
+    f.page.ownerReceipt.state.log=log.slice();
+    f.page.renderLog();
+    const html=f.root.querySelector("#log-tbody").innerHTML;
+    assert.match(html,/29 FEB 1944<br>2359Z/);
+    assert.match(html,/H1.8 C1<\/td><td class="ink-ok">BOOT SVC: DEICE BOOTS REPLACED/);
+    assert.match(html,/TIME UNKNOWN.*H1.7 C1/);
+    assert.deepEqual(f.page.ownerReceipt.state.log,log);
+    f.page.logClient={read:async()=>({status:"log_read",state:{log}})};
+    await f.page.copyOwnerLog();
+    assert.equal(f.copies[0],log.join("\n"),"Export retains saved timestamps and does not rewrite legacy history");
+});
+
+test("new supplies UI confirms isolated service and keeps unknown component history and due times explicit", async () => {
+    const f=fixture();
+    f.values.set("TITLE","LoVis DC-3 Classic");f.page.ownerReceipt.title="LoVis DC-3 Classic";
+    for(const name of ["SIM ON GROUND","BRAKE PARKING INDICATOR","MOTION SIMULATION"])f.values.set(name,1);
+    f.values.set("L:Lovis_Item_1_Hours",72.5);
+    f.values.set("L:Lovis_Item_1_Cycles",4);
+    f.values.set("L:Lovis_Tire_Left_Psi",49);
+    f.page.onAfterRender();
+    assert.match(f.root.querySelector("#item-time-status").textContent,/PRIOR HISTORY UNKNOWN.*72.50 H \/ 4 LANDINGS.*INTERVAL UNKNOWN; DUE UNKNOWN/);
+    assert.match(f.root.querySelector("#supplies-grid").innerHTML,/LEFT MAIN TIRE.*49.0 PSI CHECK/);
+    for(let i=0;i<7;i++)f.root.querySelector("#btn-supply-next").onclick();
+    f.root.querySelector("#btn-supply-service").onclick();
+    assert.deepEqual(f.writes,[]);
+    assert.match(f.root.querySelector("#supply-work-status").textContent,/CONFIRM LEFT MAIN TANK SUMP/);
+    f.root.querySelector("#btn-supply-service").onclick();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(f.writes,[["L:Lovis_Cmd_Supply_Work","number",108]]);
+    f.values.set("L:Lovis_Supply_Work_Receipt",1);f.values.set("L:Lovis_Supply_Work_Status",2);
+    f.page.refresh();
+    assert.match(f.root.querySelector("#supply-work-status").textContent,/SELECTED ITEM SERVICED/);
+    f.values.set("L:Lovis_Item_1_History_Known",1);f.page.refresh();
+    assert.match(f.root.querySelector("#item-time-status").textContent,/SINCE NEW \/ LAST RECORDED REPAIR/);
+    f.values.set("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",28);
+    await f.page.requestShopAction("Supply_Work",116);
+    assert.equal(f.writes.length,1);
+    assert.match(f.root.querySelector("#supply-work-status").textContent,/ELECTROLYTE: SHIP\/CART POWER OFF/);
+    f.values.set("L:Lovis_Tire_Left_Psi",NaN);f.page.refresh();
+    assert.match(f.root.querySelector("#supplies-grid").innerHTML,/LEFT MAIN TIRE.*N\/A/);
+    f.page.onClose();
+});
+
+test("new supply requests surface write errors and timeout without automatic retry", async () => {
+    const f=fixture(true,{failWrite:true});
+    for(const name of ["SIM ON GROUND","BRAKE PARKING INDICATOR","MOTION SIMULATION"])f.values.set(name,1);
+    await f.page.requestShopAction("Supply_Work",1);
+    assert.match(f.root.querySelector("#supply-work-status").textContent,/REQUEST FAILED/);
+    const timeout=fixture();
+    timeout.values.set("TITLE","LoVis DC-3 Classic");timeout.page.ownerReceipt.title="LoVis DC-3 Classic";
+    for(const name of ["SIM ON GROUND","BRAKE PARKING INDICATOR","MOTION SIMULATION"])timeout.values.set(name,1);
+    await timeout.page.requestShopAction("Supply_Work",1);
+    timeout.page.shopRequests.Supply_Work.awaiting.expires=0;
+    timeout.page.refresh();
+    assert.match(timeout.root.querySelector("#supply-work-status").textContent,/NOT CONFIRMED/);
+    assert.equal(timeout.writes.length,1);
+});
+
+test("shop sign-off UI reports failed requests and missing acknowledgements", async () => {
+    const f=fixture(true,{failWrite:true});
+    for (const name of ["SIM ON GROUND","BRAKE PARKING INDICATOR","MOTION SIMULATION"]) f.values.set(name,1);
+    await f.page.requestShopAction("Inspection",25);
+    assert.match(f.root.querySelector("#inspection-action-status").textContent,/REQUEST FAILED/);
+    const timeout=fixture();
+    timeout.values.set("TITLE","LoVis DC-3 Classic");timeout.page.ownerReceipt.title="LoVis DC-3 Classic";
+    for (const name of ["SIM ON GROUND","BRAKE PARKING INDICATOR","MOTION SIMULATION"]) timeout.values.set(name,1);
+    await timeout.page.requestShopAction("Inspection",100);
+    timeout.page.shopRequests.Inspection.awaiting.expires=0;
+    timeout.page.refresh();
+    assert.match(timeout.root.querySelector("#inspection-action-status").textContent,/NOT CONFIRMED/);
+    assert.equal(timeout.writes.length,1);
+});
+
+for (const variant of ["Classic", "Retrofit"])
+test(`Line Servicing shows live pilot/copilot oxygen quantities and bank pressures without writes (${variant})`, () => {
+    const f = fixture();
+    f.values.set("TITLE", "LoVis C-47 " + variant);
+    f.page.ownerReceipt.title = "LoVis C-47 " + variant;
+    for (const [name, value] of [["Oxy1_Quantity_Pct", 72.5], ["Oxy2_Quantity_Pct", 86.2],
+        ["Oxy1_Pressure_Psi", 303.75], ["Oxy2_Pressure_Psi", 351.7]])
+        f.values.set("L:Lovis_" + name, value);
+    f.page.onAfterRender();
+    const grid = f.root.querySelector("#oxygen-grid");
+    assert.match(grid.innerHTML, /PILOT OXYGEN REMAINING<\/span><span>72\.5 %/);
+    assert.match(grid.innerHTML, /COPILOT OXYGEN REMAINING<\/span><span>86\.2 %/);
+    assert.match(grid.innerHTML, /PILOT BANK PRESSURE<\/span><span>303\.8 PSI/);
+    assert.match(grid.innerHTML, /COPILOT BANK PRESSURE<\/span><span>351\.7 PSI/);
+    f.values.set("L:Lovis_Oxy1_Quantity_Pct", 0);
+    f.values.set("L:Lovis_Oxy1_Pressure_Psi", 50);
+    f.page.refresh();
+    assert.match(grid.innerHTML, /PILOT OXYGEN REMAINING<\/span><span>0\.0 %/);
+    assert.match(grid.innerHTML, /PILOT BANK PRESSURE<\/span><span>50\.0 PSI/);
+    assert.deepEqual(f.writes, []);
+});
+
+test("Line Servicing oxygen readings distinguish not fitted and unavailable from empty banks", () => {
+    const f = fixture();
+    for (const [title, expected] of [["LoVis DC-3 Classic", "NOT FITTED"],
+        ["LoVis DC-3 Retrofit", "NOT FITTED"], ["Unknown aircraft", "N/A"]]) {
+        f.values.set("TITLE", title);
+        f.page.ownerReceipt.title = title;
+        f.page.refresh();
+        assert.equal((f.root.querySelector("#oxygen-grid").innerHTML.match(new RegExp(expected, "g")) || []).length, 4);
+    }
+    f.values.set("TITLE", "LoVis C-47 Classic");
+    f.page.ownerReceipt.title = "LoVis C-47 Classic";
+    for (const [name, value] of [["Oxy1_Quantity_Pct", NaN], ["Oxy2_Quantity_Pct", 101],
+        ["Oxy1_Pressure_Psi", -1], ["Oxy2_Pressure_Psi", new Error("read_refused")]])
+        f.values.set("L:Lovis_" + name, value);
+    f.page.refresh();
+    assert.equal((f.root.querySelector("#oxygen-grid").innerHTML.match(/N\/A/g) || []).length, 4);
+    assert.equal(f.errors.length, 1);
+    assert.deepEqual(f.writes, []);
+});
+
+test("oxygen refill UI requires parked Classic C-47 and closed valves and reports write failure", async () => {
+    const f=fixture();
+    for(const [name,value] of [["TITLE","LoVis C-47 Classic"],["SIM ON GROUND",1],
+        ["BRAKE PARKING INDICATOR",1],["MOTION SIMULATION",1]])f.values.set(name,value);
+    f.page.ownerReceipt.title="LoVis C-47 Classic";
+    assert.equal(f.page.oxygenRefillReady(),true);
+    f.values.set("L:Lovis_Oxy2_Valve",1);
+    await f.page.requestOxygenRefill();
+    assert.deepEqual(f.writes,[]);
+    assert.match(f.root.querySelector("#oxygen-service-status").textContent,/REFILL LOCKED/);
+    f.values.set("L:Lovis_Oxy2_Valve",0);
+    await f.page.requestOxygenRefill();
+    assert.deepEqual(f.writes,[["L:Lovis_Cmd_Refill_Oxygen","bool",1]]);
+    assert.match(f.root.querySelector("#oxygen-service-status").textContent,/WAITING/);
+    f.values.set("L:Lovis_Oxygen_Service_Status",1);
+    f.values.set("L:Lovis_Oxygen_Service_Receipt",1);
+    f.page.refresh();
+    assert.equal(f.page.oxygenAwaiting,null);
+    assert.match(f.root.querySelector("#oxygen-service-status").textContent,/LAST OXYGEN REFILL COMPLETED/);
+    f.values.set("TITLE","LoVis C-47 Retrofit");
+    f.page.ownerReceipt.title="LoVis C-47 Retrofit";
+    assert.equal(f.page.oxygenRefillReady(),true);
+    for(const title of ["LoVis DC-3 Classic","LoVis DC-3 Retrofit"]){
+        f.values.set("TITLE",title);
+        f.page.ownerReceipt.title=title;
+        assert.equal(f.page.oxygenRefillReady(),false);
+    }
+    const failed=fixture(true,{failWrite:true});
+    for(const [name,value] of [["TITLE","LoVis C-47 Classic"],["SIM ON GROUND",1],
+        ["BRAKE PARKING INDICATOR",1],["MOTION SIMULATION",1]])failed.values.set(name,value);
+    failed.page.ownerReceipt.title="LoVis C-47 Classic";
+    await failed.page.requestOxygenRefill();
+    failed.page.refresh();
+    assert.match(failed.root.querySelector("#oxygen-service-status").textContent,/REQUEST FAILED/);
+    assert.equal(failed.errors.length,1);
+});
+
+test("boot maintenance displays saved condition/use and confirms only an explicit safe replacement", async () => {
+    const f=fixture();
+    f.values.set("SIM ON GROUND",1);
+    f.values.set("BRAKE PARKING INDICATOR",1);
+    f.values.set("MOTION SIMULATION",1);
+    f.values.set("L:Lovis_Wear_Boots_Health",87.5);
+    f.values.set("L:Lovis_Boots_Operating_Hours",25);
+    f.page.onAfterRender(null);
+    assert.match(f.root.querySelector("#health-grid").innerHTML,/87\.5%/);
+    assert.match(f.root.querySelector("#health-grid").innerHTML,/25\.00 HRS/);
+    assert.deepEqual(f.writes,[]);
+    f.values.set("STRUCTURAL DEICE SWITCH",1);
+    await f.page.requestBootReplacement();
+    assert.deepEqual(f.writes,[]);
+    assert.match(f.root.querySelector("#boot-service-status").textContent,/LOCKED/);
+    f.values.set("STRUCTURAL DEICE SWITCH",0);
+    await f.page.requestBootReplacement();
+    assert.deepEqual(f.writes,[["L:Lovis_Cmd_Replace_Boots","bool",1]]);
+    assert.match(f.root.querySelector("#boot-service-status").textContent,/WAITING/);
+    f.values.set("L:Lovis_Boots_Service_Status",1);
+    f.values.set("L:Lovis_Boots_Service_Receipt",1);
+    f.page.refresh();
+    assert.match(f.root.querySelector("#boot-service-status").textContent,/LAST BOOT REPLACEMENT COMPLETED/);
+    f.page.ownerReceipt.state.log=["H1.8 C1 BOOT SVC: DEICE BOOTS REPLACED; CONDITION & OPERATING TIME RESET"];
+    f.page.filter="MX";
+    f.page.renderLog();
+    assert.match(f.root.querySelector("#log-tbody").innerHTML,/DEICE BOOTS REPLACED/);
+    assert.match(f.root.querySelector("#log-tbody").innerHTML,/A&amp;P|A&P/);
+    const failed=fixture(true,{failWrite:true});
+    failed.values.set("SIM ON GROUND",1);
+    failed.values.set("BRAKE PARKING INDICATOR",1);
+    failed.values.set("MOTION SIMULATION",1);
+    await failed.page.requestBootReplacement();
+    failed.page.refresh();
+    assert.match(failed.root.querySelector("#boot-service-status").textContent,/REQUEST FAILED/);
+    assert.equal(failed.errors.length,1);
+});
+
 test("cold-weather diagnostics expose heat, native cold-fluid opening and MP moisture read-only", () => {
     const f = fixture();
     f.page.diagnosticsSystem = "icing";
@@ -183,16 +450,52 @@ test("default logbook page is saved separately from aircraft state and restored 
     const first = fixture();
     first.page.onAfterRender(null);
     const select = first.root.querySelector("#default-tab");
-    select.value = "tab-diagnostics";
+    select.value = "tab-flight";
     select.onchange();
     assert.match(first.root.querySelector("#settings-status").textContent, /SAVED/);
     assert.deepEqual(first.writes, []);
 
     const second = fixture(true, { storage: first.storage });
     second.page.onAfterRender(null);
-    assert.equal(second.page.activeTab, "tab-diagnostics");
-    assert.equal(second.root.querySelector("#default-tab").value, "tab-diagnostics");
+    assert.equal(second.page.activeTab, "tab-flight");
+    assert.equal(second.root.querySelector("#default-tab").value, "tab-flight");
     assert.deepEqual(second.writes, []);
+});
+
+test("default pages saved before the FLIGHT tab open the matching Flight page", () => {
+    for (const [legacy, page] of [["tab-diagnostics", "diagnostics"], ["tab-planning", "cruise"]]) {
+        const f = fixture(true, { storage: new Map([["LOVIS_DC3_EFB_DEFAULT_TAB", legacy]]) });
+        f.page.onAfterRender(null);
+        assert.equal(f.page.activeTab, "tab-flight");
+        assert.equal(f.page.flightPage, page);
+        assert.equal(f.root.querySelector(page === "cruise" ? "#planning-cruise-page" : "#flight-diagnostics-page").hidden, false);
+        assert.equal(f.page.diagnosticsOpen(), page === "diagnostics");
+    }
+});
+
+test("FLIGHT data page shows engine, blower, airspeed and endurance read-only", () => {
+    const f = fixture();
+    f.page.onAfterRender(null);
+    f.tabs[1].onclick();
+    for (const [name, value] of [["GENERAL ENG RPM:1", 2050], ["GENERAL ENG RPM:2", 2045],
+        ["RECIP ENG MANIFOLD PRESSURE:1", 30.4], ["L:C47_supercharger_eng1", 1], ["L:C47_supercharger_eng2", 0],
+        ["ENG CYLINDER HEAD TEMPERATURE:1", 240], ["ENG CYLINDER HEAD TEMPERATURE:2", 200],
+        ["AIRSPEED INDICATED", 130], ["ENG FUEL FLOW GPH:1", 45], ["ENG FUEL FLOW GPH:2", 45],
+        ["FUEL TOTAL QUANTITY", 270], ["RECIP CARBURETOR TEMPERATURE:1", -2.5]]) f.values.set(name, value);
+    f.page.refreshActivePage();
+    const text = f.root.querySelector("#flight-live-body").innerHTML;
+    assert.match(text, /2050/);
+    assert.match(text, /30\.4 INHG/);
+    assert.match(text, /class="ink-warn">HIGH<\/td><td>LOW/);
+    assert.match(text, /class="ink-warn">240 C/);
+    assert.match(text, /150 MPH \/ 130 KT/);
+    assert.match(text, /90\.0 GAL\/HR/);
+    assert.match(text, /3 H 00 MIN/);
+    assert.match(text, /-2\.5 C/);
+    assert.deepEqual(f.writes, []);
+    f.values.set("L:Lovis_Airframe_Civil", 1);
+    f.page.refreshActivePage();
+    assert.match(f.root.querySelector("#flight-live-body").innerHTML, /LOW \(HIGH LOCKED OUT\)/);
 });
 
 test("unreadable or invalid default page is reported rather than silently accepted", () => {
@@ -219,19 +522,86 @@ test("storage refusal is reported without changing aircraft state", () => {
     assert.deepEqual(f.writes, []);
 });
 
-test("failure-effects setting sends only a request and reports deferred shared failures", async () => {
+test("fault settings stage independent systems and require confirmation before activating recorded faults", async () => {
     const f = fixture();
+    f.values.set("TITLE","LoVis DC-3 Classic");f.page.ownerReceipt.title="LoVis DC-3 Classic";
+    for (const name of ["SIM ON GROUND","BRAKE PARKING INDICATOR","MOTION SIMULATION"]) f.values.set(name,1);
     f.values.set("L:Lovis_FailureEffects_Status", 1);
+    f.values.set("L:Lovis_FaultEffects_SystemMask",31);
     f.page.onAfterRender(null);
-    const select = f.root.querySelector("#failure-effects");
-    select.value = "off";
-    await select.onchange();
-    assert.deepEqual(f.writes, [["L:Lovis_FailureEffects_Request", "number", 2]]);
+    const master = f.root.querySelector("#failure-effects");
+    master.onclick();
+    assert.match(master.textContent, /MASTER: TRACK ONLY/);
+    assert.equal(master.attributes["aria-pressed"], "false");
+    assert.deepEqual(f.writes,[]);
+    await f.root.querySelector("#btn-fault-apply").onclick();
+    assert.deepEqual(f.writes, [["L:Lovis_FailureEffects_Request", "number", 131]]);
+    f.values.set("L:Lovis_FaultEffects_Receipt",1);
+    f.values.set("L:Lovis_FailureEffects_Disabled",1);
     f.values.set("L:Lovis_FailureEffects_Status", 4);
     f.page.refresh();
-    assert.equal(select.value, "off");
-    assert.match(f.root.querySelector("#failure-effects-status").textContent, /OFF PENDING/);
-    assert.equal(f.storage.has("LOVIS_FAILURE_EFFECTS_DISABLED"), false);
+    assert.match(master.textContent, /MASTER: TRACK ONLY/);
+    assert.match(f.root.querySelector("#failure-effects-status").textContent, /ALREADY-APPLIED NATIVE FAILURES REMAIN/);
+    master.onclick();
+    assert.equal(master.attributes["aria-pressed"], "true");
+    const brakes=f.root.querySelector("#fault-brakes");
+    brakes.onclick();
+    assert.match(brakes.textContent, /WHEEL BRAKES: TRACK ONLY/);
+    await f.root.querySelector("#btn-fault-apply").onclick();
+    assert.equal(f.writes.length,1);
+    assert.match(f.root.querySelector("#failure-effects-status").textContent,/RECORDED UNREPAIRED FAULTS WILL TAKE EFFECT/);
+    await f.root.querySelector("#btn-fault-apply").onclick();
+    assert.equal(f.writes[1][2],100+23+32+64);
+    assert.equal(f.storage.has("LOVIS_FAULT_EFFECTS_V1"),false);
+    f.page.onClose();
+});
+
+test("fault buttons toggle each group independently, cancel confirmation and lock unsafe or pending edits", async () => {
+    const f = fixture();
+    f.values.set("TITLE", "LoVis DC-3 Classic");
+    f.page.ownerReceipt.title = "LoVis DC-3 Classic";
+    for (const name of ["SIM ON GROUND", "BRAKE PARKING INDICATOR", "MOTION SIMULATION"]) f.values.set(name, 1);
+    f.values.set("L:Lovis_FailureEffects_Status", 2);
+    f.values.set("L:Lovis_FailureEffects_Disabled", 1);
+    f.values.set("L:Lovis_FaultEffects_SystemMask", 31);
+    f.page.onAfterRender();
+    const groups = ["engines", "electrical", "hydraulics", "brakes", "vacuum"];
+    groups.forEach((group, index) => {
+        const button = f.root.querySelector("#fault-" + group);
+        button.onclick();
+        assert.equal(f.page.failureEffectsDraft.mask, 31 ^ (1 << index));
+        assert.equal(f.page.failureEffectsDraft.disabled, 1);
+        assert.equal(button.attributes["aria-pressed"], "false");
+        button.onclick();
+        assert.equal(f.page.failureEffectsDraft.mask, 31);
+        assert.equal(button.attributes["aria-pressed"], "true");
+    });
+    const master = f.root.querySelector("#failure-effects");
+    master.onclick();
+    await f.root.querySelector("#btn-fault-apply").onclick();
+    assert.ok(f.page.failureEffectsConfirmation);
+    f.root.querySelector("#fault-engines").onclick();
+    assert.equal(f.page.failureEffectsConfirmation, null);
+    const staged = JSON.stringify(f.page.failureEffectsDraft);
+    for (const pending of [false, true]) {
+        f.values.set("SIM ON GROUND", pending ? 1 : 0);
+        f.page.failureEffectsRequestPending = pending;
+        f.page.refresh();
+        for (const id of ["failure-effects", ...groups.map(group => "fault-" + group)]) {
+            const button = f.root.querySelector("#" + id);
+            assert.equal(button.disabled, true);
+            button.onclick();
+        }
+        assert.equal(JSON.stringify(f.page.failureEffectsDraft), staged);
+    }
+    f.page.failureEffectsRequestPending = false;
+    f.page.failureEffectsDraft = null;
+    f.values.set("L:Lovis_FaultEffects_SystemMask", NaN);
+    f.page.refresh();
+    assert.match(master.textContent, /UNAVAILABLE/);
+    assert.equal(master.disabled, true);
+    assert.equal(f.root.querySelector("#btn-fault-apply").disabled, true);
+    assert.deepEqual(f.writes, []);
 });
 
 test("logbook icon label and heading follow the supported aircraft, not cockpit type", () => {
@@ -252,7 +622,7 @@ test("logbook icon label and heading follow the supported aircraft, not cockpit 
         f.page.refresh();
         assert.equal(f.root.querySelector("#airframe-identity").textContent, "DOUGLAS " + name);
         assert.match(f.root.querySelector("#airframe-reference").textContent,
-            name === "C-47" ? /31,100 LB.*180 MPH AT 31,000 LB/ : /26,200 LB.*257 MPH/);
+            name === "C-47" ? /31,100 LB.*180 MPH AT 31,000 LB; VA 132 MPH/ : /26,200 LB.*VNE 219 MPH; VA 132 MPH/);
     }
     f.values.set("TITLE", "unsupported aircraft");
     assert.equal(f.app.name, "LoVis Logbook (aircraft unavailable)");
@@ -904,7 +1274,8 @@ test("stopped generator isolation is surfaced without writes or an airworthy fal
     f.page.onAfterRender(null);
     assert.match(f.root.querySelector("#squawk-list").textContent, /GEN 1 CONTROL: STOPPED - REVIEW LINE/);
     assert.doesNotMatch(f.root.querySelector("#squawk-list").textContent, /AIRWORTHY/);
-    f.tabs[3].onclick();
+    f.page.flightPage = "diagnostics";
+    f.tabs[1].onclick();
     f.systems[1].onclick();
     assert.match(f.root.querySelector("#diagnostics-body").innerHTML,
         /Generator isolation<\/td><td class="ink-red">STOPPED - REVIEW LINE<\/td><td>NOT INSTALLED/);
@@ -919,7 +1290,8 @@ test("electrical diagnostics distinguish the cut-in request from an unavailable 
     f.values.set("L:1:Lovis_Gen1_Isolation_Enabled", 1);
     f.values.set("L:1:Lovis_Gen1_CutIn_Latched", 1);
     f.page.onAfterRender(null);
-    f.tabs[3].onclick();
+    f.page.flightPage = "diagnostics";
+    f.tabs[1].onclick();
     f.systems[1].onclick();
     assert.match(f.root.querySelector("#diagnostics-body").innerHTML,
         /Cut-in latch<\/td><td>ON<\/td><td>NOT INSTALLED/);
@@ -942,7 +1314,7 @@ test("unreadable fault flags are not reported as airworthy", () => {
     f.values.set("L:Lovis_Fault_Eng2", 0);
     f.values.set("L:Lovis_Fault_Eng1", 0);
     f.tick();
-    assert.match(squawks.textContent, /AIRWORTHY/);
+    assert.match(squawks.textContent, /NO RECORDED SQUAWKS/);
 });
 
 test("diagnostics are opt-in, update while open, and never write simulator values", () => {
@@ -956,7 +1328,8 @@ test("diagnostics are opt-in, update while open, and never write simulator value
     f.page.onAfterRender(null);
     assert.equal(f.page.activeTab, "tab-service");
     assert.equal(f.root.querySelector("#diagnostics-body").innerHTML, "");
-    f.tabs[3].onclick();
+    f.page.flightPage = "diagnostics";
+    f.tabs[1].onclick();
     let body = f.root.querySelector("#diagnostics-body").innerHTML;
     assert.match(body, /<td>Oil quantity<\/td><td class="ink-red"[^>]*>0\.000 gal<\/td><td class="ink-ok"[^>]*>28\.918 gal<\/td>/);
     assert.match(body, /<td>Pump failure<\/td><td class="ink-red"[^>]*>ON<\/td><td>OFF<\/td>/);
@@ -979,7 +1352,8 @@ test("diagnostics are opt-in, update while open, and never write simulator value
 test("unavailable and failed diagnostic reads are explicit rather than healthy-looking zeros", () => {
     const missing = fixture(false);
     missing.page.onAfterRender(null);
-    missing.tabs[3].onclick();
+    missing.page.flightPage = "diagnostics";
+    missing.tabs[1].onclick();
     assert.match(missing.root.querySelector("#diagnostics-status").textContent, /API UNAVAILABLE/);
     assert.match(missing.root.querySelector("#diagnostics-body").innerHTML, /<td>Pump failure<\/td><td>N\/A<\/td><td>N\/A<\/td>/);
 
@@ -987,7 +1361,8 @@ test("unavailable and failed diagnostic reads are explicit rather than healthy-l
     f.values.set("ENG FAILED:1", new Error("unavailable"));
     f.values.set("L:Lovis_Eng2_Oil_Gal", NaN);
     f.page.onAfterRender(null);
-    f.tabs[3].onclick();
+    f.page.flightPage = "diagnostics";
+    f.tabs[1].onclick();
     f.tick();
     assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /<td>Native failure<\/td><td>N\/A<\/td><td>OFF<\/td>/);
     assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /<td>Oil quantity<\/td><td class="ink-red"[^>]*>0\.000 gal<\/td><td>N\/A<\/td>/);
@@ -1005,7 +1380,8 @@ test("engine diagnostics show separate CHT handling references and takeoff expos
     f.values.set("L:Lovis_Eng1_TakeoffPower_Seconds", 300);
     f.values.set("L:Lovis_Eng2_TakeoffPower_Seconds", 301);
     f.page.onAfterRender(null);
-    f.tabs[3].onclick();
+    f.page.flightPage = "diagnostics";
+    f.tabs[1].onclick();
     const body = f.root.querySelector("#diagnostics-body").innerHTML;
     assert.doesNotMatch(body, /Loaded maximum gross|Current gross weight/);
     assert.match(body, /CHT continuous reference<\/td><td colspan="2">230 C<\/td>/);
@@ -1021,7 +1397,8 @@ test("weight and balance diagnostics show native weight readings without writing
     f.values.set("MAX GROSS WEIGHT", 31100);
     f.values.set("TOTAL WEIGHT", 27000);
     f.page.onAfterRender(null);
-    f.tabs[3].onclick();
+    f.page.flightPage = "diagnostics";
+    f.tabs[1].onclick();
     f.systems.find(button => button.dataset.system === "weight").onclick();
     const body = f.root.querySelector("#diagnostics-body").innerHTML;
     assert.match(body, /Loaded maximum gross<\/td><td colspan="2">31100 lb<\/td>/);
@@ -1042,7 +1419,8 @@ test("cruise planning selects chart bands and reports live engine data without w
     f.values.set("ENG FUEL FLOW GPH:1", 31);
     f.values.set("ENG FUEL FLOW GPH:2", 32);
     f.page.onAfterRender(null);
-    f.tabs[5].onclick();
+    f.page.flightPage = "cruise";
+    f.tabs[1].onclick();
     assert.match(f.root.querySelector("#cruise-reference").textContent, /1700 RPM \/ 27\.0 INHG.*61 GAL\/HR/);
     assert.match(f.root.querySelector("#cruise-live").textContent, /63\.0 GAL\/HR/);
     f.values.set("PRESSURE ALTITUDE", 17000);
@@ -1069,7 +1447,7 @@ test("weight planning projects payload and fuel changes without modifying the ai
     f.values.set("PAYLOAD STATION WEIGHT:1", 170);
     f.values.set("PAYLOAD STATION WEIGHT:2", 170);
     f.page.onAfterRender(null);
-    f.tabs[5].onclick();
+    f.tabs[0].onclick();
     f.root.querySelector("#planning-balance").onclick();
     assert.match(f.root.querySelector("#balance-result").textContent, /19675 LB.*18\.0%/);
     const cargo = f.root.querySelector("#plan-payload-10");
@@ -1102,7 +1480,7 @@ function loadingFixture(options = {}) {
         ["PAYLOAD STATION WEIGHT:1", 170], ["PAYLOAD STATION WEIGHT:2", 170]
     ]) f.values.set(name, value);
     f.page.onAfterRender(null);
-    f.tabs[5].onclick();
+    f.tabs[0].onclick();
     f.root.querySelector("#planning-balance").onclick();
     return f;
 }
@@ -1440,7 +1818,8 @@ test("system subtabs retain selection, read only the displayed system and never 
     f.values.set("RADIO HEIGHT", 120);
     f.values.set("L:Lovis_Carb_Ice_2", 2.5);
     f.page.onAfterRender(null);
-    f.tabs[3].onclick();
+    f.tabs[1].onclick();
+    f.root.querySelector("#flight-diagnostics").onclick();
     assert.equal(f.page.diagnosticsSystem, "engine");
     assert.doesNotMatch(f.root.querySelector("#diagnostics-body").innerHTML, /Generator health|Generator breaker pulled|Generator isolation/);
     for (const [system, expected] of [
@@ -1452,7 +1831,7 @@ test("system subtabs retain selection, read only the displayed system and never 
     ]) {
         f.root.querySelector("#diagnostics-scroll").scrollTop = 90;
         f.systems.find(button => button.dataset.system === system).onclick();
-        assert.equal(f.page.activeTab, "tab-diagnostics");
+        assert.equal(f.page.activeTab, "tab-flight");
         assert.equal(f.page.diagnosticsSystem, system);
         assert.equal(f.root.querySelector("#diagnostics-scroll").scrollTop, 0);
         assert.match(f.root.querySelector("#diagnostics-body").innerHTML, expected);
@@ -1476,7 +1855,8 @@ test("system subtabs retain selection, read only the displayed system and never 
     const generatorReads = f.reads.filter(name => name === "ELECTRICAL GENERATOR AMPS:LH_Alternator").length;
     f.tick();
     assert.equal(f.reads.filter(name => name === "ELECTRICAL GENERATOR AMPS:LH_Alternator").length, generatorReads);
-    f.tabs[3].onclick();
+    f.page.flightPage = "diagnostics";
+    f.tabs[1].onclick();
     assert.equal(f.page.diagnosticsSystem, "electrical");
     assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Generator output current/);
     assert.deepEqual(f.writes, []);
@@ -1492,7 +1872,8 @@ test("Sperry diagnostics use the Classic controller vacuum and retain the inheri
     });
     const f = fixture();
     f.page.onAfterRender(null);
-    f.tabs[3].onclick();
+    f.page.flightPage = "diagnostics";
+    f.tabs[1].onclick();
     f.systems.find(button => button.dataset.system === "avionics").onclick();
     f.avionicsSystems.find(button => button.dataset.system === "sperry").onclick();
     assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Sperry control status<\/td><td colspan="2">NOT INSTALLED<\/td>/);
@@ -1527,6 +1908,11 @@ test("Sperry diagnostics use the Classic controller vacuum and retain the inheri
                 "A:GENERAL ENG RPM:2": rpm2
             }).execute(code);
             assert.equal(machine.stack.length, 1);
+            if (index === 1) {
+                assert.equal(machine.stack[0], 0, "Retrofit Sperry needle fixed at zero");
+                assert.ok(body.includes('Sperry vacuum (gauge estimate)</td><td colspan="2">NOT INSTALLED</td>'));
+                continue;
+            }
             assert.ok(body.includes(`Sperry vacuum (gauge estimate)</td><td colspan="2">${machine.stack[0].toFixed(2)} inHg</td>`));
         }
         f.values.set("L:Lovis_Sperry_Installed",0);
@@ -1534,7 +1920,7 @@ test("Sperry diagnostics use the Classic controller vacuum and retain the inheri
     f.values.set("GENERAL ENG RPM:1", NaN);
     f.tick();
     assert.match(f.root.querySelector("#diagnostics-body").innerHTML,
-        /Sperry vacuum \(gauge estimate\)<\/td><td colspan="2">N\/A<\/td>/);
+        /Sperry vacuum \(gauge estimate\)<\/td><td colspan="2">NOT INSTALLED<\/td>/);
     f.values.set("SUCTION PRESSURE", new Error("unavailable"));
     f.tick();
     assert.match(f.root.querySelector("#diagnostics-body").innerHTML, /Native suction<\/td><td colspan="2">N\/A<\/td>/);
@@ -1549,7 +1935,8 @@ test("Sperry subtab belongs to Avionics/AP, retains selection and avoids Engine/
     f.values.set("L:Lovis_Sperry_Blue_Lever_Position", 0.5);
     f.values.set("L:Lovis_Sperry_Elevator_Speed", 6);
     f.page.onAfterRender(null);
-    f.tabs[3].onclick();
+    f.page.flightPage = "diagnostics";
+    f.tabs[1].onclick();
     assert.doesNotMatch(f.root.querySelector("#diagnostics-body").innerHTML, /Sperry control|Sperry vacuum/);
     f.systems.find(button => button.dataset.system === "avionics").onclick();
     assert.equal(f.root.querySelector("#avionics-subtabs").hidden, false);
@@ -1584,11 +1971,21 @@ test("icing diagnostics report wing, windshield, and prop de-ice states without 
     f.values.set("CIRCUIT ON:Prop_Deice", 1);
     f.values.set("GENERAL ENG RPM:1", 2100);
     f.values.set("GENERAL ENG RPM:2", 2200);
+    f.values.set("L:Lovis_Pitot_Heat_Aft", 1);
+    f.values.set("CIRCUIT ON:Pitot_Heat_Aft", 1);
+    f.values.set("L:Lovis_Pitot_Aft_Ice", 0.25);
+    f.values.set("AIRSPEED INDICATED", 150);
+    f.values.set("L:Lovis_ASI_Copilot_mph", 148);
     f.page.onAfterRender(null);
-    f.tabs[3].onclick();
+    f.page.flightPage = "diagnostics";
+    f.tabs[1].onclick();
     f.systems.find(button => button.dataset.system === "icing").onclick();
     let body = f.root.querySelector("#diagnostics-body").innerHTML;
-    assert.match(body, /Wing de-ice switch<\/td><td colspan="2" class="ink-ok"[^>]*>ON/);
+    assert.match(body, /De-icer boot valve<\/td><td colspan="2" class="ink-ok"[^>]*>ON/);
+    assert.match(body, /Pitot heater AFT switch<\/td><td colspan="2" class="ink-ok"[^>]*>ON/);
+    assert.match(body, /Pitot heater AFT circuit power<\/td><td colspan="2" class="ink-ok"[^>]*>ON/);
+    assert.match(body, /AFT pitot ice \(modeled, copilot ASI\)<\/td><td colspan="2">25\.0%<\/td>/);
+    assert.match(body, /Pilot \/ copilot ASI<\/td><td>150 MPH<\/td><td>148 MPH<\/td>/);
     assert.match(body, /De-icer pressure \(steady gauge estimate\)<\/td><td colspan="2">8\.3 PSI<\/td>/);
     assert.match(body, /Windshield de-ice switch<\/td><td colspan="2" class="ink-ok"[^>]*>ON/);
     assert.match(body, /Propeller de-ice switch<\/td><td colspan="2" class="ink-ok"[^>]*>ON/);
@@ -1621,7 +2018,8 @@ test("electrical diagnostics route v2 component reads through the indexed owner 
         }
     });
     f.page.onAfterRender(null);
-    f.tabs[3].onclick();
+    f.page.flightPage = "diagnostics";
+    f.tabs[1].onclick();
     f.systems[1].onclick();
     assert.ok(routed.includes("ELECTRICAL MASTER BATTERY:Main_Battery"));
     assert.ok(routed.includes("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS"));
@@ -1645,7 +2043,8 @@ test("electrical diagnostics distinguish battery current, generator output, line
     f.values.set("ELECTRICAL GENERATOR VOLTAGE:RH_Alternator", 28);
     f.values.set("LINE CONNECTION ON:LH_Alternator_Line", 1);
     f.page.onAfterRender(null);
-    f.tabs[3].onclick();
+    f.page.flightPage = "diagnostics";
+    f.tabs[1].onclick();
     f.systems[1].onclick();
     const body = f.root.querySelector("#diagnostics-body").innerHTML;
     assert.match(body, /Native SHIP battery load<\/td><td colspan="2">-26\.52 A/);
@@ -1676,7 +2075,8 @@ test("new system views show failed reads and stopped ownership without zero fall
     f.values.set("ELECTRICAL BATTERY LOAD:Main_Battery", NaN);
     f.values.set("L:Lovis_Persistence_Ready", -2);
     f.page.onAfterRender(null);
-    f.tabs[3].onclick();
+    f.page.flightPage = "diagnostics";
+    f.tabs[1].onclick();
     f.systems[1].onclick();
     f.tick();
     assert.match(f.root.querySelector("#diagnostics-status").textContent, /OWNER: STOPPED \(-2\)/);
@@ -1687,7 +2087,8 @@ test("new system views show failed reads and stopped ownership without zero fall
     assert.equal(f.errors.filter(args => args[0].includes("ELECTRICAL GENERATOR AMPS:LH_Alternator")).length, 1);
     const missing = fixture(false);
     missing.page.onAfterRender(null);
-    missing.tabs[3].onclick();
+    missing.page.flightPage = "diagnostics";
+    missing.tabs[1].onclick();
     for (const button of missing.systems) {
         button.onclick();
         assert.match(missing.root.querySelector("#diagnostics-status").textContent, /API UNAVAILABLE/);
@@ -1701,7 +2102,8 @@ test("Engine and Electrical render alongside the other views without Array.flatM
     const f = fixture(true, { missingFlatMap: true });
     f.page.onAfterRender(null);
     f.systems[2].onclick();
-    f.tabs[3].onclick();
+    f.page.flightPage = "diagnostics";
+    f.tabs[1].onclick();
     for (const system of ["hydraulic", "fuel", "avionics", "icing", "engine", "electrical"]) {
         const button = f.systems.find(item => item.dataset.system === system);
         assert.doesNotThrow(() => button.onclick(), system);
@@ -1769,7 +2171,7 @@ test("service and shop pages distinguish empty or failed values from unavailable
     assert.match(fluids, /ENG 2 OIL TANK<\/span><span class="">N\/A/);
     assert.match(health, /GEN 1 BRUSHES<\/span><span class="ink-red">0%/);
     assert.match(health, /GEN 2 BRUSHES<\/span><span class="">N\/A/);
-    assert.match(health, /DE-ICE BOOTS<\/span><span class="">NOT TRACKED<\/span>/);
+    assert.match(health, /DE-ICE BOOTS<\/span><span class="ink-red">0\.0%<\/span>/);
     const missing = fixture(false);
     missing.page.onAfterRender(null);
     assert.match(missing.root.querySelector("#fluids-grid").innerHTML, /ENG 1 OIL TANK<\/span><span class="">N\/A/);
@@ -1800,7 +2202,8 @@ test("diagnostic colors follow active states and model or existing EFB boundarie
     f.values.set("ELECTRICAL MASTER BATTERY:Main_Battery", 1);
     f.values.set("L:Lovis_Battery_Charge_Pct", 60);
     f.page.onAfterRender(null);
-    f.tabs[3].onclick();
+    f.page.flightPage = "diagnostics";
+    f.tabs[1].onclick();
     let body = f.root.querySelector("#diagnostics-body").innerHTML;
     assert.match(body, /<td>Carb ice<\/td><td class="ink-warn"[^>]*>15\.0%<\/td><td class="ink-red"[^>]*>15\.1%<\/td>/);
     assert.match(body, /<td>Plug fouling<\/td><td>25\.0%<\/td><td class="ink-warn"[^>]*>40\.0%<\/td>/);

@@ -331,7 +331,7 @@
                     (A:HYDRAULIC RESERVOIR PERCENT:'MainReservoir'_n, percent over 100) 100 * 0 max 100 min sp1
                     l1 (&gt;L:Lovis_Hyd_Reservoir_Pct, number)
                     (L:Lovis_Persistence_Ready, number) 2 == if{
-                        l1 13 * 100 / 10.4 - (L:Lovis_FailureEffects_Disabled, bool) if{ 100 } els{ (L:Lovis_Hyd_Fluid_Pct, number) 0 max 100 min } 0.1 * + 0 max 13 min
+                        l1 13 * 100 / 10.4 - (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) ! or if{ 100 } els{ (L:Lovis_Hyd_Fluid_Pct, number) 0 max 100 min } 0.1 * + 0 max 13 min
                     } els{
                         l1 13 * 100 /
                     } sp8

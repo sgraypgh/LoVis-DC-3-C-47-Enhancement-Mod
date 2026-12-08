@@ -132,7 +132,11 @@ R-01  NEVER-EXCEED SPEED (VNE)                               HIGH / Decision
          at 31,000 lb (military weights). SYS p5 (GTM) 190 kt = 219 mph.
   Options: (a) 257 mph DC-3C placard, applicability to conversion unproven;
          (b) Dakota weight-dependent limit, subject to variant applicability;
-         (c) keep 262 mph pending evidence. No selection is yet established.
+         (c) keep 262 mph pending evidence.
+  Decision (Dec 7, 2026, pilot: one value per variant): C-47 uses D4
+         200/180 mph by weight; DC-3 uses SYS 190 kt = 219 mph at 26,200 lb
+         (DC-3 flight_model.cfg max_indicated_speed 190 kt). Va 132 mph
+         for both is an assumption from the GTM 105-115 kt range.
   Targets: flight_model.cfg:389, checklist:398, readme. Any overspeed
          squawk added later should use the same value.
 

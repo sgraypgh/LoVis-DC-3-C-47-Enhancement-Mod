@@ -558,6 +558,8 @@ void receive(const char* raw,unsigned size,void*) {
         for(size_t i=0;i<lovis::StateFieldCount;++i)
             if(std::string(lovis::StateFieldNames[i]).find("L:Lovis_Wear_")==0)initial.values[i]=100;
         initial.values[0]=29;initial.values[1]=29;initial.values[2]=100;initial.values[3]=100;
+        initial.values[41]=821.18855232;initial.values[42]=821.18855232*4;
+        lovis::initializeExtendedMaintenance(initial,true);
         lovis::StoredState record{};
         auto result=store.create(t,initial,true,record,current,&context);
         if(result!=lovis::StoreResult::Ok||!current(&context)) {

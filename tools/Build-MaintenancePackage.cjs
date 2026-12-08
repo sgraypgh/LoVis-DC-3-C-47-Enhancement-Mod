@@ -180,7 +180,8 @@ const runtime=aircraftIdentity+"\n"+[".js","-rpn.js"].map(suffix=>fs.readFileSyn
 const gauge=fs.readFileSync(path.join(source,prefix+"-gauge.js"));
 const efb="window.LovisAutomaticOwnerMetadata20261122="+JSON.stringify({
     fields:template.metadata.fields,controls:template.metadata.controls,mappings:template.metadata.mappings,
-    electricalComponentIndexes,planning
+    electricalComponentIndexes,planning,maintenanceItems:template.metadata.maintenanceItems,
+    maintenanceSupplies:template.metadata.maintenanceSupplies,serviceItems:template.metadata.serviceItems
 })+";\n"+aircraftIdentity+"\n"+fs.readFileSync(path.join(source,prefix+"-browser.js"),"utf8")+"\n"+
     fs.readFileSync(path.join(source,"efb-page.js"),"utf8");
 fs.mkdirSync(generated,{recursive:true});
@@ -202,6 +203,8 @@ assertNoOwnerWrites(fs.readFileSync(path.join(root,"ModelBehaviorDefs","LovisDC3
     "Cabin heating model behavior");
 assertNoOwnerWrites(fs.readFileSync(path.join(root,"ModelBehaviorDefs","LovisDC3","Oxygen.xml")),
     "Crew oxygen model behavior");
+assertNoOwnerWrites(fs.readFileSync(path.join(root,"ModelBehaviorDefs","LovisDC3","Deice.xml")),
+    "Pitot heater and de-icer boot valve model behavior");
 for(const [variant,filename]of [["classic","dc3_interior.xml"],["retrofit","dc3_interior_retrofit.xml"]]) {
     const xml=fs.readFileSync(path.join(root,"SimObjects","Airplanes","lovis-dc3","model.common",filename));
     assertNoOwnerWrites(xml,"Native "+variant+" XML");
@@ -224,6 +227,20 @@ for(const [directory,filename] of [
 }
 fs.copyFileSync(path.join(root,"SimObjects","Airplanes","lovis-dc3","model.PaxLeftDoor","DC3_Hyd_SightBall.bin"),
     path.join(root,"SimObjects","Airplanes","lovis-dc3","model.Cargo","DC3_Hyd_SightBall.bin"));
+for(const [directory,modelName] of [
+    ["model.PaxLeftDoorMOD","dc3PAXL"],["model.cargoMOD","dc3_Cargo"],["model.PaxCargoMOD","dc3_PaxCargo"]
+]) {
+    const modelDirectory=path.join(root,"SimObjects","Airplanes","lovis-dc3",directory);
+    const modelPath=path.join(modelDirectory,modelName+"_interior_LOD00.gltf");
+    const model=JSON.parse(fs.readFileSync(modelPath,"utf8"));
+    if(!model.animations.some(entry=>entry.name==="Lovis_Gear_HydPress")) {
+        require("./Build-PreheaterModel.cjs").detach(model);
+        require("./Build-CargoModel.cjs").alignHydraulics(model,modelDirectory);
+        fs.writeFileSync(modelPath,JSON.stringify(model));
+    }
+    fs.copyFileSync(path.join(root,"SimObjects","Airplanes","lovis-dc3","model.PaxLeftDoor","DC3_Hyd_SightBall.bin"),
+        path.join(modelDirectory,"DC3_Hyd_SightBall.bin"));
+}
 if(process.env.LOVIS_DUCKWORKS_AIRCRAFT) {
     const cargoXml=fs.readFileSync(path.join(root,"SimObjects","Airplanes","lovis-dc3",
         "model.Cargo","dc3_Cargo_interior.xml"),"utf8");
@@ -264,10 +281,31 @@ for(const [directory,modelName] of [
     assert.equal(model.nodes[radioNode].name,"RadAltNeedle","Missing radio needle: "+directory);
     assert.deepEqual(model.animations.filter(entry=>entry.channels.some(channel=>channel.target.node===radioNode))
         .map(entry=>entry.name),["GAUGE_ndl_radioAlt"],"Radio needle has competing animation: "+directory);
+    // The copilot ASI reads the AFT pitot head, so its needle gets its own animation (same keyframes).
+    const asi=model.animations.filter(entry=>entry.name==="GAUGE_ndl_asi_mph");
+    assert.equal(asi.length,1,"Expected airspeed animation: "+directory);
+    const copilotChannels=asi[0].channels.filter(channel=>model.nodes[channel.target.node].name==="copilotASIneedle");
+    if(copilotChannels.length) {
+        assert.equal(copilotChannels.length,1,"Duplicate copilot airspeed channel: "+directory);
+        assert.ok(!model.animations.some(entry=>entry.name==="Lovis_ASI_Copilot_mph"),"Copilot airspeed already split: "+directory);
+        const sampler=asi[0].samplers[copilotChannels[0].sampler];
+        model.animations.push({name:"Lovis_ASI_Copilot_mph",
+            channels:[{sampler:0,target:{...copilotChannels[0].target}}],samplers:[{...sampler}]});
+        asi[0].channels=asi[0].channels.filter(channel=>channel!==copilotChannels[0]);
+        fs.writeFileSync(modelPath,JSON.stringify(model));
+    }
+    assert.deepEqual(asi[0].channels.map(channel=>model.nodes[channel.target.node].name),["airspeedNeedle"],
+        "Unexpected pilot airspeed targets: "+directory);
+    const copilotAsi=model.animations.filter(entry=>entry.name==="Lovis_ASI_Copilot_mph");
+    assert.equal(copilotAsi.length,1,"Expected copilot airspeed animation: "+directory);
+    assert.deepEqual(copilotAsi[0].channels.map(channel=>model.nodes[channel.target.node].name),["copilotASIneedle"],
+        "Unexpected copilot airspeed targets: "+directory);
 }
 const blower=require("./Build-BlowerPlacard.cjs");
 const textureDirectory=path.join(root,"SimObjects","Airplanes","lovis-dc3","texture");
-for(const [name,source] of [["BLOWER","LovisBlowerPlacard.rgba"],["OXYGEN","LovisOxygenPlacard.rgba"]]) {
+for(const [name,source] of [["BLOWER","LovisBlowerPlacard.rgba"],["OXYGEN","LovisOxygenPlacard.rgba"],
+    ["AUTOPILOT_INOP","LovisAutopilotInop.rgba"],["PUMP_SELECTOR_INOP","LovisPumpSelectorInop.rgba"],
+    ["DEICER_BOOT","LovisDeicerBoot.rgba"]]) {
     const placardPath=path.join(textureDirectory,"LOVIS_"+name+"_PLACARD_ALB.PNG.KTX2");
     fs.writeFileSync(placardPath,blower.artwork(
         fs.readFileSync(path.join(textureDirectory,"LOVIS_SPERRY_VALVE_ALB.PNG.KTX2")),
@@ -279,6 +317,11 @@ fs.writeFileSync(fireTexture,blower.artwork(
     fs.readFileSync(path.join(textureDirectory,"LOVIS_SPERRY_VALVE_ALB.PNG.KTX2")),
     fs.readFileSync(path.join(generated,"LovisFireWarning.rgba"))));
 fs.copyFileSync(path.join(textureDirectory,"LOVIS_SPERRY_VALVE_ALB.PNG.KTX2.json"),fireTexture+".json");
+const streamerTexture=path.join(textureDirectory,"LOVIS_REMOVE_BEFORE_FLIGHT_ALB.PNG.KTX2");
+fs.writeFileSync(streamerTexture,require("./Build-SperryArtwork.cjs").encode(
+    fs.readFileSync(path.join(textureDirectory,"LOVIS_SPERRY_VALVE_ALB.PNG.KTX2")),
+    fs.readFileSync(path.join(generated,"LovisRemoveBeforeFlight.rgba")),1024,256));
+fs.copyFileSync(path.join(textureDirectory,"LOVIS_SPERRY_VALVE_ALB.PNG.KTX2.json"),streamerTexture+".json");
 const fireWarning=require("./Build-FireWarning.cjs");
 for(const [directory,modelName] of [
     ["model.PaxLeftDoor","dc3PAXL"],["model.Cargo","dc3_Cargo"],
@@ -289,7 +332,9 @@ for(const [directory,modelName] of [
     const modelDirectory=path.join(root,"SimObjects","Airplanes","lovis-dc3",directory);
     const modelPath=path.join(modelDirectory,modelName+"_interior_LOD00.gltf");
     const model=JSON.parse(fs.readFileSync(modelPath,"utf8"));
-    fs.writeFileSync(path.join(modelDirectory,"LovisBlowerPlacard.bin"),blower.build(model));
+    require("./Build-PreheaterModel.cjs").detach(model);
+    fs.writeFileSync(path.join(modelDirectory,"LovisBlowerPlacard.bin"),
+        blower.build(model,{retrofit:directory.endsWith("MOD")}));
     fs.writeFileSync(path.join(modelDirectory,"LovisFireWarning.bin"),fireWarning.build(model));
     fs.writeFileSync(modelPath,JSON.stringify(model));
 }

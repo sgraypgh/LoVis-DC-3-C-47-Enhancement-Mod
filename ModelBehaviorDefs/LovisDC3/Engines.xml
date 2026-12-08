@@ -347,10 +347,10 @@
                 <UPDATE_CODE>
                     (L:DUCKWORKS_THROTTLE#ID#_SET)
                     (L:C47_supercharger_eng#ID#, bool) ! (L:Lovis_Airframe_Civil, bool) or if{ 0.6798 * }
-                    (L:Lovis_Carb_Ice_#ID#, number) 15 &gt; (L:Lovis_FailureEffects_Disabled, bool) ! and if{
+                    (L:Lovis_Carb_Ice_#ID#, number) 15 &gt; (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
                         1 (L:Lovis_Carb_Ice_#ID#, number) 15 - 0.004 * - 0.65 max *
                     }
-                    (L:Lovis_Plug_Foul_#ID#, number) 25 &gt; (L:Lovis_FailureEffects_Disabled, bool) ! and
+                    (L:Lovis_Plug_Foul_#ID#, number) 25 &gt; (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and
                     (A:RECIP ENG LEFT MAGNETO:#ID#, bool) (A:RECIP ENG RIGHT MAGNETO:#ID#, bool) != and if{
                         0.82 *
                     }
@@ -397,13 +397,14 @@
                     (L:Lovis_Fail_EngFPump#ID#, bool)
                     (A:GENERAL ENG FUEL PUMP ON:#ID#, bool) (L:Duckworks_Switch_Fuel_Pump_#ID#, bool) or
                     #BOOST_BUS_VOLTAGE# #BOOST_THRESHOLD# &gt; #BOOST_EXTRA# and and ! and or if{
-                        (A:ENG FAILED:#ID#, bool) ! (L:Lovis_FailureEffects_Disabled, bool) ! and
+                        (A:ENG FAILED:#ID#, bool) ! (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and
                         (L:Lovis_FailureEffects_Freeze, bool) ! and if{
                             1 (&gt;K:TOGGLE_ENGINE#ID#_FAILURE)
                             1 (&gt;L:Lovis_Eng#ID#_Failure_Owned, bool)
                         }
                     } els{
-                        (L:Lovis_Eng#ID#_Failure_Owned, bool) (L:Lovis_FailureEffects_Freeze, bool) ! and if{
+                        (L:Lovis_Eng#ID#_Failure_Owned, bool) (L:Lovis_FailureEffects_Freeze, bool) ! and
+                        (L:Lovis_FailureEffects_Disabled, bool) ! and (L:Lovis_FaultEffects_Engines_Enabled, bool) and if{
                             (A:ENG FAILED:#ID#, bool) if{ 1 (&gt;K:TOGGLE_ENGINE#ID#_FAILURE) }
                             0 (&gt;L:Lovis_Eng#ID#_Failure_Owned, bool)
                         }
@@ -442,8 +443,8 @@
                             (A:GENERAL ENG MASTER ALTERNATOR:#ID#, bool) #GENERATOR_INDEX# (&gt;K:2:ALTERNATOR_SET)
                         }
                         (L:Lovis_Fail_Gen#ID#, bool) (L:Lovis_Fail_GenReg#ID#, bool) or
-                        (L:Lovis_FailureEffects_Disabled, bool) ! and
                         (L:Lovis_Gen#ID#_Relay_Tripped, bool) or
+                        (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Electrical_Enabled, bool) ! or ! and
                         (A:GENERAL ENG MASTER ALTERNATOR:#ID#, bool)
                         (L:1:Lovis_Gen#ID#_CutIn_Latched, bool) ! and or sp0
                         (L:1:Lovis_Gen#ID#_Isolation_State, number) 0 == if{
