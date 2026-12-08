@@ -3630,6 +3630,16 @@
                 <GENERATOR_INDEX>2</GENERATOR_INDEX>
                 <LINE>'RH_Alternator_Line'_n</LINE>
             </UseTemplate>
+            <UseTemplate Name="Lovis_Engine_Cold_Fault_Effects">
+                <ID>1</ID>
+                <SELECTOR>LeftFuelSelector</SELECTOR>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Engine_Cold_Fault_Effects">
+                <ID>2</ID>
+                <SELECTOR>RightFuelSelector</SELECTOR>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Cold_Soak_Energizer"/>
+            <UseTemplate Name="Lovis_Brake_Fade"/>
             <Update Frequency="10"> 0 </Update>
         </Component>
 

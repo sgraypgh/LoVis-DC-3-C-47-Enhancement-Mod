@@ -54,11 +54,13 @@ DECEMBER 7 PILOT DECISIONS AND CONFIRMATIONS
   former crossfeed lever is the DE-ICER BOOT VALVE (native structural de-ice)
   with its original FUEL / CROSSFEED plate relettered DEICING / BOOT. Pitot
   heater ammeter draw and copilot ASI tracking still need a live check.
-- Approved, not yet started: cold-weather batch (cold-soak starts, oil-cooler
-  congealing, pre-takeoff airframe frost/ice, intake ice, pitot icing after
-  native review, fuel icing, low CHT in long cold descents, frozen-battery
-  damage); troop oxygen supply; governor runaway and magneto faults;
-  engine-driven pump failure and brake fade; fuel faults and electrical fire.
+- Built and tested offline, awaiting live validation (readme Modification
+  19, protocol 7.09): cold-weather batch (cold-soak starts, oil-cooler
+  congealing, pre-takeoff airframe frost, intake ice, fuel icing, low CHT in
+  long cold descents, frozen-battery damage); pitot icing reviewed with no
+  change (native forward model plus existing AFT model); troop oxygen
+  supply; governor runaway and magneto faults; engine-driven pump failure
+  and brake fade; fuel leak and electrical fire.
 - Later flight checks: single-engine/engine-out, stall/slow flight, trim and
   control forces, hot weather, emergency descent checklist.
 

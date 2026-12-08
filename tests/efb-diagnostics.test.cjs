@@ -305,15 +305,15 @@ test("Line Servicing oxygen readings distinguish not fitted and unavailable from
         f.values.set("TITLE", title);
         f.page.ownerReceipt.title = title;
         f.page.refresh();
-        assert.equal((f.root.querySelector("#oxygen-grid").innerHTML.match(new RegExp(expected, "g")) || []).length, 4);
+        assert.equal((f.root.querySelector("#oxygen-grid").innerHTML.match(new RegExp(expected, "g")) || []).length, 5);
     }
     f.values.set("TITLE", "LoVis C-47 Classic");
     f.page.ownerReceipt.title = "LoVis C-47 Classic";
     for (const [name, value] of [["Oxy1_Quantity_Pct", NaN], ["Oxy2_Quantity_Pct", 101],
-        ["Oxy1_Pressure_Psi", -1], ["Oxy2_Pressure_Psi", new Error("read_refused")]])
+        ["Oxy1_Pressure_Psi", -1], ["Oxy2_Pressure_Psi", new Error("read_refused")], ["Oxy_Troops", NaN]])
         f.values.set("L:Lovis_" + name, value);
     f.page.refresh();
-    assert.equal((f.root.querySelector("#oxygen-grid").innerHTML.match(/N\/A/g) || []).length, 4);
+    assert.equal((f.root.querySelector("#oxygen-grid").innerHTML.match(/N\/A/g) || []).length, 5);
     assert.equal(f.errors.length, 1);
     assert.deepEqual(f.writes, []);
 });

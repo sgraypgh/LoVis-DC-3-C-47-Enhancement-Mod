@@ -61,7 +61,8 @@
                         -18 l1 - 0 max 11 min 11 / 0.013 * +
                         (A:ELECTRICAL BATTERY LOAD:'Main_Battery'_n, amperes) *
                         25 l1 - 0 max 54 min 0.004 * +
-                        0 max 10 min sp0
+                        (L:Lovis_Ship_Battery_Frozen, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Electrical_Enabled, bool) ! or ! and if{ 6 + }
+                        0 max 16 min sp0
                     }
                     l0 (&gt;L:Lovis_Cold_Ship_Battery_Drop, volts)
                 </UPDATE_CODE>
@@ -354,7 +355,119 @@
                     (A:RECIP ENG LEFT MAGNETO:#ID#, bool) (A:RECIP ENG RIGHT MAGNETO:#ID#, bool) != and if{
                         0.82 *
                     }
+                    (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! if{
+                        (L:Lovis_Eng#ID#_Power_Factor, number) sp0
+                        l0 0 &gt; l0 1 &lt;= and if{ l0 * }
+                        (L:Lovis_Eng#ID#_Mag_Fault, number) sp1
+                        (A:RECIP ENG LEFT MAGNETO:#ID#, bool) (A:RECIP ENG RIGHT MAGNETO:#ID#, bool) + sp2
+                        (A:RECIP ENG LEFT MAGNETO:#ID#, bool) l1 2 % ! and
+                        (A:RECIP ENG RIGHT MAGNETO:#ID#, bool) l1 2 / flr 2 % ! and + sp3
+                        l2 0 &gt; l3 0 == and if{ 0.05 * } els{ l3 l2 &lt; if{ 0.9 * } }
+                    }
                     16384 * 0 max 16384 min (&gt;K:THROTTLE#ID#_SET)
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+
+    <Template Name="Lovis_Engine_Cold_Fault_Effects">
+        <DefaultTemplateParameters>
+            <SELECTOR>LeftFuelSelector</SELECTOR>
+        </DefaultTemplateParameters>
+        <Component ID="Lovis_Engine_#ID#_Cold_Fault_Effects">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (E:SIMULATION TIME, seconds) (L:Lovis_Eng#ID#_Effects_Clock, seconds) - 0 max 1 min sp0
+                    (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Eng#ID#_Effects_Clock, seconds)
+                    (A:MOTION SIMULATION, bool) ! if{ 0 sp0 }
+                    (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! sp1
+                    l1 (L:Lovis_Eng#ID#_Oil_Congeal, number) 30 &gt; and (A:GENERAL ENG COMBUSTION:#ID#, bool) and if{
+                        (A:GENERAL ENG OIL TEMPERATURE:#ID#, celsius) sp2
+                        l2 95 &lt; if{
+                            (L:Lovis_Eng#ID#_Oil_Congeal, number) 30 - 70 / 0.2 * l0 * l2 + 95 min
+                            (&gt;A:GENERAL ENG OIL TEMPERATURE:#ID#, celsius)
+                        }
+                    }
+                    l1 (L:Lovis_Eng#ID#_Governor_Runaway, bool) and (L:DC3_propfeather#ID#, bool) ! and
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool) and if{
+                        16383 (&gt;K:PROP_PITCH#ID#_SET)
+                    }
+                    l1 (L:Lovis_Eng#ID#_Fuel_Leak, bool) and (A:GENERAL ENG COMBUSTION:#ID#, bool) and if{
+                        12 3600 / l0 * sp3
+                        (L:#SELECTOR#, number) sp4
+                        l4 1 == if{
+                            (A:FUEL TANK CENTER QUANTITY, gallons) l3 - 0 max (&gt;A:FUEL TANK CENTER QUANTITY, gallons)
+                        }
+                        l4 2 == if{
+                            (A:FUEL TANK LEFT MAIN QUANTITY, gallons) l3 - 0 max (&gt;A:FUEL TANK LEFT MAIN QUANTITY, gallons)
+                        }
+                        l4 3 == if{
+                            (A:FUEL TANK RIGHT MAIN QUANTITY, gallons) l3 - 0 max (&gt;A:FUEL TANK RIGHT MAIN QUANTITY, gallons)
+                        }
+                        l4 4 == if{
+                            (A:FUEL TANK CENTER2 QUANTITY, gallons) l3 - 0 max (&gt;A:FUEL TANK CENTER2 QUANTITY, gallons)
+                        }
+                    }
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+
+    <Template Name="Lovis_Cold_Soak_Energizer">
+        <Component ID="Lovis_Cold_Soak_Energizer">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (L:SWITCH_Starter, number) 0 == (L:mesh_Starter, number) 0 == and
+                    (A:GENERAL ENG COMBUSTION:1, bool) ! and
+                    (A:GENERAL ENG OIL TEMPERATURE:1, celsius) -10 &lt; and
+                    (L:prop0anim, number) 0 &gt; and if{
+                        (L:prop0anim, number) -10 (A:GENERAL ENG OIL TEMPERATURE:1, celsius) - 50 / 0.6 min - 0 max
+                        (&gt;L:prop0anim, number)
+                    }
+                    (L:SWITCH_Starter, number) 2 == (L:mesh_Starter, number) 2 == and
+                    (A:GENERAL ENG COMBUSTION:2, bool) ! and
+                    (A:GENERAL ENG OIL TEMPERATURE:2, celsius) -10 &lt; and
+                    (L:prop1anim, number) 0 &gt; and if{
+                        (L:prop1anim, number) -10 (A:GENERAL ENG OIL TEMPERATURE:2, celsius) - 50 / 0.6 min - 0 max
+                        (&gt;L:prop1anim, number)
+                    }
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+
+    <Template Name="Lovis_Brake_Fade">
+        <Component ID="Lovis_Brake_Fade">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (L:Lovis_FailureEffects_Freeze, bool) ! if{
+                        (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Brakes_Enabled, bool) ! or ! sp0
+                        (L:Lovis_Fail_BrakeL_Applied, bool) (L:Lovis_BrakeFadeL_Applied, bool) and if{
+                            1 (&gt;K:TOGGLE_LEFT_BRAKE_FAILURE) 0 (&gt;L:Lovis_BrakeFadeL_Applied, bool)
+                        } els{
+                            l0 (L:Lovis_BrakeL_Fade, bool) and (L:Lovis_BrakeFadeL_Applied, bool) ! and (L:Lovis_Fail_BrakeL_Applied, bool) ! and if{
+                                1 (&gt;K:TOGGLE_LEFT_BRAKE_FAILURE) 1 (&gt;L:Lovis_BrakeFadeL_Applied, bool)
+                            } els{
+                                (L:Lovis_BrakeL_Fade, bool) ! l0 ! or (L:Lovis_BrakeFadeL_Applied, bool) and if{
+                                    1 (&gt;K:TOGGLE_LEFT_BRAKE_FAILURE) 0 (&gt;L:Lovis_BrakeFadeL_Applied, bool)
+                                }
+                            }
+                        }
+                        (L:Lovis_Fail_BrakeR_Applied, bool) (L:Lovis_BrakeFadeR_Applied, bool) and if{
+                            1 (&gt;K:TOGGLE_RIGHT_BRAKE_FAILURE) 0 (&gt;L:Lovis_BrakeFadeR_Applied, bool)
+                        } els{
+                            l0 (L:Lovis_BrakeR_Fade, bool) and (L:Lovis_BrakeFadeR_Applied, bool) ! and (L:Lovis_Fail_BrakeR_Applied, bool) ! and if{
+                                1 (&gt;K:TOGGLE_RIGHT_BRAKE_FAILURE) 1 (&gt;L:Lovis_BrakeFadeR_Applied, bool)
+                            } els{
+                                (L:Lovis_BrakeR_Fade, bool) ! l0 ! or (L:Lovis_BrakeFadeR_Applied, bool) and if{
+                                    1 (&gt;K:TOGGLE_RIGHT_BRAKE_FAILURE) 0 (&gt;L:Lovis_BrakeFadeR_Applied, bool)
+                                }
+                            }
+                        }
+                    }
                 </UPDATE_CODE>
             </UseTemplate>
         </Component>

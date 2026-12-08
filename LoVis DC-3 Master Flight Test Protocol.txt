@@ -4182,4 +4182,41 @@ the pump result. Capture fresh, attributable diagnostics before drawing conclusi
     - Do not inject a failure or perform maintenance without pilot approval.
       An active shared native failure defers OFF rather than being cleared.
 
+[ ] 7.09 -- Cold-weather, troop oxygen and extended fault candidate
+    (readme Modification 19). Offline tests only so far; all rates assumed.
+    Use CART for every start. Read values in EFB Diagnostics (Engine,
+    Electrical, Hydraulic, Cold Weather / Icing, Oxygen).
+    - Cold soak: load parked, cold and dark, ambient -20 C or colder. Confirm
+      Oil congeal is above zero before start and slower inertia-starter
+      spin-up. After start, record oil temperature rise, congeal decay and
+      the 95 C ceiling. Repeat with failure effects for Engines OFF: oil
+      temperature should stay native.
+    - Frost: parked at or below 0 C with high humidity, confirm Airframe
+      frost rises and the takeoff log entry appears at 20 % or more. Clear
+      it with AIRFRAME FROST / SNOW: DE-ICE / BRUSH OFF.
+    - Intake ice: in cloud between -15 C and 0 C with carb heat cold, record
+      Induction ice, Power factor, MP and RPM. Apply carb heat; confirm
+      recovery once carburetor air exceeds +5 C.
+    - Fuel ice: with strainer water present, below 0 C, record Fuel ice
+      growth and power loss. Confirm it clears above +2 C.
+    - Low CHT: in a long power-off descent (MP below 20, CHT below 120 C for
+      over 5 minutes), confirm Low-CHT time, plug fouling, the log entry and
+      ENG bit 64 above 25 %.
+    - Frozen battery: only if the pilot chooses a long cold soak with low
+      charge. Confirm battery temperature, freeze point and, after 30
+      minutes below it, the Sys bit 32 squawk and voltage drop. Replace via
+      SHIP BATTERY: REPLACE.
+    - Troop oxygen (C-47 Classic): set troops with TROOP MASKS -/+, open the
+      copilot valve and confirm troop flow only above 8,000 ft, faster
+      copilot bank depletion and the shared cutback when depleted. Confirm
+      the DC-3 shows NOT FITTED.
+    - Brake fade: during a long high-speed taxi braking run, record both
+      brake temperatures; fade should apply above 450 C and release below
+      250 C, and release when failure effects for Brakes are turned OFF.
+    - Extended faults: only with pilot approval. For each of governor
+      runaway, left/right magneto, fuel leak, left/right hydraulic pump and
+      electrical fire, confirm the squawk, the native effect with its
+      failure-effects group ON, no effect with it OFF, and the Shop repair.
+      Watch for the propeller axis contending with the runaway override.
+
 --------------------------------------------------------------------------------

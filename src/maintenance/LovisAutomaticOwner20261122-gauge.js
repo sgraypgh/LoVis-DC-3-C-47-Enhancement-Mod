@@ -43,6 +43,9 @@ class LovisPersistence extends BaseInstrument {
         this.gustLocksTimer = 0;
         this.gustLocksReceipt = 0;
         this.gustLocksEpoch = 0;
+        this.coldWeather = null;
+        this.brakeThermal = null;
+        this.elecFire = null;
 
         this.fluidVars = [
             { name: "L:Lovis_Eng1_Oil_Gal", key: "LOVIS_DC3_OIL1", defaultVal: 29.0 },
@@ -592,6 +595,7 @@ class LovisPersistence extends BaseInstrument {
 
     failureEffectsNativeActive(mask = 31) {
         return [["Fail_Vac_Applied", 16], ["Fail_BrakeL_Applied", 8], ["Fail_BrakeR_Applied", 8],
+            ["BrakeFadeL_Applied", 8], ["BrakeFadeR_Applied", 8],
             ["Eng1_Failure_Owned", 1], ["Eng2_Failure_Owned", 1]]
             .some(([name, bit]) => (mask & bit) && this.readFailureEffectsBit(name) === 1);
     }
@@ -1108,6 +1112,9 @@ class LovisPersistence extends BaseInstrument {
                     this.clampVar("L:Lovis_Hyd_Fluid_Pct", -25.0, 20, 100);
                     this.clampVar("L:Lovis_Wear_Hyd_Health", -10.0, 10, 100);
                     this.addFaultBit("L:Lovis_Fault_Sys", 4);
+                } else if (roll < 40) {
+                    this.triggerExtendedFault(Math.floor(Math.random() * 5), Math.random() < 0.5 ? 1 : 2,
+                        Math.random() < 0.5 ? 256 : 512);
                 } else if (roll < 50) {
                     // Generator faults are suspended until native power can be reconciled safely.
                 } else if (roll < 65) {
@@ -1128,6 +1135,188 @@ class LovisPersistence extends BaseInstrument {
                 }
             }
         }
+        this.updateColdWeather(dt, {
+            onGround, comb: [comb1, comb2], mp: [mp1, mp2], oilT: [oilT1, oilT2], cht: [cht1, cht2],
+            carbT: [carbT1, carbT2], visibleMoist, precip, humidity
+        });
+    }
+
+    triggerExtendedFault(kind, engine, magneto) {
+        const label = ["GOVERNOR RUNAWAY", "MAGNETO", "FUEL LEAK", "HYD PUMP", "ELEC FIRE"][kind];
+        if (kind === 0) this.addFaultBit("L:Lovis_Fault_Eng" + engine, 128);
+        else if (kind === 1) this.addFaultBit("L:Lovis_Fault_Eng" + engine, magneto);
+        else if (kind === 2) this.addFaultBit("L:Lovis_Fault_Eng" + engine, 2048);
+        else if (kind === 3) this.addFaultBit("L:Lovis_Fault_Sys", engine === 1 ? 64 : 128);
+        else if (kind === 4) {
+            if (!this.elecFire) this.elecFire = { seconds: 0, deadSeconds: 0, damaged: false };
+            this.recordLog("ELEC FIRE: SMOKE / FUMES; DE-ENERGIZE MAIN DC BUS");
+            return;
+        } else throw new Error("invalid_extended_fault:" + kind);
+        this.recordLog("FAULT " + (kind === 3 ? (engine === 1 ? "L " : "R ") : "ENG" + engine + " ") + label +
+            (kind === 1 ? (magneto === 256 ? " LEFT" : " RIGHT") : ""));
+    }
+
+    updateColdWeather(dt, s) {
+        const owner = this._automaticOwner;
+        const read = (name, unit, min = -Infinity, max = Infinity) => {
+            const value = owner.get(name, unit);
+            if (!Number.isFinite(value) || value < min || value > max)
+                throw new Error("invalid_cold_weather_input:" + name);
+            return value;
+        };
+        if (!Number.isFinite(dt) || dt < 0) throw new Error("invalid_cold_weather_delta");
+        const ambient = read("AMBIENT TEMPERATURE", "Celsius", -100, 80);
+        const running = s.comb.map(value => value ? 1 : 0);
+        const anyRunning = running[0] || running[1];
+        const ground = s.onGround ? 1 : 0;
+        const wet = (s.precip & (4 | 8)) !== 0;
+        const soak = Math.max(0, Math.min(1, (-12 - ambient) / 18));
+        // Assumption: a cold, stationary first load represents an aircraft parked outside overnight.
+        if (!this.coldWeather) {
+            const parked = ground && !anyRunning;
+            this.coldWeather = {
+                congeal: running.map(on => on ? 0 : 70 * soak),
+                intake: [0, 0], fuel: [0, 0], lowCht: [0, 0], lowChtLogged: [false, false],
+                frost: parked && ambient <= 0 && s.humidity >= 80 ? (wet ? 60 : 30) : 0,
+                battery: ambient, frozenSeconds: 0, wasGround: ground
+            };
+        }
+        const cw = this.coldWeather;
+        const clamp = value => Math.max(0, Math.min(100, value));
+        const minutes = dt / 60;
+        for (const i of [0, 1]) {
+            const id = i + 1;
+            let congeal = cw.congeal[i];
+            if (ambient > -5) congeal -= 4 * minutes;
+            else if (running[i] && s.mp[i] >= 26) congeal -= 2 * minutes;
+            else if (running[i] && s.oilT[i] >= 75) congeal -= 1 * minutes;
+            else if (ambient <= -12) congeal += (running[i] ? 4 * (0.3 + 0.7 * soak) : 1) * minutes;
+            cw.congeal[i] = clamp(congeal);
+
+            let intake = cw.intake[i];
+            if (ambient > 2) intake -= 1 * dt;
+            if (s.carbT[i] > 5) intake -= 2 * Math.min(1, (s.carbT[i] - 5) / 15) * dt;
+            else if (running[i] && s.visibleMoist && ambient >= -15 && ambient <= 0)
+                intake += (wet ? 0.35 : 0.2) * dt;
+            cw.intake[i] = clamp(intake);
+
+            const water = read("L:Lovis_Fuel_Strainer" + id + "_Water_Ml", "number", 0, 10000);
+            const limit = Math.min(100, water / 25 * 100);
+            let fuel = Math.min(cw.fuel[i], limit);
+            if (ambient < 0 && running[i]) fuel = Math.min(limit, fuel + 1 * minutes);
+            else if (ambient > 2) fuel -= 2 * minutes;
+            cw.fuel[i] = clamp(fuel);
+
+            const intakeFactor = cw.intake[i] > 20 ? Math.max(0.76, 1 - 0.003 * (cw.intake[i] - 20)) : 1;
+            const fuelFactor = cw.fuel[i] > 20 ? Math.max(0.52, 1 - 0.006 * (cw.fuel[i] - 20)) : 1;
+
+            if (!ground && running[i] && s.cht[i] < 120 && s.mp[i] < 20) cw.lowCht[i] += dt;
+            else if (!running[i] || s.cht[i] >= 130) { cw.lowCht[i] = 0; cw.lowChtLogged[i] = false; }
+            if (cw.lowCht[i] > 300) {
+                const foul = this.clampVar("L:Lovis_Plug_Foul_" + id, 0.05 * dt, 0, 100);
+                if (foul > 25) this.addFaultBit("L:Lovis_Fault_Eng" + id, 64);
+                if (!cw.lowChtLogged[i]) {
+                    cw.lowChtLogged[i] = true;
+                    this.recordLog("ENG" + id + " LOW CHT DESCENT " + Math.round(s.cht[i]) + "C: PLUG FOULING");
+                }
+            }
+            for (const [name, value] of [["Oil_Congeal", cw.congeal[i]], ["Intake_Ice", cw.intake[i]],
+                ["Fuel_Ice", cw.fuel[i]], ["Power_Factor", intakeFactor * fuelFactor], ["LowCht_Seconds", cw.lowCht[i]]])
+                owner.set("L:Lovis_Eng" + id + "_" + name, "number", value);
+        }
+
+        if (ground && ambient <= 0 && s.humidity >= 80) cw.frost += 20 / 3600 * dt * (wet ? 6 : 1);
+        else if (ambient > 2) cw.frost -= 60 / 3600 * dt;
+        cw.frost = clamp(cw.frost);
+        if (cw.wasGround && !ground && cw.frost >= 20)
+            this.recordLog("TAKEOFF WITH AIRFRAME FROST " + Math.round(cw.frost) + "%; NOT REMOVED");
+        cw.wasGround = ground;
+        owner.set("L:Lovis_Airframe_Frost", "number", cw.frost);
+
+        // Assumption: the battery compartment lags ambient by about an hour and gains 10 C from engine heat.
+        const charge = read("L:Lovis_Battery_Charge_Pct", "number", 0, 100);
+        cw.battery += (ambient + (anyRunning ? 10 : 0) - cw.battery) * Math.min(1, dt / 3600);
+        const points = [[0, -7], [25, -15], [50, -24], [75, -35], [100, -57]];
+        let freezePoint = -57;
+        for (let k = 1; k < points.length; k++) {
+            if (charge <= points[k][0]) {
+                const [c0, t0] = points[k - 1], [c1, t1] = points[k];
+                freezePoint = t0 + (t1 - t0) * (charge - c0) / (c1 - c0);
+                break;
+            }
+        }
+        const sysFlags = Math.round(read("L:Lovis_Fault_Sys", "number", 0));
+        if (!(sysFlags & 32) && cw.battery < freezePoint) {
+            cw.frozenSeconds += dt;
+            if (cw.frozenSeconds >= 1800) {
+                this.addFaultBit("L:Lovis_Fault_Sys", 32);
+                this.clampVar("L:Lovis_Battery_Electrolyte_Pct", -30, 0, 100);
+                this.recordLog("SHIP BATTERY FROZEN " + cw.battery.toFixed(0) + "C AT " + charge.toFixed(0) +
+                    "% CHARGE; CASE DAMAGE; REPLACE");
+                cw.frozenSeconds = 0;
+            }
+        } else cw.frozenSeconds = 0;
+        owner.set("L:Lovis_Ship_Battery_Temp_C", "number", cw.battery);
+        owner.set("L:Lovis_Ship_Battery_Freeze_C", "number", freezePoint);
+    }
+
+    publishFaultFlags() {
+        const owner = this._automaticOwner;
+        const flags = name => {
+            const value = owner.get("L:Lovis_Fault_" + name, "number");
+            if (!Number.isInteger(value) || value < 0 || value > 0x7fffffff)
+                throw new Error("invalid_fault_model_flags:" + name);
+            return value;
+        };
+        const sys = flags("Sys");
+        for (const id of [1, 2]) {
+            const eng = flags("Eng" + id);
+            owner.set("L:Lovis_Eng" + id + "_Mag_Fault", "number", ((eng & 256) ? 1 : 0) | ((eng & 512) ? 2 : 0));
+            owner.set("L:Lovis_Eng" + id + "_Governor_Runaway", "number", (eng & 128) ? 1 : 0);
+            owner.set("L:Lovis_Eng" + id + "_Fuel_Leak", "number", (eng & 2048) ? 1 : 0);
+            owner.set("L:Lovis_Hyd_Pump" + id + "_Failed", "number", (sys & (id === 1 ? 64 : 128)) ? 1 : 0);
+        }
+        owner.set("L:Lovis_Ship_Battery_Frozen", "number", (sys & 32) ? 1 : 0);
+        owner.set("L:Lovis_Elec_Fire", "number", this.elecFire ? 1 : 0);
+    }
+
+    updateFaultModels(dt, ground, speed, brakes) {
+        const owner = this._automaticOwner;
+        const ambient = owner.get("AMBIENT TEMPERATURE", "Celsius");
+        if (!Number.isFinite(ambient)) throw new Error("invalid_brake_ambient");
+        if (!this.brakeThermal) this.brakeThermal = { temp: [ambient, ambient], fade: [false, false] };
+        const bt = this.brakeThermal;
+        // Assumption: heat input scales with brake pressure and wheel speed; drums cool with a 10 minute time constant.
+        const tau = ground ? 600 : 300;
+        ["L", "R"].forEach((side, i) => {
+            const heat = ground ? 0.006 * brakes[i] * speed : 0;
+            bt.temp[i] += (heat - (bt.temp[i] - ambient) / tau) * dt;
+            bt.temp[i] = Math.max(ambient, Math.min(900, bt.temp[i]));
+            if (!bt.fade[i] && bt.temp[i] > 450) {
+                bt.fade[i] = true;
+                this.recordLog("BRAKE " + side + " FADE " + Math.round(bt.temp[i]) + "C");
+            } else if (bt.fade[i] && bt.temp[i] < 250) bt.fade[i] = false;
+            owner.set("L:Lovis_Brake" + side + "_Temp_C", "number", bt.temp[i]);
+            owner.set("L:Lovis_Brake" + side + "_Fade", "number", bt.fade[i] ? 1 : 0);
+        });
+
+        if (this.elecFire) {
+            const fire = this.elecFire;
+            const volts = owner.get("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", "volts");
+            if (!Number.isFinite(volts)) throw new Error("invalid_elec_fire_bus");
+            fire.seconds += dt;
+            fire.deadSeconds = volts < 1 ? fire.deadSeconds + dt : 0;
+            if (!fire.damaged && fire.seconds >= 120) {
+                fire.damaged = true;
+                this.addFaultBit("L:Lovis_Fault_Sys", 256);
+                this.recordLog("ELEC FIRE: WIRING DAMAGE AFTER " + Math.round(fire.seconds) + "S");
+            }
+            if (fire.deadSeconds >= 10) {
+                this.recordLog("ELEC FIRE: OUT AFTER BUS DE-ENERGIZED " + Math.round(fire.seconds) + "S");
+                this.elecFire = null;
+            }
+        }
+        this.publishFaultFlags();
     }
 
     updateCrewOxygen(dt) {
@@ -1140,6 +1329,10 @@ class LovisPersistence extends BaseInstrument {
         if (!Number.isFinite(dt) || dt < 0 || !Number.isFinite(time) || !Number.isFinite(altitude))
             throw new Error("invalid_oxygen_inputs");
         const step = motion ? dt : 0;
+        let troops = owner.get("L:Lovis_Oxy_Troops", "number");
+        troops = fitted && Number.isFinite(troops) ? Math.max(0, Math.min(28, Math.round(troops))) : 0;
+        const maskFlow = 821.18855232 / 285 * 22000 / 12000;
+        const dilution = Math.min(22000, Math.max(0, altitude - 8000)) / 22000;
         for (const id of [1, 2]) {
             const prefix = "L:Lovis_Oxy" + id + "_";
             const capacity = 821.18855232 * (id === 1 ? 1 : 4);
@@ -1156,13 +1349,24 @@ class LovisPersistence extends BaseInstrument {
             if (fitted && remaining > 0 && valve) {
                 if (emergency) flow = 6;
                 else if (mask) {
-                    flow = 821.18855232 / 285 * 22000 / 12000;
-                    if (autoMix) flow *= Math.min(22000, Math.max(0, altitude - 8000)) / 22000;
+                    flow = maskFlow;
+                    if (autoMix) flow *= dilution;
                 }
             }
-            if (step > 0) flow = Math.min(flow, remaining * 60 / step);
-            remaining = Math.max(0, remaining - flow * step / 60);
+            // Assumption: troop masks draw from the large bank 2 through automatic diluter-demand regulators.
+            let troopFlow = id === 2 && fitted && remaining > 0 && valve ? troops * maskFlow * dilution : 0;
+            const demand = flow + troopFlow;
+            if (step > 0 && demand > remaining * 60 / step) {
+                const scale = remaining * 60 / step / demand;
+                flow *= scale;
+                troopFlow *= scale;
+            }
+            remaining = Math.max(0, remaining - (flow + troopFlow) * step / 60);
             owner.set(prefix + "Usable_L", "number", remaining);
+            if (id === 2) {
+                owner.set("L:Lovis_Oxy_Troop_Flow_Lpm", "number", troopFlow);
+                owner.set("L:Lovis_Oxy_Troops_Supplied", "number", troopFlow > 0 ? troops : 0);
+            }
             const available = fitted && remaining > 0 && valve && mask;
             const pressure = fitted ? 50 + remaining / capacity * 350 : 0;
             for (const [name, value] of [
@@ -1203,7 +1407,10 @@ class LovisPersistence extends BaseInstrument {
         if (!Number.isFinite(dt) || dt < 0) throw new Error("invalid_extended_maintenance_delta");
         const motion = read("MOTION SIMULATION", "bool", 0, 1);
         if (motion !== 0 && motion !== 1) throw new Error("invalid_extended_maintenance_motion");
-        if (!motion || !dt) return;
+        if (!motion || !dt) {
+            this.publishFaultFlags();
+            return;
+        }
         const supplies = owner.meta.maintenanceSupplies;
         const add = (name, delta) => {
             const item = supplies.find(entry => entry.name === name);
@@ -1245,6 +1452,7 @@ class LovisPersistence extends BaseInstrument {
             add("Tire_" + side + "_Health", -wear);
             add("Tire_" + side + "_Psi", -0.02 * hours);
         }
+        this.updateFaultModels(dt, ground, speed, brakes);
         add("Hyd_Accumulator_Precharge_Psi", eitherRunning ? -0.01 * hours : 0);
         const battery = read("ELECTRICAL MASTER BATTERY:Main_Battery", "bool", 0, 1);
         if (battery !== 0 && battery !== 1) throw new Error("invalid_electrolyte_battery_state");
@@ -1299,7 +1507,12 @@ class LovisPersistence extends BaseInstrument {
             if (!supply || !Number.isFinite(value) || value < 0 || value > supply.max)
                 throw new Error("invalid_supply_inspection:" + name);
             return supply.label + " " + value.toFixed(2) + " " + supply.unit;
-        }).join("; ");
+        }).concat(Object.entries(item.clearFaults || {}).map(([name, bit]) => {
+            const flags = this._automaticOwner.get("L:Lovis_Fault_" + name, "number");
+            if (!Number.isInteger(flags) || flags < 0) throw new Error("invalid_supply_fault_mask:" + name);
+            return "SQUAWK MASK " + (flags & bit);
+        })).concat(item.transient === "frost" ? ["COVERAGE " +
+            (this.coldWeather ? this.coldWeather.frost : 0).toFixed(0) + "%"] : []).join("; ");
     }
 
     supplyServiceReady(item) {
@@ -1307,7 +1520,7 @@ class LovisPersistence extends BaseInstrument {
         if ("Prop_Alcohol_Pct" in item.values &&
             [1, 2].some(id => owner.get("PROP DEICE SWITCH:" + id, "bool") !== 0)) return false;
         if ("Windshield_Alcohol_Pct" in item.values && owner.get("WINDSHIELD DEICE SWITCH", "bool") !== 0) return false;
-        if ("Battery_Electrolyte_Pct" in item.values) {
+        if ("Battery_Electrolyte_Pct" in item.values || item.deadBus) {
             const volts = owner.get("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", "volts");
             if (owner.get("ELECTRICAL MASTER BATTERY:Main_Battery", "bool") !== 0 ||
                 !Number.isFinite(volts) || volts < 0 || volts >= 1) return false;
@@ -1436,6 +1649,12 @@ class LovisPersistence extends BaseInstrument {
                     if (repair) {
                         for (const name of Object.keys(item.values))
                             owner.set("L:Lovis_" + name, "number", item.values[name]);
+                        for (const [name, bit] of Object.entries(item.clearFaults || {}))
+                            this.clearFaultBit("L:Lovis_Fault_" + name, bit);
+                        if (item.transient === "frost") {
+                            if (this.coldWeather) this.coldWeather.frost = 0;
+                            owner.set("L:Lovis_Airframe_Frost", "number", 0);
+                        }
                         this.recordLog("SUPPLY SVC " + item.label + ": " + item.action + "; SELECTED ITEM ONLY");
                     }
                     status = repair ? 2 : 1;

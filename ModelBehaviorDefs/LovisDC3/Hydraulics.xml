@@ -370,6 +370,24 @@
                             'HandPumpSystemValve'_n (&gt;K:HYDRAULIC_VALVE_CLOSE)
                         }
                     }
+                    (L:Lovis_Hyd_Pump1_Failed, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) ! or ! and if{
+                        (A:HYDRAULIC VALVE TARGET POS:'EnginePump1DeliveryValve'_n, percent over 100) 0 &gt; if{
+                            'EnginePump1DeliveryValve'_n (&gt;K:HYDRAULIC_VALVE_CLOSE)
+                        }
+                    } els{
+                        (A:HYDRAULIC VALVE TARGET POS:'EnginePump1DeliveryValve'_n, percent over 100) 1 &lt; if{
+                            'EnginePump1DeliveryValve'_n (&gt;K:HYDRAULIC_VALVE_OPEN)
+                        }
+                    }
+                    (L:Lovis_Hyd_Pump2_Failed, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) ! or ! and if{
+                        (A:HYDRAULIC VALVE TARGET POS:'EnginePump2DeliveryValve'_n, percent over 100) 0 &gt; if{
+                            'EnginePump2DeliveryValve'_n (&gt;K:HYDRAULIC_VALVE_CLOSE)
+                        }
+                    } els{
+                        (A:HYDRAULIC VALVE TARGET POS:'EnginePump2DeliveryValve'_n, percent over 100) 1 &lt; if{
+                            'EnginePump2DeliveryValve'_n (&gt;K:HYDRAULIC_VALVE_OPEN)
+                        }
+                    }
                     (L:Lovis_Hyd_CowlClock_Initialized, bool) if{
                         (E:SIMULATION TIME, seconds) (L:Lovis_Hyd_CowlClock, seconds) - 0 max 0.25 min
                     } els{ 0 } sp3

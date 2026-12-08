@@ -9,7 +9,7 @@
         ["avionics", "AVIONICS / AP", "Circuit power does not certify individual radio operation or warning-lamp rendering. Radio and decision heights are native inputs, not a corrected instrument calibration."],
         ["icing", "COLD WEATHER / ICING", "Cabin heat is the C-47 exhaust-shroud approximation, not the exterior preheater. Left exhaust heats the cabin; right exhaust heats the cockpit. Red warnings indicate a duct above 232 C with electrical supply, not heat ON. Spill valves divert both hot-air supplies. Fluid temperature and flow factor are bounded cold-hydraulic assumptions; compare native valve position and movement before accepting their effect. Manifold moisture is an indication-only model: BLEED LINES clears it; BLEED INSTRUMENTS does not. Carb ice is the LoVis model percentage. Wing, windshield, and prop de-ice switches are native states. De-icer pressure is a steady RPM-derived gauge estimate; the cockpit needle's cyclic pulse is not synchronized here. Neither the estimate nor switch state proves boot inflation or ice removal. Prop circuit power confirms electrical supply only, not prop ice removal."],
         ["weight", "WEIGHT / BALANCE", "These are native weight readbacks, not a loading planner or a center-of-gravity calculation."],
-        ["oxygen", "CREW OXYGEN", "C-47 Classic/Retrofit pilot/copilot oxygen only. Columns are pilot / copilot. Pilot has one isolated G-1; copilot uses the four-cylinder other-crew bank with its other outlets unused. AUTO-MIX OFF means pure oxygen on demand, NOT shutoff. Click regulator body for mask, AUTO-MIX lever for mixture, pipe valve for isolation, and lower knob for emergency continuous flow. Emergency flow uses oxygen even without a mask and is normally closed; 6 L/min is an assumption. Control animations need cockpit validation; no visible masks or animated pressure/flow gauges are modeled. Remaining supplies are saved with the airframe maintenance record. LINE SERVICING provides a separate logged refill: parked, engines stopped, brake set, both supply valves and emergency bypasses closed. Regulator controls still reset each session. Existing records without oxygen data start with full banks once; subsequent sessions restore quantities. Altitude enrichment and breathing cadence are assumptions, anchored to 4.75 man-hours per G-1 at 20,000 ft. No hypoxia effect/protection or troop oxygen is implemented."]
+        ["oxygen", "CREW OXYGEN", "C-47 Classic/Retrofit pilot/copilot oxygen only. Columns are pilot / copilot. Pilot has one isolated G-1; copilot uses the four-cylinder other-crew bank with its other outlets unused. AUTO-MIX OFF means pure oxygen on demand, NOT shutoff. Click regulator body for mask, AUTO-MIX lever for mixture, pipe valve for isolation, and lower knob for emergency continuous flow. Emergency flow uses oxygen even without a mask and is normally closed; 6 L/min is an assumption. Control animations need cockpit validation; no visible masks or animated pressure/flow gauges are modeled. Remaining supplies are saved with the airframe maintenance record. LINE SERVICING provides a separate logged refill: parked, engines stopped, brake set, both supply valves and emergency bypasses closed. Regulator controls still reset each session. Existing records without oxygen data start with full banks once; subsequent sessions restore quantities. Altitude enrichment and breathing cadence are assumptions, anchored to 4.75 man-hours per G-1 at 20,000 ft. No hypoxia effect/protection is implemented. Troop masks (0-28, EFB LINE SERVICING) draw from the copilot four-cylinder bank with diluter-demand flow above 8,000 ft; the count resets each session."]
     ];
     const avionicsSystems = [["avionics", "GENERAL"], ["sperry", "SPERRY"]];
     const faultGroups = [
@@ -226,6 +226,8 @@
             root.querySelector("#btn-service").onclick = () => this.requestMaintenance("L:Lovis_Service_Aircraft");
             root.querySelector("#btn-boots").onclick = () => this.requestBootReplacement();
             root.querySelector("#btn-oxygen").onclick = () => this.requestOxygenRefill();
+            root.querySelector("#btn-troops-minus").onclick = () => this.adjustTroops(-1);
+            root.querySelector("#btn-troops-plus").onclick = () => this.adjustTroops(1);
             root.querySelector("#btn-gust-locks").onclick = () => this.requestGustLocks();
             for (const mode of [1, 2, 3]) {
                 root.querySelector("#preheat-mode-" + mode).onclick = () => {
@@ -999,6 +1001,18 @@
                 this.refresh();
             }
         }
+        async adjustTroops(delta) {
+            const current = this.readServiceNumber("L:Lovis_Oxy_Troops");
+            const next = Math.max(0, Math.min(28, Math.round(Number.isFinite(current) ? current : 0) + delta));
+            try {
+                await SimVar.SetSimVarValue("L:Lovis_Oxy_Troops", "number", next);
+            } catch (error) {
+                console.error("LoVis troop oxygen selection failed", error);
+                this.oxygenRequestError = "TROOP OXYGEN SELECTION FAILED.";
+            } finally {
+                this.refresh();
+            }
+        }
         async requestPreheat() {
             if (this.preheatRequestPending || this.preheatAwaiting) return;
             const root = this.rootRef.getOrDefault();
@@ -1585,7 +1599,15 @@
                 const display = airframe === "DC-3" ? "NOT FITTED" :
                     value !== null && value >= 0 && value <= maximum ? value.toFixed(1) + " " + unit : "N/A";
                 return '<div class="lovis-row"><span>' + label + "</span><span>" + display + "</span></div>";
-            }).join("");
+            }).join("") + (() => {
+                const troops = oxygenFitted ? read("L:Lovis_Oxy_Troops") : null;
+                const flow = oxygenFitted ? read("L:Lovis_Oxy_Troop_Flow_Lpm") : null;
+                const display = airframe === "DC-3" ? "NOT FITTED" : !oxygenFitted || troops === null ? "N/A" :
+                    Math.round(troops) + " / 28" + (flow !== null && flow > 0 ? " (" + flow.toFixed(1) + " L/MIN)" : "");
+                return '<div class="lovis-row"><span>TROOP MASKS ON COPILOT BANK</span><span>' + display + "</span></div>";
+            })();
+            root.querySelector("#btn-troops-minus").disabled = !oxygenFitted;
+            root.querySelector("#btn-troops-plus").disabled = !oxygenFitted;
             root.querySelector("#supplies-grid").innerHTML = metadata.maintenanceSupplies.map(item => {
                 const value = read("L:Lovis_" + item.name);
                 const valid = value !== null && value >= 0 && value <= item.max;
@@ -1658,11 +1680,13 @@
                 return Number.isInteger(value) && value >= 0 && value <= 0x7fffffff ? value : null;
             };
             const f1 = fault("L:Lovis_Fault_Eng1"), f2 = fault("L:Lovis_Fault_Eng2"), fs = fault("L:Lovis_Fault_Sys");
-            [[1,"PROP"],[2,"ENG"],[4,"CHT"],[8,"GEN"],[16,"FIRE"],[32,"FUEL PMP"],[64,"PLUGS"]].forEach(([b,t]) => {
+            [[1,"PROP"],[2,"ENG"],[4,"CHT"],[8,"GEN"],[16,"FIRE"],[32,"FUEL PMP"],[64,"PLUGS"],[128,"GOV RUNAWAY"],
+                [256,"L MAG"],[512,"R MAG"],[2048,"FUEL LEAK"]].forEach(([b,t]) => {
                 if (f1 & b) sqk.push("ENG 1: " + t);
                 if (f2 & b) sqk.push("ENG 2: " + t);
             });
-            [[1,"FLAP"],[2,"GEAR"],[4,"HYD"],[8,"VAC"],[16,"BRAKES"]].forEach(([b,t]) => {
+            [[1,"FLAP"],[2,"GEAR"],[4,"HYD"],[8,"VAC"],[16,"BRAKES"],[32,"BATTERY FROZEN"],[64,"L HYD PUMP"],
+                [128,"R HYD PUMP"],[256,"ELEC FIRE DMG"]].forEach(([b,t]) => {
                 if (fs & b) sqk.push("SYS: " + t);
             });
             for (const index of [1, 2]) {
@@ -2098,6 +2122,14 @@
                 ["Native failure", engine(i => "ENG FAILED:" + i, "bool", flag, failure)],
                 ["LoVis owns failure", engine(i => "L:Lovis_Eng" + i + "_Failure_Owned", "number", flag, v => v === 1 ? "ink-warn" : "")],
                 ["Logged fault bits", engine(i => "L:Lovis_Fault_Eng" + i, "number", v => number(v, 0), faultBits)],
+                ["Magneto fault (1 L, 2 R, 3 both)", engine(i => "L:Lovis_Eng" + i + "_Mag_Fault", "number", v => number(v, 0), v => v > 0 ? "ink-red" : "")],
+                ["Governor runaway", engine(i => "L:Lovis_Eng" + i + "_Governor_Runaway", "number", flag, failure)],
+                ["Fuel leak (12 GPH from selected tank)", engine(i => "L:Lovis_Eng" + i + "_Fuel_Leak", "number", flag, failure)],
+                ["Oil-cooler congealing (modeled)", engine(i => "L:Lovis_Eng" + i + "_Oil_Congeal", "number", v => number(v, 1, "%"), carbIce)],
+                ["Induction ice (modeled)", engine(i => "L:Lovis_Eng" + i + "_Intake_Ice", "number", v => number(v, 1, "%"), carbIce)],
+                ["Strainer fuel ice (modeled)", engine(i => "L:Lovis_Eng" + i + "_Fuel_Ice", "number", v => number(v, 1, "%"), carbIce)],
+                ["Ice power factor (gated)", engine(i => "L:Lovis_Eng" + i + "_Power_Factor", "number", v => number(v === null ? null : v * 100, 1, "%"))],
+                ["Low-CHT descent time", engine(i => "L:Lovis_Eng" + i + "_LowCht_Seconds", "number", v => number(v, 0, " s"))],
                 ["Overheat counter", engine(i => "L:eng" + i + "failcount", "number", v => number(v, 0), counter)]
                 ],
                 sperry: sperryRows,
@@ -2115,6 +2147,10 @@
                     ["Brightness factor", shared("L:Lovis_Bus_Brightness_Factor", "number", v => number(v, 3))],
                     ["Native SHIP battery load", shared("ELECTRICAL BATTERY LOAD:Main_Battery", "amperes", v => number(v, 2, " A"))],
                     ["LoVis SHIP battery charge (native)", shared("L:Lovis_Battery_Charge_Pct", "number", v => number(v, 2, "%"))],
+                    ["SHIP battery temperature (modeled)", shared("L:Lovis_Ship_Battery_Temp_C", "number", v => number(v, 1, " C"))],
+                    ["SHIP electrolyte freeze point", shared("L:Lovis_Ship_Battery_Freeze_C", "number", v => number(v, 1, " C"))],
+                    ["SHIP battery frozen damage", shared("L:Lovis_Ship_Battery_Frozen", "number", flag, failure)],
+                    ["Electrical fire / smoke", shared("L:Lovis_Elec_Fire", "number", flag, failure)],
                     ["Generator master", engine(i => "GENERAL ENG MASTER ALTERNATOR:" + i, "bool", flag, active)],
                     ["Generator switch position", engine(i => "L:DUCKWORKS_SWITCH_DC_GEN" + i + "_Position", "number", v => number(v, 0))],
                     ["Generator RPM", engine(i => "GENERAL ENG RPM:" + i, "rpm", v => number(v, 0))],
@@ -2160,7 +2196,17 @@
                     ["Native left flap", shared("TRAILING EDGE FLAPS LEFT PERCENT", "percent", v => number(v, 2, "%"))],
                     ["Native right flap", shared("TRAILING EDGE FLAPS RIGHT PERCENT", "percent", v => number(v, 2, "%"))],
                     ["Cowl lever code", engine(i => "L:DC3_lever_cowl_flaps" + (i - 1), "number", v => number(v, 0))],
-                    ["Cowl target code", engine(i => "L:Duckworks_Cowl_Position_" + i, "number", v => number(v, 0))]
+                    ["Cowl target code", engine(i => "L:Duckworks_Cowl_Position_" + i, "number", v => number(v, 0))],
+                    ["Engine pump failed", engine(i => "L:Lovis_Hyd_Pump" + i + "_Failed", "number", flag, failure)],
+                    ["Pump delivery valve", engine(i => "HYDRAULIC VALVE POS:EnginePump" + i + "DeliveryValve", "percent over 100", v => number(v === null ? null : v * 100, 0, "%"))],
+                    ["Brake temperature (modeled)", {
+                        values: ["L:Lovis_BrakeL_Temp_C", "L:Lovis_BrakeR_Temp_C"].map(name => colored(read(name, "number"), v => number(v, 0, " C"), v => v > 450 ? "ink-red" : v > 250 ? "ink-warn" : "", "td")),
+                        source: source(["L:Lovis_BrakeL_Temp_C", "L:Lovis_BrakeR_Temp_C"], "number")
+                    }],
+                    ["Brake fade", {
+                        values: ["L:Lovis_BrakeL_Fade", "L:Lovis_BrakeR_Fade"].map(name => colored(read(name, "number"), flag, failure, "td")),
+                        source: source(["L:Lovis_BrakeL_Fade", "L:Lovis_BrakeR_Fade"], "number")
+                    }]
                 ],
                 fuel: () => [
                     ["Pilot mixture", engine(i => "L:DUCKWORKS_MIXTURE" + i + "_SET", "number", v => number(v === null ? null : v * 100, 1, "%"))],
@@ -2203,6 +2249,11 @@
                     ["Propeller de-ice switch", shared("PROP DEICE SWITCH:1", "bool", flag, active)],
                     ["Prop de-ice circuit power", shared("CIRCUIT ON:Prop_Deice", "bool", flag, active)],
                     ["LoVis carb ice", engine(i => "L:Lovis_Carb_Ice_" + i, "number", v => number(v, 2, "%"), carbIce)],
+                    ["Induction ice (modeled)", engine(i => "L:Lovis_Eng" + i + "_Intake_Ice", "number", v => number(v, 1, "%"), carbIce)],
+                    ["Strainer fuel ice (modeled)", engine(i => "L:Lovis_Eng" + i + "_Fuel_Ice", "number", v => number(v, 1, "%"), carbIce)],
+                    ["Oil-cooler congealing (modeled)", engine(i => "L:Lovis_Eng" + i + "_Oil_Congeal", "number", v => number(v, 1, "%"), carbIce)],
+                    ["Airframe frost / snow (modeled)", shared("L:Lovis_Airframe_Frost", "number", v => number(v, 1, "%"), carbIce)],
+                    ["Native structural ice", shared("STRUCTURAL ICE PCT", "percent over 100", v => number(v === null ? null : v * 100, 1, "%"))],
                     ["Pitot heater FWD switch", shared("PITOT HEAT", "bool", flag, active)],
                     ["Pitot heater FWD circuit power", shared("CIRCUIT ON:Pitot_Heat", "bool", flag, active)],
                     ["FWD pitot ice (native, pilot ASI)", shared("PITOT ICE PCT", "percent", v => number(v, 1, "%"))],
@@ -2231,6 +2282,8 @@
                         ["Regulator ready / mask connected", engine(i => "L:Lovis_Oxy" + i + "_Available", "bool", v => fitted(flag(v)))],
                         ["Breathing-flow pulse (modeled)", engine(i => "L:Lovis_Oxy" + i + "_Breathing", "bool", v => fitted(flag(v)))],
                         ["Supply below 100 PSI", engine(i => "L:Lovis_Oxy" + i + "_LowSupply", "bool", v => fitted(flag(v)), active)],
+                        ["Troop masks supplied (copilot bank)", shared("L:Lovis_Oxy_Troops_Supplied", "number", v => fitted(number(v, 0)))],
+                        ["Troop oxygen demand (modeled)", shared("L:Lovis_Oxy_Troop_Flow_Lpm", "number", v => fitted(number(v, 2, " L/MIN")))],
                         ["Pressure altitude", shared("PRESSURE ALTITUDE", "feet", v => number(v, 0, " ft"))]
                     ];
                 }
@@ -2347,6 +2400,9 @@
                             h("div", { class: "lovis-sec-hdr" }, "C-47 CREW OXYGEN"),
                             h("div", { class: "lovis-grid", id: "oxygen-grid" }),
                             h("div", { class: "lovis-note" }, "BANK QUANTITIES ARE SAVED PER AIRFRAME. REFILL IS SEPARATE FROM OIL/BATTERY SERVICE."),
+                            h("div", { class: "lovis-note" }, "TROOP MASKS DRAW FROM THE COPILOT BANK WHEN ITS VALVE IS OPEN, DILUTER-DEMAND ABOVE 8,000 FT. COUNT RESETS EACH SESSION."),
+                            h("button", { id: "btn-troops-minus", class: "lovis-stamp-btn" }, "TROOPS -1"),
+                            h("button", { id: "btn-troops-plus", class: "lovis-stamp-btn" }, "TROOPS +1"),
                             h("div", { id: "oxygen-service-status", class: "lovis-note" }),
                             h("button", { id: "btn-oxygen", class: "lovis-stamp-btn" }, "REFILL BOTH CREW OXYGEN BANKS")
                         ),

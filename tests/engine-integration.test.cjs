@@ -1804,6 +1804,9 @@ function runRpn(code, values) {
                             const key = `A:ENG FAILED:${failure[1]}`;
                             values.set(key, values.get(key) ? 0 : 1);
                         }
+                    } else if (name.startsWith("A:")) {
+                        events.push({ name, value });
+                        values.set(name, value);
                     } else {
                         assert.ok(name.startsWith("L:"));
                         values.set(name, value);
@@ -4809,7 +4812,8 @@ test("modular hydraulics has one pressure source, physical pump inputs and conne
         assert.match(pump, new RegExp(`Index:${index}(?:#|$)`));
         assert.match(pump, /NominalDisplacement:63/);
         assert.match(byName.get(`EnginePump${engine}Delivery`),
-            new RegExp(`Inputs:EnginePump${engine} #Outputs:MainHydraulicJunction #NonReturn:True`));
+            new RegExp(`Inputs:EnginePump${engine} #Outputs:MainHydraulicJunction #Valves:EnginePump${engine}DeliveryValve #NonReturn:True`));
+        assert.match(byName.get(`EnginePump${engine}DeliveryValve`), /Type:ShutOff/);
     }
     assert.match(byName.get("MainReservoir"), /MaxCapacity:12\.303/);
     assert.match(byName.get("EmergencyHandPump"), /Type:Manual/);
@@ -5580,6 +5584,274 @@ test("disabled failure effects remove modeled ice and fouling throttle penalties
     assert.equal(runRpn(templateCode("Lovis_Engine_Throttle", 1), values)[0].value, 16384);
     assert.equal(values.get("L:Lovis_Carb_Ice_1"), 90);
     assert.equal(values.get("L:Lovis_Plug_Foul_1"), 50);
+});
+
+test("ice power factor and magneto faults reduce throttle only behind the Engines gate", () => {
+    const code = templateCode("Lovis_Engine_Throttle", 1);
+    const run = extra => runRpn(code, new Map([["L:DUCKWORKS_THROTTLE1_SET", 1], ["L:C47_supercharger_eng1", 1],
+        ["A:RECIP ENG LEFT MAGNETO:1", 1], ["A:RECIP ENG RIGHT MAGNETO:1", 1], ...extra]))[0].value;
+    const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6, actual + " vs " + expected);
+    assert.equal(run([]), 16384);
+    near(run([["L:Lovis_Eng1_Power_Factor", 0.76]]), 16384 * 0.76);
+    near(run([["L:Lovis_Eng1_Mag_Fault", 1]]), 16384 * 0.9);
+    near(run([["L:Lovis_Eng1_Mag_Fault", 2]]), 16384 * 0.9);
+    near(run([["L:Lovis_Eng1_Mag_Fault", 3]]), 16384 * 0.05);
+    assert.equal(run([["L:Lovis_Eng1_Mag_Fault", 2], ["A:RECIP ENG RIGHT MAGNETO:1", 0]]), 16384);
+    near(run([["L:Lovis_Eng1_Mag_Fault", 1], ["A:RECIP ENG RIGHT MAGNETO:1", 0]]), 16384 * 0.05);
+    near(run([["L:Lovis_Eng1_Mag_Fault", 2], ["L:Lovis_Eng1_Power_Factor", 0.5]]), 16384 * 0.45);
+    assert.equal(run([["L:Lovis_Eng1_Mag_Fault", 3], ["L:Lovis_Eng1_Power_Factor", 0.5],
+        ["L:Lovis_FaultEffects_Engines_Enabled", 0]]), 16384);
+});
+
+test("congealing, governor runaway and fuel leak act only on a running engine behind the Engines gate", () => {
+    const code = templateCode("Lovis_Engine_Cold_Fault_Effects", 1, {SELECTOR: "LeftFuelSelector"});
+    const state = () => new Map([["E:SIMULATION TIME", 100], ["L:Lovis_Eng1_Effects_Clock", 99],
+        ["A:MOTION SIMULATION", 1], ["A:GENERAL ENG COMBUSTION:1", 1], ["A:GENERAL ENG OIL TEMPERATURE:1", 60],
+        ["L:Lovis_Eng1_Oil_Congeal", 100], ["L:Lovis_Eng1_Governor_Runaway", 1], ["L:Lovis_Eng1_Fuel_Leak", 1],
+        ["L:LeftFuelSelector", 2], ["A:FUEL TANK LEFT MAIN QUANTITY", 100], ["A:FUEL TANK CENTER QUANTITY", 100]]);
+    let values = state();
+    const events = runRpn(code, values);
+    assert.deepEqual(events.map(event => event.name), ["A:GENERAL ENG OIL TEMPERATURE:1", "K:PROP_PITCH1_SET",
+        "A:FUEL TANK LEFT MAIN QUANTITY"]);
+    assert.ok(Math.abs(values.get("A:GENERAL ENG OIL TEMPERATURE:1") - 60.2) < 1e-9);
+    assert.equal(events[1].value, 16383);
+    assert.ok(Math.abs(values.get("A:FUEL TANK LEFT MAIN QUANTITY") - (100 - 12 / 3600)) < 1e-9);
+    assert.equal(values.get("A:FUEL TANK CENTER QUANTITY"), 100);
+    values = state(); values.set("L:DC3_propfeather1", 1);
+    assert.equal(runRpn(code, values).some(event => event.name === "K:PROP_PITCH1_SET"), false);
+    for (const [name, value] of [["L:Lovis_FaultEffects_Engines_Enabled", 0], ["L:Lovis_FailureEffects_Disabled", 1],
+        ["A:GENERAL ENG COMBUSTION:1", 0]]) {
+        values = state(); values.set(name, value);
+        assert.deepEqual(runRpn(code, values), [], name);
+    }
+    values = state(); values.set("A:MOTION SIMULATION", 0);
+    runRpn(code, values);
+    assert.equal(values.get("A:GENERAL ENG OIL TEMPERATURE:1"), 60);
+    assert.equal(values.get("A:FUEL TANK LEFT MAIN QUANTITY"), 100);
+});
+
+test("cold-soaked oil slows the Duckworks starter energizer for the selected engine only", () => {
+    const code = templateCode("Lovis_Cold_Soak_Energizer", 1);
+    const values = new Map([["L:SWITCH_Starter", 0], ["L:mesh_Starter", 0], ["L:prop0anim", 50], ["L:prop1anim", 50],
+        ["A:GENERAL ENG OIL TEMPERATURE:1", -35], ["A:GENERAL ENG OIL TEMPERATURE:2", -35]]);
+    assert.deepEqual(runRpn(code, values), []);
+    assert.equal(values.get("L:prop0anim"), 49.5);
+    assert.equal(values.get("L:prop1anim"), 50);
+    values.set("A:GENERAL ENG OIL TEMPERATURE:1", -5);
+    runRpn(code, values);
+    assert.equal(values.get("L:prop0anim"), 49.5);
+    values.set("A:GENERAL ENG OIL TEMPERATURE:1", -60);
+    values.set("L:prop0anim", 0.3);
+    runRpn(code, values);
+    assert.equal(values.get("L:prop0anim"), 0);
+});
+
+test("brake fade toggles one native failure, yields to a real brake failure and releases when gated off", () => {
+    const code = templateCode("Lovis_Brake_Fade", 1);
+    const left = [{name: "K:TOGGLE_LEFT_BRAKE_FAILURE", value: 1}];
+    const values = new Map([["L:Lovis_BrakeL_Fade", 1]]);
+    assert.deepEqual(runRpn(code, values), left);
+    assert.equal(values.get("L:Lovis_BrakeFadeL_Applied"), 1);
+    assert.deepEqual(runRpn(code, values), []);
+    values.set("L:Lovis_Fail_BrakeL_Applied", 1);
+    assert.deepEqual(runRpn(code, values), left, "real failure toggle cancelled the fade toggle natively");
+    assert.equal(values.get("L:Lovis_BrakeFadeL_Applied"), 0);
+    assert.deepEqual(runRpn(code, values), []);
+    values.set("L:Lovis_Fail_BrakeL_Applied", 0);
+    assert.deepEqual(runRpn(code, values), left);
+    values.set("L:Lovis_FaultEffects_Brakes_Enabled", 0);
+    assert.deepEqual(runRpn(code, values), left);
+    assert.equal(values.get("L:Lovis_BrakeFadeL_Applied"), 0);
+    assert.deepEqual(runRpn(code, values), []);
+    values.set("L:Lovis_FaultEffects_Brakes_Enabled", 1);
+    values.set("L:Lovis_FailureEffects_Freeze", 1);
+    assert.deepEqual(runRpn(code, values), []);
+});
+
+test("cold weather builds congealing, induction and fuel ice, and recovers with heat", () => {
+    const {instrument, values} = fixture();
+    const s = {onGround: 1, comb: [0, 0], mp: [0, 0], oilT: [-30, -30], cht: [-30, -30], carbT: [-30, -30],
+        visibleMoist: false, precip: 0, humidity: 50};
+    values.set("A:AMBIENT TEMPERATURE", -30);
+    instrument.updateColdWeather(0, s);
+    assert.equal(values.get("L:Lovis_Eng1_Oil_Congeal"), 70);
+    s.comb = [1, 0]; s.mp = [20, 0]; s.oilT = [30, -30];
+    for (let i = 0; i < 5; i++) instrument.updateColdWeather(60, s);
+    assert.ok(Math.abs(values.get("L:Lovis_Eng1_Oil_Congeal") - 90) < 1e-9);
+    assert.ok(Math.abs(values.get("L:Lovis_Eng2_Oil_Congeal") - 75) < 1e-9);
+    s.mp = [30, 0];
+    for (let i = 0; i < 5; i++) instrument.updateColdWeather(60, s);
+    assert.ok(Math.abs(values.get("L:Lovis_Eng1_Oil_Congeal") - 80) < 1e-9);
+
+    values.set("A:AMBIENT TEMPERATURE", -5);
+    Object.assign(s, {comb: [1, 1], carbT: [0, 20], visibleMoist: true});
+    instrument.updateColdWeather(200, s);
+    assert.ok(Math.abs(values.get("L:Lovis_Eng1_Intake_Ice") - 40) < 1e-9);
+    assert.equal(values.get("L:Lovis_Eng2_Intake_Ice"), 0);
+    assert.ok(Math.abs(values.get("L:Lovis_Eng1_Power_Factor") - 0.94) < 1e-9);
+    assert.equal(values.get("L:Lovis_Eng2_Power_Factor"), 1);
+    s.carbT = [20, 20];
+    instrument.updateColdWeather(20, s);
+    assert.equal(values.get("L:Lovis_Eng1_Intake_Ice"), 0);
+
+    values.set("L:Lovis_Fuel_Strainer1_Water_Ml", 25);
+    instrument.updateColdWeather(1800, s);
+    assert.ok(Math.abs(values.get("L:Lovis_Eng1_Fuel_Ice") - 30) < 1e-9);
+    assert.equal(values.get("L:Lovis_Eng2_Fuel_Ice"), 0, "dry strainer cannot ice");
+    assert.ok(Math.abs(values.get("L:Lovis_Eng1_Power_Factor") - 0.94) < 1e-9);
+    values.set("L:Lovis_Fuel_Strainer1_Water_Ml", 0);
+    instrument.updateColdWeather(1, s);
+    assert.equal(values.get("L:Lovis_Eng1_Fuel_Ice"), 0, "draining the strainer removes the ice source");
+});
+
+test("long low-CHT descents foul plugs once per episode and frozen batteries are recorded", () => {
+    const {instrument, values} = fixture();
+    const s = {onGround: 0, comb: [1, 1], mp: [15, 25], oilT: [60, 60], cht: [100, 100], carbT: [20, 20],
+        visibleMoist: false, precip: 0, humidity: 50};
+    values.set("A:AMBIENT TEMPERATURE", 10);
+    values.set("L:Lovis_Plug_Foul_1", 0);
+    instrument.updateColdWeather(301, s);
+    assert.ok(Math.abs(values.get("L:Lovis_Plug_Foul_1") - 15.05) < 1e-9);
+    assert.equal(values.get("L:Lovis_Plug_Foul_2") || 0, 0, "power keeps engine 2 out of the low-CHT regime");
+    instrument.updateColdWeather(300, s);
+    assert.equal(values.get("L:Lovis_Fault_Eng1") & 64, 64);
+    assert.equal(instrument.eventLog.filter(line => line.includes("ENG1 LOW CHT DESCENT")).length, 1);
+
+    const cold = fixture();
+    cold.values.set("A:AMBIENT TEMPERATURE", -30);
+    cold.values.set("L:Lovis_Battery_Charge_Pct", 100);
+    const parked = {...s, onGround: 1, comb: [0, 0], cht: [-30, -30]};
+    for (let i = 0; i < 4; i++) cold.instrument.updateColdWeather(600, parked);
+    assert.equal(cold.values.get("L:Lovis_Fault_Sys") & 32, 0, "a charged battery survives -30 C");
+    cold.values.set("L:Lovis_Battery_Charge_Pct", 0);
+    for (let i = 0; i < 3; i++) cold.instrument.updateColdWeather(600, parked);
+    assert.equal(cold.values.get("L:Lovis_Fault_Sys") & 32, 32);
+    assert.equal(cold.values.get("L:Lovis_Battery_Electrolyte_Pct"), 70);
+    assert.ok(cold.instrument.eventLog.some(line => line.includes("SHIP BATTERY FROZEN")));
+});
+
+test("airframe frost accumulates while parked, is logged on takeoff and is removed by line service", () => {
+    const {instrument, values} = fixture();
+    const s = {onGround: 1, comb: [0, 0], mp: [0, 0], oilT: [-2, -2], cht: [-2, -2], carbT: [-2, -2],
+        visibleMoist: false, precip: 0, humidity: 90};
+    values.set("A:AMBIENT TEMPERATURE", -2);
+    instrument.updateColdWeather(0, s);
+    assert.equal(values.get("L:Lovis_Airframe_Frost"), 30);
+    instrument.updateColdWeather(3600, s);
+    assert.ok(Math.abs(values.get("L:Lovis_Airframe_Frost") - 50) < 1e-9);
+    const items = instrument._automaticOwner.meta.serviceItems;
+    const frost = items.findIndex(item => item.transient === "frost");
+    for (const name of ["SIM ON GROUND", "BRAKE PARKING INDICATOR", "MOTION SIMULATION"]) values.set("A:" + name, 1);
+    for (const id of [1, 2]) values.set("A:GENERAL ENG RPM:" + id, 0);
+    values.set("L:Lovis_Cmd_Supply_Work", frost + 1);
+    instrument.checkCockpitActions(0);
+    assert.ok(instrument.eventLog[0].includes("COVERAGE 50%"));
+    instrument.updateColdWeather(0, {...s, onGround: 0});
+    assert.ok(instrument.eventLog[0].includes("TAKEOFF WITH AIRFRAME FROST 50%"));
+    instrument.updateColdWeather(0, s);
+    values.set("L:Lovis_Cmd_Supply_Work", 101 + frost);
+    instrument.checkCockpitActions(0);
+    assert.equal(values.get("L:Lovis_Supply_Work_Status"), 2);
+    assert.equal(values.get("L:Lovis_Airframe_Frost"), 0);
+    instrument.updateColdWeather(0, s);
+    assert.equal(values.get("L:Lovis_Airframe_Frost"), 0);
+});
+
+test("fault bits publish native-effect flags every frame, including while paused", () => {
+    const {instrument, values} = fixture();
+    values.set("L:Lovis_Fault_Eng1", 128 | 256 | 2048);
+    values.set("L:Lovis_Fault_Eng2", 256 | 512);
+    values.set("L:Lovis_Fault_Sys", 32 | 128);
+    instrument.updateExtendedMaintenance(1);
+    for (const [name, value] of [["Eng1_Mag_Fault", 1], ["Eng1_Governor_Runaway", 1], ["Eng1_Fuel_Leak", 1],
+        ["Eng2_Mag_Fault", 3], ["Eng2_Governor_Runaway", 0], ["Hyd_Pump1_Failed", 0], ["Hyd_Pump2_Failed", 1],
+        ["Ship_Battery_Frozen", 1], ["Elec_Fire", 0]]) assert.equal(values.get("L:Lovis_" + name), value, name);
+    const masks = Object.fromEntries(instrument._automaticOwner.meta.maintenanceItems.map(item => [item.label, item.mask]));
+    assert.equal(masks["PROPELLER 1"] & 128, 128);
+    assert.equal(masks["ENGINE 1 PLUG SET"] & 768, 768);
+    assert.equal(masks["ENGINE 1 FUEL PUMP"] & 2048, 2048);
+    assert.equal(masks["HYDRAULICS"] & 192, 192);
+    values.set("L:Lovis_Fault_Eng1", 0);
+    instrument.updateExtendedMaintenance(1);
+    assert.equal(values.get("L:Lovis_Eng1_Governor_Runaway"), 0);
+});
+
+test("random extended faults set their squawk bits and an electrical fire needs a dead bus to go out", () => {
+    const {instrument, values} = fixture();
+    instrument.triggerExtendedFault(0, 1, 256);
+    instrument.triggerExtendedFault(1, 2, 512);
+    instrument.triggerExtendedFault(2, 2, 256);
+    instrument.triggerExtendedFault(3, 1, 256);
+    assert.equal(values.get("L:Lovis_Fault_Eng1"), 128);
+    assert.equal(values.get("L:Lovis_Fault_Eng2"), 512 | 2048);
+    assert.equal(values.get("L:Lovis_Fault_Sys"), 64);
+    instrument.triggerExtendedFault(4, 1, 256);
+    values.set("A:MOTION SIMULATION", 1);
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 28);
+    for (let i = 0; i < 119; i++) instrument.updateExtendedMaintenance(1);
+    assert.equal(values.get("L:Lovis_Elec_Fire"), 1);
+    assert.equal(values.get("L:Lovis_Fault_Sys") & 256, 0);
+    instrument.updateExtendedMaintenance(1);
+    assert.equal(values.get("L:Lovis_Fault_Sys") & 256, 256);
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 0);
+    for (let i = 0; i < 9; i++) instrument.updateExtendedMaintenance(1);
+    assert.equal(values.get("L:Lovis_Elec_Fire"), 1);
+    instrument.updateExtendedMaintenance(1);
+    assert.equal(values.get("L:Lovis_Elec_Fire"), 0);
+    assert.ok(instrument.eventLog[0].includes("ELEC FIRE: OUT"));
+    const items = instrument._automaticOwner.meta.serviceItems;
+    const wiring = items.findIndex(item => item.label === "ELECTRICAL WIRING");
+    for (const name of ["SIM ON GROUND", "BRAKE PARKING INDICATOR"]) values.set("A:" + name, 1);
+    for (const id of [1, 2]) values.set("A:GENERAL ENG RPM:" + id, 0);
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 28);
+    values.set("L:Lovis_Cmd_Supply_Work", 101 + wiring);
+    instrument.checkCockpitActions(0);
+    assert.equal(values.get("L:Lovis_Supply_Work_Status"), -1, "wiring repair needs a dead bus");
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 0);
+    values.set("L:Lovis_Cmd_Supply_Work", 101 + wiring);
+    instrument.checkCockpitActions(0);
+    assert.equal(values.get("L:Lovis_Supply_Work_Status"), 2);
+    assert.equal(values.get("L:Lovis_Fault_Sys"), 64, "only the fire damage bit is cleared");
+});
+
+test("brakes heat with pressure and speed, fade above 450 C and recover below 250 C", () => {
+    const {instrument, values} = fixture();
+    for (const [name, value] of [["MOTION SIMULATION", 1], ["SIM ON GROUND", 1], ["GROUND VELOCITY", 60],
+        ["BRAKE LEFT POSITION", 100]]) values.set("A:" + name, value);
+    for (let i = 0; i < 12; i++) instrument.updateExtendedMaintenance(1);
+    assert.equal(values.get("L:Lovis_BrakeL_Fade"), 0);
+    for (let i = 0; i < 4; i++) instrument.updateExtendedMaintenance(1);
+    assert.equal(values.get("L:Lovis_BrakeL_Fade"), 1);
+    assert.equal(values.get("L:Lovis_BrakeR_Temp_C"), 20);
+    assert.equal(values.get("L:Lovis_BrakeR_Fade"), 0);
+    values.set("A:GROUND VELOCITY", 0);
+    values.set("A:BRAKE LEFT POSITION", 0);
+    for (let i = 0; i < 300; i++) instrument.updateExtendedMaintenance(1);
+    assert.equal(values.get("L:Lovis_BrakeL_Fade"), 1, "hysteresis holds fade while still hot");
+    for (let i = 0; i < 400; i++) instrument.updateExtendedMaintenance(1);
+    assert.equal(values.get("L:Lovis_BrakeL_Fade"), 0);
+    assert.ok(values.get("L:Lovis_BrakeL_Temp_C") < 250);
+});
+
+test("troop masks draw from the copilot bank with diluter-demand flow and stop at depletion", () => {
+    const {machine: m, tick} = oxygenFixture();
+    m.set("L:Lovis_Oxy_Troops", 10);
+    const initial = m.get("L:Lovis_Oxy2_Usable_L");
+    tick(60);
+    const expected = 10 * 821.18855232 / 285;
+    assert.ok(Math.abs(m.get("L:Lovis_Oxy_Troop_Flow_Lpm") - expected) < 1e-9);
+    assert.equal(m.get("L:Lovis_Oxy_Troops_Supplied"), 10);
+    assert.ok(Math.abs(m.get("L:Lovis_Oxy2_Usable_L") - (initial - expected)) < 1e-6);
+    assert.ok(Math.abs(m.get("L:Lovis_Oxy1_Usable_L") - 821.18855232) < 1e-9, "pilot bank is not shared");
+    m.set("L:Lovis_Oxy_Troops", 99);
+    m.set("A:PRESSURE ALTITUDE", 30000);
+    tick(1);
+    assert.equal(m.get("L:Lovis_Oxy_Troops_Supplied"), 28);
+    m.set("L:Lovis_Oxy2_Usable_L", 10);
+    tick(30);
+    assert.equal(m.get("L:Lovis_Oxy2_Usable_L"), 0);
+    assert.equal(m.get("L:Lovis_Oxy_Troop_Flow_Lpm"), 0);
+    assert.equal(m.get("L:Lovis_Oxy_Troops_Supplied"), 0);
 });
 
 test("Classic throttle drag, blower changes, and fault penalties stay isolated to their engine", () => {

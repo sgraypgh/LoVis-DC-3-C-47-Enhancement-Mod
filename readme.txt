@@ -4575,6 +4575,111 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, LovisPersistence.j
 
 
 ================================================================================
+DOUGLAS DC-3 MODIFICATION 19: COLD-WEATHER OPERATION, TROOP OXYGEN AND
+                              EXTENDED FAULT MODELS (OFFLINE CANDIDATE)
+================================================================================
+Target Systems : LovisPersistence.js maintenance owner (state tracking),
+                 Engines.xml / Hydraulics.xml (native effects), systems.cfg,
+                 DC-3 Logbook EFB (diagnostics, squawks, service, troop masks)
+Status         : Built and tested offline only; not yet validated in MSFS.
+
+All rates and thresholds below are simulator ASSUMPTIONS chosen for believable
+behavior, not sourced values. The maintenance owner only tracks state and
+publishes LVars; every native effect is applied in XML and only while
+failure effects are ON for the relevant group (Engines, Brakes, Hydraulics).
+No saved-record fields were added: cold-weather state starts afresh each
+session, and the troop-mask count resets to zero on load.
+
+* COLD-SOAK STARTS AND OIL-COOLER CONGEALING
+  - On a cold, stationary first load below -12 C, each stopped engine starts
+    with congealed oil (up to 70 % at -30 C). Congealing grows slowly when
+    idling below -12 C and clears with oil above 75 C, MP of 26 inHg or more,
+    or ambient above -5 C.
+  - Above 30 % congealing, the running engine's oil temperature is driven
+    upward (blocked cooler) up to a 95 C ceiling. Expect high oil temperature
+    during the initial warm-up and climb after a cold-soak start.
+  - Inertia starter: below -10 C oil, an energized but unmeshed starter loses
+    spin speed (up to 60 % drag), so cold energizing takes longer. This drag
+    is not behind a failure-effects gate.
+
+* INDUCTION (INTAKE) ICE
+  - Builds 0.2 %/s (0.35 %/s in precipitation) while running in visible
+    moisture between -15 C and 0 C with carburetor air at or below +5 C.
+    Carb heat above +5 C clears it; ambient above +2 C also clears it.
+  - Above 20 %, engine power factor falls to a floor of 0.76.
+
+* FUEL ICING
+  - Limited by water in the fuel strainer (25 mL = 100 %). Grows 1 %/min below
+    0 C while running; clears above +2 C. Draining the strainer limits it.
+  - Above 20 %, power factor falls to a floor of 0.52 (combined with intake).
+
+* LOW CHT IN LONG COLD DESCENTS
+  - Airborne, running, CHT below 120 C and MP below 20 inHg for over 300 s
+    fouls the plugs at 0.05 %/s. Above 25 % fouling, ENG bit 64 is set and
+    the existing plug-fouling power loss applies. CHT of 130 C or more resets
+    the timer. A log entry records the first fouling of each descent.
+
+* AIRFRAME FROST / ICE BEFORE TAKEOFF
+  - Parked at or below 0 C with humidity of 80 % or more, frost builds at
+    20 %/h (x6 in precipitation). It melts at 60 %/h above +2 C. A cold,
+    humid first load starts at 30 % (60 % wet).
+  - Taking off with 20 % or more is logged. Native structural ice is
+    unchanged; the frost value is advisory and shown in EFB diagnostics.
+  - Shop service AIRFRAME FROST / SNOW: DE-ICE / BRUSH OFF clears it.
+
+* PITOT ICING (REVIEW ONLY, NO CHANGE)
+  - Forward pitot icing uses the native MSFS pitot-ice model with the dual
+    pitot heaters. The existing AFT pitot model in Deice.xml is unchanged.
+
+* FROZEN SHIP BATTERY
+  - The battery temperature lags ambient with a one-hour time constant and
+    gains 10 C with an engine running. The freezing point follows charge:
+    -7 C at 0 %, -15 C at 25 %, -24 C at 50 %, -35 C at 75 %, -57 C at 100 %.
+  - 30 minutes below the freezing point sets Sys bit 32, removes 30 % of
+    electrolyte and drops ship-battery voltage by 6 V. Shop service
+    SHIP BATTERY: REPLACE clears it.
+
+* TROOP OXYGEN (C-47 ONLY)
+  - Line Servicing TROOP MASKS - / + selects 0-28 troops on masks. They draw
+    from the copilot (bank 2) supply through automatic diluter-demand
+    regulators when the bank 2 valve is open: each mask uses the crew AUTO-MIX
+    flow, zero at 8,000 ft rising to full flow at 30,000 ft. When the bank
+    cannot meet the demand, crew and troop flow are cut back together.
+  - No physiological effect is modeled. The count is not saved.
+
+* RANDOM EXTENDED FAULTS
+  - They share the existing maintenance random-fault roll: 1.5 % per engine-
+    running hour, of which these take 10 % (one of the five types at random).
+    The squawk is always recorded; native effects follow the failure-effects
+    group settings.
+  - Governor runaway (ENG bit 128): forces fine pitch on that propeller
+    unless it is feathered. RPM rises to the governor's maximum. Feather or
+    reduce power; the propeller axis may contend with the override.
+  - Magneto failure (ENG bit 256 left / 512 right): that magneto produces no
+    power. Running on the dead magneto alone gives 5 % throttle authority;
+    both magnetos selected with one dead gives 90 %. The engine is not
+    stopped outright.
+  - Fuel leak (ENG bit 2048): about 12 gal/h is removed from the tank
+    selected for that engine while it runs.
+  - Engine-driven hydraulic pump failure (Sys bit 64 left / 128 right): the
+    pump delivery valve closes, so that pump no longer supplies pressure.
+  - Electrical fire: a log entry asks for the main DC bus to be de-energized.
+    After 120 s it sets Sys bit 256 (wiring damage). The fire goes out after
+    10 s with the main DC bus below 1 V. Advisory only; no native fire.
+    Shop service ELECTRICAL WIRING: INSPECT / REPAIR FIRE DAMAGE needs the
+    bus dead.
+  - Shop repairs: PROPELLER (governor), PLUG SET (magnetos), FUEL PUMP
+    (fuel leak) and HYDRAULICS (pumps) clear the corresponding bits.
+
+* BRAKE FADE (THERMAL)
+  - Brake temperature rises with brake application times groundspeed and
+    cools with a 10-minute time constant (5 minutes airborne). Above 450 C
+    that side fades (native brake failure on that side). It recovers below
+    250 C. A fade already applied is released when failure effects for
+    Brakes are turned OFF. Diagnostics show both brake temperatures.
+
+
+================================================================================
 APPENDIX A: COMPLETE LVAR, WEAR SCALE, FAULT BITMASK & MAINTENANCE REFERENCE
 ================================================================================
 
@@ -4803,7 +4908,12 @@ overwrites another.
   - Bit 8  : GEN  — Generator offline squawk
   - Bit 16 : FIRE — R-1830 engine fire
   - Bit 32 : PMP  — Engine-driven fuel pump failure
-  - Bit 64 : PLG  — Existing spark plug fouling squawk; automatic buildup suspended.
+  - Bit 64 : PLG  — Spark plug fouling squawk; set by low-CHT descent fouling
+    above 25 % (Modification 19).
+  - Bit 128 : GOV — Governor runaway (random fault; Modification 19)
+  - Bit 256 : MAG L — Left magneto dead (random fault)
+  - Bit 512 : MAG R — Right magneto dead (random fault)
+  - Bit 2048 : LEAK — Engine fuel leak from the selected tank (random fault)
 
 * Airframe & Systems Fault Bitmask: L:Lovis_Fault_Sys
   - Bit 1  : FLAP — Flap overspeed (separate structural speed schedule)
@@ -4811,7 +4921,11 @@ overwrites another.
   - Bit 4  : HYD  — Hydraulic system leak / pressure loss
   - Bit 8  : VAC  — Carbon-vane vacuum pump failure
   - Bit 16 : BRK  — Hard touchdown (< -450 fpm) or high-speed/unlocked-TW braking
-  (Example: Setting value to 31 cycles all 5 system faults 1/5 through 5/5.)
+  - Bit 32 : BAT  — Ship battery frozen; case damage (Modification 19)
+  - Bit 64 : HYD L — Left engine-driven hydraulic pump failed (random fault)
+  - Bit 128 : HYD R — Right engine-driven hydraulic pump failed (random fault)
+  - Bit 256 : WIRE — Electrical fire wiring damage (Modification 19)
+  (Example: Setting value to 31 cycles all 5 original system faults.)
 
 --------------------------------------------------------------------------------
 5. QUICK EFB LOGBOOK & RAMP SERVICING REFERENCE (ENGINES < 50 RPM, BRAKE ON)
