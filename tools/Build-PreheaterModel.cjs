@@ -27,8 +27,8 @@ const controlLockCode=restraintsInstalled+" if{ 0 (&gt;K:AILERON_SET) 0 (&gt;K:E
 // are the inboard wheel rims at neutral elevator/aileron animation frames (the rest pose sits ~0.1 m
 // forward), measured from the cockpit model's HANDLING_YOKE_Lever_StickLR meshes, so they are per side.
 const restraintPoints={
-    aileron:{lon:-31.2, lat:20.7, vert:-2.403, pitch:20, roll:5},
-    elevator:{lon:-64.0, lat:1.6, vert:2.0},
+    aileron:{lon:-31.2, lat:20.7, vert:-2.403, pitch:10, roll:5, gap:0.08},
+    elevator:{lon:-64.0, lat:1.6, vert:2.083, gap:0.08},
     rudder:{lon:-64.75, lat:0, vert:4.6},
     pitot:{upper:{lon:-5.6, lat:0, vert:-4.8}, lower:{lon:-5.633, lat:0, vert:-5.5}},
     yoke:{pilot:{lon:-6.222, lat:0.804, vert:1.063}, copilot:{lon:-6.229, lat:-0.869, vert:1.093}}
@@ -243,9 +243,9 @@ function build(engineConfig, flightConfig) {
     // Padded channel clamped across the trailing edge and hinge gap; vertical=true for the rudder.
     // pitch (degrees) raises the forward end of the jaws about the trailing-edge point; roll (degrees) raises
     // the outboard side to follow the outer-panel dihedral.
-    function gustLock(name,trailingEdge,vertical,pitch=0,roll=0){
+    function gustLock(name,trailingEdge,vertical,pitch=0,roll=0,gap=0.16){
         const pad=mesh(name,5,2), hardware=mesh(name+"_hardware",3,2);
-        const [x,y,z]=trailingEdge, gap=0.16, thick=0.04, span=0.32, depth=0.62, mid=z+depth/2-0.08;
+        const [x,y,z]=trailingEdge, thick=0.04, span=0.32, depth=0.62, mid=z+depth/2-0.08;
         const angle=pitch*Math.PI/180, c=Math.cos(angle), s=Math.sin(angle);
         const bank=roll*Math.PI/180*Math.sign(x), cr=Math.cos(bank), sr=Math.sin(bank);
         const tilt=([px,py,pz])=>{
@@ -264,8 +264,8 @@ function build(engineConfig, flightConfig) {
     }
     for(const side of [-1,1]){
         const label=side<0?"left":"right", p=restraintPoints;
-        gustLock("Gust_lock_aileron_"+label,aircraftPoint({...p.aileron,lat:side*p.aileron.lat}),false,p.aileron.pitch,p.aileron.roll);
-        gustLock("Gust_lock_elevator_"+label,aircraftPoint({...p.elevator,lat:side*p.elevator.lat}),false);
+        gustLock("Gust_lock_aileron_"+label,aircraftPoint({...p.aileron,lat:side*p.aileron.lat}),        false,p.aileron.pitch,p.aileron.roll,p.aileron.gap);
+                gustLock("Gust_lock_elevator_"+label,aircraftPoint({...p.elevator,lat:side*p.elevator.lat}),false,0,0,p.elevator.gap);
     }
     for(const [label,sign] of [["upper",1],["lower",-1]]){
         const tip=aircraftPoint(restraintPoints.pitot[label]);
