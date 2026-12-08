@@ -254,6 +254,9 @@ BOOT MAINTENANCE / EFB LAYOUT CHECK - 2026-12-07
   OVERHAUL ENGINES must not reset boots. No assistant-operated live service.
 
 EFB / RESTRAINT FEEDBACK CHECK - 2026-12-08 (pilot-operated)
+- 2026-12-08: pilot accepted the gust locks (aileron, elevator, rudder) and
+  the removal of SIGN PREFLIGHT / INSPECT-SAMPLE. Remaining here: upper
+  pitot cover after its 2 in move, yoke bungee hooks and the troop button.
 - FLIGHT tab: C-47 TROOP OXYGEN box; one ALL TROOPS ON/OFF OXYGEN button
   shows all 28 on the copilot bank with flow; NOT FITTED on other cabins.
   Line Servicing oxygen grid no longer has a troop row.
@@ -4221,8 +4224,8 @@ the pump result. Capture fresh, attributable diagnostics before drawing conclusi
       charge. Confirm battery temperature, freeze point and, after 30
       minutes below it, the Sys bit 32 squawk and voltage drop. Replace via
       SHIP BATTERY: REPLACE.
-    - Troop oxygen (C-47 Classic): set troops with TROOP MASKS -/+, open the
-      copilot valve and confirm troop flow only above 8,000 ft, faster
+    - Troop oxygen (C-47 Classic): FLIGHT tab ALL TROOPS ON OXYGEN, copilot
+      valve open; confirm troop flow only above 8,000 ft, faster
       copilot bank depletion and the shared cutback when depleted. Confirm
       the DC-3 shows NOT FITTED.
     - Brake fade: during a long high-speed taxi braking run, record both
