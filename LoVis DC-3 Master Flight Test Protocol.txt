@@ -261,7 +261,9 @@ EFB / RESTRAINT FEEDBACK CHECK - 2026-12-08 (pilot-operated)
   an item, then SERVICE (confirm). Shop shows only 25/50/100-HR buttons.
 - Pitot covers: streamer attaches to the sleeve with no visible gap.
 - Aileron gust lock: jaws pitched 10 deg (flatter along the wing), rolled
-  5 deg with dihedral, jaw gap 3 in. Elevator locks: 3 in gap, up 1 in.
+  5 deg with dihedral, jaw gap ~4.7 in so the upper jaw clears the wing.
+  Elevator locks: 3 in gap, forward 3 in, front angled up 5 deg.
+- Upper pitot cover: forward 2 in so it seats on the upper head.
 - Yoke bungee: hooks wrap the lower inboard rims without passing through
   the wheel handles.
 

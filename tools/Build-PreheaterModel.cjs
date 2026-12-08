@@ -27,10 +27,10 @@ const controlLockCode=restraintsInstalled+" if{ 0 (&gt;K:AILERON_SET) 0 (&gt;K:E
 // are the inboard wheel rims at neutral elevator/aileron animation frames (the rest pose sits ~0.1 m
 // forward), measured from the cockpit model's HANDLING_YOKE_Lever_StickLR meshes, so they are per side.
 const restraintPoints={
-    aileron:{lon:-31.2, lat:20.7, vert:-2.403, pitch:10, roll:5, gap:0.08},
-    elevator:{lon:-64.0, lat:1.6, vert:2.083, gap:0.08},
+    aileron:{lon:-31.2, lat:20.7, vert:-2.403, pitch:10, roll:5, gap:0.12},
+    elevator:{lon:-63.75, lat:1.6, vert:2.083, pitch:5, gap:0.08},
     rudder:{lon:-64.75, lat:0, vert:4.6},
-    pitot:{upper:{lon:-5.6, lat:0, vert:-4.8}, lower:{lon:-5.633, lat:0, vert:-5.5}},
+    pitot:{upper:{lon:-5.433, lat:0, vert:-4.8}, lower:{lon:-5.633, lat:0, vert:-5.5}},
     yoke:{pilot:{lon:-6.222, lat:0.804, vert:1.063}, copilot:{lon:-6.229, lat:-0.869, vert:1.093}}
 };
 const streamerTexture="LOVIS_REMOVE_BEFORE_FLIGHT_ALB.PNG";
@@ -265,7 +265,7 @@ function build(engineConfig, flightConfig) {
     for(const side of [-1,1]){
         const label=side<0?"left":"right", p=restraintPoints;
         gustLock("Gust_lock_aileron_"+label,aircraftPoint({...p.aileron,lat:side*p.aileron.lat}),        false,p.aileron.pitch,p.aileron.roll,p.aileron.gap);
-                gustLock("Gust_lock_elevator_"+label,aircraftPoint({...p.elevator,lat:side*p.elevator.lat}),false,0,0,p.elevator.gap);
+        gustLock("Gust_lock_elevator_"+label,aircraftPoint({...p.elevator,lat:side*p.elevator.lat}),false,p.elevator.pitch,0,p.elevator.gap);
     }
     for(const [label,sign] of [["upper",1],["lower",-1]]){
         const tip=aircraftPoint(restraintPoints.pitot[label]);
