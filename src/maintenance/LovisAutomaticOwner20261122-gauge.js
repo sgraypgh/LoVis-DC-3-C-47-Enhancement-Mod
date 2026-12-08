@@ -1193,10 +1193,22 @@ class LovisPersistence extends BaseInstrument {
                 congeal: running.map(on => on ? 0 : 70 * soak),
                 intake: [0, 0], fuel: [0, 0], lowCht: [0, 0], lowChtLogged: [false, false],
                 frost: parked && ambient <= 0 && s.humidity >= 80 ? (wet ? 60 : 30) : 0,
-                battery: ambient, frozenSeconds: 0, wasGround: ground
+                battery: ambient, frozenSeconds: 0, wasGround: ground,
+                seeding: parked, seedSeconds: 0
             };
         }
         const cw = this.coldWeather;
+        // MSFS weather keeps settling for a minute or two after load, so the overnight soak follows it
+        // while the aircraft stays parked with both engines stopped.
+        if (cw.seeding) {
+            cw.seedSeconds += dt;
+            if (!ground || anyRunning || cw.seedSeconds > 180) cw.seeding = false;
+            else {
+                cw.congeal = cw.congeal.map(value => Math.max(value, 70 * soak));
+                if (ambient <= 0 && s.humidity >= 80) cw.frost = Math.max(cw.frost, wet ? 60 : 30);
+                cw.battery = Math.min(cw.battery, ambient);
+            }
+        }
         const clamp = value => Math.max(0, Math.min(100, value));
         const minutes = dt / 60;
         for (const i of [0, 1]) {
@@ -1669,7 +1681,7 @@ class LovisPersistence extends BaseInstrument {
                         for (const [name, bit] of Object.entries(item.clearFaults || {}))
                             this.clearFaultBit("L:Lovis_Fault_" + name, bit);
                         if (item.transient === "frost") {
-                            if (this.coldWeather) this.coldWeather.frost = 0;
+                            if (this.coldWeather) { this.coldWeather.frost = 0; this.coldWeather.seeding = false; }
                             owner.set("L:Lovis_Airframe_Frost", "number", 0);
                         }
                         this.recordLog("SUPPLY SVC " + item.label + ": " + item.action + "; SELECTED ITEM ONLY");

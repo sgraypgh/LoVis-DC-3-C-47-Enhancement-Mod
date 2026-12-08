@@ -5703,6 +5703,23 @@ test("cold weather builds congealing, induction and fuel ice, and recovers with 
     assert.equal(values.get("L:Lovis_Eng1_Fuel_Ice"), 0, "draining the strainer removes the ice source");
 });
 
+test("cold-soak seed follows ambient that is still settling after a parked load", () => {
+    const {instrument, values} = fixture();
+    const s = {onGround: 1, comb: [0, 0], mp: [0, 0], oilT: [-8, -8], cht: [-8, -8], carbT: [-8, -8],
+        visibleMoist: false, precip: 0, humidity: 90};
+    values.set("A:AMBIENT TEMPERATURE", -8);
+    instrument.updateColdWeather(0, s);
+    assert.equal(values.get("L:Lovis_Eng1_Oil_Congeal"), 0);
+    values.set("A:AMBIENT TEMPERATURE", -30);
+    instrument.updateColdWeather(60, s);
+    assert.ok(Math.abs(values.get("L:Lovis_Eng1_Oil_Congeal") - 71) < 1e-9);
+    assert.ok(values.get("L:Lovis_Airframe_Frost") >= 30);
+    instrument.updateColdWeather(200, {...s, comb: [1, 0], mp: [20, 0]});
+    values.set("A:AMBIENT TEMPERATURE", -48);
+    instrument.updateColdWeather(1, s);
+    assert.ok(values.get("L:Lovis_Eng2_Oil_Congeal") < 80, "the seed closes once an engine has run");
+});
+
 test("long low-CHT descents foul plugs once per episode and frozen batteries are recorded", () => {
     const {instrument, values} = fixture();
     const s = {onGround: 0, comb: [1, 1], mp: [15, 25], oilT: [60, 60], cht: [100, 100], carbT: [20, 20],

@@ -4637,6 +4637,14 @@ session, and the troop-mask count resets to zero on load.
     <5 km 90 %, <10 km 75 %, else 60 %. EFB Cold Weather shows it.
   - Taking off with 20 % or more is logged. Native structural ice is
     unchanged; the frost value is advisory and shown in EFB diagnostics.
+    It has no visual on the airframe; ice seen on the wings is native MSFS
+    structural icing from the sim weather.
+  - SETTLING SEED (2026-12-08): MSFS weather keeps changing for a minute or
+    two after load (seen -7.8 C to -17 C). For up to 180 s after a parked
+    first load, while on the ground with both engines stopped, the overnight
+    congealing, frost and battery-temperature seed follow the settling
+    ambient (never lowered). Starting an engine, leaving the ground or the
+    frost service ends it.
   - Shop service AIRFRAME FROST / SNOW: DE-ICE / BRUSH OFF clears it.
 
 * PITOT ICING (REVIEW ONLY, NO CHANGE)
