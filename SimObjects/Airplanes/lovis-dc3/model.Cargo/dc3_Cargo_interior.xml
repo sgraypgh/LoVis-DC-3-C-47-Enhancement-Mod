@@ -50,13 +50,312 @@
     </Component>
     <Component ID="Lovis_Restraint_Visibility" Node="Lovis_Restraint_Equipment">
       <UseTemplate Name="ASOBO_GT_Visibility_Code">
-        <VISIBILITY_CODE>(L:Lovis_Gust_Locks_Installed, number) 1 == (A:SIM ON GROUND, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and</VISIBILITY_CODE>
+        <VISIBILITY_CODE>(L:Lovis_Gust_Locks_Installed, number) 1 ==</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Restraint_Pitot_Covers" Node="Lovis_Pitot_Covers">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Pitot_Covers_Installed, number) 1 ==</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Restraint_Yoke_Bungee" Node="Lovis_Yoke_Bungee">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Yoke_Bungee_Installed, number) 1 ==</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Restraint_Gear_Pins" Node="Lovis_Gear_Pins">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Gear_Pins_Installed, number) 1 ==</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Restraint_Oil_Cooler_Plug_1" Node="Lovis_Oil_Cooler_Plug_1">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Oil_Cooler_Plug_1_Installed, number) 1 ==</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Restraint_Oil_Cooler_Plug_2" Node="Lovis_Oil_Cooler_Plug_2">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Oil_Cooler_Plug_2_Installed, number) 1 ==</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Walkaround_Gust_lock_aileron_left" Node="Gust_lock_aileron_left">
+      <UseTemplate Name="ASOBO_GT_Part_ID">
+        <PART_ID>Lovis_Walkaround_Gust_lock_aileron_left</PART_ID>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+        <TOOLTIP_TITLE>Remove all gust locks</TOOLTIP_TITLE>
+        <TOOLTIPID>Remove all gust locks</TOOLTIPID>
+        <LEFT_SINGLE_CODE>(L:Lovis_Gust_Locks_Installed, number) 1 == (L:Lovis_Gust_Locks_Status, number) 1 == (L:Lovis_Gust_Locks_Status, number) -1 == or and (L:Lovis_Gust_Locks_Request, number) 0 == and (A:SIM ON GROUND, bool) and if{ 2 (&gt;L:Lovis_Gust_Locks_Request, number) }</LEFT_SINGLE_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Walkaround_Gust_lock_aileron_right" Node="Gust_lock_aileron_right">
+      <UseTemplate Name="ASOBO_GT_Part_ID">
+        <PART_ID>Lovis_Walkaround_Gust_lock_aileron_right</PART_ID>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+        <TOOLTIP_TITLE>Remove all gust locks</TOOLTIP_TITLE>
+        <TOOLTIPID>Remove all gust locks</TOOLTIPID>
+        <LEFT_SINGLE_CODE>(L:Lovis_Gust_Locks_Installed, number) 1 == (L:Lovis_Gust_Locks_Status, number) 1 == (L:Lovis_Gust_Locks_Status, number) -1 == or and (L:Lovis_Gust_Locks_Request, number) 0 == and (A:SIM ON GROUND, bool) and if{ 2 (&gt;L:Lovis_Gust_Locks_Request, number) }</LEFT_SINGLE_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Walkaround_Gust_lock_elevator_left" Node="Gust_lock_elevator_left">
+      <UseTemplate Name="ASOBO_GT_Part_ID">
+        <PART_ID>Lovis_Walkaround_Gust_lock_elevator_left</PART_ID>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+        <TOOLTIP_TITLE>Remove all gust locks</TOOLTIP_TITLE>
+        <TOOLTIPID>Remove all gust locks</TOOLTIPID>
+        <LEFT_SINGLE_CODE>(L:Lovis_Gust_Locks_Installed, number) 1 == (L:Lovis_Gust_Locks_Status, number) 1 == (L:Lovis_Gust_Locks_Status, number) -1 == or and (L:Lovis_Gust_Locks_Request, number) 0 == and (A:SIM ON GROUND, bool) and if{ 2 (&gt;L:Lovis_Gust_Locks_Request, number) }</LEFT_SINGLE_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Walkaround_Gust_lock_elevator_right" Node="Gust_lock_elevator_right">
+      <UseTemplate Name="ASOBO_GT_Part_ID">
+        <PART_ID>Lovis_Walkaround_Gust_lock_elevator_right</PART_ID>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+        <TOOLTIP_TITLE>Remove all gust locks</TOOLTIP_TITLE>
+        <TOOLTIPID>Remove all gust locks</TOOLTIPID>
+        <LEFT_SINGLE_CODE>(L:Lovis_Gust_Locks_Installed, number) 1 == (L:Lovis_Gust_Locks_Status, number) 1 == (L:Lovis_Gust_Locks_Status, number) -1 == or and (L:Lovis_Gust_Locks_Request, number) 0 == and (A:SIM ON GROUND, bool) and if{ 2 (&gt;L:Lovis_Gust_Locks_Request, number) }</LEFT_SINGLE_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Walkaround_Gust_lock_rudder" Node="Gust_lock_rudder">
+      <UseTemplate Name="ASOBO_GT_Part_ID">
+        <PART_ID>Lovis_Walkaround_Gust_lock_rudder</PART_ID>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+        <TOOLTIP_TITLE>Remove all gust locks</TOOLTIP_TITLE>
+        <TOOLTIPID>Remove all gust locks</TOOLTIPID>
+        <LEFT_SINGLE_CODE>(L:Lovis_Gust_Locks_Installed, number) 1 == (L:Lovis_Gust_Locks_Status, number) 1 == (L:Lovis_Gust_Locks_Status, number) -1 == or and (L:Lovis_Gust_Locks_Request, number) 0 == and (A:SIM ON GROUND, bool) and if{ 2 (&gt;L:Lovis_Gust_Locks_Request, number) }</LEFT_SINGLE_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Walkaround_Pitot_cover_upper" Node="Pitot_cover_upper">
+      <UseTemplate Name="ASOBO_GT_Part_ID">
+        <PART_ID>Lovis_Walkaround_Pitot_cover_upper</PART_ID>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+        <TOOLTIP_TITLE>Remove both pitot covers</TOOLTIP_TITLE>
+        <TOOLTIPID>Remove both pitot covers</TOOLTIPID>
+        <LEFT_SINGLE_CODE>(L:Lovis_Pitot_Covers_Installed, number) 1 == (L:Lovis_Pitot_Covers_Status, number) 1 == (L:Lovis_Pitot_Covers_Status, number) -1 == or and (L:Lovis_Pitot_Covers_Request, number) 0 == and (A:SIM ON GROUND, bool) and if{ 2 (&gt;L:Lovis_Pitot_Covers_Request, number) }</LEFT_SINGLE_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Walkaround_Pitot_cover_lower" Node="Pitot_cover_lower">
+      <UseTemplate Name="ASOBO_GT_Part_ID">
+        <PART_ID>Lovis_Walkaround_Pitot_cover_lower</PART_ID>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+        <TOOLTIP_TITLE>Remove both pitot covers</TOOLTIP_TITLE>
+        <TOOLTIPID>Remove both pitot covers</TOOLTIPID>
+        <LEFT_SINGLE_CODE>(L:Lovis_Pitot_Covers_Installed, number) 1 == (L:Lovis_Pitot_Covers_Status, number) 1 == (L:Lovis_Pitot_Covers_Status, number) -1 == or and (L:Lovis_Pitot_Covers_Request, number) 0 == and (A:SIM ON GROUND, bool) and if{ 2 (&gt;L:Lovis_Pitot_Covers_Request, number) }</LEFT_SINGLE_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Walkaround_Gear_pin_left" Node="Gear_pin_left">
+      <UseTemplate Name="ASOBO_GT_Part_ID">
+        <PART_ID>Lovis_Walkaround_Gear_pin_left</PART_ID>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+        <TOOLTIP_TITLE>Remove both gear pins</TOOLTIP_TITLE>
+        <TOOLTIPID>Remove both gear pins</TOOLTIPID>
+        <LEFT_SINGLE_CODE>(L:Lovis_Gear_Pins_Installed, number) 1 == (L:Lovis_Gear_Pins_Status, number) 1 == (L:Lovis_Gear_Pins_Status, number) -1 == or and (L:Lovis_Gear_Pins_Request, number) 0 == and (A:SIM ON GROUND, bool) and if{ 2 (&gt;L:Lovis_Gear_Pins_Request, number) }</LEFT_SINGLE_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Walkaround_Gear_pin_right" Node="Gear_pin_right">
+      <UseTemplate Name="ASOBO_GT_Part_ID">
+        <PART_ID>Lovis_Walkaround_Gear_pin_right</PART_ID>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+        <TOOLTIP_TITLE>Remove both gear pins</TOOLTIP_TITLE>
+        <TOOLTIPID>Remove both gear pins</TOOLTIPID>
+        <LEFT_SINGLE_CODE>(L:Lovis_Gear_Pins_Installed, number) 1 == (L:Lovis_Gear_Pins_Status, number) 1 == (L:Lovis_Gear_Pins_Status, number) -1 == or and (L:Lovis_Gear_Pins_Request, number) 0 == and (A:SIM ON GROUND, bool) and if{ 2 (&gt;L:Lovis_Gear_Pins_Request, number) }</LEFT_SINGLE_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Fuel_Puddle_1" Node="Lovis_Fuel_Puddle_1">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Fuel_Puddle_1, number) 0 &gt; (A:SIM ON GROUND, bool) and (A:GROUND VELOCITY, knots) 0.1 &lt;= and</VISIBILITY_CODE>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Fuel_Puddle_1_Height</ANIM_NAME>
+        <ANIM_CODE>(A:CONTACT POINT COMPRESSION:1, percent over 100) 0 max 1 min 0.5364479999999999 * (A:PLANE PITCH DEGREES, degrees) abs 11.5 - 0.023537866124498815 * - 0 max 0.5364479999999999 min 0.5364479999999999 / 100 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Fuel_Puddle_2" Node="Lovis_Fuel_Puddle_2">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Fuel_Puddle_2, number) 0 &gt; (A:SIM ON GROUND, bool) and (A:GROUND VELOCITY, knots) 0.1 &lt;= and</VISIBILITY_CODE>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Fuel_Puddle_2_Height</ANIM_NAME>
+        <ANIM_CODE>(A:CONTACT POINT COMPRESSION:2, percent over 100) 0 max 1 min 0.5364479999999999 * (A:PLANE PITCH DEGREES, degrees) abs 11.5 - 0.023537866124498815 * - 0 max 0.5364479999999999 min 0.5364479999999999 / 100 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Oil_Pan_1" Node="Lovis_Oil_Pan_1">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Oil_Pans_Installed, number) 1 == (A:SIM ON GROUND, bool) and</VISIBILITY_CODE>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Oil_Pan_1_Height</ANIM_NAME>
+        <ANIM_CODE>(A:CONTACT POINT COMPRESSION:1, percent over 100) 0 max 1 min 0.5364479999999999 * (A:PLANE PITCH DEGREES, degrees) abs 11.5 - 0.023537866124498815 * - 0 max 0.5364479999999999 min 0.5364479999999999 / 100 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Oil_Pan_2" Node="Lovis_Oil_Pan_2">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Oil_Pans_Installed, number) 1 == (A:SIM ON GROUND, bool) and</VISIBILITY_CODE>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Oil_Pan_2_Height</ANIM_NAME>
+        <ANIM_CODE>(A:CONTACT POINT COMPRESSION:2, percent over 100) 0 max 1 min 0.5364479999999999 * (A:PLANE PITCH DEGREES, degrees) abs 11.5 - 0.023537866124498815 * - 0 max 0.5364479999999999 min 0.5364479999999999 / 100 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Oil_Puddle_1" Node="Lovis_Oil_Puddle_1">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Oil_Puddle_1, number) 0 &gt; (A:SIM ON GROUND, bool) and (A:GROUND VELOCITY, knots) 0.1 &lt;= and</VISIBILITY_CODE>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Oil_Puddle_1_Height</ANIM_NAME>
+        <ANIM_CODE>(A:CONTACT POINT COMPRESSION:1, percent over 100) 0 max 1 min 0.5364479999999999 * (A:PLANE PITCH DEGREES, degrees) abs 11.5 - 0.023537866124498815 * - 0 max 0.5364479999999999 min 0.5364479999999999 / 100 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Oil_Puddle_2" Node="Lovis_Oil_Puddle_2">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Oil_Puddle_2, number) 0 &gt; (A:SIM ON GROUND, bool) and (A:GROUND VELOCITY, knots) 0.1 &lt;= and</VISIBILITY_CODE>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Oil_Puddle_2_Height</ANIM_NAME>
+        <ANIM_CODE>(A:CONTACT POINT COMPRESSION:2, percent over 100) 0 max 1 min 0.5364479999999999 * (A:PLANE PITCH DEGREES, degrees) abs 11.5 - 0.023537866124498815 * - 0 max 0.5364479999999999 min 0.5364479999999999 / 100 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Fuel_Puddle_1_Pitch" Node="Lovis_Fuel_Puddle_1_Pitch">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Fuel_Puddle_1_Pitch</ANIM_NAME>
+        <ANIM_CODE>(A:PLANE PITCH DEGREES, degrees) abs 11.5 - 10 + 0 max 20 min 5 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Oil_Pan_1_Pitch" Node="Lovis_Oil_Pan_1_Pitch">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Oil_Pan_1_Pitch</ANIM_NAME>
+        <ANIM_CODE>(A:PLANE PITCH DEGREES, degrees) abs 11.5 - 10 + 0 max 20 min 5 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Oil_Puddle_1_Pitch" Node="Lovis_Oil_Puddle_1_Pitch">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Oil_Puddle_1_Pitch</ANIM_NAME>
+        <ANIM_CODE>(A:PLANE PITCH DEGREES, degrees) abs 11.5 - 10 + 0 max 20 min 5 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Fuel_Puddle_2_Pitch" Node="Lovis_Fuel_Puddle_2_Pitch">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Fuel_Puddle_2_Pitch</ANIM_NAME>
+        <ANIM_CODE>(A:PLANE PITCH DEGREES, degrees) abs 11.5 - 10 + 0 max 20 min 5 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Oil_Pan_2_Pitch" Node="Lovis_Oil_Pan_2_Pitch">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Oil_Pan_2_Pitch</ANIM_NAME>
+        <ANIM_CODE>(A:PLANE PITCH DEGREES, degrees) abs 11.5 - 10 + 0 max 20 min 5 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Oil_Puddle_2_Pitch" Node="Lovis_Oil_Puddle_2_Pitch">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Oil_Puddle_2_Pitch</ANIM_NAME>
+        <ANIM_CODE>(A:PLANE PITCH DEGREES, degrees) abs 11.5 - 10 + 0 max 20 min 5 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Fuel_Puddle_1_Growth" Node="Lovis_Fuel_Puddle_1_Growth">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Fuel_Puddle_1_Anim</ANIM_NAME>
+        <ANIM_CODE>(L:Lovis_Fuel_Puddle_1, number) 0 max 100 min</ANIM_CODE>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Fuel_Puddle_1_Growth</ANIM_NAME>
+        <ANIM_CODE>(L:Lovis_Fuel_Puddle_1, number) 0 max 100 min</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Fuel_Puddle_2_Growth" Node="Lovis_Fuel_Puddle_2_Growth">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Fuel_Puddle_2_Anim</ANIM_NAME>
+        <ANIM_CODE>(L:Lovis_Fuel_Puddle_2, number) 0 max 100 min</ANIM_CODE>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Fuel_Puddle_2_Growth</ANIM_NAME>
+        <ANIM_CODE>(L:Lovis_Fuel_Puddle_2, number) 0 max 100 min</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Oil_Puddle_1_Growth" Node="Lovis_Oil_Puddle_1_Growth">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Oil_Puddle_1_Anim</ANIM_NAME>
+        <ANIM_CODE>(L:Lovis_Oil_Puddle_1, number) 0 max 2 min 50 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Oil_Puddle_2_Growth" Node="Lovis_Oil_Puddle_2_Growth">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Oil_Puddle_2_Anim</ANIM_NAME>
+        <ANIM_CODE>(L:Lovis_Oil_Puddle_2, number) 0 max 2 min 50 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Oil_Pan_Military_1" Node="Oil_Pan_Military_1">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Oil_Pans_Installed, number) 1 == (A:SIM ON GROUND, bool) and (L:Lovis_Airframe_Civil, bool) 0 == and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Oil_Pan_Civil_1" Node="Oil_Pan_Civil_1">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Oil_Pans_Installed, number) 1 == (A:SIM ON GROUND, bool) and (L:Lovis_Airframe_Civil, bool) 1 == and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Oil_Pan_Military_2" Node="Oil_Pan_Military_2">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Oil_Pans_Installed, number) 1 == (A:SIM ON GROUND, bool) and (L:Lovis_Airframe_Civil, bool) 0 == and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Oil_Pan_Civil_2" Node="Oil_Pan_Civil_2">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Oil_Pans_Installed, number) 1 == (A:SIM ON GROUND, bool) and (L:Lovis_Airframe_Civil, bool) 1 == and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Oil_Pan_Fluid_1" Node="Oil_Pan_Fluid_1">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Oil_Pan_Content_1, number) 0 &gt;</VISIBILITY_CODE>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Oil_Pan_Fluid_1_Anim</ANIM_NAME>
+        <ANIM_CODE>(L:Lovis_Oil_Pan_Content_1, number) 0 max 19.636363636363637 min 5.092592592592593 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Oil_Pan_Fluid_2" Node="Oil_Pan_Fluid_2">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Oil_Pan_Content_2, number) 0 &gt;</VISIBILITY_CODE>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Oil_Pan_Fluid_2_Anim</ANIM_NAME>
+        <ANIM_CODE>(L:Lovis_Oil_Pan_Content_2, number) 0 max 19.636363636363637 min 5.092592592592593 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Fuel_Puddle_Click_1" Node="Fuel_spill_1">
+      <UseTemplate Name="ASOBO_GT_Part_ID">
+        <PART_ID>Lovis_Fuel_Puddle_Click_1</PART_ID>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+        <TOOLTIP_TITLE>Clean fuel spill</TOOLTIP_TITLE>
+        <TOOLTIPID>Clean fuel spill</TOOLTIPID>
+        <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+        <TT_DESCRIPTION>(L:Lovis_Fuel_Puddle_1_Clean_Status, number) -1 == if{ 'Cleanup refused: park with brake set and engines stopped' } els{ 'Park with brake set and engines stopped' }</TT_DESCRIPTION>
+        <LEFT_SINGLE_CODE>(L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or (L:Lovis_Fuel_Puddle_1_Clean_Request, number) 0 == and if{ 1 (&gt;L:Lovis_Fuel_Puddle_1_Clean_Request, number) }</LEFT_SINGLE_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Fuel_Puddle_Click_2" Node="Fuel_spill_2">
+      <UseTemplate Name="ASOBO_GT_Part_ID">
+        <PART_ID>Lovis_Fuel_Puddle_Click_2</PART_ID>
+      </UseTemplate>
+      <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+        <TOOLTIP_TITLE>Clean fuel spill</TOOLTIP_TITLE>
+        <TOOLTIPID>Clean fuel spill</TOOLTIPID>
+        <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+        <TT_DESCRIPTION>(L:Lovis_Fuel_Puddle_2_Clean_Status, number) -1 == if{ 'Cleanup refused: park with brake set and engines stopped' } els{ 'Park with brake set and engines stopped' }</TT_DESCRIPTION>
+        <LEFT_SINGLE_CODE>(L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or (L:Lovis_Fuel_Puddle_2_Clean_Request, number) 0 == and if{ 1 (&gt;L:Lovis_Fuel_Puddle_2_Clean_Request, number) }</LEFT_SINGLE_CODE>
       </UseTemplate>
     </Component>
     <Component ID="Lovis_Restraint_Control_Locks">
       <UseTemplate Name="ASOBO_GT_Update">
         <FREQUENCY>30</FREQUENCY>
-        <UPDATE_CODE>(L:Lovis_Gust_Locks_Installed, number) 1 == (A:SIM ON GROUND, bool) and if{ 0 (&gt;K:AILERON_SET) 0 (&gt;K:ELEVATOR_SET) 0 (&gt;K:RUDDER_SET) }</UPDATE_CODE>
+        <UPDATE_CODE>(L:Lovis_Gust_Locks_Installed, number) 1 == (L:Lovis_Yoke_Bungee_Installed, number) 1 == or if{ 0 (&gt;K:AILERON_SET) 0 (&gt;K:ELEVATOR_SET) } (L:Lovis_Gust_Locks_Installed, number) 1 == if{ 0 (&gt;K:RUDDER_SET) }</UPDATE_CODE>
       </UseTemplate>
     </Component>
 </Behaviors>

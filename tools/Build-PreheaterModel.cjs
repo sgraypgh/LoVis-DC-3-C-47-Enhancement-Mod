@@ -13,11 +13,11 @@ const visibility = "(L:Lovis_Preheat_Connected, number) 1 == " +
     "(A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and";
 const exhaustCode=visibility;
 const exhaustGuid="{07E2893C-247A-4A87-B857-5B56BCCDEF54}";
-// Gust locks, pitot covers and yoke bungee are independent of the Duckworks chocks; the owner gauge sets
-// L:Lovis_Gust_Locks_Installed on a parked load and from the EFB, and clears it once airborne.
-const restraintsInstalled="(L:Lovis_Gust_Locks_Installed, number) 1 == (A:SIM ON GROUND, bool) and";
-const restraintVisibility=restraintsInstalled+" (A:GROUND VELOCITY, knots) 0.5 &lt; and";
-const controlLockCode=restraintsInstalled+" if{ 0 (&gt;K:AILERON_SET) 0 (&gt;K:ELEVATOR_SET) 0 (&gt;K:RUDDER_SET) }";
+const restraintVisibility="(L:Lovis_Gust_Locks_Installed, number) 1 ==";
+const ownerReady="(L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or";
+const controlLockCode="(L:Lovis_Gust_Locks_Installed, number) 1 == (L:Lovis_Yoke_Bungee_Installed, number) 1 == or " +
+    "if{ 0 (&gt;K:AILERON_SET) 0 (&gt;K:ELEVATOR_SET) } " +
+    "(L:Lovis_Gust_Locks_Installed, number) 1 == if{ 0 (&gt;K:RUDDER_SET) }";
 // Aircraft-frame feet (longitudinal, lateral, vertical from the reference datum). The exterior mesh is
 // encrypted; these were adjusted from two rounds of December 7 MSFS screenshots and remain estimates.
 // Ailerons sit at the aileron/flap junction (lowered for 5 deg outer-panel dihedral), elevators across the
@@ -26,14 +26,21 @@ const controlLockCode=restraintsInstalled+" if{ 0 (&gt;K:AILERON_SET) 0 (&gt;K:E
 // cover has its own point; the point is the open tip and the sleeve runs aft over the tube). Yoke anchors
 // are the inboard wheel rims at neutral elevator/aileron animation frames (the rest pose sits ~0.1 m
 // forward), measured from the cockpit model's HANDLING_YOKE_Lever_StickLR meshes, so they are per side.
+// Gear pin positions remain estimates and require simulator screenshot alignment.
+const gearPinLength=0.18, feetToMeters=0.3048;
 const restraintPoints={
     aileron:{lon:-31.2, lat:20.7, vert:-2.403, pitch:10, roll:5, gap:0.12},
     elevator:{lon:-63.75, lat:1.6, vert:2.083, pitch:5, gap:0.08},
     rudder:{lon:-64.75, lat:0, vert:4.6},
     pitot:{upper:{lon:-5.433, lat:0, vert:-4.8}, lower:{lon:-5.633, lat:0, vert:-5.5}},
-    yoke:{pilot:{lon:-6.222, lat:0.804, vert:1.063}, copilot:{lon:-6.229, lat:-0.869, vert:1.093}}
+    yoke:{pilot:{lon:-6.222, lat:0.804, vert:1.063}, copilot:{lon:-6.229, lat:-0.869, vert:1.093}},
+    // The streamer is forward of the pin; this placement follows successive pilot screenshot adjustments.
+    gear:{lon:-19.33-2*gearPinLength/feetToMeters+0.25, lat:9.761698-gearPinLength/feetToMeters, vert:-3.8}
 };
 const streamerTexture="LOVIS_REMOVE_BEFORE_FLIGHT_ALB.PNG";
+// Pilot reference: 11-inch round core. Inlet offsets remain screenshot-based estimates.
+const coolerPlug={belowHub:0.9346,aftOfHub:1.4046,inboardOfHub:0.045,tiltDegrees:12,
+    coreDiameter:11*0.0254,rimOverlap:0.018,depth:0.08};
 function half(value) {
     if(value===0) return 0;
     const exponent=Math.floor(Math.log2(Math.abs(value)));
@@ -49,6 +56,14 @@ function build(engineConfig, flightConfig) {
     const angle = Number(pitch[1]) * Math.PI / 180, ft = 0.3048;
     const contactZ = (Number(datum[1]) + Number(contact[1])) * ft;
     const contactY = Number(contact[3]) * ft;
+    const panStrokes=[1,2].map(index=>{
+        const match=new RegExp("^point\\."+index+"\\s*=\\s*([^;\\r\\n]+)","mi").exec(flightConfig);
+        assert.ok(match,"Missing main gear contact point: "+index);
+        const values=match[1].split(",").map(value=>Number(value.trim()));
+        assert.ok(Number.isFinite(values[8]) && values[8]>0 && Number.isFinite(values[9]) && values[9]>0,
+            "Invalid main gear compression: "+index);
+        return values[8]*values[9]*ft;
+    });
     const wingZ = (Number(datum[1]) + Number(wing[1])) * ft;
     const ground = z => contactY - Math.tan(angle) * (z - contactZ);
     const engines = [0, 1].map(index => {
@@ -58,9 +73,18 @@ function build(engineConfig, flightConfig) {
     });
     const model = {
         asset: {version:"2.0", generator:"LoVis exterior preheater"},
-        scene:0, scenes:[{nodes:[0]}], nodes:[{name:"Lovis_Ground_Equipment", children:[1,2]},
-            {name:"Lovis_Preheater_Equipment", children:[]},{name:"Lovis_Restraint_Equipment", children:[]}],
-        meshes:[], materials:[], buffers:[], bufferViews:[], accessors:[]
+        scene:0, scenes:[{nodes:[0]}], nodes:[{name:"Lovis_Ground_Equipment", children:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+            {name:"Lovis_Preheater_Equipment", children:[]},{name:"Lovis_Restraint_Equipment", children:[]},
+            {name:"Lovis_Pitot_Covers", children:[]},{name:"Lovis_Yoke_Bungee", children:[]},
+            {name:"Lovis_Gear_Pins", children:[]},
+            ...engines.map((engine,index)=>({name:"Lovis_Fuel_Puddle_"+(index+1),children:[],
+                translation:[engines[1-index][0],ground(engine[2]-1.5)+0.015,engine[2]-1.5]})),
+            ...engines.map((engine,index)=>({name:"Lovis_Oil_Pan_"+(index+1),children:[],
+                translation:[engines[1-index][0],ground(engine[2]-1.5)+0.035,engine[2]-1.5]})),
+            ...engines.map((engine,index)=>({name:"Lovis_Oil_Puddle_"+(index+1),children:[],
+                translation:[engines[1-index][0],ground(engine[2]-1.5)+0.017,engine[2]-1.5]})),
+            {name:"Lovis_Oil_Cooler_Plug_1",children:[]},{name:"Lovis_Oil_Cooler_Plug_2",children:[]}],
+        meshes:[], materials:[], buffers:[], bufferViews:[], accessors:[], animations:[]
     };
     for (const [name, color, metallic, roughness] of [
         ["Heater painted steel", [0.19,0.23,0.18,1], 0.35, 0.8],
@@ -71,6 +95,18 @@ function build(engineConfig, flightConfig) {
         ["Gust lock padding", [0.36,0.06,0.045,1], 0, 0.9],
         ["Remove before flight streamer", [1,1,1,1], 0, 0.85]
     ]) model.materials.push({name, pbrMetallicRoughness:{baseColorFactor:color, metallicFactor:metallic, roughnessFactor:roughness}, doubleSided:true});
+    model.materials.push({name:"Fuel spill",alphaMode:"BLEND",doubleSided:true,
+        pbrMetallicRoughness:{baseColorFactor:[0.12,0.11,0.09,0.78],metallicFactor:0,roughnessFactor:0.03}});
+    for (const [name,color,metallic,roughness] of [
+        ["Military pan", [0.18,0.20,0.13,1], 0.35, 0.8],
+        ["Civil pan", [0.36,0.37,0.34,1], 0.55, 0.75],
+        ["Pan interior", [0.29,0.30,0.27,1], 0.55, 0.75],
+        ["Pan stains", [0.025,0.014,0.006,1], 0, 0.65],
+        ["Pan stencil", [0.72,0.72,0.62,1], 0, 0.9],
+        ["Pan wear", [0.18,0.17,0.13,1], 0.1, 0.95]
+    ]) model.materials.push({name,pbrMetallicRoughness:{baseColorFactor:color,metallicFactor:metallic,roughnessFactor:roughness},doubleSided:true});
+    model.materials.push({name:"Oil spill",alphaMode:"BLEND",doubleSided:true,
+        pbrMetallicRoughness:{baseColorFactor:[0.035,0.022,0.012,0.9],metallicFactor:0,roughnessFactor:0.22}});
     model.images=[{uri:"BUILD\\PACKAGESOURCES\\SIMOBJECTS\\AIRPLANES\\DOUGLAS-DC3\\TEXTURE\\"+streamerTexture+".DDS",
         extras:"ASOBO_image_converted_meta"}];
     model.textures=[{extensions:{MSFT_texture_dds:{source:0}}}];
@@ -226,8 +262,8 @@ function build(engineConfig, flightConfig) {
     }
     const aircraftPoint=({lon,lat,vert})=>[lat*ft,vert*ft,(Number(datum[1])+lon)*ft];
     const restraints=[];
-    function streamer(name,top,lateral){
-        const ribbon=mesh(name,6,2), length=0.75, width=0.06, steps=10;
+    function streamer(name,top,lateral,group=2){
+        const ribbon=mesh(name,6,group), length=0.75, width=0.06, steps=10;
         // Separate faces 3 mm apart so the lettering reads correctly (not mirrored) from either side.
         for(let step=0;step<steps;step++){
             const at=t=>[top[0]+lateral*0.03*Math.sin(t*Math.PI*2),top[1]-t*length,top[2]-0.04*Math.sin(t*Math.PI)];
@@ -269,17 +305,17 @@ function build(engineConfig, flightConfig) {
     }
     for(const [label,sign] of [["upper",1],["lower",-1]]){
         const tip=aircraftPoint(restraintPoints.pitot[label]);
-        const sleeve=mesh("Pitot_cover_"+label,6,2);
+        const sleeve=mesh("Pitot_cover_"+label,6,3);
         tube(sleeve,[[tip[0],tip[1],tip[2]+0.03],[tip[0],tip[1],tip[2]-0.30]],0.035,12);
         box(sleeve,[tip[0],tip[1],tip[2]+0.03],[0.07,0.07,0.012]);
         // Tie each streamer to the side of its sleeve; opposite sides keep the upper one clear of the lower cover.
-        streamer("Pitot_cover_"+label+"_streamer",[tip[0]+sign*0.034,tip[1],tip[2]-0.15],sign);
+        streamer("Pitot_cover_"+label+"_streamer",[tip[0]+sign*0.034,tip[1],tip[2]-0.15],sign,3);
         restraints.push({name:"Pitot_cover_"+label,point:tip});
     }
     gustLock("Gust_lock_rudder",aircraftPoint(restraintPoints.rudder),true);
     const yoke=[restraintPoints.yoke.pilot,restraintPoints.yoke.copilot].map(aircraftPoint);
     // Elastic bungee cord sagging between the wheels, with a wire hook around each inboard rim.
-    const bungee=mesh("Yoke_bungee",2,2), hooks=mesh("Yoke_bungee_hooks",3,2);
+    const bungee=mesh("Yoke_bungee",2,4), hooks=mesh("Yoke_bungee_hooks",3,4);
     const inward=yoke.map((end,i)=>Math.sign(yoke[1-i][0]-end[0]));
     // The anchors sit on the lower inboard rim, which slopes about 40 degrees from vertical, so each hook
     // loop is turned square to the rim instead of lying flat (a flat loop cut through the slanted tube).
@@ -300,6 +336,126 @@ function build(engineConfig, flightConfig) {
         tube(hooks,[eyes[i],...hook],0.0025,6);
     });
     restraints.push({name:"Yoke_bungee",point:yoke[0]});
+    for (const side of [-1,1]) {
+        const label=side<0?"left":"right", point=aircraftPoint({...restraintPoints.gear,lat:side*restraintPoints.gear.lat});
+        const pin=mesh("Gear_pin_"+label,3,5);
+        tube(pin,[[point[0],point[1],point[2]+gearPinLength/2],[point[0],point[1],point[2]-gearPinLength/2]],0.012,10);
+        streamer("Gear_pin_"+label+"_streamer",[point[0],point[1],point[2]+gearPinLength/2],side,5);
+        restraints.push({name:"Gear_pin_"+label,point});
+    }
+    for (const id of [1,2]) {
+        // Match the existing per-engine puddles: positive model X is aircraft left.
+        const engine=engines[2-id], group=11+id;
+        const point=[engine[0]-Math.sign(engine[0])*coolerPlug.inboardOfHub,
+            engine[1]+0.40-coolerPlug.belowHub,engine[2]-0.25-coolerPlug.aftOfHub];
+        const [x,y,z]=point, d=coolerPlug.depth, insertRadius=coolerPlug.coreDiameter/2,
+            radius=insertRadius+coolerPlug.rimOverlap;
+        const tiltAngle=coolerPlug.tiltDegrees*Math.PI/180, c=Math.cos(tiltAngle), s=Math.sin(tiltAngle);
+        // Centre pivot: top forward, bottom aft. Only the streamer's attachment follows the tilt.
+        const tilt=([px,py,pz])=>[px,y+(py-y)*c-(pz-z)*s,z+(py-y)*s+(pz-z)*c];
+        const outline=Array.from({length:32},(_unused,index)=>{
+            const angle=index/32*Math.PI*2;
+            return [Math.cos(angle),Math.sin(angle)];
+        });
+        const pad=mesh("Oil_cooler_plug_"+id,5,group);
+        const front=outline.map(([px,py])=>tilt([x+px*radius,y+py*radius,z+d/2]));
+        const back=outline.map(([px,py])=>tilt([x+px*insertRadius,y+py*insertRadius,z-d/2]));
+        for(let segment=0;segment<outline.length;segment+=2) {
+            const next=(segment+1)%outline.length, end=(segment+2)%outline.length;
+            quad(pad,[tilt([x,y,z+d/2+0.006]),front[segment],front[next],front[end]]);
+            quad(pad,[tilt([x,y,z-d/2]),back[end],back[next],back[segment]]);
+        }
+        for(let segment=0;segment<outline.length;segment++)
+            quad(pad,[front[segment],back[segment],back[(segment+1)%outline.length],front[(segment+1)%outline.length]]);
+        const handle=mesh("Oil_cooler_plug_"+id+"_handle",2,group);
+        tube(handle,[[x-0.06,y,z+d/2],[x-0.06,y,z+d/2+0.045],
+            [x+0.06,y,z+d/2+0.045],[x+0.06,y,z+d/2]].map(tilt),0.008,8);
+        streamer("Oil_cooler_plug_"+id+"_streamer",tilt([x,y-radius,z+d/2+0.01]),Math.sign(x),group);
+        restraints.push({name:"Oil_cooler_plug_"+id,point});
+    }
+    for (const [index] of engines.entries()) {
+        const puddle=mesh("Fuel_spill_"+(index+1),7,6+index);
+        puddle.colors=[];
+        const side=Math.sign(engines[1-index][0]), maxRadius=35*ft;
+        const nearLimit=-(Math.abs(engines[1-index][0])+8*ft)/maxRadius;
+        const forwardLimit=2/35, offsetX=1+nearLimit, offsetZ=-1+forwardLimit;
+        const segments=32, rings=[[0,1],[0.65,0.8],[1,0]];
+        for(const [radius,alpha] of rings)for(let i=0;i<segments;i++) {
+            const a=i/segments*Math.PI*2;
+            const irregular=1+0.12*Math.sin(3*a+index)+0.06*Math.cos(5*a);
+            const x=side*Math.max(nearLimit,offsetX+radius*irregular*Math.cos(a));
+            const z=0.75*Math.min(forwardLimit,offsetZ+radius*irregular*Math.sin(a));
+            puddle.positions.push(x,-Math.tan(angle)*z,z);
+            puddle.normals.push(0,Math.cos(angle),Math.sin(angle));
+            puddle.uvs.push(0.5+x/2,0.5+z/2);
+            puddle.colors.push(1,1,1,alpha);
+        }
+        const visibleFront=Math.max(...Array.from({length:segments},(_unused,j)=>puddle.positions[(segments+j)*3+2]));
+        const referenceRadius=maxRadius*Math.sqrt(10/200);
+        const outerFront=visibleFront+(8*ft*0.75-visibleFront*referenceRadius)/maxRadius;
+        for(let i=2*segments;i<3*segments;i++) {
+            const z=Math.min(puddle.positions[i*3+2],outerFront);
+            puddle.positions[i*3+1]=-Math.tan(angle)*z;
+            puddle.positions[i*3+2]=z;
+        }
+        for(let ring=0;ring<rings.length-1;ring++)for(let i=0;i<segments;i++) {
+            const a=ring*segments+i,b=ring*segments+(i+1)%segments;
+            puddle.indices.push(a,b,a+segments,b,b+segments,a+segments);
+        }
+    }
+    for (const [index] of engines.entries()) {
+        const puddle=mesh("Oil_spill_"+(index+1),14,10+index),segments=32;
+        puddle.colors=[];
+        for(const [radius,alpha] of [[0,1],[0.8,0.85],[1,0]])for(let i=0;i<segments;i++) {
+            const a=i/segments*Math.PI*2;
+            const r=radius*(1+0.08*Math.sin(3*a+index)+0.04*Math.cos(5*a));
+            const x=r*Math.cos(a),z=r*Math.sin(a);
+            puddle.positions.push(x,-Math.tan(angle)*z,z);
+            puddle.normals.push(0,Math.cos(angle),Math.sin(angle));
+            puddle.uvs.push(0.5+x/2,0.5+z/2);
+            puddle.colors.push(1,1,1,alpha);
+        }
+        for(let ring=0;ring<2;ring++)for(let i=0;i<segments;i++) {
+            const a=ring*segments+i,b=ring*segments+(i+1)%segments;
+            puddle.indices.push(a,b,a+segments,b,b+segments,a+segments);
+        }
+    }
+    for (const [index] of engines.entries()) {
+        const group=8+index, military=mesh("Oil_Pan_Military_"+(index+1),8,group),
+            civil=mesh("Oil_Pan_Civil_"+(index+1),9,group), inside=mesh("Oil_Pan_Inside_"+(index+1),10,group),
+            label=mesh("Oil_Pan_Stencil_"+(index+1),12,group), fluid=mesh("Oil_Pan_Fluid_"+(index+1),14,group);
+        const w=42*0.0254, l=54*0.0254, h=2*0.0254, thick=0.008;
+        const level=point=>[point[0],point[1]-Math.tan(angle)*point[2],point[2]];
+        box(inside,[0,0.009,0],[w,0.012,l],level);
+        const phase=0.7+index*1.1;
+        const pool=t=>{
+            const r=0.82+0.09*Math.sin(t*3+phase)+0.055*Math.cos(t*5-phase)+0.025*Math.sin(t*7+0.3);
+            return level([(w/2-thick)*r*Math.cos(t),0,-(l/2-thick)*r*Math.sin(t)]);
+        };
+        for(let j=0;j<48;j++) {
+            const a=j*Math.PI/24,b=(j+1)*Math.PI/24;
+            quad(fluid,[[0,0,0],pool(a),pool((a+b)/2),pool(b)]);
+        }
+        for(const target of [military,civil]) for(const s of [-1,1]) {
+            box(target,[s*(w-thick)/2,h/2,0],[thick,h,l],level);
+            box(target,[0,h/2,s*(l-thick)/2],[w,h,thick],level);
+            const z=s*(l/2+0.006);
+            tube(target,[[-0.13,h*0.7,z],[-0.13,h+0.065,z],[0.13,h+0.065,z],[0.13,h*0.7,z]].map(level),0.008,8);
+        }
+        const glyphs={
+            O:["111","101","101","101","111"], I:["111","010","010","010","111"],
+            L:["100","100","100","100","111"], N:["101","111","111","111","101"],
+            Y:["101","101","010","010","010"], " ":["000","000","000","000","000"]
+        };
+        const text="OIL ONLY",pixel=0.006;
+        for(const s of [-1,1]) for(let c=0;c<text.length;c++) for(let row=0;row<5;row++) for(let col=0;col<3;col++) {
+            if(glyphs[text[c]][row][col]!=="1") continue;
+            const x=s*(w/2+0.001), direction=s>0?-1:1;
+            const z=direction*(c*4+col-text.length*2)*pixel, y=0.038-row*pixel;
+            quad(label,[[x,y,z],[x,y,z+direction*pixel*0.8],
+                [x,y-pixel*0.8,z+direction*pixel*0.8],[x,y-pixel*0.8,z]].map(level));
+        }
+    }
     const chunks=[], metadata=[];
     let length=0;
     function accessor(values, type, componentType, target, bounds={}) {
@@ -313,7 +469,7 @@ function build(engineConfig, flightConfig) {
         const view=model.bufferViews.length;
         model.bufferViews.push({buffer:0,byteOffset:length,byteLength:bytes.length,target});
         chunks.push(bytes);length+=bytes.length;
-        const index=model.accessors.length, components=type==="VEC3"?3:1;
+        const index=model.accessors.length, components=type==="VEC4"?4:type==="VEC3"?3:1;
         model.accessors.push({bufferView:view,componentType,count:values.length/components,type,...bounds});
         return index;
     }
@@ -339,7 +495,8 @@ function build(engineConfig, flightConfig) {
                 const value=half(entry.uvs[vertex*2+axis]);
                 vertices.writeUInt16LE(value,offset+20+axis*2); vertices.writeUInt16LE(value,offset+24+axis*2);
             }
-            for(let axis=0;axis<4;axis++) vertices.writeUInt16LE(0x3c00,offset+28+axis*2);
+            for(let axis=0;axis<4;axis++)
+                vertices.writeUInt16LE(half(entry.colors?entry.colors[vertex*4+axis]:1),offset+28+axis*2);
         }
         const view=model.bufferViews.length;
         model.bufferViews.push({buffer:0,byteOffset:length,byteLength:vertices.length,byteStride:36,target:34962});
@@ -364,8 +521,103 @@ function build(engineConfig, flightConfig) {
         model.nodes.push({name:entry.name,mesh:meshIndex});
         metadata.push({name:entry.name,min,max,triangles:entry.indices.length/3});
     }
-    const boundsMin=[0,1,2].map(axis=>Math.min(...metadata.map(entry=>entry.min[axis])));
-    const boundsMax=[0,1,2].map(axis=>Math.max(...metadata.map(entry=>entry.max[axis])));
+    for (const [index] of engines.entries()) for (const prefix of ["Lovis_Fuel_Puddle_","Lovis_Oil_Pan_","Lovis_Oil_Puddle_"]) {
+        const group=model.nodes.find(node=>node.name===prefix+(index+1));
+        const children=group.children;
+        group.children=[model.nodes.length];
+        const pitchNode={name:prefix+(index+1)+"_Pitch",children};
+        model.nodes.push(pitchNode);
+        if(prefix!=="Lovis_Oil_Pan_") {
+            pitchNode.children=[model.nodes.length];
+            model.nodes.push({name:prefix+(index+1)+"_Growth",children});
+        }
+    }
+    for(const [index] of engines.entries()) {
+        // The puddle LVar is percent of a 200-gallon ground spill; area follows volume.
+        const gallons=[0,0.1,0.25,0.5,1,2,5,10,20,50,100,200];
+        const input=accessor(gallons.map(value=>value/100),"SCALAR",5126,undefined,{min:[0],max:[2]});
+        const positions=meshes.find(entry=>entry.name==="Fuel_spill_"+(index+1)).positions;
+        const visibleFront=Math.max(...Array.from({length:32},(_unused,j)=>positions[(32+j)*3+2]));
+        const referenceRadius=35*ft*Math.sqrt(10/200);
+        const output=accessor(gallons.flatMap(value=>{
+            const radius=35*0.3048*Math.sqrt(value/200);
+            return [radius,radius/0.75,radius/0.75];
+        }),"VEC3",5126,undefined);
+        const shift=accessor(gallons.flatMap(value=>{
+            const radius=35*ft*Math.sqrt(value/200);
+            const z=value<=10?0:visibleFront*(referenceRadius-radius)/0.75;
+            return [0,-Math.tan(angle)*z,z];
+        }),"VEC3",5126,undefined);
+        const growthNode=model.nodes.findIndex(item=>item.name==="Lovis_Fuel_Puddle_"+(index+1)+"_Growth");
+        model.animations.push({name:"Lovis_Fuel_Puddle_"+(index+1)+"_Anim",
+            channels:[{sampler:0,target:{node:growthNode,path:"scale"}}],
+            samplers:[{input,output,interpolation:"LINEAR"}]});
+        model.animations.push({name:"Lovis_Fuel_Puddle_"+(index+1)+"_Growth",
+            channels:[{sampler:0,target:{node:growthNode,path:"translation"}}],
+            samplers:[{input,output:shift,interpolation:"LINEAR"}]});
+    }
+    for(const [index] of engines.entries()) {
+        const gallons=[0,1/128,2/128,4/128,8/128,16/128,32/128,64/128,1,2];
+        const input=accessor(gallons,"SCALAR",5126,undefined,{min:[0],max:[2]});
+        const output=accessor(gallons.flatMap(value=>{
+            const radius=1.25*ft*Math.sqrt(value/(8/128));
+            return [radius,radius,radius];
+        }),"VEC3",5126,undefined);
+        const growthNode=model.nodes.findIndex(item=>item.name==="Lovis_Oil_Puddle_"+(index+1)+"_Growth");
+        model.animations.push({name:"Lovis_Oil_Puddle_"+(index+1)+"_Anim",
+            channels:[{sampler:0,target:{node:growthNode,path:"scale"}}],
+            samplers:[{input,output,interpolation:"LINEAR"}]});
+    }
+    for(const [index] of engines.entries()) {
+        const capacity=42*54*2/231;
+        const gallons=[0,1/128,2/128,4/128,8/128,16/128,32/128,1,capacity];
+        const input=accessor(gallons.map(value=>2*value/capacity),"SCALAR",5126,undefined,{min:[0],max:[2]});
+        const scales=accessor(gallons.flatMap(value=>{
+            const size=Math.sqrt(Math.min(1,value/(32/128)));
+            return [size,size,size];
+        }),"VEC3",5126,undefined);
+        const heights=accessor(gallons.flatMap(value=>[0,0.016+(2*0.0254-0.018)*value/capacity,0]),
+            "VEC3",5126,undefined);
+        const node=model.nodes.findIndex(item=>item.name==="Oil_Pan_Fluid_"+(index+1));
+        model.animations.push({name:"Lovis_Oil_Pan_Fluid_"+(index+1)+"_Anim",
+            channels:[{sampler:0,target:{node,path:"scale"}},{sampler:1,target:{node,path:"translation"}}],
+            samplers:[{input,output:scales,interpolation:"LINEAR"},{input,output:heights,interpolation:"LINEAR"}]});
+    }
+    for(const [index] of engines.entries()) {
+        const panStroke=panStrokes[index];
+        for(const [prefix,nodeIndex] of [["Lovis_Oil_Pan_",8+index],["Lovis_Fuel_Puddle_",6+index],
+            ["Lovis_Oil_Puddle_",10+index]]) {
+            const node=model.nodes[nodeIndex], input=accessor([0,2],"SCALAR",5126,undefined,{min:[0],max:[2]});
+            const [x,y,z]=node.translation, output=accessor([x,y,z,x,y+panStroke,z],"VEC3",5126,undefined);
+            model.animations.push({name:prefix+(index+1)+"_Height",
+                channels:[{sampler:0,target:{node:nodeIndex,path:"translation"}}],
+                samplers:[{input,output,interpolation:"LINEAR"}]});
+            const pitchNode=model.nodes.findIndex(item=>item.name===prefix+(index+1)+"_Pitch");
+            const pitchInput=accessor([0,2],"SCALAR",5126,undefined,{min:[0],max:[2]});
+            const sine=Math.sin(5*Math.PI/180),cosine=Math.cos(5*Math.PI/180);
+            const pitchOutput=accessor([-sine,0,0,cosine,sine,0,0,cosine],"VEC4",5126,undefined);
+            model.animations.push({name:prefix+(index+1)+"_Pitch",
+                channels:[{sampler:0,target:{node:pitchNode,path:"rotation"}}],
+                samplers:[{input:pitchInput,output:pitchOutput,interpolation:"LINEAR"}]});
+        }
+    }
+    const worldMetadata=metadata.map(entry=>{
+        const match=/^Fuel_spill_([12])$/.exec(entry.name);
+        const pan=/^Oil_Pan_(?:Military|Civil|Inside|Stains|Stencil|Wear|Fluid)_([12])$/.exec(entry.name);
+        const oil=/^Oil_spill_([12])$/.exec(entry.name);
+        if(!match && !pan && !oil)return entry;
+        const translation=model.nodes[match?5+Number(match[1]):pan?7+Number(pan[1]):9+Number(oil[1])].translation;
+        const oilScale=1.25*ft*Math.sqrt(2/(8/128));
+        const scale=match?[35*ft,35*ft/0.75,35*ft/0.75]:oil?[oilScale,oilScale,oilScale]:[1,1,1];
+        const margin=match?35*ft:0;
+        const radius=Math.hypot(Math.max(Math.abs(entry.min[1]),Math.abs(entry.max[1]))*scale[1],
+            Math.max(Math.abs(entry.min[2]),Math.abs(entry.max[2]))*scale[2])+margin;
+        return {min:[entry.min[0]*scale[0]+translation[0],translation[1]-radius,translation[2]-radius],
+            max:[entry.max[0]*scale[0]+translation[0],translation[1]+radius+panStrokes[Number((match||pan||oil)[1])-1],
+                translation[2]+radius]};
+    });
+    const boundsMin=[0,1,2].map(axis=>Math.min(...worldMetadata.map(entry=>entry.min[axis])));
+    const boundsMax=[0,1,2].map(axis=>Math.max(...worldMetadata.map(entry=>entry.max[axis])));
     model.asset.extensions={ASOBO_asset_optimized:{MajorVersion:4,MinorVersion:4,
         BoundingBoxMin:boundsMin.join(" "),BoundingBoxMax:boundsMax.join(" ")}};
     model.extensionsUsed=["ASOBO_asset_optimized","MSFT_texture_dds"];
@@ -385,6 +637,122 @@ function build(engineConfig, flightConfig) {
         '      <UseTemplate Name="ASOBO_GT_Visibility_Code">\n' +
         '        <VISIBILITY_CODE>'+restraintVisibility+'</VISIBILITY_CODE>\n' +
         '      </UseTemplate>\n    </Component>',
+        ...[["Pitot_Covers","Lovis_Pitot_Covers"],["Yoke_Bungee","Lovis_Yoke_Bungee"],["Gear_Pins","Lovis_Gear_Pins"],
+            ["Oil_Cooler_Plug_1","Lovis_Oil_Cooler_Plug_1"],["Oil_Cooler_Plug_2","Lovis_Oil_Cooler_Plug_2"]].map(([variable,node])=>
+            '    <Component ID="Lovis_Restraint_'+variable+'" Node="'+node+'">\n' +
+            '      <UseTemplate Name="ASOBO_GT_Visibility_Code">\n' +
+            '        <VISIBILITY_CODE>(L:Lovis_'+variable+'_Installed, number) 1 ==</VISIBILITY_CODE>\n' +
+            '      </UseTemplate>\n    </Component>'),
+        ...[
+            ["Gust_lock_aileron_left","Gust_Locks","Remove all gust locks"],
+            ["Gust_lock_aileron_right","Gust_Locks","Remove all gust locks"],
+            ["Gust_lock_elevator_left","Gust_Locks","Remove all gust locks"],
+            ["Gust_lock_elevator_right","Gust_Locks","Remove all gust locks"],
+            ["Gust_lock_rudder","Gust_Locks","Remove all gust locks"],
+            ["Pitot_cover_upper","Pitot_Covers","Remove both pitot covers"],
+            ["Pitot_cover_lower","Pitot_Covers","Remove both pitot covers"],
+            ["Gear_pin_left","Gear_Pins","Remove both gear pins"],
+            ["Gear_pin_right","Gear_Pins","Remove both gear pins"]
+        ].map(([node,device,label])=>
+            '    <Component ID="Lovis_Walkaround_'+node+'" Node="'+node+'">\n' +
+            '      <UseTemplate Name="ASOBO_GT_Part_ID">\n' +
+            '        <PART_ID>Lovis_Walkaround_'+node+'</PART_ID>\n' +
+            '      </UseTemplate>\n' +
+            '      <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">\n' +
+            '        <TOOLTIP_TITLE>'+label+'</TOOLTIP_TITLE>\n' +
+            '        <TOOLTIPID>'+label+'</TOOLTIPID>\n' +
+            '        <LEFT_SINGLE_CODE>(L:Lovis_'+device+'_Installed, number) 1 == ' +
+            '(L:Lovis_'+device+'_Status, number) 1 == (L:Lovis_'+device+'_Status, number) -1 == or and ' +
+            '(L:Lovis_'+device+'_Request, number) 0 == and (A:SIM ON GROUND, bool) and if{ 2 (&gt;L:Lovis_'+device+'_Request, number) }</LEFT_SINGLE_CODE>\n' +
+            '      </UseTemplate>\n    </Component>'),
+        ...engines.map((_engine,index)=>
+            '    <Component ID="Lovis_Fuel_Puddle_'+(index+1)+'" Node="Lovis_Fuel_Puddle_'+(index+1)+'">\n' +
+            '      <UseTemplate Name="ASOBO_GT_Visibility_Code">\n' +
+            '        <VISIBILITY_CODE>(L:Lovis_Fuel_Puddle_'+(index+1)+', number) 0 &gt; (A:SIM ON GROUND, bool) and (A:GROUND VELOCITY, knots) 0.1 &lt;= and</VISIBILITY_CODE>\n' +
+            '      </UseTemplate>\n' +
+            '      <UseTemplate Name="ASOBO_GT_Anim_Code">\n' +
+            '        <ANIM_NAME>Lovis_Fuel_Puddle_'+(index+1)+'_Height</ANIM_NAME>\n' +
+            '        <ANIM_CODE>(A:CONTACT POINT COMPRESSION:'+(index+1)+', percent over 100) 0 max 1 min '+panStrokes[index]+
+            ' * (A:PLANE PITCH DEGREES, degrees) abs '+Number(pitch[1])+' - '+
+            ((engines[index][2]-1.5-contactZ)*(1/Math.cos(angle)**2)*Math.PI/180)+
+            ' * - 0 max '+panStrokes[index]+' min '+panStrokes[index]+' / 100 *</ANIM_CODE>\n' +
+            '      </UseTemplate>\n    </Component>'),
+        ...engines.map((engine,index)=>{
+            const panStroke=panStrokes[index];
+            const correction=(engine[2]-1.5-contactZ)*(1/Math.cos(angle)**2)*Math.PI/180;
+            return '    <Component ID="Lovis_Oil_Pan_'+(index+1)+'" Node="Lovis_Oil_Pan_'+(index+1)+'">\n' +
+                '      <UseTemplate Name="ASOBO_GT_Visibility_Code">\n' +
+                '        <VISIBILITY_CODE>(L:Lovis_Oil_Pans_Installed, number) 1 == (A:SIM ON GROUND, bool) and</VISIBILITY_CODE>\n' +
+                '      </UseTemplate>\n' +
+                '      <UseTemplate Name="ASOBO_GT_Anim_Code">\n' +
+                '        <ANIM_NAME>Lovis_Oil_Pan_'+(index+1)+'_Height</ANIM_NAME>\n' +
+                '        <ANIM_CODE>(A:CONTACT POINT COMPRESSION:'+(index+1)+', percent over 100) 0 max 1 min '+panStroke+
+                ' * (A:PLANE PITCH DEGREES, degrees) abs '+Number(pitch[1])+' - '+correction+
+                ' * - 0 max '+panStroke+' min '+panStroke+' / 100 *</ANIM_CODE>\n' +
+                '      </UseTemplate>\n    </Component>';
+        }),
+        ...engines.map((engine,index)=>{
+            const panStroke=panStrokes[index];
+            const correction=(engine[2]-1.5-contactZ)*(1/Math.cos(angle)**2)*Math.PI/180;
+            return '    <Component ID="Lovis_Oil_Puddle_'+(index+1)+'" Node="Lovis_Oil_Puddle_'+(index+1)+'">\n' +
+                '      <UseTemplate Name="ASOBO_GT_Visibility_Code">\n' +
+                '        <VISIBILITY_CODE>(L:Lovis_Oil_Puddle_'+(index+1)+', number) 0 &gt; (A:SIM ON GROUND, bool) and (A:GROUND VELOCITY, knots) 0.1 &lt;= and</VISIBILITY_CODE>\n' +
+                '      </UseTemplate>\n' +
+                '      <UseTemplate Name="ASOBO_GT_Anim_Code">\n' +
+                '        <ANIM_NAME>Lovis_Oil_Puddle_'+(index+1)+'_Height</ANIM_NAME>\n' +
+                '        <ANIM_CODE>(A:CONTACT POINT COMPRESSION:'+(index+1)+', percent over 100) 0 max 1 min '+panStroke+
+                ' * (A:PLANE PITCH DEGREES, degrees) abs '+Number(pitch[1])+' - '+correction+
+                ' * - 0 max '+panStroke+' min '+panStroke+' / 100 *</ANIM_CODE>\n' +
+                '      </UseTemplate>\n    </Component>';
+        }),
+        ...engines.flatMap((_engine,index)=>["Lovis_Fuel_Puddle_","Lovis_Oil_Pan_","Lovis_Oil_Puddle_"].map(prefix=>
+            '    <Component ID="'+prefix+(index+1)+'_Pitch" Node="'+prefix+(index+1)+'_Pitch">\n' +
+            '      <UseTemplate Name="ASOBO_GT_Anim_Code">\n' +
+            '        <ANIM_NAME>'+prefix+(index+1)+'_Pitch</ANIM_NAME>\n' +
+            '        <ANIM_CODE>(A:PLANE PITCH DEGREES, degrees) abs '+Number(pitch[1])+' - 10 + 0 max 20 min 5 *</ANIM_CODE>\n' +
+            '      </UseTemplate>\n    </Component>')),
+        ...engines.map((_engine,index)=>
+            '    <Component ID="Lovis_Fuel_Puddle_'+(index+1)+'_Growth" Node="Lovis_Fuel_Puddle_'+(index+1)+'_Growth">\n' +
+            ["Anim","Growth"].map(name=>
+                '      <UseTemplate Name="ASOBO_GT_Anim_Code">\n' +
+                '        <ANIM_NAME>Lovis_Fuel_Puddle_'+(index+1)+'_'+name+'</ANIM_NAME>\n' +
+                '        <ANIM_CODE>(L:Lovis_Fuel_Puddle_'+(index+1)+', number) 0 max 100 min</ANIM_CODE>\n' +
+                '      </UseTemplate>\n').join("")+
+            '    </Component>'),
+        ...engines.map((_engine,index)=>
+            '    <Component ID="Lovis_Oil_Puddle_'+(index+1)+'_Growth" Node="Lovis_Oil_Puddle_'+(index+1)+'_Growth">\n' +
+            '      <UseTemplate Name="ASOBO_GT_Anim_Code">\n' +
+            '        <ANIM_NAME>Lovis_Oil_Puddle_'+(index+1)+'_Anim</ANIM_NAME>\n' +
+            '        <ANIM_CODE>(L:Lovis_Oil_Puddle_'+(index+1)+', number) 0 max 2 min 50 *</ANIM_CODE>\n' +
+            '      </UseTemplate>\n    </Component>'),
+        ...engines.flatMap((_engine,index)=>[["Military",0],["Civil",1]].map(([style,civil])=>
+            '    <Component ID="Lovis_Oil_Pan_'+style+'_'+(index+1)+'" Node="Oil_Pan_'+style+'_'+(index+1)+'">\n' +
+            '      <UseTemplate Name="ASOBO_GT_Visibility_Code">\n' +
+            '        <VISIBILITY_CODE>(L:Lovis_Oil_Pans_Installed, number) 1 == (A:SIM ON GROUND, bool) and ' +
+            '(L:Lovis_Airframe_Civil, bool) '+civil+' == and</VISIBILITY_CODE>\n' +
+            '      </UseTemplate>\n    </Component>')),
+        ...engines.map((_engine,index)=>
+            '    <Component ID="Lovis_Oil_Pan_Fluid_'+(index+1)+'" Node="Oil_Pan_Fluid_'+(index+1)+'">\n' +
+            '      <UseTemplate Name="ASOBO_GT_Visibility_Code">\n' +
+            '        <VISIBILITY_CODE>(L:Lovis_Oil_Pan_Content_'+(index+1)+', number) 0 &gt;</VISIBILITY_CODE>\n' +
+            '      </UseTemplate>\n' +
+            '      <UseTemplate Name="ASOBO_GT_Anim_Code">\n' +
+            '        <ANIM_NAME>Lovis_Oil_Pan_Fluid_'+(index+1)+'_Anim</ANIM_NAME>\n' +
+            '        <ANIM_CODE>(L:Lovis_Oil_Pan_Content_'+(index+1)+', number) 0 max '+(42*54*2/231)+
+            ' min '+(100/(42*54*2/231))+' *</ANIM_CODE>\n' +
+            '      </UseTemplate>\n    </Component>'),
+        ...engines.map((_engine,index)=>
+            '    <Component ID="Lovis_Fuel_Puddle_Click_'+(index+1)+'" Node="Fuel_spill_'+(index+1)+'">\n' +
+            '      <UseTemplate Name="ASOBO_GT_Part_ID">\n' +
+            '        <PART_ID>Lovis_Fuel_Puddle_Click_'+(index+1)+'</PART_ID>\n' +
+            '      </UseTemplate>\n' +
+            '      <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">\n' +
+            '        <TOOLTIP_TITLE>Clean fuel spill</TOOLTIP_TITLE>\n' +
+            '        <TOOLTIPID>Clean fuel spill</TOOLTIPID>\n' +
+            '        <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>\n' +
+            '        <TT_DESCRIPTION>(L:Lovis_Fuel_Puddle_'+(index+1)+'_Clean_Status, number) -1 == if{ \'Cleanup refused: park with brake set and engines stopped\' } els{ \'Park with brake set and engines stopped\' }</TT_DESCRIPTION>\n' +
+            '        <LEFT_SINGLE_CODE>'+ownerReady+' (L:Lovis_Fuel_Puddle_'+(index+1)+'_Clean_Request, number) 0 == and if{ 1 (&gt;L:Lovis_Fuel_Puddle_'+(index+1)+'_Clean_Request, number) }</LEFT_SINGLE_CODE>\n' +
+            '      </UseTemplate>\n    </Component>'),
         '    <Component ID="Lovis_Restraint_Control_Locks">\n' +
         '      <UseTemplate Name="ASOBO_GT_Update">\n' +
         '        <FREQUENCY>30</FREQUENCY>\n' +
@@ -397,7 +765,20 @@ function build(engineConfig, flightConfig) {
         '  <Behaviors>\n    <Include ModelBehaviorFile="Asobo\\Generic.xml"/>\n' +
         '    <Include ModelBehaviorFile="Asobo\\Generic\\FX.xml"/>\n' +
         components.join("\n")+'\n  </Behaviors>\n</ModelInfo>\n';
-    return {model,binary:Buffer.concat(chunks),xml,components,metadata,engines,soundPositions,restraints};
+    const graphNodes=[
+        ...restraints.filter(item=>item.name!=="Yoke_bungee" && !item.name.startsWith("Oil_cooler_plug_")).map(item=>({
+            name:item.name, point:item.point, mouse:"Lovis_Walkaround_"+item.name
+        })),
+        ...engines.map((engine,index)=>({name:"Fuel_Puddle_"+(index+1),
+            point:[engines[1-index][0],ground(engine[2]-1.5)+0.015,engine[2]-1.5],mouse:"Lovis_Fuel_Puddle_Click_"+(index+1)}))
+    ];
+    const graph='[Version]\nmajor = 1\nminor = 0\n\n[MainGraph.0]\ncoordinate_system = relative\nnodes = ' +
+        graphNodes.map(item=>item.name).join(', ')+'\n\n'+graphNodes.map((item,index)=>
+            '[Node.'+index+']\nname = '+item.name+'\ntag = '+item.name+'\npos = '+
+            [item.point[0]/ft,item.point[1]/ft,item.point[2]/ft-Number(datum[1])].map(value=>value.toFixed(4)).join(', ')+
+            '\ninteractiveVolume = 10, 10, 10\nmouserectLinked = '+item.mouse.toUpperCase()+
+            '\ninteractionFile.0 = InteractionsPreset\\Asobo\\Preflight\\Simple_preflight_interaction\n').join('\n');
+    return {model,binary:Buffer.concat(chunks),xml,components,metadata,engines,soundPositions,restraints,graph};
 }
 function attach(text) {
     const existing=/^\[model\.\d+\]\s*\r?\nmodel=\.\.\\model\.Preheater\\LovisPreheater\.xml\r?\nparent=exterior\r?\n/m;
@@ -408,7 +789,7 @@ function attach(text) {
         "withExterior_showInterior_hideFirstLod=false").trimEnd()+"\n";
 }
 function detach(model) {
-    const fields=["nodes","meshes","materials","buffers","bufferViews","accessors","images","textures"];
+    const fields=["nodes","meshes","materials","buffers","bufferViews","accessors","images","textures","animations"];
     const previous=model.extras && model.extras.LovisPreheater;
     if(previous) {
         // Records embedded before streamer lettering did not track images/textures.
@@ -419,14 +800,19 @@ function detach(model) {
         assert.equal(model.scenes[0].nodes.at(-1),previous.root,"Preheater scene reference changed");
         for(const field of tracked) if(model[field]) model[field].length=previous.start[field];
         assert.equal(model.scenes[0].nodes.pop(),previous.root,"Preheater scene reference changed");
+        if(previous.bounds) {
+            const optimized=model.asset.extensions.ASOBO_asset_optimized;
+            optimized.BoundingBoxMin=previous.bounds.min;
+            optimized.BoundingBoxMax=previous.bounds.max;
+        }
         delete model.extras.LovisPreheater;
     }
     return model;
 }
 function integrate(model, equipment) {
-    const fields=["nodes","meshes","materials","buffers","bufferViews","accessors","images","textures"];
+    const fields=["nodes","meshes","materials","buffers","bufferViews","accessors","images","textures","animations"];
     detach(model);
-    model.images=model.images||[]; model.textures=model.textures||[];
+    model.images=model.images||[]; model.textures=model.textures||[]; model.animations=model.animations||[];
     const start=Object.fromEntries(fields.map(field=>[field,model[field].length]));
     model.images.push(...equipment.images);
     for(const texture of equipment.textures) model.textures.push({extensions:{MSFT_texture_dds:{
@@ -452,8 +838,13 @@ function integrate(model, equipment) {
         if(entry.mesh!==undefined) entry.mesh+=start.meshes;
         model.nodes.push(entry);
     }
+    for(const animation of equipment.animations) model.animations.push({...animation,
+        samplers:animation.samplers.map(sampler=>({...sampler,input:sampler.input+start.accessors,output:sampler.output+start.accessors})),
+        channels:animation.channels.map(channel=>({...channel,target:{...channel.target,node:channel.target.node+start.nodes}}))
+    });
     model.scenes[0].nodes.push(start.nodes);
     const optimized=model.asset && model.asset.extensions && model.asset.extensions.ASOBO_asset_optimized;
+    const originalBounds=optimized?{min:optimized.BoundingBoxMin,max:optimized.BoundingBoxMax}:null;
     if(optimized){
         for(const [key,combine] of [["BoundingBoxMin",Math.min],["BoundingBoxMax",Math.max]]){
             const wasArray=Array.isArray(optimized[key]);
@@ -464,19 +855,32 @@ function integrate(model, equipment) {
             optimized[key]=wasArray?bounds:bounds.join(" ");
         }
     }
-    model.extras={...model.extras,LovisPreheater:{start,
+    model.extras={...model.extras,LovisPreheater:{start,bounds:originalBounds,
         end:Object.fromEntries(fields.map(field=>[field,model[field].length])),root:start.nodes}};
     return model;
 }
 function integrateBehaviors(xml, components){
-    xml=xml.replace(/\s*<Component ID="Lovis_(?:Preheater_(?:Visibility|Exhaust_[01])|Restraint_(?:Visibility|Control_Locks))"[\s\S]*?<\/Component>/g,"");
+    xml=xml.replace(/\s*<Component ID="Lovis_(?:Chocks|Ground_Extinguishers)_Visibility"[\s\S]*?<\/Component>/g,"");
+    xml=xml.replace(/\s*<Component ID="Lovis_(?:Preheater_(?:Visibility|Exhaust_[01])|Fuel_Puddle_(?:(?:Click_)?[12](?:_(?:Pitch|Growth))?)|Oil_Puddle_[12](?:_(?:Pitch|Growth))?|Oil_Pan_(?:(?:Military|Civil|Fluid)_)?[12](?:_Pitch)?|Restraint_(?:Visibility|Control_Locks|Pitot_Covers|Yoke_Bungee|Gear_Pins|Bungee_Click|Oil_Cooler_Plug_[12]))"[\s\S]*?<\/Component>/g,"");
+    xml=xml.replace(/\s*<Component ID="Lovis_Walkaround_[^"]+"[\s\S]*?<\/Component>/g,"");
     assert.equal((xml.match(/<\/Behaviors>/g)||[]).length,1,"Expected one model behavior section");
     if(!/<Include ModelBehaviorFile="Asobo\\Generic\\FX\.xml"\s*\/>/i.test(xml)){
         xml=xml.replace("<Behaviors>",'<Behaviors>\n<Include ModelBehaviorFile="Asobo\\Generic\\FX.xml"/>');
     }
     return xml.replace(/\s*<\/Behaviors>/,"\n"+components.join("\n")+"\n</Behaviors>");
 }
+function registerGraph(text) {
+    if (/^\s*graph\s*=\s*navigation_graph_preflight\.cfg\s*$/mi.test(text)) return text;
+    assert.ok(!/^\s*\[interactionmgr\.\d+\]/mi.test(text),"Existing interaction manager requires manual integration");
+    return text.trimEnd()+"\n\n[interactionmgr.0]\ngraph = navigation_graph_preflight.cfg\n";
+}
 function write() {
+    const graphConfigs=["lovis-dc3","lovis-dc3-21-seat","lovis-dc3-28-seat","lovis-dc3-cargo",
+        "lovis-dc3-sleeper","lovis-c47","lovis-c47-cargo","lovis-c47-troop"].map(name=>{
+        const directory=path.join(root,"SimObjects","Airplanes",name);
+        const config=path.join(directory,"aircraft.cfg");
+        return {directory,config,registered:registerGraph(fs.readFileSync(config,"utf8"))};
+    });
     const result=build(fs.readFileSync(path.join(aircraft,"engines.cfg"),"utf8"),fs.readFileSync(path.join(aircraft,"flight_model.cfg"),"utf8"));
     const directory=path.join(aircraft,"model.Preheater");
     fs.mkdirSync(directory,{recursive:true});
@@ -496,15 +900,22 @@ function write() {
             require("./Build-OxygenAnimations.cjs").build(model));
         fs.writeFileSync(gltf,JSON.stringify(integrate(model,result.model)));
         const xmlPath=path.join(directory,modelName+"_interior.xml");
-        fs.writeFileSync(xmlPath,integrateBehaviors(fs.readFileSync(xmlPath,"utf8"),result.components));
+        let xml=integrateBehaviors(fs.readFileSync(xmlPath,"utf8"),result.components);
+        fs.writeFileSync(xmlPath,xml);
     }
     for (const name of configurations) {
         const config=path.join(aircraft,"model.Lovis"+name,"model.cfg");
         fs.writeFileSync(config,attach(fs.readFileSync(config,"utf8")));
+    }
+    for (const {directory,config,registered} of graphConfigs) {
+        const graphDirectory=path.join(directory,"navigation_graph");
+        fs.mkdirSync(graphDirectory,{recursive:true});
+        fs.writeFileSync(path.join(graphDirectory,"navigation_graph_preflight.cfg"),result.graph);
+        fs.writeFileSync(config,registered);
     }
     require("./Build-PreheaterSound.cjs").write(result.soundPositions);
     console.log("Built shared preheater and embedded it in all seven LoVis cockpit models for exterior rendering.");
 }
 if (require.main === module) write();
 module.exports={build,attach,detach,integrate,integrateBehaviors,configurations,visibility,exhaustCode,
-    restraintVisibility,controlLockCode,restraintPoints,write};
+    restraintVisibility,controlLockCode,restraintPoints,coolerPlug,registerGraph,write};

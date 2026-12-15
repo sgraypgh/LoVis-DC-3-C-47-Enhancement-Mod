@@ -11,6 +11,8 @@ param(
 
     [switch]$ElectricalDetail,
 
+    [switch]$CockpitDetail,
+
     [switch]$HydraulicDetail,
 
     [switch]$ModularHydraulicDetail,
@@ -97,6 +99,70 @@ $fields = @(
     @('cowl_right_target', 'L:Duckworks_Cowl_Position_2', 'number'),
     @('overhaul_engine_command', 'L:Lovis_Cmd_Overhaul_Eng', 'number')
 )
+if ($CockpitDetail) {
+    foreach ($control in @(
+        @('restore_complete','L:Lovis_Cockpit_Restore_Complete'),
+        @('restore_admission','L:Lovis_Cockpit_Restore_Admission'),
+        @('flap_isolation','L:FlapSelector'),@('flap_handle','L:FlapHandle'),
+        @('autopilot_valve','L:APhydroValve'),
+        @('autopilot_emergency','L:Duckworks_Switch_AP_Emergency_Position'),
+        @('dg_cage','L:SPERRY_dgcage'),@('compass_lock','L:sperrycomplock'),
+        @('heat_enabled','L:Lovis_CabinHeat_Enabled'),@('heat_mix','L:Lovis_CabinHeat_Mix_Pct'),
+        @('heat_spill','L:Lovis_CabinHeat_Spill'),@('carb_lock','L:CarbHeatLock'),
+        @('pilot_quarter_window','L:DC3_Pilot_window'),@('copilot_quarter_window','L:DC3_CoPilot_window'),
+        @('pilot_sliding_window','L:Duckworks_Pilot_sliding_window'),
+        @('copilot_sliding_window','L:Duckworks_CoPilot_sliding_window'),
+        @('pilot_yoke_hidden','L:XMLVAR_YokeHidden1'),
+        @('copilot_yoke_hidden','L:XMLVAR_YokeHidden2'),
+        @('beacon_switch','L:LIGHTING_BEACON_1'),
+        @('nav1_switch','L:LIGHTING_NAV_1'),@('nav2_switch','L:LIGHTING_NAV_2'),
+        @('fire_cover','L:Fire_door'),@('extinguisher_selector','L:ExtinguisherSelector'),
+        @('fire_cutoff_cover','L:fuel_oil_cutoffs'),@('extinguisher_pull','L:ExtinguisherPULL'),
+        @('emergency_fuel_cutoff','L:FuelCut_emerg'),@('emergency_oil_cutoff','L:OilCut_emerg'),
+        @('oil_cutoff_left','L:Left_engine_oilcut'),@('oil_cutoff_right','L:right_engine_oilcut'),
+        @('extinguisher_bottle_used','L:Lovis_CO2_Bottle_Used'),
+        @('adf_mode','L:XMLVAR_ADF_Mode'),
+        @('adf_audio_position','L:Duckworks_Switch_Audio_ADF_Sound'),
+        @('dme_audio_position','L:Duckworks_Switch_Audio_DME_Sound'),
+        @('marker_audio_position','L:Duckworks_Switch_Audio_MARKER_Sound')
+    )) {
+        $fields += ,@(('cockpit_'+$control[0]),$control[1],'number')
+    }
+    foreach ($control in @(
+        @('master_ignition','MASTER IGNITION SWITCH','bool'),
+        @('windshield_deice','WINDSHIELD DEICE SWITCH','bool'),
+        @('boot_valve','STRUCTURAL DEICE SWITCH','bool'),
+        @('tailwheel_lock','TAILWHEEL LOCK ON:1','bool'),
+        @('attitude_cage','ATTITUDE CAGE','bool'),
+        @('transponder_mode','TRANSPONDER STATE:1','enum'),
+        @('adf_volume','ADF VOLUME:1','percent'),
+        @('adf_audio','ADF SOUND:1','bool'),@('dme_audio','DME SOUND:1','bool'),
+        @('marker_audio','MARKER SOUND','bool'),
+        @('marker_sensitivity','MARKER BEACON SENSITIVITY HIGH','bool'),
+        @('marker_test','MARKER BEACON TEST MUTE','bool')
+    )) {
+        $fields += ,@(('cockpit_'+$control[0]),$control[1],$control[2])
+    }
+    foreach ($index in 2,3,4,5,6,7) {
+        $fields += ,@("cockpit_cabin_light_$index","L:LIGHTING_CABIN_$index",'number')
+    }
+    foreach ($index in 3,5,6,21,22) {
+        $fields += ,@("cockpit_light_pot_$index","LIGHT POTENTIOMETER:$index",'percent')
+    }
+    foreach ($engine in 1,2) {
+        $fields += ,@("cockpit_engine${engine}_cowl_pct","RECIP ENG COWL FLAP POSITION:$engine",'percent')
+        $fields += ,@("cockpit_engine${engine}_carb_heat_pct","GENERAL ENG ANTI ICE POSITION:$engine",'percent')
+        $fields += ,@("cockpit_engine${engine}_carb_hold","L:DUCKWORKS_CARB_HEAT_HOLD$engine",'number')
+        $fields += ,@("cockpit_engine${engine}_boost_pump","GENERAL ENG FUEL PUMP SWITCH:$engine",'bool')
+        $fields += ,@("cockpit_engine${engine}_magneto_left","RECIP ENG LEFT MAGNETO:$engine",'bool')
+        $fields += ,@("cockpit_engine${engine}_magneto_right","RECIP ENG RIGHT MAGNETO:$engine",'bool')
+        $fields += ,@("cockpit_engine${engine}_blower_high","L:C47_supercharger_eng$engine",'number')
+        $fields += ,@("cockpit_com${engine}_volume","COM VOLUME:$engine",'percent')
+        $fields += ,@("cockpit_nav${engine}_volume","NAV VOLUME:$engine",'percent')
+        $fields += ,@("cockpit_nav${engine}_audio","NAV SOUND:$engine",'bool')
+        $fields += ,@("cockpit_nav${engine}_audio_position","L:Duckworks_Switch_NAV_${engine}Sound",'number')
+    }
+}
 if ($TaxiDetail) {
     $fields += ,@('ground_speed_mph', 'GROUND VELOCITY', 'mph')
     $fields += ,@('heading_true_degrees', 'PLANE HEADING DEGREES TRUE', 'degrees')
@@ -146,6 +212,9 @@ if ($ElectricalDetail) {
     $fields += ,@('master_ignition_control', 'L:Duckworks_Master_Ignition', 'number')
     $fields += ,@('fuel_selector_left', 'L:LeftFuelSelector', 'number')
     $fields += ,@('fuel_selector_right', 'L:RightFuelSelector', 'number')
+    $fields += ,@('cockpit_restore_admission', 'L:Lovis_Cockpit_Restore_Admission', 'number')
+    $fields += ,@('fuel_restore_saved_left', 'L:Lovis_Fuel_Restore_Saved_Left', 'number')
+    $fields += ,@('fuel_restore_saved_right', 'L:Lovis_Fuel_Restore_Saved_Right', 'number')
     $fields += ,@('fuel_total_gallons', 'FUEL TOTAL QUANTITY', 'gallons')
     $fields += ,@('fuel_left_main_gallons', 'FUEL TANK LEFT MAIN QUANTITY', 'gallons')
     $fields += ,@('fuel_right_main_gallons', 'FUEL TANK RIGHT MAIN QUANTITY', 'gallons')
@@ -230,6 +299,10 @@ foreach ($engine in 1,2) {
     $fields += ,@("engine${engine}_manifold_moisture", "L:1:Lovis_MP${engine}_Moisture", 'number')
     $fields += ,@("engine${engine}_supercharger_active_gear", "RECIP ENG SUPERCHARGER ACTIVE GEAR:$engine", 'number')
     $fields += ,@("engine${engine}_prop_rpm", "PROP RPM:$engine", 'rpm')
+    $fields += ,@("engine${engine}_prop_deice_on", "PROP DEICE SWITCH:$engine", 'bool')
+    $fields += ,@("engine${engine}_prop_frost_visual_active", "L:Lovis_Prop${engine}_Frost_Visual_Active", 'bool')
+    $fields += ,@("engine${engine}_prop_frost_visual_initialized", "L:Lovis_Prop${engine}_Frost_Visual_Initialized", 'bool')
+    $fields += ,@("engine${engine}_prop_frost_visual_pct", "L:Lovis_Prop${engine}_Frost_Visual_Pct", 'number')
     $fields += ,@("engine${engine}_carb_celsius", "RECIP CARBURETOR TEMPERATURE:$engine", 'celsius')
     $fields += ,@("engine${engine}_oil_pressure_psi", "ENG OIL PRESSURE:$engine", 'psi')
     $fields += ,@("engine${engine}_oil_celsius", "ENG OIL TEMPERATURE:$engine", 'celsius')

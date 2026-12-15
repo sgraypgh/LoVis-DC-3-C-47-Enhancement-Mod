@@ -116,11 +116,30 @@ fallback.2=..\..\douglas-dc3\texture
             $text -notmatch 'title="LoVis C-47 - Test paint - (Classic|Retrofit)"') {
             throw 'C-47 import has the wrong parent or identity.'
         }
+        if ($text -notmatch 'model="\\\.\.\\\.\.\\lovis-dc3\\model\.LovisPaxCargo(Retrofit)?"' -or
+            $text -notmatch 'ui_variation="Test paint - VIP - (Classic|Retrofit)"') {
+            throw 'The default C-47 import did not select the VIP passenger cabin.'
+        }
         if ($text -notmatch 'ui_createdby="LoVis"') { throw 'Importer label leaked into C-47 selection.' }
         if ($text -notmatch 'model="\\\.\.\\\.\.\\lovis-dc3\\model\.Lovis' -or
             $text -notmatch 'panel="\\\.\.\\\.\.\\lovis-dc3\\panel' -or
             $text -notmatch 'sound="\\\.\.\\\.\.\\douglas-dc3\\sound"') {
             throw 'C-47 import does not use LoVis shared assets.'
+        }
+    }
+    $vipSource = Join-Path $testRoot 'vip-source'
+    Copy-Item -LiteralPath $source -Destination $vipSource -Recurse
+    $vipCfg = Join-Path $vipSource 'SimObjects\Airplanes\paint\aircraft.cfg'
+    [IO.File]::WriteAllText($vipCfg, [IO.File]::ReadAllText($vipCfg).Replace('Test paint', 'VIP paint'))
+    & $importer -LiveryPath $vipSource -DestinationRoot $output -Airframe C47 -Configuration VIP | Out-Null
+    $vipImports = @(Get-ChildItem -LiteralPath $c47[0].FullName -Recurse -Filter aircraft.cfg |
+        Where-Object { [IO.File]::ReadAllText($_.FullName) -match 'title="LoVis C-47 - VIP paint - (Classic|Retrofit)"' })
+    if ($vipImports.Count -ne 2) { throw 'Expected Classic and Retrofit C-47 VIP imports.' }
+    foreach ($cfg in $vipImports) {
+        $text = [IO.File]::ReadAllText($cfg.FullName)
+        if ($text -notmatch 'model="\\\.\.\\\.\.\\lovis-dc3\\model\.LovisPaxCargo(Retrofit)?"' -or
+            $text -notmatch 'ui_variation="VIP paint - VIP - (Classic|Retrofit)"') {
+            throw 'Explicit C-47 VIP import did not select the passenger cabin.'
         }
     }
     foreach ($configuration in @('Cargo','Troop')) {
@@ -136,12 +155,15 @@ fallback.2=..\..\douglas-dc3\texture
             }
         }
     }
-    if (@(Get-ChildItem -LiteralPath $c47[0].FullName -Recurse -Filter aircraft.cfg).Count -ne 6) {
+    if (@(Get-ChildItem -LiteralPath $c47[0].FullName -Recurse -Filter aircraft.cfg).Count -ne 8) {
         throw 'Adding loading configurations did not preserve the original C-47 imports.'
     }
     $rejected = $false
     try { & $importer -LiveryPath $source -DestinationRoot $output -Airframe DC3 -Configuration Troop | Out-Null } catch { $rejected = $true }
     if (-not $rejected) { throw 'Military troop geometry must not be used by a DC-3 import.' }
+    $rejected = $false
+    try { & $importer -LiveryPath $source -DestinationRoot $output -Airframe DC3 -Configuration VIP | Out-Null } catch { $rejected = $true }
+    if (-not $rejected) { throw 'VIP configuration must be limited to the C-47 importer.' }
 
     $badSource = Join-Path $testRoot 'bad'
     Copy-Item -LiteralPath $source -Destination $badSource -Recurse

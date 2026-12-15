@@ -1,4 +1,4 @@
-window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:Lovis_Eng2_Oil_Gal","L:Lovis_Hyd_Fluid_Pct","L:Lovis_Battery_Charge_Pct","L:Lovis_Wear_Eng1_Health","L:Lovis_Wear_Eng2_Health","L:Lovis_Wear_Prop1_Health","L:Lovis_Wear_Prop2_Health","L:Lovis_Wear_Gen1_Health","L:Lovis_Wear_Gen2_Health","L:Lovis_Wear_Flap_Health","L:Lovis_Wear_Gear_Health","L:Lovis_Wear_Hyd_Health","L:Lovis_Wear_Vac_Health","L:Lovis_Wear_Brakes_Health","L:Lovis_Plug_Foul_1","L:Lovis_Plug_Foul_2","L:Lovis_Carb_Ice_1","L:Lovis_Carb_Ice_2","L:Lovis_Hours_Since_Insp","L:Lovis_Hobbs_Eng1","L:Lovis_Hobbs_Eng2","L:Lovis_Flight_Last","L:Lovis_Landing_Cycles","L:Lovis_Fault_Eng1","L:Lovis_Fault_Eng2","L:Lovis_Fault_Sys","L:Lovis_CO2_Bottle_Used","L:Lovis_Fail_Gen1","L:Lovis_Fail_Gen2","L:Lovis_Fail_Vac","L:Lovis_Fail_Eng1","L:Lovis_Fail_Eng2","L:Lovis_Fail_BrakeL","L:Lovis_Fail_BrakeR","L:Lovis_Fail_EngFPump1","L:Lovis_Fail_EngFPump2","L:Lovis_Fail_GenReg1","L:Lovis_Fail_GenReg2","L:Lovis_Gen1_Relay_Tripped","L:Lovis_Gen2_Relay_Tripped","L:Lovis_Oxy1_Usable_L","L:Lovis_Oxy2_Usable_L","L:Lovis_Wear_Boots_Health","L:Lovis_Boots_Operating_Hours","L:Lovis_Hours_Since_50Hr_Insp","L:Lovis_Hours_Since_100Hr_Insp","L:Lovis_Tire_Left_Psi","L:Lovis_Tire_Right_Psi","L:Lovis_Tire_Tail_Psi","L:Lovis_Tire_Left_Health","L:Lovis_Tire_Right_Health","L:Lovis_Tire_Tail_Health","L:Lovis_Hyd_Accumulator_Precharge_Psi","L:Lovis_Fuel_Center_Water_Ml","L:Lovis_Fuel_Center_Sediment_Ml","L:Lovis_Fuel_LeftMain_Water_Ml","L:Lovis_Fuel_LeftMain_Sediment_Ml","L:Lovis_Fuel_RightMain_Water_Ml","L:Lovis_Fuel_RightMain_Sediment_Ml","L:Lovis_Fuel_Center2_Water_Ml","L:Lovis_Fuel_Center2_Sediment_Ml","L:Lovis_Fuel_Strainer1_Water_Ml","L:Lovis_Fuel_Strainer1_Sediment_Ml","L:Lovis_Fuel_Strainer2_Water_Ml","L:Lovis_Fuel_Strainer2_Sediment_Ml","L:Lovis_Prop_Alcohol_Pct","L:Lovis_Windshield_Alcohol_Pct","L:Lovis_Battery_Electrolyte_Pct","L:Lovis_Item_1_Hours","L:Lovis_Item_1_Cycles","L:Lovis_Item_1_History_Known","L:Lovis_Item_2_Hours","L:Lovis_Item_2_Cycles","L:Lovis_Item_2_History_Known","L:Lovis_Item_3_Hours","L:Lovis_Item_3_Cycles","L:Lovis_Item_3_History_Known","L:Lovis_Item_4_Hours","L:Lovis_Item_4_Cycles","L:Lovis_Item_4_History_Known","L:Lovis_Item_5_Hours","L:Lovis_Item_5_Cycles","L:Lovis_Item_5_History_Known","L:Lovis_Item_6_Hours","L:Lovis_Item_6_Cycles","L:Lovis_Item_6_History_Known","L:Lovis_Item_7_Hours","L:Lovis_Item_7_Cycles","L:Lovis_Item_7_History_Known","L:Lovis_Item_8_Hours","L:Lovis_Item_8_Cycles","L:Lovis_Item_8_History_Known","L:Lovis_Item_9_Hours","L:Lovis_Item_9_Cycles","L:Lovis_Item_9_History_Known","L:Lovis_Item_10_Hours","L:Lovis_Item_10_Cycles","L:Lovis_Item_10_History_Known","L:Lovis_Item_11_Hours","L:Lovis_Item_11_Cycles","L:Lovis_Item_11_History_Known","L:Lovis_Item_12_Hours","L:Lovis_Item_12_Cycles","L:Lovis_Item_12_History_Known","L:Lovis_Item_13_Hours","L:Lovis_Item_13_Cycles","L:Lovis_Item_13_History_Known","L:Lovis_Item_14_Hours","L:Lovis_Item_14_Cycles","L:Lovis_Item_14_History_Known","L:Lovis_Item_15_Hours","L:Lovis_Item_15_Cycles","L:Lovis_Item_15_History_Known"],"controls":["L:LeftFuelSelector","L:RightFuelSelector","L:DC3_fuelquantgauge","L:CarbHeatLock","L:SWITCH_Doormain","L:SWITCH_DoorLuggage","L:Duckworks_Cabin_Door","L:Duckworks_Pilot_sliding_window","L:Duckworks_CoPilot_sliding_window","L:SWITCH_security","L:SEAT_arm"],"mappings":[{"title":"Douglas DC-3 Eastern N18124 - Pax Classic","variant":"Classic","airframe":"DC-3"},{"title":"Douglas DC-3 Eastern N18124 - Pax Retrofit","variant":"Retrofit","airframe":"DC-3"},{"title":"Douglas DC-3 Northwest Airlines 1945","variant":"Classic","airframe":"DC-3"},{"title":"Douglas DC-3 Northwest Airlines 1945 Retrofit","variant":"Retrofit","airframe":"DC-3"},{"title":"Douglas DC-3 Pennsylvania Central NC25693 - Pax Classic","variant":"Classic","airframe":"DC-3"},{"title":"Douglas DC-3 Pennsylvania Central NC25693 - Pax Retrofit","variant":"Retrofit","airframe":"DC-3"},{"title":"Douglas DC-3 JK_C-47_NATS","variant":"Classic","airframe":"C-47"},{"title":"LoVis DC-3 Classic","variant":"Classic","airframe":"DC-3"},{"title":"LoVis DC-3 Retrofit","variant":"Retrofit","airframe":"DC-3"},{"title":"LoVis C-47 Classic","variant":"Classic","airframe":"C-47"},{"title":"LoVis C-47 Retrofit","variant":"Retrofit","airframe":"C-47"}],"electricalComponentIndexes":{"bus":{"MAIN_DC_BUS":1,"MAIN_AC_BUS":2,"BATTERY_BUS":3,"AVIONICS_BUS":4,"LH_ENG_BUS":5,"RH_ENG_BUS":6},"battery":{"MAIN_BATTERY":1,"BATTERY_CART":2},"externalpower":{"EXTERNAL_POWER":1},"generator":{"LH_ALTERNATOR":1,"RH_ALTERNATOR":2},"line":{"MAIN_BATTERY_LINE":1,"BATTERY_CART_LINE":2,"EXTERNAL_POWER_LINE":3,"LH_ALTERNATOR_LINE":4,"LH_ENGINE_BUS_LINE":5,"RH_ALTERNATOR_LINE":6,"RH_ENGINE_BUS_LINE":7,"MAIN_AC_BUS_LINE":8,"BATTERY_BUS_LINE":9,"AVIONICS_BUS_LINE":10,"GENERAL_PANEL_1_LINE":11,"GENERAL_PANEL_2_LINE":12,"STARTER_1_LINE":13,"STARTER_2_LINE":14,"FUEL_PUMP_5_LINE":15,"FUEL_PUMP_6_LINE":16,"STBY_VACUUM_LINE":17,"FLAPS_MOTOR_LINE":18,"AUX_FUEL_PUMP_A_LINE":19,"AUX_FUEL_PUMP_B_LINE":20,"PITOT_HEAT_LINE":21,"PITOT_HEAT_AFT_LINE":69,"PROP_DEICE_LINE":22,"GEAR_MOTOR_LINE":23,"NAV_LIGHT_1_LINE":24,"BEACON_LIGHT_LINE":25,"LANDING_LIGHT_L_LINE":26,"TAXI_LIGHT_LINE":27,"STROBE_LIGHT_1_LINE":28,"INDICATOR_AIRSPEED_LINE":29,"GLARESHIELD_1_LINE":30,"GLARESHIELD_2_LINE":31,"WING_LIGHT_LINE":32,"LOGO_LIGHT_LINE":33,"CABIN_LIGHT_PILOT_LINE":34,"CABIN_LIGHT_COPILOT_LINE":35,"CABIN_LIGHT_PASSENGER_LINE":36,"PEDESTAL_LIGHT_LINE":37,"AVIONICS_1_LINE":38,"PFD_LINE":39,"MFD_LINE":40,"XPNDR_LINE":41,"MARKER_POSITION_LINE":42,"NAV1_LINE":43,"COM1_LINE":44,"NAV2_LINE":45,"COM2_LINE":46,"NAV3_LINE":47,"COM3_LINE":48,"ADC_AHRS_LINE":49,"FIS_LINE":50,"ADF_DME_LINE":51,"AUDIO_LINE":52,"AUTOPILOT_LINE":53,"DIRECTIONAL_GYRO_LINE":54,"ENG_INSTRUMENTS_LINE":55,"GEAR_WRN_LINE":56,"STATIC_HEAT_LINE":57,"ATTITUDE_BACKUP_LINE":58,"SPEED_BACKUP_LINE":59,"LIGHT_RECOGNITION_LINE":60,"LANDING_LIGHT_R_LINE":61,"CABIN_LIGHT_PEDESTAL_LINE":62,"NAV_LIGHT_2_LINE":63,"CABIN_LIGHTS_54_LINE":64,"CABIN_LIGHTS_55_LINE":65,"CABIN_LIGHTS_56_LINE":66,"STARTER_ENERGIZER_LINE":67,"STARTER_MESH_LINE":68},"circuit":{"GENERAL_PANEL_1":1,"GENERAL_PANEL_2":2,"STARTER_1":3,"STARTER_2":4,"FUEL_PUMP_5":5,"FUEL_PUMP_6":6,"STBY_VACUUM":7,"FLAPS_MOTOR":8,"AUX_FUEL_PUMP_A":9,"AUX_FUEL_PUMP_B":10,"PITOT_HEAT":11,"PITOT_HEAT_AFT":59,"PROP_DEICE":12,"GEAR_MOTOR":13,"NAV_LIGHT_1":14,"BEACON_LIGHT":15,"LANDING_LIGHT_L":16,"TAXI_LIGHT":17,"STROBE_LIGHT_1":18,"INDICATOR_AIRSPEED":19,"GLARESHIELD_1":20,"GLARESHIELD_2":21,"WING_LIGHT":22,"LOGO_LIGHT":23,"CABIN_LIGHT_PILOT":24,"CABIN_LIGHT_COPILOT":25,"CABIN_LIGHT_PASSENGER":26,"PEDESTAL_LIGHT":27,"AVIONICS_1":28,"PFD":29,"MFD":30,"XPNDR":31,"MARKER_POSITION":32,"NAV1":33,"COM1":34,"NAV2":35,"COM2":36,"NAV3":37,"COM3":38,"ADC_AHRS":39,"FIS":40,"ADF_DME":41,"AUDIO":42,"AUTOPILOT":43,"DIRECTIONAL_GYRO":44,"ENG_INSTRUMENTS":45,"GEAR_WRN":46,"STATIC_HEAT":47,"ATTITUDE_BACKUP":48,"SPEED_BACKUP":49,"LIGHT_RECOGNITION":50,"LANDING_LIGHT_R":51,"CABIN_LIGHT_PEDESTAL":52,"NAV_LIGHT_2":53,"CABIN_LIGHTS_54":54,"CABIN_LIGHTS_55":55,"CABIN_LIGHTS_56":56,"STARTER_ENERGIZER":57,"STARTER_MESH":58}},"planning":{"stations":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"1 seats Row 1","arm":-18.58,"compartment":"D"},{"name":"3 seats Row 2","arm":-21.83,"compartment":"D"},{"name":"3 seats Row 3","arm":-25.08,"compartment":"E"},{"name":"3 seats Row 4","arm":-28.33,"compartment":"E"},{"name":"3 seats Row 5","arm":-31.58,"compartment":"F"},{"name":"3 seats Row 6","arm":-34.83,"compartment":"F"},{"name":"2 seats Row 7","arm":-38.08,"compartment":"G"},{"name":"Forward Baggage","arm":-9.719,"compartment":"B"},{"name":"Rear Cargo","arm":-40.27,"compartment":"G"}],"fuelTanks":[{"name":"LEFT MAIN","arm":-20,"capacity":202},{"name":"RIGHT MAIN","arm":-20,"capacity":202},{"name":"CENTER","arm":-23,"capacity":200},{"name":"CENTER2","arm":-23,"capacity":200}],"emptyArm":-20.3,"cargoCompartments":[{"name":"A","start":0,"end":86,"capacity":600},{"name":"B","start":86,"end":136.5,"capacity":800},{"name":"C","start":136.5,"end":177.5,"capacity":1000},{"name":"D","start":177.5,"end":273.5,"capacity":3000},{"name":"E","start":273.5,"end":372.5,"capacity":3000},{"name":"F","start":372.5,"end":450.5,"capacity":2400},{"name":"G","start":450.5,"end":538,"capacity":1300},{"name":"H","start":538,"capacity":350}],"cargoTitles":["LoVis C-47 - Cargo Configuration - Classic","LoVis C-47 - Cargo Configuration - Retrofit"],"cargoStations":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"Cargo B","arm":-9.583333,"compartment":"B"},{"name":"Cargo C","arm":-12.833333,"compartment":"C"},{"name":"Cargo D 1","arm":-18.875,"compartment":"D"},{"name":"Cargo E 1","arm":-26.916667,"compartment":"E"},{"name":"Cargo F","arm":-34.291667,"compartment":"F"},{"name":"Cargo G 1","arm":-41.091667,"compartment":"G"},{"name":"Cargo D 2","arm":-18.875,"compartment":"D"},{"name":"Cargo E 2","arm":-26.916667,"compartment":"E"},{"name":"Cargo G 2","arm":-41.091667,"compartment":"G"}],"troopTitles":["LoVis C-47 - Troop Configuration - Classic","LoVis C-47 - Troop Configuration - Retrofit"],"troopStations":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"Cargo B","arm":-9.583333,"compartment":"B"},{"name":"Cargo C","arm":-12.833333,"compartment":"C"},{"name":"Troops D 10 positions","arm":-18.875,"compartment":"D"},{"name":"Troops E 10 positions","arm":-26.916667,"compartment":"E"},{"name":"Troops F 7 positions","arm":-34.291667,"compartment":"F"},{"name":"Cargo G 1","arm":-41.091667,"compartment":"G"},{"name":"Cargo D","arm":-18.875,"compartment":"D"},{"name":"Cargo E","arm":-26.916667,"compartment":"E"},{"name":"Cargo G 2","arm":-41.091667,"compartment":"G"}],"dc3Configurations":{"cargo":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"Cargo B","arm":-9.583333,"compartment":"B"},{"name":"Cargo C","arm":-12.833333,"compartment":"C"},{"name":"Cargo D 1","arm":-18.875,"compartment":"D"},{"name":"Cargo E 1","arm":-26.916667,"compartment":"E"},{"name":"Cargo F","arm":-34.291667,"compartment":"F"},{"name":"Cargo G 1","arm":-41.091667,"compartment":"G"},{"name":"Cargo D 2","arm":-18.875,"compartment":"D"},{"name":"Cargo E 2","arm":-26.916667,"compartment":"E"},{"name":"Cargo G 2","arm":-41.091667,"compartment":"G"}],"21-seat":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"3 seats Row 1","arm":-18.58,"compartment":"D"},{"name":"3 seats Row 2","arm":-21.746667,"compartment":"D"},{"name":"3 seats Row 3","arm":-24.913333,"compartment":"E"},{"name":"3 seats Row 4","arm":-28.08,"compartment":"E"},{"name":"3 seats Row 5","arm":-31.246667,"compartment":"F"},{"name":"3 seats Row 6","arm":-34.413333,"compartment":"F"},{"name":"3 seats Row 7","arm":-37.58,"compartment":"G"},{"name":"Forward Baggage","arm":-9.719,"compartment":"B"},{"name":"Rear Cargo","arm":-40.27,"compartment":"G"}],"28-seat":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"4 seats Row 1","arm":-17.08,"compartment":"D"},{"name":"4 seats Row 2","arm":-20.163333,"compartment":"D"},{"name":"4 seats Row 3","arm":-23.246667,"compartment":"E"},{"name":"4 seats Row 4","arm":-26.33,"compartment":"E"},{"name":"4 seats Row 5","arm":-29.413333,"compartment":"E"},{"name":"4 seats Row 6","arm":-32.496667,"compartment":"F"},{"name":"4 seats Row 7","arm":-35.58,"compartment":"F"},{"name":"Forward Baggage","arm":-9.719,"compartment":"B"},{"name":"Rear Cargo","arm":-40.27,"compartment":"G"}],"sleeper":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"2 berths Row 1","arm":-18.58,"compartment":"D"},{"name":"2 berths Row 2","arm":-21.83,"compartment":"D"},{"name":"2 berths Row 3","arm":-25.08,"compartment":"E"},{"name":"2 berths Row 4","arm":-28.33,"compartment":"E"},{"name":"2 berths Row 5","arm":-31.58,"compartment":"F"},{"name":"2 berths Row 6","arm":-34.83,"compartment":"F"},{"name":"2 berths Row 7","arm":-38.08,"compartment":"G"},{"name":"Forward Baggage","arm":-9.719,"compartment":"B"},{"name":"Rear Cargo","arm":-40.27,"compartment":"G"}]}},"maintenanceItems":[{"label":"ENGINE 1","health":"Eng1","fault":"Eng1","mask":22,"reset":["Fail_Eng1","Fire_Eng1"],"reading":"Eng1_Oil_Gal","readingLabel":"OIL GAL"},{"label":"ENGINE 2","health":"Eng2","fault":"Eng2","mask":22,"reset":["Fail_Eng2","Fire_Eng2"],"reading":"Eng2_Oil_Gal","readingLabel":"OIL GAL"},{"label":"PROPELLER 1","health":"Prop1","fault":"Eng1","mask":129,"reset":[]},{"label":"PROPELLER 2","health":"Prop2","fault":"Eng2","mask":129,"reset":[]},{"label":"GENERATOR 1 & REGULATOR","health":"Gen1","fault":"Eng1","mask":8,"reset":["Fail_Gen1","Fail_GenReg1","Gen1_Relay_Tripped"]},{"label":"GENERATOR 2 & REGULATOR","health":"Gen2","fault":"Eng2","mask":8,"reset":["Fail_Gen2","Fail_GenReg2","Gen2_Relay_Tripped"]},{"label":"ENGINE 1 FUEL PUMP","fault":"Eng1","mask":2080,"reset":["Fail_EngFPump1"]},{"label":"ENGINE 2 FUEL PUMP","fault":"Eng2","mask":2080,"reset":["Fail_EngFPump2"]},{"label":"ENGINE 1 PLUG SET","fault":"Eng1","mask":832,"reset":["Plug_Foul_1"],"reading":"Plug_Foul_1","readingLabel":"FOULING %"},{"label":"ENGINE 2 PLUG SET","fault":"Eng2","mask":832,"reset":["Plug_Foul_2"],"reading":"Plug_Foul_2","readingLabel":"FOULING %"},{"label":"WING FLAPS","health":"Flap","fault":"Sys","mask":1,"reset":[]},{"label":"LANDING GEAR","health":"Gear","fault":"Sys","mask":2,"reset":[]},{"label":"HYDRAULICS","health":"Hyd","fault":"Sys","mask":196,"reset":[],"reading":"Hyd_Fluid_Pct","readingLabel":"MAINT RESERVE %"},{"label":"VACUUM PUMP","health":"Vac","fault":"Sys","mask":8,"reset":["Fail_Vac"]},{"label":"WHEEL BRAKES (PAIR)","health":"Brakes","fault":"Sys","mask":16,"reset":["Fail_BrakeL","Fail_BrakeR"]}],"maintenanceSupplies":[{"name":"Tire_Left_Psi","label":"LEFT MAIN TIRE","unit":"PSI","initial":57.5,"max":120,"low":55,"high":60},{"name":"Tire_Right_Psi","label":"RIGHT MAIN TIRE","unit":"PSI","initial":57.5,"max":120,"low":55,"high":60},{"name":"Tire_Tail_Psi","label":"TAIL TIRE","unit":"PSI","initial":47.5,"max":120,"low":45,"high":50},{"name":"Tire_Left_Health","label":"LEFT MAIN TREAD","unit":"%","initial":100,"max":100,"low":25},{"name":"Tire_Right_Health","label":"RIGHT MAIN TREAD","unit":"%","initial":100,"max":100,"low":25},{"name":"Tire_Tail_Health","label":"TAIL TREAD","unit":"%","initial":100,"max":100,"low":25},{"name":"Hyd_Accumulator_Precharge_Psi","label":"ACCUMULATOR AIR PRECHARGE","unit":"PSI","initial":250,"max":1000,"low":225,"high":275},{"name":"Fuel_Center_Water_Ml","label":"LEFT MAIN WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Center_Sediment_Ml","label":"LEFT MAIN SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_LeftMain_Water_Ml","label":"LEFT AUX WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_LeftMain_Sediment_Ml","label":"LEFT AUX SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_RightMain_Water_Ml","label":"RIGHT AUX WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_RightMain_Sediment_Ml","label":"RIGHT AUX SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Center2_Water_Ml","label":"RIGHT MAIN WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Center2_Sediment_Ml","label":"RIGHT MAIN SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Strainer1_Water_Ml","label":"ENGINE 1 STRAINER WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Strainer1_Sediment_Ml","label":"ENGINE 1 STRAINER SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Strainer2_Water_Ml","label":"ENGINE 2 STRAINER WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Strainer2_Sediment_Ml","label":"ENGINE 2 STRAINER SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Prop_Alcohol_Pct","label":"PROP ANTI-ICING ALCOHOL","unit":"%","initial":100,"max":100,"low":20},{"name":"Windshield_Alcohol_Pct","label":"WINDSHIELD ANTI-ICING ALCOHOL","unit":"%","initial":100,"max":100,"low":20},{"name":"Battery_Electrolyte_Pct","label":"BATTERY ELECTROLYTE","unit":"%","initial":100,"max":100,"low":75}],"serviceItems":[{"label":"LEFT MAIN TIRE PRESSURE","action":"INFLATE","values":{"Tire_Left_Psi":57.5}},{"label":"RIGHT MAIN TIRE PRESSURE","action":"INFLATE","values":{"Tire_Right_Psi":57.5}},{"label":"TAIL TIRE PRESSURE","action":"INFLATE","values":{"Tire_Tail_Psi":47.5}},{"label":"LEFT MAIN TIRE","action":"REPLACE & INFLATE","values":{"Tire_Left_Health":100,"Tire_Left_Psi":57.5}},{"label":"RIGHT MAIN TIRE","action":"REPLACE & INFLATE","values":{"Tire_Right_Health":100,"Tire_Right_Psi":57.5}},{"label":"TAIL TIRE","action":"REPLACE & INFLATE","values":{"Tire_Tail_Health":100,"Tire_Tail_Psi":47.5}},{"label":"HYDRAULIC ACCUMULATOR AIR","action":"RECHARGE TO 250 PSI","values":{"Hyd_Accumulator_Precharge_Psi":250}},{"label":"LEFT MAIN TANK SUMP","action":"DRAIN UNTIL CLEAR","values":{"Fuel_Center_Water_Ml":0,"Fuel_Center_Sediment_Ml":0}},{"label":"LEFT AUX TANK SUMP","action":"DRAIN UNTIL CLEAR","values":{"Fuel_LeftMain_Water_Ml":0,"Fuel_LeftMain_Sediment_Ml":0}},{"label":"RIGHT AUX TANK SUMP","action":"DRAIN UNTIL CLEAR","values":{"Fuel_RightMain_Water_Ml":0,"Fuel_RightMain_Sediment_Ml":0}},{"label":"RIGHT MAIN TANK SUMP","action":"DRAIN UNTIL CLEAR","values":{"Fuel_Center2_Water_Ml":0,"Fuel_Center2_Sediment_Ml":0}},{"label":"ENGINE 1 CARBURETOR STRAINER","action":"DRAIN / CLEAN","values":{"Fuel_Strainer1_Water_Ml":0,"Fuel_Strainer1_Sediment_Ml":0}},{"label":"ENGINE 2 CARBURETOR STRAINER","action":"DRAIN / CLEAN","values":{"Fuel_Strainer2_Water_Ml":0,"Fuel_Strainer2_Sediment_Ml":0}},{"label":"PROP ANTI-ICING ALCOHOL","action":"REFILL","values":{"Prop_Alcohol_Pct":100}},{"label":"WINDSHIELD ANTI-ICING ALCOHOL","action":"REFILL","values":{"Windshield_Alcohol_Pct":100}},{"label":"BATTERY ELECTROLYTE","action":"TOP UP","values":{"Battery_Electrolyte_Pct":100}},{"label":"SHIP BATTERY","action":"REPLACE","values":{"Battery_Electrolyte_Pct":100},"clearFaults":{"Sys":32}},{"label":"AIRFRAME FROST / SNOW","action":"DE-ICE / BRUSH OFF","values":{},"transient":"frost"},{"label":"ELECTRICAL WIRING","action":"INSPECT / REPAIR FIRE DAMAGE","values":{},"clearFaults":{"Sys":256},"deadBus":true}]};
+window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:Lovis_Eng2_Oil_Gal","L:Lovis_Hyd_Fluid_Pct","L:Lovis_Battery_Charge_Pct","L:Lovis_Wear_Eng1_Health","L:Lovis_Wear_Eng2_Health","L:Lovis_Wear_Prop1_Health","L:Lovis_Wear_Prop2_Health","L:Lovis_Wear_Gen1_Health","L:Lovis_Wear_Gen2_Health","L:Lovis_Wear_Flap_Health","L:Lovis_Wear_Gear_Health","L:Lovis_Wear_Hyd_Health","L:Lovis_Wear_Vac_Health","L:Lovis_Wear_Brakes_Health","L:Lovis_Plug_Foul_1","L:Lovis_Plug_Foul_2","L:Lovis_Carb_Ice_1","L:Lovis_Carb_Ice_2","L:Lovis_Hours_Since_Insp","L:Lovis_Hobbs_Eng1","L:Lovis_Hobbs_Eng2","L:Lovis_Flight_Last","L:Lovis_Landing_Cycles","L:Lovis_Fault_Eng1","L:Lovis_Fault_Eng2","L:Lovis_Fault_Sys","L:Lovis_CO2_Bottle_Used","L:Lovis_Fail_Gen1","L:Lovis_Fail_Gen2","L:Lovis_Fail_Vac","L:Lovis_Fail_Eng1","L:Lovis_Fail_Eng2","L:Lovis_Fail_BrakeL","L:Lovis_Fail_BrakeR","L:Lovis_Fail_EngFPump1","L:Lovis_Fail_EngFPump2","L:Lovis_Fail_GenReg1","L:Lovis_Fail_GenReg2","L:Lovis_Gen1_Relay_Tripped","L:Lovis_Gen2_Relay_Tripped","L:Lovis_Oxy1_Usable_L","L:Lovis_Oxy2_Usable_L","L:Lovis_Wear_Boots_Health","L:Lovis_Boots_Operating_Hours","L:Lovis_Hours_Since_50Hr_Insp","L:Lovis_Hours_Since_100Hr_Insp","L:Lovis_Tire_Left_Psi","L:Lovis_Tire_Right_Psi","L:Lovis_Tire_Tail_Psi","L:Lovis_Tire_Left_Health","L:Lovis_Tire_Right_Health","L:Lovis_Tire_Tail_Health","L:Lovis_Hyd_Accumulator_Precharge_Psi","L:Lovis_Fuel_Center_Water_Ml","L:Lovis_Fuel_Center_Sediment_Ml","L:Lovis_Fuel_LeftMain_Water_Ml","L:Lovis_Fuel_LeftMain_Sediment_Ml","L:Lovis_Fuel_RightMain_Water_Ml","L:Lovis_Fuel_RightMain_Sediment_Ml","L:Lovis_Fuel_Center2_Water_Ml","L:Lovis_Fuel_Center2_Sediment_Ml","L:Lovis_Fuel_Strainer1_Water_Ml","L:Lovis_Fuel_Strainer1_Sediment_Ml","L:Lovis_Fuel_Strainer2_Water_Ml","L:Lovis_Fuel_Strainer2_Sediment_Ml","L:Lovis_Prop_Alcohol_Pct","L:Lovis_Windshield_Alcohol_Pct","L:Lovis_Battery_Electrolyte_Pct","L:Lovis_Item_1_Hours","L:Lovis_Item_1_Cycles","L:Lovis_Item_1_History_Known","L:Lovis_Item_2_Hours","L:Lovis_Item_2_Cycles","L:Lovis_Item_2_History_Known","L:Lovis_Item_3_Hours","L:Lovis_Item_3_Cycles","L:Lovis_Item_3_History_Known","L:Lovis_Item_4_Hours","L:Lovis_Item_4_Cycles","L:Lovis_Item_4_History_Known","L:Lovis_Item_5_Hours","L:Lovis_Item_5_Cycles","L:Lovis_Item_5_History_Known","L:Lovis_Item_6_Hours","L:Lovis_Item_6_Cycles","L:Lovis_Item_6_History_Known","L:Lovis_Item_7_Hours","L:Lovis_Item_7_Cycles","L:Lovis_Item_7_History_Known","L:Lovis_Item_8_Hours","L:Lovis_Item_8_Cycles","L:Lovis_Item_8_History_Known","L:Lovis_Item_9_Hours","L:Lovis_Item_9_Cycles","L:Lovis_Item_9_History_Known","L:Lovis_Item_10_Hours","L:Lovis_Item_10_Cycles","L:Lovis_Item_10_History_Known","L:Lovis_Item_11_Hours","L:Lovis_Item_11_Cycles","L:Lovis_Item_11_History_Known","L:Lovis_Item_12_Hours","L:Lovis_Item_12_Cycles","L:Lovis_Item_12_History_Known","L:Lovis_Item_13_Hours","L:Lovis_Item_13_Cycles","L:Lovis_Item_13_History_Known","L:Lovis_Item_14_Hours","L:Lovis_Item_14_Cycles","L:Lovis_Item_14_History_Known","L:Lovis_Item_15_Hours","L:Lovis_Item_15_Cycles","L:Lovis_Item_15_History_Known","L:Lovis_Parked_Initialized","L:Lovis_Parked_Accounted_Ms","L:Lovis_Parked_Shutdown1_Ms","L:Lovis_Parked_Shutdown2_Ms","L:Lovis_Parked_Pans_Installed","L:Lovis_Parked_Pan1_Oil_Gal","L:Lovis_Parked_Pan1_Fuel_Gal","L:Lovis_Parked_Pan2_Oil_Gal","L:Lovis_Parked_Pan2_Fuel_Gal","L:Lovis_Parked_Ground1_Oil_Gal","L:Lovis_Parked_Ground2_Oil_Gal","L:Lovis_Parked_Ground1_Nacelle_Fuel_Gal","L:Lovis_Parked_Ground2_Nacelle_Fuel_Gal","L:Lovis_Parked_Ground1_Selector_Fuel_Gal","L:Lovis_Parked_Ground2_Selector_Fuel_Gal","L:Lovis_Parked_Tank1_Gal","L:Lovis_Parked_Tank2_Gal","L:Lovis_Parked_Tank3_Gal","L:Lovis_Parked_Tank4_Gal","L:Lovis_Parked_Temperature_K","L:Lovis_Parked_Humidity_Pct","L:Lovis_Parked_Selector1","L:Lovis_Parked_Selector2","L:Lovis_Parked_Nacelle1_Gph","L:Lovis_Parked_Nacelle2_Gph"],"controls":["L:LeftFuelSelector","L:RightFuelSelector","L:DC3_fuelquantgauge","L:CarbHeatLock","L:SWITCH_Doormain","L:SWITCH_DoorLuggage","L:Duckworks_Cabin_Door","L:Duckworks_Pilot_sliding_window","L:Duckworks_CoPilot_sliding_window","L:SWITCH_security","L:SEAT_arm"],"mappings":[{"title":"Douglas DC-3 Eastern N18124 - Pax Classic","variant":"Classic","airframe":"DC-3"},{"title":"Douglas DC-3 Eastern N18124 - Pax Retrofit","variant":"Retrofit","airframe":"DC-3"},{"title":"Douglas DC-3 Northwest Airlines 1945","variant":"Classic","airframe":"DC-3"},{"title":"Douglas DC-3 Northwest Airlines 1945 Retrofit","variant":"Retrofit","airframe":"DC-3"},{"title":"Douglas DC-3 Pennsylvania Central NC25693 - Pax Classic","variant":"Classic","airframe":"DC-3"},{"title":"Douglas DC-3 Pennsylvania Central NC25693 - Pax Retrofit","variant":"Retrofit","airframe":"DC-3"},{"title":"Douglas DC-3 JK_C-47_NATS","variant":"Classic","airframe":"C-47"},{"title":"LoVis DC-3 Classic","variant":"Classic","airframe":"DC-3"},{"title":"LoVis DC-3 Retrofit","variant":"Retrofit","airframe":"DC-3"},{"title":"LoVis C-47 Classic","variant":"Classic","airframe":"C-47"},{"title":"LoVis C-47 Retrofit","variant":"Retrofit","airframe":"C-47"}],"electricalComponentIndexes":{"bus":{"MAIN_DC_BUS":1,"MAIN_AC_BUS":2,"BATTERY_BUS":3,"AVIONICS_BUS":4,"LH_ENG_BUS":5,"RH_ENG_BUS":6},"battery":{"MAIN_BATTERY":1,"BATTERY_CART":2},"externalpower":{"EXTERNAL_POWER":1},"generator":{"LH_ALTERNATOR":1,"RH_ALTERNATOR":2},"line":{"MAIN_BATTERY_LINE":1,"BATTERY_CART_LINE":2,"EXTERNAL_POWER_LINE":3,"LH_ALTERNATOR_LINE":4,"LH_ENGINE_BUS_LINE":5,"RH_ALTERNATOR_LINE":6,"RH_ENGINE_BUS_LINE":7,"MAIN_AC_BUS_LINE":8,"BATTERY_BUS_LINE":9,"AVIONICS_BUS_LINE":10,"GENERAL_PANEL_1_LINE":11,"GENERAL_PANEL_2_LINE":12,"STARTER_1_LINE":13,"STARTER_2_LINE":14,"FUEL_PUMP_5_LINE":15,"FUEL_PUMP_6_LINE":16,"STBY_VACUUM_LINE":17,"FLAPS_MOTOR_LINE":18,"AUX_FUEL_PUMP_A_LINE":19,"AUX_FUEL_PUMP_B_LINE":20,"PITOT_HEAT_LINE":21,"PITOT_HEAT_AFT_LINE":69,"PROP_DEICE_LINE":22,"GEAR_MOTOR_LINE":23,"NAV_LIGHT_1_LINE":24,"BEACON_LIGHT_LINE":25,"LANDING_LIGHT_L_LINE":26,"TAXI_LIGHT_LINE":27,"STROBE_LIGHT_1_LINE":28,"INDICATOR_AIRSPEED_LINE":29,"GLARESHIELD_1_LINE":30,"GLARESHIELD_2_LINE":31,"WING_LIGHT_LINE":32,"LOGO_LIGHT_LINE":33,"CABIN_LIGHT_PILOT_LINE":34,"CABIN_LIGHT_COPILOT_LINE":35,"CABIN_LIGHT_PASSENGER_LINE":36,"PEDESTAL_LIGHT_LINE":37,"AVIONICS_1_LINE":38,"PFD_LINE":39,"MFD_LINE":40,"XPNDR_LINE":41,"MARKER_POSITION_LINE":42,"NAV1_LINE":43,"COM1_LINE":44,"NAV2_LINE":45,"COM2_LINE":46,"NAV3_LINE":47,"COM3_LINE":48,"ADC_AHRS_LINE":49,"FIS_LINE":50,"ADF_DME_LINE":51,"AUDIO_LINE":52,"AUTOPILOT_LINE":53,"DIRECTIONAL_GYRO_LINE":54,"ENG_INSTRUMENTS_LINE":55,"GEAR_WRN_LINE":56,"STATIC_HEAT_LINE":57,"ATTITUDE_BACKUP_LINE":58,"SPEED_BACKUP_LINE":59,"LIGHT_RECOGNITION_LINE":60,"LANDING_LIGHT_R_LINE":61,"CABIN_LIGHT_PEDESTAL_LINE":62,"NAV_LIGHT_2_LINE":63,"CABIN_LIGHTS_54_LINE":64,"CABIN_LIGHTS_55_LINE":65,"CABIN_LIGHTS_56_LINE":66,"STARTER_ENERGIZER_LINE":67,"STARTER_MESH_LINE":68},"circuit":{"GENERAL_PANEL_1":1,"GENERAL_PANEL_2":2,"STARTER_1":3,"STARTER_2":4,"FUEL_PUMP_5":5,"FUEL_PUMP_6":6,"STBY_VACUUM":7,"FLAPS_MOTOR":8,"AUX_FUEL_PUMP_A":9,"AUX_FUEL_PUMP_B":10,"PITOT_HEAT":11,"PITOT_HEAT_AFT":59,"PROP_DEICE":12,"GEAR_MOTOR":13,"NAV_LIGHT_1":14,"BEACON_LIGHT":15,"LANDING_LIGHT_L":16,"TAXI_LIGHT":17,"STROBE_LIGHT_1":18,"INDICATOR_AIRSPEED":19,"GLARESHIELD_1":20,"GLARESHIELD_2":21,"WING_LIGHT":22,"LOGO_LIGHT":23,"CABIN_LIGHT_PILOT":24,"CABIN_LIGHT_COPILOT":25,"CABIN_LIGHT_PASSENGER":26,"PEDESTAL_LIGHT":27,"AVIONICS_1":28,"PFD":29,"MFD":30,"XPNDR":31,"MARKER_POSITION":32,"NAV1":33,"COM1":34,"NAV2":35,"COM2":36,"NAV3":37,"COM3":38,"ADC_AHRS":39,"FIS":40,"ADF_DME":41,"AUDIO":42,"AUTOPILOT":43,"DIRECTIONAL_GYRO":44,"ENG_INSTRUMENTS":45,"GEAR_WRN":46,"STATIC_HEAT":47,"ATTITUDE_BACKUP":48,"SPEED_BACKUP":49,"LIGHT_RECOGNITION":50,"LANDING_LIGHT_R":51,"CABIN_LIGHT_PEDESTAL":52,"NAV_LIGHT_2":53,"CABIN_LIGHTS_54":54,"CABIN_LIGHTS_55":55,"CABIN_LIGHTS_56":56,"STARTER_ENERGIZER":57,"STARTER_MESH":58}},"planning":{"stations":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"1 seats Row 1","arm":-18.58,"compartment":"D"},{"name":"3 seats Row 2","arm":-21.83,"compartment":"D"},{"name":"3 seats Row 3","arm":-25.08,"compartment":"E"},{"name":"3 seats Row 4","arm":-28.33,"compartment":"E"},{"name":"3 seats Row 5","arm":-31.58,"compartment":"F"},{"name":"3 seats Row 6","arm":-34.83,"compartment":"F"},{"name":"2 seats Row 7","arm":-38.08,"compartment":"G"},{"name":"Forward Baggage","arm":-9.719,"compartment":"B"},{"name":"Rear Cargo","arm":-40.27,"compartment":"G"}],"fuelTanks":[{"name":"LEFT MAIN","arm":-20,"capacity":202},{"name":"RIGHT MAIN","arm":-20,"capacity":202},{"name":"CENTER","arm":-23,"capacity":200},{"name":"CENTER2","arm":-23,"capacity":200}],"emptyArm":-20.3,"cargoCompartments":[{"name":"A","start":0,"end":86,"capacity":600},{"name":"B","start":86,"end":136.5,"capacity":800},{"name":"C","start":136.5,"end":177.5,"capacity":1000},{"name":"D","start":177.5,"end":273.5,"capacity":3000},{"name":"E","start":273.5,"end":372.5,"capacity":3000},{"name":"F","start":372.5,"end":450.5,"capacity":2400},{"name":"G","start":450.5,"end":538,"capacity":1300},{"name":"H","start":538,"capacity":350}],"cargoTitles":["LoVis C-47 - Cargo Configuration - Classic","LoVis C-47 - Cargo Configuration - Retrofit"],"cargoStations":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"Cargo B","arm":-9.583333,"compartment":"B"},{"name":"Cargo C","arm":-12.833333,"compartment":"C"},{"name":"Cargo D 1","arm":-18.875,"compartment":"D"},{"name":"Cargo E 1","arm":-26.916667,"compartment":"E"},{"name":"Cargo F","arm":-34.291667,"compartment":"F"},{"name":"Cargo G 1","arm":-41.091667,"compartment":"G"},{"name":"Cargo D 2","arm":-18.875,"compartment":"D"},{"name":"Cargo E 2","arm":-26.916667,"compartment":"E"},{"name":"Cargo G 2","arm":-41.091667,"compartment":"G"}],"troopTitles":["LoVis C-47 - Troop Configuration - Classic","LoVis C-47 - Troop Configuration - Retrofit"],"troopStations":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"Cargo B","arm":-9.583333,"compartment":"B"},{"name":"Cargo C","arm":-12.833333,"compartment":"C"},{"name":"Troops D 10 positions","arm":-18.875,"compartment":"D"},{"name":"Troops E 10 positions","arm":-26.916667,"compartment":"E"},{"name":"Troops F 7 positions","arm":-34.291667,"compartment":"F"},{"name":"Cargo G 1","arm":-41.091667,"compartment":"G"},{"name":"Cargo D","arm":-18.875,"compartment":"D"},{"name":"Cargo E","arm":-26.916667,"compartment":"E"},{"name":"Cargo G 2","arm":-41.091667,"compartment":"G"}],"dc3Configurations":{"cargo":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"Cargo B","arm":-9.583333,"compartment":"B"},{"name":"Cargo C","arm":-12.833333,"compartment":"C"},{"name":"Cargo D 1","arm":-18.875,"compartment":"D"},{"name":"Cargo E 1","arm":-26.916667,"compartment":"E"},{"name":"Cargo F","arm":-34.291667,"compartment":"F"},{"name":"Cargo G 1","arm":-41.091667,"compartment":"G"},{"name":"Cargo D 2","arm":-18.875,"compartment":"D"},{"name":"Cargo E 2","arm":-26.916667,"compartment":"E"},{"name":"Cargo G 2","arm":-41.091667,"compartment":"G"}],"21-seat":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"3 seats Row 1","arm":-18.58,"compartment":"D"},{"name":"3 seats Row 2","arm":-21.746667,"compartment":"D"},{"name":"3 seats Row 3","arm":-24.913333,"compartment":"E"},{"name":"3 seats Row 4","arm":-28.08,"compartment":"E"},{"name":"3 seats Row 5","arm":-31.246667,"compartment":"F"},{"name":"3 seats Row 6","arm":-34.413333,"compartment":"F"},{"name":"3 seats Row 7","arm":-37.58,"compartment":"G"},{"name":"Forward Baggage","arm":-9.719,"compartment":"B"},{"name":"Rear Cargo","arm":-40.27,"compartment":"G"}],"28-seat":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"4 seats Row 1","arm":-17.08,"compartment":"D"},{"name":"4 seats Row 2","arm":-20.163333,"compartment":"D"},{"name":"4 seats Row 3","arm":-23.246667,"compartment":"E"},{"name":"4 seats Row 4","arm":-26.33,"compartment":"E"},{"name":"4 seats Row 5","arm":-29.413333,"compartment":"E"},{"name":"4 seats Row 6","arm":-32.496667,"compartment":"F"},{"name":"4 seats Row 7","arm":-35.58,"compartment":"F"},{"name":"Forward Baggage","arm":-9.719,"compartment":"B"},{"name":"Rear Cargo","arm":-40.27,"compartment":"G"}],"sleeper":[{"name":"Pilot","arm":-5.83,"compartment":"A"},{"name":"Copilot","arm":-5.83,"compartment":"A"},{"name":"2 berths Row 1","arm":-18.58,"compartment":"D"},{"name":"2 berths Row 2","arm":-21.83,"compartment":"D"},{"name":"2 berths Row 3","arm":-25.08,"compartment":"E"},{"name":"2 berths Row 4","arm":-28.33,"compartment":"E"},{"name":"2 berths Row 5","arm":-31.58,"compartment":"F"},{"name":"2 berths Row 6","arm":-34.83,"compartment":"F"},{"name":"2 berths Row 7","arm":-38.08,"compartment":"G"},{"name":"Forward Baggage","arm":-9.719,"compartment":"B"},{"name":"Rear Cargo","arm":-40.27,"compartment":"G"}]}},"maintenanceItems":[{"label":"ENGINE 1","health":"Eng1","fault":"Eng1","mask":22,"reset":["Fail_Eng1","Fire_Eng1"],"reading":"Eng1_Oil_Gal","readingLabel":"OIL GAL"},{"label":"ENGINE 2","health":"Eng2","fault":"Eng2","mask":22,"reset":["Fail_Eng2","Fire_Eng2"],"reading":"Eng2_Oil_Gal","readingLabel":"OIL GAL"},{"label":"PROPELLER 1","health":"Prop1","fault":"Eng1","mask":129,"reset":[]},{"label":"PROPELLER 2","health":"Prop2","fault":"Eng2","mask":129,"reset":[]},{"label":"GENERATOR 1 & REGULATOR","health":"Gen1","fault":"Eng1","mask":8,"reset":["Fail_Gen1","Fail_GenReg1","Gen1_Relay_Tripped"]},{"label":"GENERATOR 2 & REGULATOR","health":"Gen2","fault":"Eng2","mask":8,"reset":["Fail_Gen2","Fail_GenReg2","Gen2_Relay_Tripped"]},{"label":"ENGINE 1 FUEL PUMP","fault":"Eng1","mask":2080,"reset":["Fail_EngFPump1"]},{"label":"ENGINE 2 FUEL PUMP","fault":"Eng2","mask":2080,"reset":["Fail_EngFPump2"]},{"label":"ENGINE 1 PLUG SET","fault":"Eng1","mask":832,"reset":["Plug_Foul_1"],"reading":"Plug_Foul_1","readingLabel":"FOULING %"},{"label":"ENGINE 2 PLUG SET","fault":"Eng2","mask":832,"reset":["Plug_Foul_2"],"reading":"Plug_Foul_2","readingLabel":"FOULING %"},{"label":"WING FLAPS","health":"Flap","fault":"Sys","mask":1,"reset":[]},{"label":"LANDING GEAR","health":"Gear","fault":"Sys","mask":2,"reset":[]},{"label":"HYDRAULICS","health":"Hyd","fault":"Sys","mask":196,"reset":[],"reading":"Hyd_Fluid_Pct","readingLabel":"MAINT RESERVE %"},{"label":"VACUUM PUMP","health":"Vac","fault":"Sys","mask":8,"reset":["Fail_Vac"]},{"label":"WHEEL BRAKES (PAIR)","health":"Brakes","fault":"Sys","mask":16,"reset":["Fail_BrakeL","Fail_BrakeR"]}],"maintenanceSupplies":[{"name":"Tire_Left_Psi","label":"LEFT MAIN TIRE","unit":"PSI","initial":57.5,"max":120,"low":55,"high":60},{"name":"Tire_Right_Psi","label":"RIGHT MAIN TIRE","unit":"PSI","initial":57.5,"max":120,"low":55,"high":60},{"name":"Tire_Tail_Psi","label":"TAIL TIRE","unit":"PSI","initial":47.5,"max":120,"low":45,"high":50},{"name":"Tire_Left_Health","label":"LEFT MAIN TREAD","unit":"%","initial":100,"max":100,"low":25},{"name":"Tire_Right_Health","label":"RIGHT MAIN TREAD","unit":"%","initial":100,"max":100,"low":25},{"name":"Tire_Tail_Health","label":"TAIL TREAD","unit":"%","initial":100,"max":100,"low":25},{"name":"Hyd_Accumulator_Precharge_Psi","label":"ACCUMULATOR AIR PRECHARGE","unit":"PSI","initial":250,"max":1000,"low":225,"high":275},{"name":"Fuel_Center_Water_Ml","label":"LEFT MAIN WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Center_Sediment_Ml","label":"LEFT MAIN SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_LeftMain_Water_Ml","label":"LEFT AUX WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_LeftMain_Sediment_Ml","label":"LEFT AUX SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_RightMain_Water_Ml","label":"RIGHT AUX WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_RightMain_Sediment_Ml","label":"RIGHT AUX SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Center2_Water_Ml","label":"RIGHT MAIN WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Center2_Sediment_Ml","label":"RIGHT MAIN SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Strainer1_Water_Ml","label":"ENGINE 1 STRAINER WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Strainer1_Sediment_Ml","label":"ENGINE 1 STRAINER SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Strainer2_Water_Ml","label":"ENGINE 2 STRAINER WATER","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Fuel_Strainer2_Sediment_Ml","label":"ENGINE 2 STRAINER SEDIMENT","unit":"ML","initial":0,"max":10000,"high":0.1},{"name":"Prop_Alcohol_Pct","label":"PROP ANTI-ICING ALCOHOL","unit":"%","initial":100,"max":100,"low":20},{"name":"Windshield_Alcohol_Pct","label":"WINDSHIELD ANTI-ICING ALCOHOL","unit":"%","initial":100,"max":100,"low":20},{"name":"Battery_Electrolyte_Pct","label":"BATTERY ELECTROLYTE","unit":"%","initial":100,"max":100,"low":75}],"serviceItems":[{"label":"LEFT MAIN TIRE PRESSURE","action":"INFLATE","values":{"Tire_Left_Psi":57.5}},{"label":"RIGHT MAIN TIRE PRESSURE","action":"INFLATE","values":{"Tire_Right_Psi":57.5}},{"label":"TAIL TIRE PRESSURE","action":"INFLATE","values":{"Tire_Tail_Psi":47.5}},{"label":"LEFT MAIN TIRE","action":"REPLACE & INFLATE","values":{"Tire_Left_Health":100,"Tire_Left_Psi":57.5}},{"label":"RIGHT MAIN TIRE","action":"REPLACE & INFLATE","values":{"Tire_Right_Health":100,"Tire_Right_Psi":57.5}},{"label":"TAIL TIRE","action":"REPLACE & INFLATE","values":{"Tire_Tail_Health":100,"Tire_Tail_Psi":47.5}},{"label":"HYDRAULIC ACCUMULATOR AIR","action":"RECHARGE TO 250 PSI","values":{"Hyd_Accumulator_Precharge_Psi":250}},{"label":"LEFT MAIN TANK SUMP","action":"DRAIN UNTIL CLEAR","values":{"Fuel_Center_Water_Ml":0,"Fuel_Center_Sediment_Ml":0}},{"label":"LEFT AUX TANK SUMP","action":"DRAIN UNTIL CLEAR","values":{"Fuel_LeftMain_Water_Ml":0,"Fuel_LeftMain_Sediment_Ml":0}},{"label":"RIGHT AUX TANK SUMP","action":"DRAIN UNTIL CLEAR","values":{"Fuel_RightMain_Water_Ml":0,"Fuel_RightMain_Sediment_Ml":0}},{"label":"RIGHT MAIN TANK SUMP","action":"DRAIN UNTIL CLEAR","values":{"Fuel_Center2_Water_Ml":0,"Fuel_Center2_Sediment_Ml":0}},{"label":"ENGINE 1 CARBURETOR STRAINER","action":"DRAIN / CLEAN","values":{"Fuel_Strainer1_Water_Ml":0,"Fuel_Strainer1_Sediment_Ml":0}},{"label":"ENGINE 2 CARBURETOR STRAINER","action":"DRAIN / CLEAN","values":{"Fuel_Strainer2_Water_Ml":0,"Fuel_Strainer2_Sediment_Ml":0}},{"label":"PROP ANTI-ICING ALCOHOL","action":"REFILL","values":{"Prop_Alcohol_Pct":100}},{"label":"WINDSHIELD ANTI-ICING ALCOHOL","action":"REFILL","values":{"Windshield_Alcohol_Pct":100}},{"label":"BATTERY ELECTROLYTE","action":"TOP UP","values":{"Battery_Electrolyte_Pct":100}},{"label":"SHIP BATTERY","action":"REPLACE","values":{"Battery_Electrolyte_Pct":100},"clearFaults":{"Sys":32}},{"label":"AIRFRAME FROST / SNOW","action":"DE-ICE / BRUSH OFF","values":{},"transient":"frost"},{"label":"ELECTRICAL WIRING","action":"INSPECT / REPAIR FIRE DAMAGE","values":{},"clearFaults":{"Sys":256},"deadBus":true}]};
 (function(root) {
     "use strict";
     function resolve(metadata,title) {
@@ -21,6 +21,148 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
     var responseEvent="LOVIS_AUTOMATIC_OWNER_20261122_RESPONSE_V1";
     var api={current:null};
     var generatorAuthorizationLifetime=60000;
+    var fuelSelectorRouting=[
+        {event:0,native:[0]},{event:6,native:[4,6]},{event:19,native:[2,19]},
+        {event:20,native:[3,20]},{event:7,native:[5,7]}
+    ];
+    var cockpitControls=[
+        {key:"manifold",name:"L:DC3_manifold_gauge_select",max:3},
+        {key:"autopilot",name:"L:APhydroValve",max:1,classic:true},
+        {key:"autopilotEmergency",name:"L:Duckworks_Switch_AP_Emergency_Position",max:1,classic:true},
+        {key:"pumpSelector",name:"L:HydPumpSelectorHandle",max:1,classic:true},
+        {key:"hydraulicShutoff",name:"L:HydShutOffValve",max:1},
+        {key:"flapValve",name:"L:FlapSelector",max:1,neutral:"L:FlapHandle"},
+        {key:"dgCage",name:"L:SPERRY_dgcage",max:1,classic:true},
+        {key:"compassLock",name:"L:sperrycomplock",max:1,classic:true},
+        {key:"sperryPanel",name:"L:Switch_SPERRYshow",max:1,classic:true},
+        {key:"auxiliaryBatterySwitch",name:"L:SWITCH_Battery",max:1},
+        {key:"adfMode",name:"L:XMLVAR_ADF_Mode",max:3,skip:[3]},
+        {key:"masterIgnition",name:"L:Duckworks_Master_Ignition",max:1,native:"MASTER IGNITION SWITCH"},
+        {key:"fuelGauge",name:"L:DC3_fuelquantgauge",max:3},
+        {key:"forwardPitotHeat",name:"L:DEICE_Pitot_1",max:1,event:"B:DEICE_Pitot_1_Set",
+            native:"PITOT HEAT SWITCH:1"},
+        {key:"propDeice",name:"L:DEICE_Propeller_1",max:1,event:"B:DEICE_Propeller_1_Set",
+            native:"PROP DEICE SWITCH:1"},
+        {key:"aftPitotHeat",name:"L:Lovis_Pitot_Heat_Aft",max:1},
+        {key:"heatSpill",name:"L:Lovis_CabinHeat_Spill",max:1,airframe:"C-47"},
+        {key:"heatEnabled",name:"L:Lovis_CabinHeat_Enabled",max:1,airframe:"C-47"},
+        {key:"heatMix",name:"L:Lovis_CabinHeat_Mix_Pct",max:100,fractional:true,airframe:"C-47"},
+        {key:"oxygenValve1",name:"L:Lovis_Oxy1_Valve",max:1,airframe:"C-47"},
+        {key:"oxygenValve2",name:"L:Lovis_Oxy2_Valve",max:1,airframe:"C-47"},
+        {key:"oxygenMix1",name:"L:Lovis_Oxy1_AutoMix",max:1,airframe:"C-47"},
+        {key:"oxygenMix2",name:"L:Lovis_Oxy2_AutoMix",max:1,airframe:"C-47"},
+        {key:"oxygenEmergency1",name:"L:Lovis_Oxy1_Emergency",max:1,airframe:"C-47"},
+        {key:"oxygenEmergency2",name:"L:Lovis_Oxy2_Emergency",max:1,airframe:"C-47"},
+        {key:"carbLock",name:"L:CarbHeatLock",max:1},
+        {key:"aircraftRestraints",name:"L:SWITCH_security",max:1},
+        {key:"parkingBrake",name:"L:DUCKWORKS_PARKING_BRAKE_SET",max:1,deferred:true},
+        {key:"fireCover",name:"L:Fire_door",max:1},
+        {key:"fireCutoffCover",name:"L:fuel_oil_cutoffs",max:1},
+        {key:"extinguisherSelector",name:"L:ExtinguisherSelector",max:1},
+        {key:"extinguisherPull",name:"L:ExtinguisherPULL",max:1},
+        {key:"emergencyFuelCutoff",name:"L:FuelCut_emerg",max:1},
+        {key:"emergencyOilCutoff",name:"L:OilCut_emerg",max:1},
+        {key:"oilCutoff1",name:"L:Left_engine_oilcut",max:1},
+        {key:"oilCutoff2",name:"L:right_engine_oilcut",max:1},
+        {key:"mainDoor",name:"L:SWITCH_Doormain",max:1},
+        {key:"luggageDoor",name:"L:SWITCH_DoorLuggage",max:1},
+        {key:"cockpitDoor",name:"L:Duckworks_Cabin_Door",max:1},
+        {key:"pilotWindow",name:"L:Duckworks_Pilot_sliding_window",max:100,fractional:true},
+        {key:"copilotWindow",name:"L:Duckworks_CoPilot_sliding_window",max:100,fractional:true},
+        {key:"pilotYokeHidden",name:"L:XMLVAR_YokeHidden1",max:1},
+        {key:"copilotYokeHidden",name:"L:XMLVAR_YokeHidden2",max:1},
+        {key:"pilotQuarterWindow",name:"L:DC3_Pilot_window",max:1},
+        {key:"copilotQuarterWindow",name:"L:DC3_CoPilot_window",max:1},
+        {key:"compassWobble",name:"L:DUCKWORKS_COMP_WOBBLE_OFF",max:1},
+        {key:"seatArm",name:"L:SEAT_arm",max:1},
+        {key:"vorSwap",name:"L:SWITCH_vorswap",max:1},
+        {key:"gearHorn",name:"L:Duckworks_Switch_Landing_Gear_Horn",max:1},
+        {key:"comAuto",name:"L:Duckworks_Switch_COM_AUTOCONTROL",max:2},
+        {key:"comTransmit",name:"L:Duckworks_Switch_COM_1_2_EXT_ROTARY",max:2},
+        {key:"comReceive1",name:"L:Duckworks_Switch_COM_1_Control",max:2},
+        {key:"comReceive2",name:"L:Duckworks_Switch_COM_2_Control",max:2},
+        {key:"pilotWiper",name:"L:DUCKWORKS_WHIPER1_SWITCH_POS",max:1,fractional:true},
+        {key:"copilotWiper",name:"L:DUCKWORKS_WHIPER2_SWITCH_POS",max:1,fractional:true},
+        {key:"beacon",name:"L:LIGHTING_BEACON_1",max:1,event:"B:LIGHTING_BEACON_1_SET"},
+        {key:"landing1",name:"L:LIGHTING_LANDING_1",max:1,event:"B:LIGHTING_LANDING_1_SET"},
+        {key:"landing2",name:"L:LIGHTING_LANDING_2",max:1,event:"B:LIGHTING_LANDING_2_SET"},
+        {key:"nav1",name:"L:LIGHTING_NAV_1",max:1,event:"B:LIGHTING_NAV_1_SET"},
+        {key:"nav2",name:"L:LIGHTING_NAV_2",max:1,event:"B:LIGHTING_NAV_2_SET"},
+        {key:"passing",name:"L:LIGHTING_LOGO_1",max:1,event:"B:LIGHTING_LOGO_1_SET"},
+        {key:"ship",name:"ELECTRICAL MASTER BATTERY:Main_Battery",unit:"bool",max:1,event:"K:BATTERY1_SET"},
+        {key:"avionics",name:"AVIONICS MASTER SWITCH",unit:"bool",max:1,event:"K:AVIONICS_MASTER_SET"},
+        {key:"generator1",name:"GENERAL ENG MASTER ALTERNATOR:1",unit:"bool",max:1,generator:1},
+        {key:"generator2",name:"GENERAL ENG MASTER ALTERNATOR:2",unit:"bool",max:1,generator:2}
+    ];
+    [1,2].forEach(function(engine) {
+        var valve="L:DC3_lever_cowl_flaps"+(engine-1);
+        cockpitControls.push(
+            {key:"cowlValve"+engine,name:valve,max:3},
+            // Native percentages use 16384 units, but cowl events accept at most 16383.
+            {key:"cowlOpening"+engine,name:"RECIP ENG COWL FLAP POSITION:"+engine,unit:"percent",
+                max:100,fractional:true,event:"K:COWLFLAP"+engine+"_SET",scale:16384/100,commandMax:16383,
+                position:valve,mirror:"L:Duckworks_Cowl_Position_"+engine,tolerance:0.00001},
+            {key:"blower"+engine,name:"L:C47_supercharger_eng"+engine,max:1,airframe:"C-47"},
+            {key:"carbHeat"+engine,name:"GENERAL ENG ANTI ICE POSITION:"+engine,unit:"percent",
+                max:100,fractional:true,event:"K:ANTI_ICE_GRADUAL_SET_ENG"+engine,scale:16384/100,
+                position:"L:CarbHeatLock",mirror:"L:DUCKWORKS_CARB_HEAT_HOLD"+engine,
+                mirrorScale:100/16384,tolerance:0.00001},
+            {key:"boostPump"+engine,name:"GENERAL ENG FUEL PUMP SWITCH:"+engine,unit:"bool",max:1,
+                event:"K:ELECT_FUEL_PUMP"+engine+"_SET"},
+            {key:"magneto"+engine,name:"RECIP ENG LEFT MAGNETO:"+engine,contact:"RECIP ENG RIGHT MAGNETO:"+engine,
+                unit:"bool",max:3,event:"K:MAGNETO"+engine+"_SET",
+                position:"L:Duckworks_Switch_Magneto_"+engine,positionValues:[0,2,1,3]},
+            {key:"navAudioPosition"+engine,name:"L:Duckworks_Switch_NAV_"+engine+"Sound",max:2},
+            {key:"navAudio"+engine,name:"NAV SOUND:"+engine,unit:"bool",max:1,
+                eventOn:"K:RADIO_VOR"+engine+"_IDENT_ENABLE",eventOff:"K:RADIO_VOR"+engine+"_IDENT_DISABLE",
+                position:"L:Duckworks_Switch_NAV_"+engine+"Sound",positionValues:[1,0,1]},
+            {key:"comPowerVolume"+engine,name:"COM VOLUME:"+engine,unit:"percent",max:100,fractional:true,
+                event:"K:COM"+engine+"_VOLUME_SET"},
+            {key:"navVolume"+engine,name:"NAV VOLUME:"+engine,unit:"percent",max:100,fractional:true,
+                event:"K:NAV"+engine+"_VOLUME_SET_EX1"}
+        );
+    });
+    [2,3,4,5,6,7].forEach(function(index) {
+        cockpitControls.push({key:"cabinLight"+index,name:"L:LIGHTING_CABIN_"+index,max:index===4?2:1,
+            event:"B:LIGHTING_CABIN_"+index+"_SET"});
+    });
+    [3,5,21,22].forEach(function(index) {
+        cockpitControls.push({key:"lightDimmer"+index,name:"LIGHT POTENTIOMETER:"+index,unit:"percent",
+            max:100,fractional:true,event:"K:LIGHT_POTENTIOMETER_"+index+"_SET",classic:index===3});
+    });
+    [
+        {key:"windshieldDeice",name:"WINDSHIELD DEICE SWITCH",event:"K:WINDSHIELD_DEICE_SET"},
+        {key:"bootValve",name:"STRUCTURAL DEICE SWITCH",event:"K:TOGGLE_STRUCTURAL_DEICE",toggle:true},
+        {key:"tailwheelLock",name:"TAILWHEEL LOCK ON:1",event:"K:TOGGLE_TAILWHEEL_LOCK",toggle:true},
+        {key:"markerSensitivity",name:"MARKER BEACON SENSITIVITY HIGH",event:"K:MARKER_BEACON_SENSITIVITY_HIGH",
+            busy:"MARKER BEACON TEST MUTE"},
+        {key:"attitudeCage",name:"ATTITUDE CAGE",event:"K:ATTITUDE_CAGE_BUTTON",toggle:true},
+        {key:"adfAudio",name:"ADF SOUND:1",eventOn:"K:RADIO_ADF_IDENT_ENABLE",eventOff:"K:RADIO_ADF_IDENT_DISABLE",
+            position:"L:Duckworks_Switch_Audio_ADF_Sound",positionValues:[1,0,1]},
+        {key:"dmeAudio",name:"DME SOUND:1",eventOn:"K:RADIO_DME1_IDENT_ENABLE",eventOff:"K:RADIO_DME1_IDENT_DISABLE",
+            position:"L:Duckworks_Switch_Audio_DME_Sound",positionValues:[1,0,1]},
+        {key:"markerAudio",name:"MARKER SOUND",event:"K:MARKER_SOUND_SET",
+            position:"L:Duckworks_Switch_Audio_MARKER_Sound",positionValues:[1,0,1]}
+    ].forEach(function(control) {
+        control.unit="bool";control.max=1;cockpitControls.push(control);
+    });
+    ["ADF","DME","MARKER"].forEach(function(type) {
+        cockpitControls.push({key:type.toLowerCase()+"AudioPosition",name:"L:Duckworks_Switch_Audio_"+type+"_Sound",max:2});
+    });
+    cockpitControls.push({key:"compassLight",name:"LIGHT POTENTIOMETER:6",unit:"percent",max:100,
+        fractional:true,event:"K:LIGHT_POTENTIOMETER_6_SET"},
+        {key:"adfPowerVolume",name:"ADF VOLUME:1",unit:"percent",max:100,fractional:true,event:"K:ADF_VOLUME_SET"},
+        {key:"transponderMode",name:"TRANSPONDER STATE:1",unit:"enum",max:5,
+            event:"A:TRANSPONDER STATE:1",skip:[2,5]});
+    function cockpitValue(read,control) {
+        var value=read(control.name,control.unit||"number");
+        if(control.contact) {
+            var other=read(control.contact,"bool");
+            if((value!==0&&value!==1)||(other!==0&&other!==1))error("invalid_cockpit_magneto_state");
+            value=value*2+other;
+        }
+        return value;
+    }
     var electricalComponentCategories={
         "ELECTRICAL BUS VOLTAGE":"bus",
         "ELECTRICAL MASTER BATTERY":"battery",
@@ -91,7 +233,13 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
         this.starting=false;this.restart=false;this.owner=null;this.scheduler=null;
         this.mode="open";this.initial=null;this.lastReceipt=null;this.controlTimer=0;
         this.controlReady=false;this.fuelRestorePending=null;this.fuelRestoreWait=0;this.failure="";
+        this.fuelJournalAction=null;this.fuelRecoveryPending=false;this.fuelRecoveryPositions=null;
+        this.coldLoad=null;this.cockpitInitial=null;this.cockpitPrepared=false;
+        this.cockpitPending=null;this.cockpitWait=0;
+        this.deferredParkingBrake=null;
+        this.deferredChocks=null;
         this.makeOwner();
+        this.publishRestoreDiagnostics();
     }
     Driver.prototype.read=function(name,unit) {
         if(name==="E:SIMULATION TIME")return this.time;
@@ -105,6 +253,221 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
     Driver.prototype.get=function(name,unit){return this.owner.get(name,unit);};
     Driver.prototype.set=function(name,unit,value){return this.owner.set(name,unit,value);};
     Driver.prototype.log=function(key,value){return this.owner.log(key,value);};
+    Driver.prototype.parkedForControlRestore=function(read) {
+        return read("MOTION SIMULATION","bool")===1&&read("SIM ON GROUND","bool")===1&&
+            read("BRAKE PARKING INDICATOR","bool")===1&&Math.abs(read("GROUND VELOCITY","mph"))<=1&&
+            [1,2].every(function(engine) {
+                return read("GENERAL ENG RPM:"+engine,"rpm")===0&&
+                    read("GENERAL ENG COMBUSTION:"+engine,"bool")===0&&
+                    read("GENERAL ENG STARTER:"+engine,"bool")===0&&
+                    read("GENERAL ENG STARTER ACTIVE:"+engine,"bool")===0;
+            });
+    };
+    Driver.prototype.captureColdLoad=function() {
+        if(this.coldLoad!==null||this.read("MOTION SIMULATION","bool")!==1)return;
+        this.coldLoad=this.parkedForControlRestore(this.read.bind(this));
+        if(this.coldLoad) {
+            this.cockpitInitial={};
+            cockpitControls.forEach(function(control) {
+                this.cockpitInitial[control.key]=cockpitValue(this.read.bind(this),control);
+                if(control.native)this.cockpitInitial[control.key+"Native"]=this.read(control.native,"bool");
+                if(control.position)this.cockpitInitial[control.key+"Position"]=this.read(control.position,"number");
+                if(control.mirror)this.cockpitInitial[control.key+"Mirror"]=this.read(control.mirror,"number");
+                if(control.neutral)this.cockpitInitial[control.key+"Neutral"]=this.read(control.neutral,"number");
+            },this);
+            this.cockpitInitial.shipPosition=this.read("L:DUCKWORKS_SWITCH_BAT_Position","number");
+            for(var engine=1;engine<=2;++engine) {
+                this.cockpitInitial["generatorPosition"+engine]=
+                    this.read("L:DUCKWORKS_SWITCH_DC_GEN"+engine+"_Position","number");
+                this.cockpitInitial["fuelSelectorNative"+engine]=this.read("FUEL TANK SELECTOR:"+engine,"number");
+            }
+        }
+        this.publishRestoreDiagnostics();
+    };
+    Driver.prototype.publishRestoreDiagnostics=function() {
+        var saved=this.archiveFuelSelectors;
+        [
+            ["L:Lovis_Cockpit_Restore_Admission",this.coldLoad===null?0:this.coldLoad?1:2],
+            ["L:Lovis_Cockpit_Restore_Complete",this.controlReady?1:0],
+            ["L:Lovis_Fuel_Restore_Saved_Left",saved?saved.left:-1],
+            ["L:Lovis_Fuel_Restore_Saved_Right",saved?saved.right:-1]
+        ].forEach(function(item) {
+            try {
+                var receipt=root.SimVar.SetSimVarValue(item[0],"number",item[1]);
+                if(receipt&&typeof receipt.then==="function")
+                    receipt.then(function(){},function(error){console.error("LoVis could not publish restore diagnostics",error);});
+            } catch(error) {console.error("LoVis could not publish restore diagnostics",error);}
+        });
+    };
+    Driver.prototype.cockpitKey=function() {
+        return "LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(this.owner.title);
+    };
+    Driver.prototype.fuelSelectorKey=function() {
+        return "LOVIS_FUEL_SELECTORS_V1_"+encodeURIComponent(this.owner.title);
+    };
+    Driver.prototype.readFuelSelectors=function() {
+        var values=this.archiveFuelSelectors;
+        if(!values) {
+            var saved=this.gauge.readStore(this.fuelSelectorKey());
+            if(saved===null||saved===undefined||saved==="")return null;
+            try {values=JSON.parse(saved);}
+            catch(parseError) {
+                if(parseError instanceof SyntaxError)error("invalid_saved_fuel_selectors");
+                throw parseError;
+            }
+        }
+        if(!values||values.version!==1||!["left","right"].every(function(side) {
+            return Number.isInteger(values[side])&&values[side]>=0&&values[side]<fuelSelectorRouting.length;
+        }))error("invalid_saved_fuel_selectors");
+        return values;
+    };
+    Driver.prototype.saveFuelSelectors=function() {
+        var positions=[];
+        for(var engine=1;engine<=2;++engine) {
+            var nativeSelector=this.read("FUEL TANK SELECTOR:"+engine,"number");
+            var position=fuelSelectorRouting.findIndex(function(route) {
+                return route.native.indexOf(nativeSelector)!==-1;
+            });
+            if(position<0)error("unsupported_native_fuel_selector:FUEL TANK SELECTOR:"+engine);
+            var local=this.read("L:"+(engine===1?"LeftFuelSelector":"RightFuelSelector"),"number");
+            if(local!==position) {
+                console.warn("LoVis skipped saving fuel selectors because cockpit and native routing differ");
+                return;
+            }
+            positions.push(position);
+        }
+        var value=JSON.stringify({version:1,left:positions[0],right:positions[1]});
+        var key=this.fuelSelectorKey();
+        this.gauge.writeStore(key,value);
+        if(this.gauge.readStore(key)!==value)error("fuel_selector_save_not_confirmed");
+        return positions;
+    };
+    Driver.prototype.restoreCockpitValves=function(owner) {
+        var saved=this.gauge.readStore(this.cockpitKey());
+        if(saved===null||saved===undefined||saved==="")return;
+        var values=JSON.parse(saved);
+        if(!values||values.version!==1)error("invalid_cockpit_valve_preferences");
+        var pending=[];
+        cockpitControls.forEach(function(control) {
+            if(control.classic&&this.gauge.aircraftVariant!=="classic")return;
+            if(control.airframe&&control.airframe!==this.gauge.airframe)return;
+            if(!Object.prototype.hasOwnProperty.call(values,control.key))return;
+            if(typeof values[control.key]!=="number"||!Number.isFinite(values[control.key])||
+                (!control.fractional&&!Number.isInteger(values[control.key]))||
+                values[control.key]<0||values[control.key]>control.max||
+                control.skip&&control.skip.indexOf(values[control.key])!==-1)
+                error("invalid_cockpit_valve_preferences");
+            if(control.deferred) {
+                this.deferredParkingBrake=values[control.key];
+                return;
+            }
+            if(control.key==="extinguisherPull"&&values[control.key]===1&&
+                (owner.get("L:Lovis_CO2_Bottle_Used","bool")!==1||owner.get("L:Fire_door","bool")!==1)) {
+                console.warn("LoVis returned the saved extinguisher handle to rest without replaying discharge");
+                values[control.key]=0;
+            }
+            var actual=cockpitValue(owner.get.bind(owner),control);
+            if(control.skip&&control.skip.indexOf(actual)!==-1||control.busy&&owner.get(control.busy,"bool")) {
+                console.warn("LoVis skipped cockpit restore while a test control is active: "+control.name);return;
+            }
+            if(actual!==this.cockpitInitial[control.key]) {
+                console.warn("LoVis skipped cockpit restore after pilot or scenario change: "+control.name);
+                return;
+            }
+            if(control.key==="aircraftRestraints"&&actual===1&&values[control.key]===0) {
+                this.deferredChocks=0;
+                return;
+            }
+            if(actual!==values[control.key]||control.mirror) {
+                if(control.position&&owner.get(control.position,"number")!==this.cockpitInitial[control.key+"Position"]&&
+                    !owner.outputs.some(function(output) {
+                        return output.name===control.position&&Object.prototype.hasOwnProperty.call(output,"previous");
+                    })) {
+                    console.warn("LoVis skipped cockpit restore after selector change: "+control.position);return;
+                }
+                if(control.key==="ship"&&owner.get("L:DUCKWORKS_SWITCH_BATCART_Position","number")!==1) {
+                    console.warn("LoVis skipped SHIP switch restore because CART is selected");
+                    return;
+                }
+                if(control.key==="ship"&&
+                    owner.get("L:DUCKWORKS_SWITCH_BAT_Position","number")!==this.cockpitInitial.shipPosition) {
+                    console.warn("LoVis skipped SHIP switch restore after pilot or scenario change");
+                    return;
+                }
+                var positionName=control.generator&&"L:DUCKWORKS_SWITCH_DC_GEN"+control.generator+"_Position";
+                var position=control.generator&&this.cockpitInitial["generatorPosition"+control.generator];
+                if(control.generator&&(position!==0&&position!==1||
+                    owner.get(positionName,"number")!==position)) {
+                    console.warn("LoVis skipped generator switch restore after pilot or scenario change");
+                    return;
+                }
+                if(control.native&&owner.get(control.native,"bool")!==this.cockpitInitial[control.key+"Native"]) {
+                    console.warn("LoVis skipped cockpit restore after native switch change: "+control.native);
+                    return;
+                }
+                if(control.neutral) {
+                    var neutral=owner.get(control.neutral,"number");
+                    if(neutral!==this.cockpitInitial[control.key+"Neutral"]) {
+                        console.warn("LoVis skipped valve restore after movement-handle change: "+control.neutral);return;
+                    }
+                    owner.set(control.neutral,"number",1);
+                    owner.outputs[owner.outputs.length-1].previous=neutral;
+                }
+                var command=Math.round(values[control.key]*(control.scale||1));
+                if(control.commandMax!==undefined)command=Math.min(control.commandMax,command);
+                if(control.unit==="percent"&&!control.scale&&values[control.key]>0)command=Math.max(1,command);
+                if(control.mirror) {
+                    var mirror=owner.get(control.mirror,"number");
+                    if(mirror!==this.cockpitInitial[control.key+"Mirror"]) {
+                        console.warn("LoVis skipped cowl restore after target change: "+control.mirror);return;
+                    }
+                    owner.set(control.mirror,"number",command*(control.mirrorScale||1));
+                    owner.outputs[owner.outputs.length-1].previous=mirror;
+                    if(actual===values[control.key])return;
+                }
+                var event=control.generator?(values[control.key]?"K:ALTERNATOR_ON":"K:ALTERNATOR_OFF"):
+                    control.eventOn?(values[control.key]?control.eventOn:control.eventOff):control.event;
+                owner.set(event||control.name,"number",control.generator||(
+                    event?(control.toggle||control.eventOn?1:command):values[control.key]));
+                owner.outputs[owner.outputs.length-1].previous=actual;
+                if(control.position)
+                    owner.outputs[owner.outputs.length-1].switchPrevious=owner.get(control.position,"number");
+                if(control.key==="ship")
+                    owner.outputs[owner.outputs.length-1].switchPrevious=this.cockpitInitial.shipPosition;
+                if(control.generator)owner.outputs[owner.outputs.length-1].switchPrevious=position;
+                if(control.native)owner.outputs[owner.outputs.length-1].nativePrevious=
+                    this.cockpitInitial[control.key+"Native"];
+                if(event||control.native)pending.push({name:control.name,unit:control.unit||"number",
+                    contact:control.contact,value:event&&!control.toggle&&!control.eventOn?
+                        command/(control.scale||1):values[control.key],tolerance:control.tolerance});
+                if(control.contact)pending.push({name:control.position,unit:"number",
+                    value:control.positionValues.indexOf(values[control.key])});
+                if(control.key==="ship")pending.push({name:"L:DUCKWORKS_SWITCH_BAT_Position",
+                    unit:"number",value:values[control.key]?0:1});
+                if(control.generator)pending.push({name:positionName,unit:"number",value:values[control.key]?0:1});
+                if(control.native)pending.push({name:control.native,unit:"bool",value:values[control.key]});
+            }
+        },this);
+        if(pending.length)this.cockpitPending=pending;
+    };
+    Driver.prototype.saveCockpitValves=function() {
+        for(var engine=1;engine<=2;++engine)
+            if(this.read("L:DUCKWORKS_SWITCH_DC_GEN"+engine+"_Position","number")===2)return;
+        var values={version:1};
+        cockpitControls.forEach(function(control) {
+            if(control.classic&&this.gauge.aircraftVariant!=="classic")return;
+            if(control.airframe&&control.airframe!==this.gauge.airframe)return;
+            var value=cockpitValue(this.read.bind(this),control);
+            if(control.skip&&control.skip.indexOf(value)!==-1||control.busy&&this.read(control.busy,"bool"))return;
+            if(!Number.isFinite(value)||(!control.fractional&&!Number.isInteger(value))||
+                value<0||value>control.max)
+                error("invalid_cockpit_valve_state:"+control.key);
+            values[control.key]=value;
+        },this);
+        var value=JSON.stringify(values),key=this.cockpitKey();
+        this.gauge.writeStore(key,value);
+        if(this.gauge.readStore(key)!==value)error("cockpit_valve_save_not_confirmed");
+    };
     function generatorPreparation(driver,generator,testId) {
         if(api.current!==driver||driver.owner.phase!=="ready"||
             driver.gauge.aircraftVariant!=="classic"||(generator!==1&&generator!==2))
@@ -171,6 +534,8 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
     };
     Driver.prototype.makeOwner=function() {
         this.cancelGeneratorIsolationTest();
+        this.archiveFuelSelectors=null;
+        this.parkedLast=null;this.parkedMode=null;
         var self=this;
         this.firstFailure="";
         this.owner=new root.LovisAutomaticOwner20261122.Owner({
@@ -181,8 +546,23 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             report:function(reason){self.report(reason);},
             open:async function(options) {
                 await self.rpc("hello",{});
-                return self.rpc(options.mode==="create"?"create":"open",
+                var receipt=await self.rpc(options.mode==="create"?"create":"open",
                     options.mode==="create"?{confirmCreate:true,state:options.initial}:{});
+                if(self.meta.parkedLeakEnabled)await self.rpc("parked_check",{});
+                if(self.meta.fuelSelectorRestoreEnabled!==false) {
+                    if(options.mode!=="create") {
+                        self.owner.validate(receipt.state);
+                        self.archiveFuelSelectors={version:1,
+                            left:receipt.state.controls[self.meta.controls.indexOf("L:LeftFuelSelector")],
+                            right:receipt.state.controls[self.meta.controls.indexOf("L:RightFuelSelector")]};
+                        self.readFuelSelectors();
+                        self.publishRestoreDiagnostics();
+                    }
+                    var fuel=await self.rpc("fuel_restore_check",{});
+                    self.fuelRecoveryPending=fuel.status==="fuel_restore_recovery_pending";
+                    receipt.legacyFuelAcknowledged=true;
+                }
+                return receipt;
             },
             project:async function(){await self.rpc("project",{});},
             beginFrame:async function() {
@@ -193,8 +573,25 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             },
             readCheckpoint:async function(){return self.rpc("checkpoint_read",{});},
             clearRequested:function(){return self.clear;},
+            parked:async function(state,sequence,force){return self.parkedLeak(state,sequence,force);},
             xml:function(owner,dt){self.scheduler.tick(owner,dt);},
             controls:function(owner,dt){return self.controls(owner,dt);},
+            fuelJournal:async function(){
+                if(self.fuelJournalAction==="prepare") {
+                    await self.rpc("fuel_restore_prepare",{items:self.fuelRestorePending.map(function(item) {
+                        return {engine:item.engine,position:item.position,previous:item.nativePrevious};
+                    })});
+                    self.fuelJournalAction=null;self.fuelRestorePhase="prepared";
+                } else if(self.fuelJournalAction==="complete") {
+                    await self.rpc("fuel_restore_complete",{});
+                    self.fuelJournalAction=null;self.fuelRestorePending=null;
+                    self.controlReady=true;self.gauge.cockpitRestored=true;
+                } else if(self.fuelJournalAction==="rearm") {
+                    await self.rpc("fuel_restore_rearm",{left:self.fuelRecoveryPositions[0],
+                        right:self.fuelRecoveryPositions[1]});
+                    self.fuelJournalAction=null;self.fuelRecoveryPending=false;self.fuelRecoveryPositions=null;
+                }
+            },
             publish:async function(outputs,title,incarnation,proof){
                 if(proof&&proof.action==="recover")await self.rpc("generator_recovery_publish",{sequence:self.owner.sequence+1,
                     outputs:outputs,savedRevision:proof.revision,savedChecksum:proof.checksum,confirmedAt:proof.confirmedAt});
@@ -215,6 +612,72 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             },
             close:async function(){await self.rpc("close",{});}
         },this.programs.metadata);
+        this.publishRestoreDiagnostics();
+    };
+    Driver.prototype.parkedLeak=async function(state,sequence,force) {
+        if(!this.meta.parkedLeakEnabled||!this.controlReady||!this.gauge.gustLocks||this.clear)return null;
+        if(this.read("MOTION SIMULATION","bool")!==1)return null;
+        if(this.gauge.gustLocksFailed)error("parked_safety_state_unavailable");
+        var read=this.read.bind(this),now=Date.now();
+        if(!Number.isSafeInteger(now)||now<0||(this.parkedLast!==null&&now<this.parkedLast))
+            error("invalid_parked_owner_clock");
+        var parked=this.parkedForControlRestore(read);
+        var savedPans=state.values[this.meta.fields.indexOf("L:Lovis_Parked_Pans_Installed")];
+        var currentPans=this.gauge.gustLocks.Oil_Pans.installed;
+        if(!force&&this.parkedLast!==null&&now-this.parkedLast<3000&&parked===this.parkedMode&&
+            savedPans===currentPans)return null;
+        var tanks=["CENTER","LEFT MAIN","RIGHT MAIN","CENTER2"];
+        var before=tanks.map(function(name){return read("FUEL TANK "+name+" QUANTITY","gallons");});
+        var values=state.values.slice(),fields=this.meta.fields;
+        function set(name,value) {
+            var index=fields.indexOf("L:Lovis_Parked_"+name);
+            if(index<0)error("missing_parked_owner_field");
+            values[index]=value;
+        }
+        var selectors=[read("L:LeftFuelSelector","number"),read("L:RightFuelSelector","number")],after=before.slice();
+        if(parked) {
+            var cloud=read("AMBIENT IN CLOUD","bool"),precip=read("AMBIENT PRECIP STATE","mask");
+            var visibility=read("AMBIENT VISIBILITY","meters");
+            var humidity=cloud||(precip&(4|8))?100:
+                visibility<=0?60:visibility<1000?100:visibility<5000?90:visibility<10000?75:60;
+            var effects=read("L:Lovis_FailureEffects_Disabled","bool")===0&&
+                read("L:Lovis_FailureEffects_Freeze","bool")===0&&
+                read("L:Lovis_FaultEffects_Engines_Enabled","bool")===1;
+            var plan=root.LovisParkedLeak.planOwner(fields,values,now,{
+                pansInstalled:this.gauge.gustLocks.Oil_Pans.installed===1,
+                allowFuelReconcile:this.parkedLast===null,
+                selectors:selectors,tanks:before,
+                capacities:tanks.map(function(name){return read("FUEL TANK "+name+" CAPACITY","gallons");}),
+                temperature:read("AMBIENT TEMPERATURE","Celsius"),humidity:humidity,
+                // Parked nacelle fault flow is an explicit simulator approximation of the existing 12-GPH fault.
+                nacelleRates:[1,2].map(function(engine) {
+                    return effects&&(values[fields.indexOf("L:Lovis_Fault_Eng"+engine)]&2048)?12:0;
+                })
+            });
+            values=plan.values;after=plan.fuelAfter;
+        } else {
+            if(this.parkedMode===false) {this.parkedLast=now;return null;}
+            set("Initialized",2);set("Accounted_Ms",now);
+            set("Shutdown1_Ms",now);set("Shutdown2_Ms",now);
+            if(read("SIM ON GROUND","bool")!==1||Math.abs(read("GROUND VELOCITY","knots"))>0.1)
+                for(var engine=1;engine<=2;engine++) {
+                    set("Ground"+engine+"_Oil_Gal",0);set("Ground"+engine+"_Nacelle_Fuel_Gal",0);
+                    set("Ground"+engine+"_Selector_Fuel_Gal",0);
+                }
+        }
+        var receipt=await this.rpc("parked_commit",{sequence:sequence+1,
+            state:{values:values,controls:state.controls.slice(),log:state.log.slice()},
+            fuelBefore:before,fuelAfter:after,parked:parked,selectors:selectors});
+        if(receipt.status==="parked_conditions_changed") {
+            // Native admission rejected this plan before any journal or fuel write.
+            if(parked&&!force&&!this.parkedForControlRestore(read)) {
+                console.warn("LoVis skipped parked accounting after departure from stopped conditions");
+                return null;
+            }
+            error("parked_conditions_changed");
+        }
+        this.parkedLast=now;this.parkedMode=parked;
+        return receipt;
     };
     Driver.prototype.report=function(reason) {
         this.failure=reason;
@@ -231,7 +694,13 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             invalid_fuel_selector_restore:12,fuel_selector_restore_preflight_failed:13,
             projection_unknown:14,unsupported_output_no_projection:15,
             fuel_selector_restore_previous_unknown:16,battery_restore_failed:17,
-            battery_service_preflight_failed:18,invalid_native_battery_charge:19};
+            battery_service_preflight_failed:18,invalid_native_battery_charge:19,
+            invalid_saved_fuel_selectors:20,fuel_selector_save_not_confirmed:21,
+            fuel_selector_restore_journal_unavailable:22,fuel_selector_journal_storage_failed:23,
+            invalid_cockpit_control_restore:24,parked_transaction_review_required:25,
+            parked_fuel_baseline_changed:26,parked_checkpoint_unknown:27,parked_journal_unknown:28,
+            invalid_parked_owner_clock:29,parked_conditions_changed:30,
+            parked_fuel_reconciliation_would_increase:31};
         var code=Object.prototype.hasOwnProperty.call(codes,this.firstFailure)?codes[this.firstFailure]:
             this.firstFailure.indexOf("invalid_legacy_fuel_selector:")===0?11:99;
         try {
@@ -239,9 +708,97 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             if(diagnostic&&typeof diagnostic.then==="function")
                 diagnostic.then(function(){},function(error){console.error("LoVis could not publish stop diagnostic",error);});
         } catch(error) {console.error("LoVis could not publish stop diagnostic",error);}
+        for(var part=0;part<16;part++) {
+            var packed=0;
+            for(var character=0;character<4;character++) {
+                var index=part*4+character;
+                var value=index<this.firstFailure.length?this.firstFailure.charCodeAt(index):0;
+                packed=packed*256+(value<=255?value:63);
+            }
+            try {
+                var detail=root.SimVar.SetSimVarValue("L:Lovis_Persistence_Stop_Detail_"+(part+1),"number",packed);
+                if(detail&&typeof detail.then==="function")
+                    detail.then(function(){},function(error){console.error("LoVis could not publish stop detail",error);});
+            } catch(error) {console.error("LoVis could not publish stop detail",error);}
+        }
     };
     Driver.prototype.controls=function(owner,dt) {
-        if(this.controlReady)return true;
+        owner.set("L:Lovis_Cockpit_Restore_Complete","number",this.controlReady?1:0);
+        // The legacy default selector write is not a pilot change.
+        if(!this.controlReady&&this.coldLoad&&this.cockpitInitial&&owner.outputs.some(function(output) {
+            return output.name==="L:funcinit"&&output.value===1;
+        })) {
+            var selector=owner.outputs.findIndex(function(output) {
+                return output.name==="L:ExtinguisherSelector";
+            });
+            if(selector>=0) {
+                if(this.read("L:ExtinguisherSelector","number")===this.cockpitInitial.extinguisherSelector)
+                    this.cockpitInitial.extinguisherSelector=owner.outputs[selector].value;
+                else {
+                    owner.outputs.splice(selector,1);
+                    console.warn("LoVis preserved a fire selector change during cockpit initialization");
+                }
+            }
+        }
+        if(this.controlReady) {
+            if(this.deferredParkingBrake!==null) {
+                var target=this.deferredParkingBrake;
+                var actual=owner.get("L:DUCKWORKS_PARKING_BRAKE_SET","number");
+                if(!this.parkedForControlRestore(owner.get.bind(owner))||
+                    actual!==this.cockpitInitial.parkingBrake) {
+                    this.deferredParkingBrake=null;
+                    console.warn("LoVis skipped parking brake restore after conditions or knob changed");
+                } else if(actual===target||target!==0||!this.meta.parkedLeakEnabled||this.parkedLast!==null) {
+                    this.deferredParkingBrake=null;
+                    if(actual!==target) {
+                        owner.set("L:DUCKWORKS_PARKING_BRAKE_SET","number",target);
+                        owner.outputs[owner.outputs.length-1].previous=actual;
+                    }
+                }
+            }
+            if(this.deferredChocks!==null) {
+                var restraints=owner.get("L:SWITCH_security","number");
+                if(!this.parkedForControlRestore(owner.get.bind(owner))||
+                    restraints!==this.cockpitInitial.aircraftRestraints) {
+                    this.deferredChocks=null;
+                    console.warn("LoVis skipped chock restore after conditions or switch changed");
+                } else if(this.deferredParkingBrake===null&&
+                    (!this.meta.parkedLeakEnabled||this.parkedLast!==null)) {
+                    this.deferredChocks=null;
+                    owner.set("L:SWITCH_security","number",0);
+                    owner.outputs[owner.outputs.length-1].previous=restraints;
+                }
+            }
+            return true;
+        }
+        this.captureColdLoad();
+        if(this.coldLoad===null)return false;
+        if(this.coldLoad!==true) {
+            console.warn("LoVis skipped cockpit restore: aircraft was not safely parked at load");
+            this.controlReady=true;this.gauge.cockpitRestored=true;return false;
+        }
+        if(this.cockpitPending) {
+            if(!this.parkedForControlRestore(owner.get.bind(owner))) {
+                var read=owner.get.bind(owner);
+                var guard=["MOTION SIMULATION","SIM ON GROUND","BRAKE PARKING INDICATOR",
+                    "GENERAL ENG RPM:1","GENERAL ENG RPM:2",
+                    "GENERAL ENG COMBUSTION:1","GENERAL ENG COMBUSTION:2",
+                    "GENERAL ENG STARTER:1","GENERAL ENG STARTER:2",
+                    "GENERAL ENG STARTER ACTIVE:1","GENERAL ENG STARTER ACTIVE:2"].map(function(name) {
+                    return read(name,name.indexOf("RPM:")!==-1?"rpm":"bool");
+                });
+                guard.splice(3,0,Math.round(read("GROUND VELOCITY","mph")*100)/100);
+                error("cockpit_restore_interrupted:"+guard.join(","));
+            }
+            if(this.cockpitPending.every(function(control) {
+                return Math.abs(cockpitValue(owner.get.bind(owner),control)-control.value)<=(control.tolerance||0);
+            }))this.cockpitPending=null;
+            else {
+                this.cockpitWait+=dt;
+                if(this.cockpitWait>3)error("cockpit_restore_unconfirmed");
+                return false;
+            }
+        }
         if(this.fuelRestorePending) {
             if(!owner.get("SIM ON GROUND","bool")||!owner.get("BRAKE PARKING INDICATOR","bool")||
                 Math.abs(owner.get("GROUND VELOCITY","mph"))>1||
@@ -253,43 +810,26 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             this.fuelRestorePending.forEach(function(item) {
                 var expected=this.fuelRestorePhase==="prepared"?item.previous:item.position;
                 if(owner.get(item.local,"number")!==expected)error("fuel_selector_restore_interrupted");
+                if(this.fuelRestorePhase==="prepared"&&
+                    owner.get(item.selector,"number")!==item.nativePrevious)
+                    error("fuel_selector_restore_interrupted");
             },this);
             var confirmed=this.fuelRestorePending.every(function(item) {
                 return item.native.indexOf(owner.get(item.selector,"number"))!==-1;
             });
             if(this.fuelRestorePhase==="prepared") {
-                if(owner.state.log.indexOf(this.fuelRestoreMarker)===-1)
-                    error("fuel_selector_restore_journal_unavailable");
-                var remaining=this.fuelRestorePending.filter(function(item) {
-                    return item.native.indexOf(owner.get(item.selector,"number"))===-1;
-                });
-                if(!remaining.length) {
-                    this.fuelRestorePending.forEach(function(item) {
-                        owner.set(item.local,"number",item.position);
-                    });
-                    var completed=this.gauge.eventLog.indexOf(this.fuelRestoreMarker);
-                    if(completed<0)error("fuel_selector_restore_journal_unavailable");
-                    this.gauge.eventLog.splice(completed,1);
-                    owner.set("L:Lovis_Log_Count","number",this.gauge.eventLog.length);
-                    this.fuelRestorePending=null;this.controlReady=true;this.gauge.cockpitRestored=true;
-                    return false;
-                }
                 this.fuelRestorePending.forEach(function(item) {
                     owner.set(item.local,"number",item.position);
                 });
-                this.fuelRestorePending=remaining;
-                remaining.forEach(function(item) {
+                this.fuelRestorePending.forEach(function(item) {
                     owner.set(item.event,"number",item.eventValue);
+                    owner.outputs[owner.outputs.length-1].previous=item.nativePrevious;
                 });
                 this.fuelRestorePhase="dispatched";
                 return false;
             }
             if(confirmed) {
-                var marker=this.gauge.eventLog.indexOf(this.fuelRestoreMarker);
-                if(marker<0)error("fuel_selector_restore_journal_unavailable");
-                this.gauge.eventLog.splice(marker,1);
-                owner.set("L:Lovis_Log_Count","number",this.gauge.eventLog.length);
-                this.fuelRestorePending=null;this.controlReady=true;this.gauge.cockpitRestored=true;
+                this.fuelJournalAction="complete";
             } else {
                 this.fuelRestoreWait+=dt;
                 if(this.fuelRestoreWait>3)error("fuel_selector_restore_unconfirmed");
@@ -302,21 +842,30 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
         if(owner.get("SIM ON GROUND","bool")&&owner.get("L:funcinit","bool")) {
             this.controlTimer+=dt;
             if(this.controlTimer>=1.5) {
+                if(!this.parkedForControlRestore(owner.get.bind(owner))) {
+                    console.warn("LoVis skipped cockpit restore because parked conditions changed");
+                    this.controlReady=true;this.gauge.cockpitRestored=true;return false;
+                }
+                if(!this.cockpitPrepared) {
+                    this.cockpitPrepared=true;this.restoreCockpitValves(owner);
+                    if(this.cockpitPending)return false;
+                }
                 var safeFuelRestore=owner.get("BRAKE PARKING INDICATOR","bool")&&
                     Math.abs(owner.get("GROUND VELOCITY","mph"))<=1&&
                     owner.get("GENERAL ENG RPM:1","rpm")===0&&owner.get("GENERAL ENG RPM:2","rpm")===0&&
                     !owner.get("GENERAL ENG STARTER:1","bool")&&!owner.get("GENERAL ENG STARTER:2","bool")&&
                     !owner.get("GENERAL ENG STARTER ACTIVE:1","bool")&&!owner.get("GENERAL ENG STARTER ACTIVE:2","bool");
-                var pending=[],routing=[
-                    {event:0,native:[0]},{event:6,native:[4,6]},{event:19,native:[2,19]},
-                    {event:20,native:[3,20]},{event:7,native:[5,7]}
-                ];
+                var pending=[],routing=fuelSelectorRouting;
+                var fuelSaved=this.meta.fuelSelectorRestoreEnabled===false||this.fuelRecoveryPending?
+                    null:this.readFuelSelectors();
                 this.gauge.lvarControls.forEach(function(control) {
-                    var saved=this.gauge.readStore(control.key);
+                    if(control.name!=="L:LeftFuelSelector"&&control.name!=="L:RightFuelSelector")return;
+                    var engine=control.name==="L:LeftFuelSelector"?1:2;
+                    var saved=this.meta.fuelSelectorRestoreEnabled===false?this.gauge.readStore(control.key):
+                        fuelSaved&&fuelSaved[engine===1?"left":"right"];
                     if(saved!==null&&saved!==undefined&&saved!=="") {
                         var value=parseFloat(saved);
                         if(!Number.isFinite(value))error("invalid_legacy_control:"+control.key);
-                        var engine=control.name==="L:LeftFuelSelector"?1:control.name==="L:RightFuelSelector"?2:0;
                         if(engine) {
                             if(!safeFuelRestore) {
                                 console.error("LoVis skipped unsafe saved fuel selector restoration: "+control.key);
@@ -338,9 +887,22 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                                 return;
                             }
                             var selector="FUEL TANK SELECTOR:"+engine,route=routing[value];
-                            if(route.native.indexOf(owner.get(selector,"number"))===-1) {
-                                pending.push({local:control.name,position:value,selector:selector,native:route.native,
-                                    previous:owner.get(control.name,"number"),
+                            var nativeBefore=owner.get(selector,"number");
+                            if(nativeBefore!==this.cockpitInitial["fuelSelectorNative"+engine]) {
+                                console.warn("LoVis skipped fuel selector restore after pilot or scenario change: "+selector);
+                                return;
+                            }
+                            var actualPosition=routing.findIndex(function(entry) {
+                                return entry.native.indexOf(nativeBefore)!==-1;
+                            });
+                            if(actualPosition<0)error("unsupported_native_fuel_selector:"+selector);
+                            if(owner.get(control.name,"number")!==actualPosition) {
+                                console.warn("LoVis skipped fuel selector restore because cockpit and native routing differ: "+selector);
+                                return;
+                            }
+                            if(route.native.indexOf(nativeBefore)===-1) {
+                                pending.push({engine:engine,local:control.name,position:value,selector:selector,native:route.native,
+                                    previous:owner.get(control.name,"number"),nativePrevious:nativeBefore,
                                     event:engine===1?"K:FUEL_SELECTOR_SET":"K:FUEL_SELECTOR_2_SET",eventValue:route.event});
                             } else owner.set(control.name,"number",value);
                             return;
@@ -349,11 +911,8 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                     }
                 },this);
                 if(pending.length) {
-                    if(this.gauge.eventLog.length>=250)error("fuel_selector_restore_journal_full");
-                    this.fuelRestoreMarker="LOVIS_FUEL_RESTORE:"+this.token+":ACTIVE";
-                    this.gauge.eventLog.push(this.fuelRestoreMarker);
-                    owner.set("L:Lovis_Log_Count","number",this.gauge.eventLog.length);
-                    this.fuelRestorePending=pending;this.fuelRestorePhase="prepared";
+                    this.fuelRestorePending=pending;this.fuelRestorePhase="preparing";
+                    this.fuelJournalAction="prepare";
                     this.fuelRestoreWait=0;return false;
                 }
                 this.controlReady=true;this.gauge.cockpitRestored=true;return false;
@@ -528,16 +1087,35 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             generator_execute_answer:"generator_execute_answered",
             generator_clock_probe:"generator_clock_ready",
             checkpoint_read:"checkpoint_read",journal_review:"journal_review",
+            fuel_journal_review:"fuel_journal_review",fuel_journal_recover:"fuel_journal_recovered",
+            fuel_legacy_recover:"fuel_legacy_recovered",
+            parked_check:"parked_clear",parked_commit:"parked_committed",
+            parked_review:"parked_review",parked_recover:"parked_recovered",
+            fuel_restore_check:"fuel_restore_clear",fuel_restore_prepare:"fuel_restore_prepared",
+            fuel_restore_rearm:"fuel_restore_rearmed",
+            fuel_restore_complete:"fuel_restore_completed",
+            parking_return:"parking_dispatched",
             clear_request:"clear_requested",initialize_record:"record_initialized"}[operation];
         if(operation==="log_read"&&receipt.status==="log_unavailable")return receipt;
+        if(operation==="fuel_journal_review"&&receipt.status==="fuel_journal_absent")return receipt;
+        if(operation==="fuel_restore_check"&&receipt.status==="fuel_restore_recovery_pending")return receipt;
+        if(operation==="parked_commit"&&receipt.status==="parked_conditions_changed")return receipt;
         if(operation==="checkpoint_read"&&receipt.status==="checkpoint_read_busy"&&this instanceof LogClient)
             return receipt;
-        if(receipt.status!==expected)error(receipt.status||"missing_operation_status");
+        if(receipt.status!==expected) {
+            if(receipt.status==="invalid_cockpit_control_restore"&&body&&Array.isArray(body.outputs))
+                console.error("LoVis rejected cockpit restore outputs: "+JSON.stringify(body.outputs.filter(function(output) {
+                    return output.name.indexOf("L:")!==0||
+                        Object.prototype.hasOwnProperty.call(output,"previous");
+                })));
+            error(receipt.status||"missing_operation_status");
+        }
         return receipt;
     };
     Driver.prototype.start=async function(mode,initial) {
         this.starting=true;
         try {
+            this.captureColdLoad();
             await root.SimVar.SetSimVarValue("L:Lovis_Persistence_Stop_Reason","number",0);
             this.token=secureId();
             var title=root.SimVar.GetSimVarValue("TITLE","string");
@@ -562,11 +1140,20 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
         if(api.current!==this||this.starting)return;
         if(this.restart&&!this.owner.pending) {
             this.restart=false;this.time=0;this.makeOwner();this.controlReady=false;this.controlTimer=0;this.queue=0;
+            this.fuelRestorePending=null;this.fuelJournalAction=null;this.fuelRestoreWait=0;
+            this.deferredParkingBrake=null;
+            this.deferredChocks=null;
+            this.fuelRecoveryPending=false;this.fuelRecoveryPositions=null;
+            // An in-place SDK reset is not proof of a new cold aircraft load.
+            this.coldLoad=false;this.cockpitInitial=null;this.cockpitPrepared=false;
+            this.publishRestoreDiagnostics();
+            this.cockpitPending=null;this.cockpitWait=0;
             this.gauge.wasAirborne=false;this.gauge.enginesWereRunning=false;this.gauge.currentLegHrs=0;
             this.gauge.lastCht1=null;this.gauge.lastCht2=null;
         }
         if(this.owner.phase==="disabled") {
             try {
+                this.captureColdLoad();
                 if(this.read("SIM ON GROUND","bool")!==1||this.read("BRAKE PARKING INDICATOR","bool")!==1||
                     this.read("GENERAL ENG RPM:1","rpm")!==0||this.read("GENERAL ENG RPM:2","rpm")!==0)return;
             }catch(error){this.owner.fence(error);return;}
@@ -588,9 +1175,13 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
         this.owner.frame(elapsed).then(function(frame){
             if(frame.wearDue&&!self.restart) {
                 try {
-                    self.gauge.lvarControls.forEach(function(control){
-                        self.gauge.writeStore(control.key,self.read(control.name,"number").toFixed(2));
-                    });
+                    if(self.deferredParkingBrake===null&&self.deferredChocks===null)self.saveCockpitValves();
+                    if(self.meta.fuelSelectorRestoreEnabled!==false) {
+                        var positions=self.saveFuelSelectors();
+                        if(self.fuelRecoveryPending&&positions&&self.parkedForControlRestore(self.read.bind(self))) {
+                            self.fuelRecoveryPositions=positions;self.fuelJournalAction="rearm";
+                        }
+                    }
                 }catch(error){self.owner.fence(error);}
             }
         },function(){});
@@ -659,6 +1250,58 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             typeof receipt.savedChecksum!=="string"||!/^[a-f0-9]{16}$/.test(receipt.savedChecksum))
             error("invalid_journal_review_receipt");
         return receipt;
+    };
+    LogClient.prototype.reviewFuelJournal=async function() {
+        var current=await this.read(),title=current.title,epoch=current.epoch;
+        var receipt=await this.rpc("fuel_journal_review",{});
+        if(root.SimVar.GetSimVarValue("TITLE","string")!==title||receipt.title!==title||receipt.epoch!==epoch)
+            error("fuel_journal_identity_changed");
+        if(receipt.status==="fuel_journal_absent")return receipt;
+        if(!Number.isSafeInteger(receipt.savedRevision)||receipt.savedRevision<1||
+            typeof receipt.savedChecksum!=="string"||!/^[a-f0-9]{16}$/.test(receipt.savedChecksum)||
+            !receipt.state||!Array.isArray(receipt.state.values)||!Array.isArray(receipt.state.controls)||
+            !Array.isArray(receipt.state.log))error("invalid_fuel_journal_review");
+        return receipt;
+    };
+    LogClient.prototype.reviewParkedLeak=async function() {
+        var current=await this.read(),receipt=await this.rpc("parked_review",{});
+        var programs=root.LovisAutomaticOwnerPrograms20261122;
+        var metadata=programs&&programs.metadata||root.LovisAutomaticOwnerMetadata20261122;
+        if(receipt.title!==current.title||receipt.epoch!==current.epoch||
+            root.SimVar.GetSimVarValue("TITLE","string")!==current.title||
+            !Number.isSafeInteger(receipt.savedRevision)||receipt.savedRevision<1||
+            !receipt.state||!Array.isArray(receipt.state.values)||
+            !metadata||!Array.isArray(metadata.fields)||receipt.state.values.length!==metadata.fields.length||
+            !receipt.state.values.every(Number.isFinite)||
+            typeof receipt.savedChecksum!=="string"||!/^[a-f0-9]{16}$/.test(receipt.savedChecksum))
+            error("invalid_parked_review");
+        return receipt;
+    };
+    LogClient.prototype.recoverParkedLeak=async function(review,fuel) {
+        if(!review||review.status!=="parked_review"||review.title!==this.owner.title||
+            review.epoch!==this.epoch||root.SimVar.GetSimVarValue("TITLE","string")!==review.title||
+            !Array.isArray(fuel)||fuel.length!==4||!fuel.every(function(value){return Number.isFinite(value)&&value>=0;}))
+            error("invalid_parked_recovery");
+        return this.rpc("parked_recover",{confirm:true,revision:review.savedRevision,
+            checksum:review.savedChecksum,fuel:fuel});
+    };
+    LogClient.prototype.recoverFuelJournal=async function(review,left,right) {
+        if(!review||review.status!=="fuel_journal_review"||!review.state||review.state.values[0]!==1||
+            review.title!==this.owner.title||review.epoch!==this.epoch||
+            root.SimVar.GetSimVarValue("TITLE","string")!==review.title||
+            !Number.isFinite(left)||!Number.isFinite(right))error("invalid_fuel_journal_recovery");
+        return this.rpc("fuel_journal_recover",{confirm:true,revision:review.savedRevision,
+            checksum:review.savedChecksum,left:left,right:right});
+    };
+    LogClient.prototype.recoverLegacyFuel=async function(review,left,right) {
+        if(!review||review.status!=="journal_review"||!review.state||
+            !Array.isArray(review.state.log)||
+            !review.state.log.some(function(entry){return entry.indexOf("LOVIS_FUEL_RESTORE:")===0;})||
+            review.title!==this.owner.title||review.epoch!==this.epoch||
+            root.SimVar.GetSimVarValue("TITLE","string")!==review.title||
+            !Number.isFinite(left)||!Number.isFinite(right))error("invalid_legacy_fuel_recovery");
+        return this.rpc("fuel_legacy_recover",{confirm:true,revision:review.savedRevision,
+            checksum:review.savedChecksum,left:left,right:right});
     };
     LogClient.prototype.checkGeneratorClock=async function(identity) {
         if(!identity||identity.variant!=="classic"||this.owner.title!==identity.title||
@@ -790,14 +1433,161 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
         ["vacuum", "VACUUM"]
     ];
     const defaultTabKey = "LOVIS_DC3_EFB_DEFAULT_TAB";
+    const washableGrime = ["REGULAR DIRT PCT", "RUNWAY DIRT PCT", "MUD DIRT PCT", "LEAKS DIRT PCT", "DUST DIRT PCT"];
+    const regularGrimeCleanThreshold = 0.000011; // MSFS reported 0.00001 on a clean aircraft.
     const defaultTabs = ["tab-service", "tab-flight", "tab-shop", "tab-log"];
     // Saved preferences from before Planning and Diagnostics were folded into FLIGHT.
     const legacyDefaultTabs = { "tab-planning": ["tab-flight", "cruise"], "tab-diagnostics": ["tab-flight", "diagnostics"] };
-    const subPages = { service: ["servicing", "balance"], flight: ["live", "cruise", "diagnostics"] };
+    const subPages = { service: ["servicing", "balance"], flight: ["live", "cruise", "checklist", "diagnostics"] };
     const subPageIds = {
         "service-servicing": "service-servicing", "service-balance": "planning-balance",
-        "flight-live": "flight-live", "flight-cruise": "planning-cruise", "flight-diagnostics": "flight-diagnostics"
+        "flight-live": "flight-live", "flight-cruise": "planning-cruise",
+        "flight-checklist": "flight-checklist", "flight-diagnostics": "flight-diagnostics"
     };
+    const flightChecklist = [
+        ["PLANNING AND EXTERIOR", [
+            "Variant, mission and airframe EFB record - VERIFY; review without servicing.",
+            "Route, weather, icing, fuel and alternate - PLAN; calculate independent reserves.",
+            "Load, restraints, doors and cargo - CHECK secure.",
+            "Airframe, controls, boots, engines, propellers, gear and tires - INSPECT. Before handling pans, compare pan/ground fluids and engine/tank quantities; investigate unexplained fuel loss.",
+            "Pitot covers, gust locks, gear pins, bungee, both oil cooler inlet plugs, oil pans and ground equipment - REMOVE before start; verify each state. Use EFB LINE SERVICING for the available device controls.",
+            "Snow, frost, ice and obstructions - CHECK; use the cold-weather supplement if needed.",
+            "Oil/fuel quantities and sump/strainer water - REVIEW after loaded parked accounting; service, draining or repair only by a separate pilot decision.",
+            "Aircraft-record warning, selector disagreement or unexplained fluid loss - HOLD DEPARTURE; see the expanded manual."
+        ]],
+        ["COCKPIT AND BEFORE START", [
+            "Brakes and chocks - SECURE; gear - DOWN and latched; flaps - UP.",
+            "Flight controls and trim - FREE and set; autopilot - OFF.",
+            "Loaded fuel quantities, restored selectors and intended MAIN selections - VERIFY before reconfiguring; no LoVis crossfeed.",
+            "Mixtures - IDLE CUT-OFF; propellers - HIGH RPM; throttles - START setting.",
+            "Carburetor air COLD, blowers LOW; cowl flaps OPEN as required, actual openings CHECK. Supply hydraulics if movement is needed; do not trust selector position alone.",
+            "Instruments, radios, warning test and oxygen if needed - CHECK.",
+            "Both oil cooler inlet plugs REMOVED; heater and hoses DISCONNECTED and clear; propeller areas CLEAR.",
+            "CART - DEPLOY and select; both generators - OFF before either starter."
+        ]],
+        ["START - RIGHT, THEN LEFT", [
+            "Selected engine booster pump - ON; fuel pressure - CHECK.",
+            "Starter - ENERGIZE and MESH; ignition - BOTH while turning.",
+            "Primer - AS NEEDED; after firing, mixture - AUTO RICH; release starter and primer.",
+            "Oil and fuel pressure, RPM and engine response - CHECK promptly; abort abnormal start.",
+            "Booster pump - OFF after stable running if pressure remains satisfactory; repeat for other engine.",
+            "Both engines stable - select SHIP, stow CART, turn generators ON and check indications."
+        ]],
+        ["WARM-UP, TAXI AND RUN-UP", [
+            "Engines - WARM gradually; compare temperatures, oil/fuel pressures, RPM and response. MANIFOLD selector NORMAL; both needles responsive.",
+            "Hydraulics - CHECK toward green arc, 675-925 PSI; vacuum and instruments - CHECK.",
+            "Cooler plugs, covers, locks, bungee, pins, pans, chocks, heater/hoses and CART - VERIFY CLEAR before taxi.",
+            "Brakes - CHECK; tailwheel - UNLOCK for turns, lock for straight taxi.",
+            "Run-up area - STOP, brake SET and tailwheel LOCKED.",
+            "Ignition, carburetor heat, propeller governor, generators and instruments - CHECK by applicable procedure. Compare bus voltage, separate generator loads and SHIP charge; investigate before RESET.",
+            "Blowers - SET to the applicable LOW/HIGH chart. Check normal governor response; full feather is not part of the normal run-up."
+        ]],
+        ["TAKEOFF AND CLIMB", [
+            "MAIN tanks and booster pumps - CHECK / ON; fuel pressures - CHECK.",
+            "Mixtures - AUTO RICH; propellers - HIGH RPM; cowl flaps, flaps and trim - SET.",
+            "Gear down and latched, controls free, doors and load secure - CONFIRM.",
+            "Hydraulics, instruments, radios and lights - CHECK; autopilot - OFF.",
+            "Pitot heaters and boots - AS CONDITIONS REQUIRE; boot valve is not fuel crossfeed.",
+            "Runway and takeoff data - CONFIRM; tailwheel - LOCK for runway alignment.",
+            "Power - APPLY smoothly within selected aircraft chart; maintain directional control.",
+            "Positive climb - gear UP and indication CHECK; flaps, power and pumps - AS PROCEDURE DIRECTS."
+        ]],
+        ["CRUISE, DESCENT AND APPROACH", [
+            "Power, mixture, propellers, cooling and LOW/HIGH blowers - SET by applicable chart.",
+            "Engine, electrical, hydraulic, vacuum and fuel indications - MONITOR.",
+            "Tank selection and fuel reserves - MONITOR; no LoVis fuel crossfeed.",
+            "Icing - MONITOR; use pitot heaters and boot valve separately; leave icing if ineffective.",
+            "Autopilot - use correct Classic Sperry or Retrofit KAP140 only; monitor and be ready to disconnect.",
+            "Approach, runway, weather, landing data and go-around plan - REVIEW.",
+            "MAIN tanks and booster pumps - SELECT / ON as directed; fuel pressure - CHECK.",
+            "Mixtures, propellers, carburetor air, cooling and blowers - SET for approach.",
+            "Autopilot - OFF; gear - DOWN and LATCHED; flaps, trim and tailwheel - SET for landing.",
+            "Boots - OFF only when clear of icing and deflated; maintain a stable approach."
+        ]],
+        ["SHUTDOWN AND PARKING", [
+            "Clear runway; flaps UP, cowl flaps AS REQUIRED, trim NEUTRAL and propellers HIGH RPM.",
+            "Booster pumps - OFF as directed; tailwheel - UNLOCK for taxi; brakes - CHECK.",
+            "Park; brake SET and chocks PLACED. Retain the brake for ground equipment and parked fluid collection.",
+            "Mixtures IDLE CUT-OFF; both fuel selectors and boost pumps OFF; ignition, radios/nonessential loads, generators and SHIP OFF in installed sequence. Verify stop and selector positions. MANIFOLD selector - NORMAL after shutdown; do not leave it in a BLEED position.",
+            "Engines and starters STOPPED, brake SET, gear DOWN; fit required covers, cooler plugs, gust locks, pins and bungee. Verify each state.",
+            "Oil/fuel/water, pan/ground amounts and records - REVIEW before handling. Service, draining, cleanup or repair only by separate pilot approval.",
+            "Oil pans - PLACE if wanted overnight and verify INSTALLED; they do not auto-load. Removing pans empties them, not ground spills or aircraft leaks.",
+            "Selectors and boost pumps OFF; electrical loads and sources OFF; heat OFF; unused oxygen valves and bypasses CLOSED. Verify the intended safety equipment, cooler plugs, pans and heater arrangement.",
+            "Retain brake SET. Allow several unpaused seconds for saving before exit. On the next flight, allow the same aircraft record and parked quantities to load, then inspect before changing fuel selections or equipment."
+        ]],
+        ["COLD WEATHER", [
+            "Cold soak, engine condition and visible ice - CHECK; inspect surfaces, propellers and pitot heads.",
+            "Preheat if needed with engines stopped; disconnect equipment before start; use CART.",
+            "Brush off frost and snow as required. Reinspect within the indicated holdover period and whenever conditions change; check structural ice separately.",
+            "AIRFRAME ICED: NO TAKEOFF or remaining structural ice - DO NOT DEPART.",
+            "Complete the ground-ice removal procedure in the expanded manual and confirm the aircraft is clear.",
+            "Warm gradually; check control, brake and engine response before taxi and run-up.",
+            "In moisture use FWD/AFT pitot heaters as needed; boots and carburetor heat are separate. MANIFOLD - NORMAL; both needles responsive. Frozen lines: thaw above 0 C for 30 continuous seconds. Ground only: 600-800 RPM, BLEED ENG LINES up to 15 seconds, then NORMAL and confirm response.",
+            "Check propeller icing separately; leave icing if accumulation continues or protection is ineffective.",
+            "Taxi gently. After shutdown, park with brake SET and fit the required covers, cooler plugs, locks, pins and pans. Use installed preheat equipment when required."
+        ]],
+        ["EMERGENCY - FIRST ACTIONS", [
+            "Maintain control and a safe flight path; identify the condition and affected side before moving controls.",
+            "Identify the affected engine or system positively and use the applicable expanded instructions in the manual."
+        ]],
+        ["ENGINE FAILURE / TAKEOFF ABORT", [
+            "Before liftoff - close throttles, maintain direction and stop; do not attempt a single-engine takeoff.",
+            "In flight - control aircraft, reduce drag as appropriate and positively identify the failed engine.",
+            "Affected throttle CLOSED; command feather; mixture IDLE CUT-OFF; fuel OFF.",
+            "Verify propeller response; ignition OFF after propeller stops; affected generator OFF.",
+            "Monitor the operating engine and systems; plan the nearest suitable landing.",
+            "Feather - VERIFY propeller response and decreasing RPM; check the available oil supply."
+        ]],
+        ["ENGINE FIRE", [
+            "Control aircraft and positively identify the affected engine.",
+            "Affected throttle CLOSED; command feather; mixture IDLE CUT-OFF; fuel OFF.",
+            "Use identified fire-panel cutoffs and select the affected engine; discharge the single-shot bottle.",
+            "Ignition and generator OFF as propeller stops; land as soon as possible; do not restart.",
+            "Extinguisher - ONE DISCHARGE. Confirm the affected engine before selecting and discharging."
+        ]],
+        ["FUEL / ENGINE / PROPELLER", [
+            "Fuel pressure low - check selected tank, quantity and engine response; corresponding booster pump ON.",
+            "No recovery - plan a landing and use engine-failure actions as appropriate; no crossfeed.",
+            "Carburetor icing suspected - apply carburetor heat as directed, monitor response and leave icing.",
+            "Rising oil temperature or falling pressure - reduce affected power/RPM, increase cooling airflow and plan a suitable landing. A retained cooler plug cannot be removed airborne.",
+            "Propeller overspeed or failure to govern - reduce power, monitor RPM and land; see the expanded manual."
+        ]],
+        ["HYDRAULICS / GEAR", [
+            "Check pressure and actual gear, flap and brake indications; avoid repeated cycling.",
+            "For hand-pump gear lowering: star valve CLOSED, gear DOWN, pump; confirm down and latched.",
+            "Return gear selector NEUTRAL as directed; no fixed pump stroke count.",
+            "Red star valve is not the separate autopilot emergency shutoff; anticipate impaired braking."
+        ]],
+        ["ELECTRICAL / INSTRUMENT / AP", [
+            "Generator abnormal - reduce nonessential loads; monitor remaining sources.",
+            "Smoke or fire indication - isolate a positively identified load; land if safety is uncertain.",
+            "Instrument disagreement - cross-check other references and aircraft response.",
+            "Autopilot abnormal - DISCONNECT; fly manually. Use the correct Classic or Retrofit controls."
+        ]],
+        ["ICING / HEAT / OXYGEN", [
+            "Unreliable airspeed in icing - use remaining attitude/power references; FWD/AFT pitot heat ON.",
+            "Airframe ice - operate boots as required; leave icing if ineffective. Check propellers separately.",
+            "Heat warning or smoke - reduce/stop heat, open applicable spill path and land if needed.",
+            "Oxygen concern - check supply, mask and demand. Descend if the required supply cannot be maintained."
+        ]],
+        ["FORCED LANDING / DITCHING", [
+            "Select a suitable reachable area; configure for the surface and aircraft condition. Secure occupants and cargo when time permits.",
+            "After stopping, secure the aircraft as circumstances permit and use the safest available exit.",
+            "Use the expanded instructions for the landing configuration and securing sequence."
+        ]],
+        ["MANIFOLD INDICATION", [
+            "Cross-check RPM, fuel flow and response; selector NORMAL. BLEED reads ambient; OPPOSITE exchanges needles.",
+            "Ground only: thaw frozen lines above 0 C for 30 continuous seconds; affected engine 600-800 RPM, BLEED ENG LINES up to 15 seconds, then NORMAL and confirm response.",
+            "Do not depart with unreliable indications. In flight use remaining references and plan a suitable landing; no improvised airborne bleeding procedure."
+        ]],
+        ["PARKED LEAK / WATER / RECORD", [
+            "Engines/starters STOPPED, brake SET, fuel selectors/boost pumps OFF. Before pan removal, compare oil/fuel, pan/ground amounts and sump/strainer water.",
+            "Unexplained fuel loss or inadequate oil - NO START pending investigation. Drain/service/repair only if authorized; then recheck. Removing pans empties them; it does not refill oil or clean the ground.",
+            "WASH AIRCRAFT removes aircraft grime, not ground spills, pan contents or the cause of leakage. Inspect and correct the leak.",
+            "Aircraft-record or parked fuel warning - HOLD. Review the matching saved baseline; do not clear logs, delete records or force fluid quantities.",
+            "If the pilot accepts the reviewed parked baseline, confirm recovery, retain current fuel and saved oil/pans, then reload and check. Establish an uncertain result before repeating an action; use the expanded manual."
+        ]]
+    ];
     const planning = window.LovisAutomaticOwnerMetadata20261122.planning;
     const cruiseBands = [
         [[1900,30.5,79],[1800,30.5,76],[1700,30,69],[1700,28,64],[1700,26,60]],
@@ -843,6 +1633,128 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             });
     }
 
+    const parkingAirportLookup = (() => {
+        let listenerReady = null;
+        const searches = new Map();
+        const earlySearchResults = new Map();
+        const facilities = new Map();
+        const airportNames = new Map();
+
+        function airportKey(icao) {
+            return [icao.type, icao.region, icao.airport, icao.ident].join("|");
+        }
+
+        function completeWaiter(waiters, key, value, error) {
+            const waiter = waiters.get(key);
+            if (!waiter) return false;
+            clearTimeout(waiter.timer);
+            waiters.delete(key);
+            if (error) waiter.reject(error);
+            else waiter.resolve(value);
+            return true;
+        }
+
+        function onSearchCompleted(results) {
+            const key = results.sessionId + ":" + results.searchId;
+            if (completeWaiter(searches, key, results)) return;
+            earlySearchResults.set(key, results);
+            if (earlySearchResults.size > 8)
+                earlySearchResults.delete(earlySearchResults.keys().next().value);
+        }
+
+        function onAirportReceived(airport) {
+            if (!airport || !airport.icaoStruct) return;
+            completeWaiter(facilities, airportKey(airport.icaoStruct), airport);
+        }
+
+        function ensureListener() {
+            if (listenerReady) return listenerReady;
+            listenerReady = new Promise((resolve, reject) => {
+                let listener;
+                const timer = setTimeout(() => reject(new Error("facility_listener_timeout")), 10000);
+                try {
+                    listener = window.RegisterViewListener("JS_LISTENER_FACILITY", () => {
+                        try {
+                            listener.on("NearestSearchCompletedWithStruct", onSearchCompleted);
+                            listener.on("SendAirport", onAirportReceived);
+                            clearTimeout(timer);
+                            resolve();
+                        } catch (error) {
+                            clearTimeout(timer);
+                            reject(error);
+                        }
+                    }, true);
+                } catch (error) {
+                    clearTimeout(timer);
+                    reject(error);
+                }
+            });
+            return listenerReady;
+        }
+
+        function waitForResult(waiters, key, errorCode) {
+            return new Promise((resolve, reject) => {
+                const timer = setTimeout(() => {
+                    waiters.delete(key);
+                    reject(new Error(errorCode));
+                }, 10000);
+                waiters.set(key, { resolve, reject, timer });
+            });
+        }
+
+        async function nearestAirport(latitude, longitude) {
+            if (typeof window.RegisterViewListener !== "function" ||
+                !window.Coherent || typeof window.Coherent.call !== "function")
+                throw new Error("facility_api_unavailable");
+            await ensureListener();
+            const sessionId = await window.Coherent.call("START_NEAREST_SEARCH_SESSION_WITH_STRUCT", 1);
+            if (!Number.isSafeInteger(sessionId) || sessionId < 0)
+                throw new Error("nearest_airport_session_invalid");
+            const searchId = await window.Coherent.call("SEARCH_NEAREST", sessionId, latitude, longitude, 500000, 1);
+            if (!Number.isSafeInteger(searchId) || searchId < 0)
+                throw new Error("nearest_airport_search_invalid");
+            const searchKey = sessionId + ":" + searchId;
+            let results = earlySearchResults.get(searchKey);
+            if (results) earlySearchResults.delete(searchKey);
+            else results = await waitForResult(searches, searchKey, "nearest_airport_search_timeout");
+            const icao = Array.isArray(results.added) ? results.added[0] : null;
+            if (!icao || typeof icao.ident !== "string" || !icao.ident.trim()) return null;
+
+            const key = airportKey(icao);
+            if (airportNames.has(key)) return airportNames.get(key);
+            let name = null;
+            try {
+                const airportPromise = waitForResult(facilities, key, "nearest_airport_facility_timeout");
+                try {
+                    const valid = await window.Coherent.call("LOAD_AIRPORT_FROM_STRUCT", icao, 0);
+                    if (valid !== true) throw new Error("nearest_airport_facility_invalid");
+                } catch (error) {
+                    completeWaiter(facilities, key, null, error);
+                }
+                const airport = await airportPromise;
+                if (typeof airport.name !== "string" || !airport.name.trim())
+                    throw new Error("nearest_airport_name_unavailable");
+                name = airport.name.trim();
+                if (name.startsWith("TT:")) {
+                    if (!window.Utils || typeof window.Utils.Translate !== "function")
+                        throw new Error("nearest_airport_translation_unavailable");
+                    name = window.Utils.Translate(name);
+                    if (typeof name !== "string" || !name.trim() || name.trim().startsWith("TT:"))
+                        throw new Error("nearest_airport_translation_unresolved");
+                    name = name.trim();
+                }
+            } catch (error) {
+                console.error("LoVis nearest airport name unavailable", error);
+                name = null;
+            }
+            const result = { name, ident: icao.ident.trim() };
+            airportNames.set(key, result);
+            return result;
+        }
+
+        return { nearestAirport };
+    })();
+
     class LovisDC3LogbookPage extends sdk.DisplayComponent {
         constructor(props) {
             super(props);
@@ -856,12 +1768,22 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             this.diagnosticErrors = new Set();
             this.identityErrors = new Set();
             this.serviceReadErrors = new Set();
+            this.washRequest = null;
+            this.washStatus = "";
+            this.parkingConfirmation = null;
+            this.parkingSending = false;
+            this.parkingAwaiting = null;
+            this.parkingError = "";
+            this.parkingAirportKey = "";
+            this.parkingAirportState = "idle";
+            this.parkingAirportName = null;
+            this.parkingAirportPromise = null;
             this.oxygenRequestError = "";
             this.oxygenRequestPending = false;
             this.oxygenAwaiting = null;
-            this.gustLockRequestError = "";
-            this.gustLockRequestPending = false;
-            this.gustLockAwaiting = null;
+            this.safetyDevices = {};
+            for (const device of ["Chocks", "Gust_Locks", "Pitot_Covers", "Gear_Pins", "Oil_Pans", "Oil_Cooler_Plug_1", "Oil_Cooler_Plug_2"])
+                this.safetyDevices[device] = { error: "", pending: false, awaiting: null };
             this.preheatRequestError = "";
             this.preheatRequestPending = false;
             this.preheatAwaiting = null;
@@ -871,6 +1793,8 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             this.cartRequestError = "";
             this.servicePage = "servicing";
             this.flightPage = "live";
+            this.checklistSection = 0;
+            this.checklistGroup = 0;
             this.planApplyPending = false;
             this.planZone = "";
             this.planZoneFirstIndex = -1;
@@ -911,7 +1835,12 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
         onPause() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
         onClose() {
             this.onPause();
+            this.parkingConfirmation = null;
             this.clearGeneratorPreparation();
+            if (this.washRequest) {
+                this.washRequest = null;
+                this.washStatus = "WASH STOPPED; CHECK NATIVE GRIME LEVELS. NO AUTOMATIC RETRY.";
+            }
         }
 
         onAfterRender(node) {
@@ -993,8 +1922,21 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             });
             root.querySelector("#btn-service").onclick = () => this.requestMaintenance("L:Lovis_Service_Aircraft");
             root.querySelector("#btn-oxygen").onclick = () => this.requestOxygenRefill();
+            root.querySelector("#btn-wash-aircraft").onclick = () => this.washAircraft();
+            root.querySelector("#btn-parking-return").onclick = () => this.requestParkingReturn();
+            root.querySelector("#btn-parking-cancel").onclick = () => {
+                this.parkingConfirmation = null;
+                this.refreshParking();
+            };
+            flightChecklist.forEach((_section, index) => {
+                root.querySelector("#checklist-section-" + index).onclick = () => this.showChecklistSection(index);
+            });
+            root.querySelector("#checklist-previous").onclick = () => this.showChecklistGroup(this.checklistGroup - 1);
+            root.querySelector("#checklist-next").onclick = () => this.showChecklistGroup(this.checklistGroup + 1);
+            this.showChecklistGroup(0);
             root.querySelector("#btn-troops").onclick = () => this.toggleTroops();
-            root.querySelector("#btn-gust-locks").onclick = () => this.requestGustLocks();
+            for (const device of ["Chocks", "Gust_Locks", "Pitot_Covers", "Gear_Pins", "Oil_Pans", "Oil_Cooler_Plug_1", "Oil_Cooler_Plug_2"])
+                root.querySelector("#btn-safety-" + device).onclick = () => this.requestSafetyDevice(device);
             for (const mode of [1, 2, 3]) {
                 root.querySelector("#preheat-mode-" + mode).onclick = () => {
                     if (root.querySelector("#preheat-mode-" + mode).disabled) return;
@@ -1110,6 +2052,10 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             root.querySelector("#btn-prepare-generator2").onclick = () => this.prepareGeneratorTest(2);
             root.querySelector("#btn-review-generator-markers").onclick = () => this.reviewGeneratorMarkers();
             root.querySelector("#btn-review-stopped-journal").onclick = () => this.reviewStoppedJournal();
+            root.querySelector("#btn-review-fuel-journal").onclick = () => this.reviewFuelJournal();
+            root.querySelector("#btn-confirm-fuel-recovery").onclick = () => this.confirmFuelRecovery();
+            root.querySelector("#btn-review-parked-leak").onclick = () => this.reviewParkedLeak();
+            root.querySelector("#btn-confirm-parked-leak").onclick = () => this.confirmParkedLeak();
             root.querySelector("#btn-copy-generator-snapshot").onclick = () => this.copyGeneratorSnapshot();
             root.querySelector("#btn-prepare-generator-recovery").onclick = () => this.prepareGeneratorRecovery();
             root.querySelector("#btn-arm-generator-test").onclick = () => this.armGeneratorExecution();
@@ -1167,6 +2113,122 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
 
         async reviewGeneratorMarkers() {
             return this.captureGeneratorSnapshot(null);
+        }
+
+        async reviewParkedLeak() {
+            if (this.parkedReviewPending) return;
+            this.parkedReviewPending = true;this.parkedRecovery = null;
+            const root = this.rootRef.getOrDefault(), status = root.querySelector("#parked-leak-status");
+            root.querySelector("#btn-confirm-parked-leak").disabled = true;
+            try {
+                if (!this.logClient) this.logClient = window.LovisAutomaticOwnerBrowser20261122.createLogClient();
+                const review = await this.logClient.reviewParkedLeak();
+                const fuel = ["CENTER","LEFT MAIN","RIGHT MAIN","CENTER2"].map(name =>
+                    window.LovisAutomaticOwnerBrowser20261122.readSimVar("FUEL TANK " + name + " QUANTITY", "gallons"));
+                if (!fuel.every(value => Number.isFinite(value) && value >= 0)) throw new Error("invalid_fuel_reading");
+                const saved = {};
+                window.LovisAutomaticOwnerMetadata20261122.fields.forEach((name,index) => {
+                    if (name.indexOf("L:Lovis_Parked_") === 0 || /^L:Lovis_Eng[12]_Oil_Gal$/.test(name))
+                        saved[name] = review.state.values[index];
+                });
+                root.querySelector("#parked-leak-snapshot").textContent =
+                    JSON.stringify({title:review.title, revision:review.savedRevision,
+                        interruptedTransaction:review.code === 1, currentFuelGallons:fuel, saved}, null, 2);
+                this.parkedRecovery = {review, fuel, expires:Date.now()+60000};
+                root.querySelector("#btn-confirm-parked-leak").disabled = false;
+                status.textContent = "REVIEW ONLY. CONFIRM KEEPS CURRENT FUEL AND COMMITTED OIL/PANS; SKIPS THE UNCERTAIN INTERVAL. OWNER MUST BE STOPPED.";
+            } catch (error) {
+                console.error("LoVis parked leakage review failed", error);
+                status.textContent = "REVIEW FAILED; NO CHANGES. " + String(error.message || error);
+            } finally { this.parkedReviewPending = false; }
+        }
+
+        async confirmParkedLeak() {
+            if (this.parkedReviewPending || !this.parkedRecovery) return;
+            const root = this.rootRef.getOrDefault(), status = root.querySelector("#parked-leak-status");
+            const prepared = this.parkedRecovery;this.parkedRecovery = null;
+            root.querySelector("#btn-confirm-parked-leak").disabled = true;
+            if (Date.now() >= prepared.expires) {status.textContent = "REVIEW EXPIRED; NO CHANGES.";return;}
+            this.parkedReviewPending = true;
+            try {
+                await this.logClient.recoverParkedLeak(prepared.review, prepared.fuel);
+                status.textContent = "CURRENT FUEL ACCEPTED; UNCERTAIN INTERVAL SKIPPED. RELOAD AIRCRAFT.";
+            } catch (error) {
+                console.error("LoVis parked leakage recovery failed", error);
+                status.textContent = "REFUSED OR UNKNOWN; DO NOT RETRY WITHOUT REVIEW. " + String(error.message || error);
+            } finally {this.parkedReviewPending = false;}
+        }
+
+        async reviewFuelJournal() {
+            if (this.fuelReviewPending) return;
+            this.fuelReviewPending = true;
+            const root = this.rootRef.getOrDefault(), status = root.querySelector("#fuel-recovery-status");
+            const confirm = root.querySelector("#btn-confirm-fuel-recovery");
+            const snapshot = root.querySelector("#fuel-recovery-snapshot");
+            confirm.disabled = true;this.fuelRecovery = null;snapshot.textContent = "";
+            status.textContent = "READING FUEL RESTORE JOURNAL; NO CHANGES.";
+            try {
+                if (!this.logClient) this.logClient = window.LovisAutomaticOwnerBrowser20261122.createLogClient();
+                let review = await this.logClient.reviewFuelJournal(), legacy = false;
+                if (review.status === "fuel_journal_absent" || review.state.values[0] !== 1) {
+                    const saved = await this.logClient.reviewSavedJournal();
+                    if (saved.state.log.some(entry => entry.indexOf("LOVIS_FUEL_RESTORE:") === 0)) {
+                        review = saved;legacy = true;
+                    } else {
+                        status.textContent = "NO ACTIVE FUEL RESTORE TO RECOVER.";
+                        return;
+                    }
+                }
+                const readings = this.fuelJournalReadings(review.title);
+                const left = readings.find(item => item.name === "FUEL TANK SELECTOR:1").value;
+                const right = readings.find(item => item.name === "FUEL TANK SELECTOR:2").value;
+                snapshot.textContent = JSON.stringify(legacy ?
+                    {title:review.title,revision:review.savedRevision,
+                        legacyMarkers:review.state.log.filter(entry => entry.indexOf("LOVIS_FUEL_RESTORE:") === 0),
+                        readings} :
+                    {title:review.title,revision:review.savedRevision,
+                        journalState:review.state.values[0],plannedControls:review.state.controls.slice(0,4),
+                        readings}, null, 2);
+                this.fuelRecovery = {review,left,right,legacy,expires:Date.now()+60000};
+                confirm.disabled = false;
+                status.textContent = "REVIEW SELECTORS AND PARKED CONDITIONS. CONFIRM ONLY AFTER INSPECTION; RESTART REQUIRED.";
+            } catch (error) {
+                console.error("LoVis fuel journal review failed", error);
+                const message = String(error.message || error), receipt = this.logClient && this.logClient.lastReceipt;
+                const code = message === "fuel_journal_review_unavailable" && receipt &&
+                    receipt.operation === "fuel_journal_review" && receipt.status === message &&
+                    Number.isInteger(receipt.code) ? " (native code " + receipt.code + ")" : "";
+                const io = code && typeof receipt.ioFile === "string" &&
+                    typeof receipt.ioOperation === "string" && Number.isInteger(receipt.ioErrno) ?
+                    " [" + receipt.ioFile + " " + receipt.ioOperation + ", errno " + receipt.ioErrno + "]" : "";
+                status.textContent = "FUEL JOURNAL REVIEW FAILED; NO CHANGES. " + message + code + io;
+            } finally {
+                this.fuelReviewPending = false;
+            }
+        }
+
+        async confirmFuelRecovery() {
+            if (this.fuelReviewPending || !this.fuelRecovery) return;
+            const root = this.rootRef.getOrDefault(), status = root.querySelector("#fuel-recovery-status");
+            const prepared = this.fuelRecovery;
+            this.fuelRecovery = null;root.querySelector("#btn-confirm-fuel-recovery").disabled = true;
+            if (Date.now() >= prepared.expires) {
+                status.textContent = "REVIEW EXPIRED; NO CHANGES.";
+                return;
+            }
+            this.fuelReviewPending = true;
+            status.textContent = "RECOVERY REQUEST SENT ONCE; DO NOT RETRY IF THE RESULT IS UNKNOWN.";
+            try {
+                if (prepared.legacy)
+                    await this.logClient.recoverLegacyFuel(prepared.review,prepared.left,prepared.right);
+                else await this.logClient.recoverFuelJournal(prepared.review,prepared.left,prepared.right);
+                status.textContent = "RECOVERY RECORDED. RELOAD AIRCRAFT; OLD FUEL SELECTION WILL NOT BE REPLAYED.";
+            } catch (error) {
+                console.error("LoVis fuel journal recovery failed", error);
+                status.textContent = "RECOVERY REFUSED OR UNKNOWN; DO NOT RETRY. " + String(error.message || error);
+            } finally {
+                this.fuelReviewPending = false;
+            }
         }
 
         async reviewStoppedJournal() {
@@ -1569,6 +2631,197 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
             }
             SimVar.SetSimVarValue(command, "bool", 1);
         }
+        parkingReady() {
+            return this.inspectionReady() && this.readServiceNumber("IS SLEW ACTIVE", "bool") === 0 &&
+                [ "LEFT", "RIGHT" ].every(side =>
+                    this.readServiceNumber("GEAR " + side + " POSITION", "percent") === 100);
+        }
+        parkingSnapshot() {
+            const title = typeof SimVar === "undefined" ? "" : SimVar.GetSimVarValue("TITLE", "string");
+            const snapshot = { title };
+            for (const field of ["HasSaved", "StampHi", "StampLo", "Latitude", "Longitude", "Heading", "Receipt", "Status"])
+                snapshot[field] = this.readServiceNumber("L:Lovis_Parking_" + field);
+            if (typeof title !== "string" || !title || snapshot.HasSaved !== 1 ||
+                !Number.isSafeInteger(snapshot.StampHi) || snapshot.StampHi <= 0 || snapshot.StampHi > 16777216 ||
+                !Number.isSafeInteger(snapshot.StampLo) || snapshot.StampLo < 0 || snapshot.StampLo >= 1000000)
+                return null;
+            snapshot.Stamp = snapshot.StampHi * 1000000 + snapshot.StampLo;
+            if (!Number.isSafeInteger(snapshot.Stamp) || snapshot.Stamp <= 0 || snapshot.Stamp > Date.now() + 60000 ||
+                snapshot.Latitude === null || Math.abs(snapshot.Latitude) > 90 ||
+                snapshot.Longitude === null || Math.abs(snapshot.Longitude) > 180 ||
+                snapshot.Heading === null || snapshot.Heading < 0 || snapshot.Heading > 360 ||
+                !Number.isSafeInteger(snapshot.Receipt) || snapshot.Receipt < 0 ||
+                ![1, 2, 3, -1].includes(snapshot.Status)) return null;
+            return snapshot;
+        }
+        refreshParkingAirport(snapshot) {
+            const key = snapshot ?
+                [snapshot.title, snapshot.Latitude.toFixed(5), snapshot.Longitude.toFixed(5)].join("|") : "";
+            if (key !== this.parkingAirportKey) {
+                this.parkingAirportKey = key;
+                this.parkingAirportState = "idle";
+                this.parkingAirportName = null;
+                this.parkingAirportPromise = null;
+            }
+            if (!snapshot || this.parkingAirportState !== "idle") return;
+            if (typeof window.RegisterViewListener !== "function" ||
+                !window.Coherent || typeof window.Coherent.call !== "function") {
+                this.parkingAirportState = "unavailable";
+                return;
+            }
+            this.parkingAirportState = "loading";
+            const lookupKey = key;
+            this.parkingAirportPromise = parkingAirportLookup.nearestAirport(snapshot.Latitude, snapshot.Longitude).then(
+                result => {
+                    if (this.parkingAirportKey === lookupKey) {
+                        this.parkingAirportName = result;
+                        this.parkingAirportState = result ? "found" : "not_found";
+                    }
+                    this.parkingAirportPromise = null;
+                    this.refreshParking();
+                },
+                error => {
+                    console.error("LoVis nearest airport name lookup failed", error);
+                    if (this.parkingAirportKey === lookupKey) this.parkingAirportState = "failed";
+                    this.parkingAirportPromise = null;
+                    this.refreshParking();
+                }
+            );
+        }
+        async requestParkingReturn() {
+            if (this.parkingSending || this.parkingAwaiting) return;
+            try {
+                const snapshot = this.parkingSnapshot();
+                if (!snapshot || snapshot.Status === 2 || !this.parkingReady() ||
+                    this.readServiceNumber("L:Lovis_Parking_Request") !== 0)
+                    throw new Error("parking_unavailable_or_unsafe");
+                const key = JSON.stringify(snapshot);
+                if (!this.parkingConfirmation || this.parkingConfirmation.key !== key ||
+                    Date.now() >= this.parkingConfirmation.expires) {
+                    this.parkingConfirmation = { key, expires: Date.now() + 15000 };
+                    this.parkingError = "";
+                    this.refreshParking();
+                    return;
+                }
+                this.parkingConfirmation = null;
+                this.parkingSending = true;
+                this.refreshParking();
+                for (const [name, value] of [["RequestedStampHi", snapshot.StampHi],
+                    ["RequestedStampLo", snapshot.StampLo], ["Request", 1]]) {
+                    if (!this.parkingReady() || JSON.stringify(this.parkingSnapshot()) !== key ||
+                        this.readServiceNumber("L:Lovis_Parking_Request") !== 0)
+                        throw new Error("parking_confirmation_changed");
+                    await SimVar.SetSimVarValue("L:Lovis_Parking_" + name, "number", value);
+                }
+                this.parkingAwaiting = { title: snapshot.title, receipt: snapshot.Receipt, expires: Date.now() + 130000 };
+            } catch (error) {
+                console.error("LoVis parking return request failed", error);
+                this.parkingConfirmation = null;
+                this.parkingError = "RETURN NOT CONFIRMED; CHECK AIRCRAFT. NO AUTOMATIC RETRY. " +
+                    String(error.message || error);
+            } finally {
+                this.parkingSending = false;
+                this.refreshParking();
+            }
+        }
+        refreshParking() {
+            const root = this.rootRef.getOrDefault();
+            if (!root) return;
+            const snapshot = this.parkingSnapshot(), ready = this.parkingReady();
+            this.refreshParkingAirport(snapshot);
+            const status = this.readServiceNumber("L:Lovis_Parking_Status");
+            if (this.parkingConfirmation && (!snapshot || !ready ||
+                JSON.stringify(snapshot) !== this.parkingConfirmation.key ||
+                Date.now() >= this.parkingConfirmation.expires))
+                this.parkingConfirmation = null;
+            if (this.parkingAwaiting) {
+                const awaiting = this.parkingAwaiting;
+                const title = typeof SimVar === "undefined" ? "" : SimVar.GetSimVarValue("TITLE", "string");
+                if (title !== awaiting.title || status === 5 || status === -1 ||
+                    snapshot && snapshot.Receipt > awaiting.receipt) this.parkingAwaiting = null;
+                else if (Date.now() >= awaiting.expires) {
+                    this.parkingAwaiting = null;
+                    this.parkingError = "PLACEMENT NOT CONFIRMED; CHECK AIRCRAFT. NO AUTOMATIC RETRY.";
+                }
+            }
+            const airportLabel = this.parkingAirportState === "found" ?
+                this.parkingAirportName.ident + (this.parkingAirportName.name ? " - " + this.parkingAirportName.name : "") :
+                this.parkingAirportState === "loading" ? "NEAREST AIRPORT LOOKUP IN PROGRESS" :
+                this.parkingAirportState === "not_found" ? "NEAREST AIRPORT NOT FOUND" :
+                this.parkingAirportState === "failed" ? "AIRPORT NAME LOOKUP FAILED" :
+                this.parkingAirportState === "unavailable" ? "AIRPORT NAME LOOKUP UNAVAILABLE" :
+                "NEAREST AIRPORT NOT RESOLVED";
+            root.querySelector("#parking-destination").textContent = snapshot ?
+                airportLabel + (this.parkingAirportState === "found" ? "" :
+                    " | " + snapshot.Latitude.toFixed(5) + ", " + snapshot.Longitude.toFixed(5)) :
+                "NO CONFIRMED SAVED PARKING LOCATION.";
+            root.querySelector("#btn-parking-return").disabled = !snapshot || !ready ||
+                this.parkingSending || !!this.parkingAwaiting || status === 2 ||
+                this.readServiceNumber("L:Lovis_Parking_Request") !== 0;
+            root.querySelector("#btn-parking-return").textContent = this.parkingConfirmation ?
+                "CONFIRM RETURN TO SAVED PARKING" : "RETURN TO SAVED PARKING";
+            root.querySelector("#btn-parking-cancel").hidden = !this.parkingConfirmation;
+            root.querySelector("#parking-status").textContent = this.parkingError ||
+                (this.parkingConfirmation ? "THIS WILL MOVE THE AIRCRAFT TO THE LOCATION ABOVE, INCLUDING FROM ANOTHER AIRPORT. CONFIRM WITHIN 15 SECONDS; DO NOT USE FOR THE OVERNIGHT CHECK BEFORE RECORDING FLUIDS." :
+                status === 2 || this.parkingAwaiting || this.parkingSending ?
+                    "RETURN REQUESTED; WAITING FOR GROUND PLACEMENT. DO NOT REPEAT OR PERFORM OTHER WORK." :
+                status === 3 ? "POSITION AND HEADING VERIFIED ON GROUND. CHECK SCENERY, CLEARANCE AND AIRCRAFT BEFORE USE." :
+                status === 5 ? "PARKING FAILED; CHECK AIRCRAFT. NO AUTOMATIC RETRY; RELOAD BEFORE ANOTHER REQUEST." :
+                status === -1 ? "RETURN REFUSED; CHECK PARKED CONDITIONS AND SAVED DESTINATION." :
+                !ready ? "PARK, SET BRAKE, STOP BOTH ENGINES/STARTERS, GEAR DOWN AND UNPAUSE; NO SLEW." :
+                "AUTO-SAVES AFTER STABLE PARKED SHUTDOWN. A FRESH SPAWN DOES NOT REPLACE AN EXISTING LOCATION.");
+        }
+        async washAircraft() {
+            if (this.washRequest) return;
+            const request = {};
+            this.washRequest = request;
+            this.washStatus = "WASH REQUEST IN PROGRESS; VERIFYING NATIVE GRIME LEVELS.";
+            this.refresh();
+            try {
+                const title = SimVar.GetSimVarValue("TITLE", "string");
+                if (typeof title !== "string" || !title.trim() || !airframeName(title))
+                    throw new Error("supported_aircraft_required");
+                const check = () => {
+                    if (this.washRequest !== request) throw new Error("wash_cancelled");
+                    if (SimVar.GetSimVarValue("TITLE", "string") !== title)
+                        throw new Error("aircraft_changed");
+                    if (!this.inspectionReady()) throw new Error("park_brake_set_engines_stopped_unpaused_required");
+                };
+                const readGrime = () => washableGrime.map(name => {
+                    const value = this.readServiceNumber(name, "Percent over 100");
+                    if (value === null || value < 0 || value > 1)
+                        throw new Error("native_grime_unavailable: " + name);
+                    return value;
+                });
+                check();
+                const before = readGrime();
+                for (let index = 0; index < washableGrime.length; index++) {
+                    if (before[index] === 0) continue;
+                    check();
+                    await SimVar.SetSimVarValue(washableGrime[index], "Percent over 100", 0);
+                }
+                for (let attempt = 0; attempt < 10; attempt++) {
+                    check();
+                    if (readGrime().every((value, index) => washableGrime[index] === "REGULAR DIRT PCT"
+                        ? value <= regularGrimeCleanThreshold : value === 0)) {
+                        this.washStatus = "NATIVE GRIME LEVELS VERIFIED CLEAN. NO FLUID SERVICING OR REPAIRS PERFORMED.";
+                        return;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+                throw new Error("native_wash_not_confirmed");
+            } catch (error) {
+                console.error("LoVis aircraft wash not verified", error);
+                if (this.washRequest === request)
+                    this.washStatus = "WASH NOT VERIFIED; CHECK AIRCRAFT. SOME LAYERS MAY HAVE BEEN CLEANED. NO AUTOMATIC RETRY. " +
+                        String(error.message || error);
+            } finally {
+                if (this.washRequest === request) {
+                    this.washRequest = null;
+                    this.refresh();
+                }
+            }
+        }
         preheatReady() {
             if (this.maintenanceStatus() !== "ready") return false;
             const speed = this.readServiceNumber("GROUND VELOCITY", "knots");
@@ -1703,27 +2956,34 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 this.refresh();
             }
         }
-        async requestGustLocks() {
-            if (this.gustLockRequestPending || this.gustLockAwaiting) return;
-            const installed = this.readServiceNumber("L:Lovis_Gust_Locks_Installed");
-            const status = this.readServiceNumber("L:Lovis_Gust_Locks_Status");
-            const receipt = this.readServiceNumber("L:Lovis_Gust_Locks_Receipt");
-            if (![0, 1].includes(installed) || ![1, -1].includes(status) || !Number.isSafeInteger(receipt) || receipt < 0) {
-                this.gustLockRequestError = "GUST LOCK STATUS UNAVAILABLE.";
+        async requestSafetyDevice(device) {
+            const action = this.safetyDevices[device];
+            if (action.pending || action.awaiting) return;
+            if (this.readServiceNumber("SIM ON GROUND") !== 1) {
+                action.error = "SAFETY DEVICE ACTIONS LOCKED: AIRCRAFT MUST BE ON THE GROUND.";
                 this.refresh();
                 return;
             }
-            this.gustLockRequestPending = true;
-            this.gustLockRequestError = "";
+            const variable = field => "L:Lovis_" + device + "_" + field;
+            const installed = this.readServiceNumber(device === "Chocks" ? "L:SWITCH_security" : variable("Installed"));
+            const status = this.readServiceNumber(variable("Status"));
+            const receipt = this.readServiceNumber(variable("Receipt"));
+            if (![0, 1].includes(installed) || ![1, -1].includes(status) || !Number.isSafeInteger(receipt) || receipt < 0) {
+                action.error = "SAFETY DEVICE STATUS UNAVAILABLE.";
+                this.refresh();
+                return;
+            }
+            action.pending = true;
+            action.error = "";
             this.refresh();
             try {
-                await SimVar.SetSimVarValue("L:Lovis_Gust_Locks_Request", "number", installed ? 2 : 1);
-                this.gustLockAwaiting = { receipt, expires: Date.now() + 10000 };
+                await SimVar.SetSimVarValue(variable("Request"), "number", installed ? 2 : 1);
+                action.awaiting = { receipt, expires: Date.now() + 10000 };
             } catch (error) {
-                console.error("LoVis gust lock request failed", error);
-                this.gustLockRequestError = "GUST LOCK REQUEST FAILED.";
+                console.error("LoVis safety device request failed: " + device, error);
+                action.error = "SAFETY DEVICE REQUEST FAILED.";
             } finally {
-                this.gustLockRequestPending = false;
+                action.pending = false;
                 this.refresh();
             }
         }
@@ -1913,7 +3173,36 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 }
             }
             root.classList[this.diagnosticsOpen() ? "add" : "remove"]("lovis-diagnostics-open");
+            root.classList[this.activeTab === "tab-flight" && this.flightPage === "checklist" ? "add" : "remove"]("lovis-checklist-open");
             this.refreshActivePage();
+        }
+
+        showChecklistGroup(group) {
+            const root = this.rootRef.getOrDefault();
+            if (!root || group < 0 || group >= Math.ceil(flightChecklist.length / 4)) return;
+            this.checklistGroup = group;
+            const first = group * 4, end = Math.min(first + 4, flightChecklist.length);
+            flightChecklist.forEach((_section, index) => {
+                root.querySelector("#checklist-section-" + index).hidden = index < first || index >= end;
+            });
+            root.querySelector("#checklist-range").textContent = (first + 1) + "-" + end + " / " + flightChecklist.length;
+            root.querySelector("#checklist-previous").disabled = first === 0;
+            root.querySelector("#checklist-next").disabled = end === flightChecklist.length;
+        }
+
+        showChecklistSection(index) {
+            const root = this.rootRef.getOrDefault();
+            if (!root) return;
+            this.checklistSection = index;
+            this.showChecklistGroup(Math.floor(index / 4));
+            flightChecklist.forEach((_section, section) => {
+                const selected = section === index;
+                const button = root.querySelector("#checklist-section-" + section);
+                button.classList[selected ? "add" : "remove"]("active");
+                button.setAttribute("aria-pressed", selected ? "true" : "false");
+                root.querySelector("#checklist-content-" + section).hidden = !selected;
+            });
+            root.querySelector("#checklist-scroll").scrollTop = 0;
         }
 
         diagnosticsOpen() { return this.activeTab === "tab-flight" && this.flightPage === "diagnostics"; }
@@ -2234,6 +3523,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 : "N/A";
         }
         refresh() {
+            this.refreshParking();
             const root = this.rootRef.getOrDefault();
             if (!root) return;
             const g = (n) => (typeof SimVar !== "undefined" ? SimVar.GetSimVarValue(n, "number") : 0) || 0;
@@ -2368,9 +3658,14 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 const valid = value !== null && value >= 0 && value <= item.max;
                 const warning = valid && ((item.low !== undefined && value < item.low) ||
                     (item.high !== undefined && value > item.high));
+                const water = /^Fuel_.*_Water_Ml$/.test(item.name);
+                const display = !valid ? "N/A" : water ?
+                    (value < 0.1 ? "NONE" : value < 2 ? "TRACE" :
+                        value < 15 ? "GLOBULES" : value < 120 ? "LAYER" : "ALL") :
+                    value.toFixed(item.unit === "ML" ? 2 : 1) + " " + item.unit;
                 return '<div class="lovis-row"><span>' + item.label + '</span><span class="' +
                     (!valid ? "" : warning ? "ink-warn" : "ink-ok") + '">' +
-                    (valid ? value.toFixed(item.unit === "ML" ? 2 : 1) + " " + item.unit + (warning ? " CHECK" : "") : "N/A") +
+                    display + (warning ? " CHECK" : "") +
                     "</span></div>";
             }).join("");
             const selectedItem = this.maintenanceItem;
@@ -2573,33 +3868,47 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 ? "LAST OXYGEN REFILL COMPLETED; MAINTENANCE ENTRY RECORDED."
                 : oxygenStatus === -1 ? "OXYGEN REFILL REFUSED — CHECK GROUND AND VALVE CONDITIONS."
                 : "PARK, STOP ENGINES, SET BRAKE AND CLOSE BOTH SUPPLY / EMERGENCY VALVES.");
-            const gustReceipt = this.readServiceNumber("L:Lovis_Gust_Locks_Receipt");
-            if (this.gustLockAwaiting) {
-                if (Number.isSafeInteger(gustReceipt) && gustReceipt > this.gustLockAwaiting.receipt) {
-                    this.gustLockAwaiting = null;
-                } else if (Date.now() >= this.gustLockAwaiting.expires) {
-                    this.gustLockAwaiting = null;
-                    this.gustLockRequestError = "GUST LOCK REQUEST NOT CONFIRMED; CHECK AIRCRAFT STATUS. NO AUTOMATIC RETRY.";
+            for (const [device, label] of [["Chocks", "CHOCKS AND EXTINGUISHERS"],
+                ["Gust_Locks", "GUST LOCKS"], ["Pitot_Covers", "PITOT COVERS"],
+                ["Gear_Pins", "GEAR PINS"], ["Oil_Pans", "OIL DRIP PANS"],
+                ["Oil_Cooler_Plug_1", "LEFT OIL COOLER PLUG"], ["Oil_Cooler_Plug_2", "RIGHT OIL COOLER PLUG"]]) {
+                const action = this.safetyDevices[device];
+                const variable = field => "L:Lovis_" + device + "_" + field;
+                const receipt = this.readServiceNumber(variable("Receipt"));
+                if (action.awaiting) {
+                    if (Number.isSafeInteger(receipt) && receipt > action.awaiting.receipt) action.awaiting = null;
+                    else if (Date.now() >= action.awaiting.expires) {
+                        action.awaiting = null;
+                        action.error = label + " REQUEST NOT CONFIRMED; CHECK AIRCRAFT STATUS. NO AUTOMATIC RETRY.";
+                    }
                 }
+                const installed = this.readServiceNumber(device === "Chocks" ? "L:SWITCH_security" : variable("Installed"));
+                const status = this.readServiceNumber(variable("Status"));
+                const button = root.querySelector("#btn-safety-" + device);
+                button.textContent = (installed === 1 ? "REMOVE " : "INSTALL ") + label;
+                button.disabled = action.pending || !!action.awaiting ||
+                    this.readServiceNumber("SIM ON GROUND") !== 1 ||
+                    ![0, 1].includes(installed) || ![1, -1].includes(status);
+                root.querySelector("#status-safety-" + device).textContent = action.error ||
+                    (action.pending || action.awaiting ? "REQUEST SENT; WAITING FOR THE AIRCRAFT." :
+                        status === 5 ? "STATUS FAILED; RELOAD THE AIRCRAFT." :
+                        ![1, -1].includes(status) || ![0, 1].includes(installed) ? "STATUS NOT READY." :
+                        status === -1 ? (device === "Oil_Pans" || device.startsWith("Oil_Cooler_Plug_")
+                            ? "REFUSED: PARK, SET BRAKE AND STOP BOTH ENGINES."
+                            : "REFUSED: REMOVE STOPPED ON GROUND; INSTALL PARKED, BRAKE SET, ENGINES STOPPED, GEAR DOWN.") :
+                        label + (installed ? " INSTALLED." : " REMOVED."));
             }
-            const gustInstalled = this.readServiceNumber("L:Lovis_Gust_Locks_Installed");
-            const gustStatus = this.readServiceNumber("L:Lovis_Gust_Locks_Status");
-            root.querySelector("#btn-gust-locks").textContent = gustInstalled === 1
-                ? "REMOVE GUST LOCKS, PITOT COVERS & BUNGEE" : "INSTALL GUST LOCKS, PITOT COVERS & BUNGEE";
-            root.querySelector("#btn-gust-locks").disabled = this.gustLockRequestPending || !!this.gustLockAwaiting ||
-                ![0, 1].includes(gustInstalled) || ![1, -1].includes(gustStatus);
-            root.querySelector("#gust-lock-status").textContent = this.gustLockRequestError ||
-                (this.gustLockRequestPending || this.gustLockAwaiting ? "GROUND CREW REQUEST SENT; WAITING FOR THE AIRCRAFT." : "") ||
-                (gustStatus === 5 ? "GUST LOCK STATUS FAILED; RELOAD THE AIRCRAFT." :
-                    ![1, -1].includes(gustStatus) || ![0, 1].includes(gustInstalled) ? "GUST LOCK STATUS NOT READY." :
-                    gustStatus === -1 ? "REQUEST REFUSED: REMOVE ON THE GROUND AT A STOP; INSTALL PARKED, BRAKE SET, ENGINES STOPPED." :
-                    gustInstalled === 1 ? "GUST LOCKS (5), PITOT COVERS AND YOKE BUNGEE INSTALLED; CONTROLS HELD NEUTRAL. CHOCKS ARE SEPARATE." :
-                    "GUST LOCKS, PITOT COVERS AND YOKE BUNGEE REMOVED AND STOWED.");
             root.querySelector("#ramp-status").textContent = maintenance === "gauge"
                 ? "PERSISTENCE GAUGE NOT READY — SERVICING UNAVAILABLE"
                 : maintenance === "unavailable" ? "RAMP STATUS UNAVAILABLE — SERVICING LOCKED"
                 : maintenance === "ready" ? "GROUND CREW READY — SELECT SERVICING ACTION"
                 : "LOCKED IN FLIGHT (PARK ON GROUND, <50 RPM, BRAKE SET)";
+            const washReady = this.inspectionReady();
+            root.querySelector("#btn-wash-aircraft").disabled = !!this.washRequest || !washReady;
+            root.querySelector("#wash-aircraft-status").textContent = this.washStatus ||
+                (maintenance === "gauge" ? "WASH LOCKED: PERSISTENCE GAUGE NOT READY." :
+                    !washReady ? "WASH LOCKED: PARK, SET BRAKE, STOP ENGINES AND UNPAUSE THE SIMULATOR." :
+                    "COSMETIC WASH ONLY. DOES NOT SERVICE FLUIDS OR REPAIR LEAKS.");
             const preheatStatus = this.readServiceNumber("L:Lovis_Preheat_Status");
             const preheatProgress = this.readServiceNumber("L:Lovis_Preheat_Progress");
             const preheatRemaining = this.readServiceNumber("L:Lovis_Preheat_Remaining");
@@ -2883,6 +4192,14 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                 ["Combustion", engine(i => "GENERAL ENG COMBUSTION:" + i, "bool", flag, active)],
                 ["Oil pressure", engine(i => "ENG OIL PRESSURE:" + i, "psi", v => number(v, 1, " PSI"))],
                 ["Oil quantity", engine(i => "L:Lovis_Eng" + i + "_Oil_Gal", "number", v => number(v, 3, " gal"), quantity)],
+                ["Pan oil", engine(i => "L:Lovis_Parked_Pan" + i + "_Oil_Gal", "number", v => number(v * 128, 2, " oz"), quantity)],
+                ["Pan fuel", engine(i => "L:Lovis_Parked_Pan" + i + "_Fuel_Gal", "number", v => number(v, 3, " gal"), quantity)],
+                ["Ground oil", engine(i => "L:Lovis_Parked_Ground" + i + "_Oil_Gal", "number", v => number(v * 128, 2, " oz"), quantity)],
+                ["Ground nacelle fuel", engine(i => "L:Lovis_Parked_Ground" + i + "_Nacelle_Fuel_Gal", "number", v => number(v, 3, " gal"), quantity)],
+                ["Ground selector fuel", engine(i => "L:Lovis_Parked_Ground" + i + "_Selector_Fuel_Gal", "number", v => number(v, 3, " gal"), quantity)],
+                ["Ground cleanup result", engine(i => "L:Lovis_Fuel_Puddle_" + i + "_Clean_Status", "number",
+                    v => v === 1 ? "ACCEPTED" : v === -1 ? "REFUSED" : v === 0 ? "NO REQUEST" : "INVALID",
+                    v => v === -1 ? "ink-red" : "")],
                 ["Pilot throttle", engine(i => "L:DUCKWORKS_THROTTLE" + i + "_SET", "number", v => number(v === null ? null : v * 100, 1, "%"))],
                 ["Native throttle", engine(i => "GENERAL ENG THROTTLE LEVER POSITION:" + i, "percent", v => number(v, 1, "%"))],
                 ["High blower", engine(i => "L:C47_supercharger_eng" + i, "number", flag, active)],
@@ -3019,6 +4336,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                     ["Left / right heat lamp test", engine(i => "L:Lovis_Heat" + i + "_Test", "bool", flag, active)],
                     ["Left / right heat lamp display", engine(i => "L:Lovis_Heat" + i + "_Lamp", "bool", flag, active)],
                     ["MP line moisture (modeled)", engine(i => "L:1:Lovis_MP" + i + "_Moisture", "number", v => number(v === null ? null : v * 100, 1, "%"))],
+                    ["MP line blockage (modeled)", engine(i => "L:1:Lovis_MP" + i + "_Frozen", "bool", v => v === 1 ? "FROZEN" : v === 0 ? "CLEAR" : "N/A", active)],
                     ["Sensed manifold pressure", engine(i => "L:1:Lovis_MP" + i + "_Sensed", "number", v => number(v, 2, " inHg"))],
                     ["De-icer boot valve", shared("STRUCTURAL DEICE SWITCH", "bool", flag, active)],
                     ["De-icer pressure (steady gauge estimate)", deicePressureIndication()],
@@ -3038,9 +4356,9 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                     ["Pitot heater AFT circuit power", shared("CIRCUIT ON:Pitot_Heat_Aft", "bool", flag, active)],
                     ["AFT pitot ice (modeled, copilot ASI)", shared("L:Lovis_Pitot_Aft_Ice", "number", v => number(v === null ? null : v * 100, 1, "%"))],
                     ["Pilot / copilot ASI", {
-                        values: [colored(read("AIRSPEED INDICATED", "mph"), v => number(v, 0, " MPH"), () => "", "td"),
+                        values: [colored(read("L:Lovis_Pitot_Covers_Installed", "number") === 1 ? 0 : read("AIRSPEED INDICATED", "mph"), v => number(v, 0, " MPH"), () => "", "td"),
                             colored(read("L:Lovis_ASI_Copilot_mph", "number"), v => number(v, 0, " MPH"), () => "", "td")],
-                        source: source(["AIRSPEED INDICATED", "L:Lovis_ASI_Copilot_mph"], "mph")
+                        source: "Pilot: native IAS, masked by pitot covers; copilot: modeled AFT ASI."
                     }],
                     ["On ground", shared("SIM ON GROUND", "bool", flag)]
                 ],
@@ -3153,10 +4471,30 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                         h("div", { class: "lovis-note" }, "HYD SERVICE REPLENISHES THE MAINTENANCE RESERVE, NOT THE NATIVE RESERVOIR."),
                         h("div", { class: "lovis-grid", id: "fluids-grid" }),
                         h("div", { class: "lovis-stamp-box" },
+                            h("div", { class: "lovis-sec-hdr" }, "SAVED PARKING LOCATION"),
+                            h("div", { id: "parking-destination", class: "lovis-note" }),
+                            h("div", { class: "lovis-service-actions" },
+                                h("button", { id: "btn-parking-return", class: "lovis-stamp-btn" }, "RETURN TO SAVED PARKING"),
+                                h("button", { id: "btn-parking-cancel", class: "lovis-stamp-btn", hidden: true }, "CANCEL")),
+                            h("div", { id: "parking-status", class: "lovis-note", role: "status", "aria-live": "polite" })),
+                        h("div", { class: "lovis-stamp-box" },
                             h("div", { id: "ramp-status", class: "lovis-note" }, "PARK ON GROUND (<50 RPM, BRAKE SET) FOR RAMP WORK"),
-                            h("button", { id: "btn-service", class: "lovis-stamp-btn" }, "REPLENISH OIL, MAINT HYD & BATTERY"),
-                            h("div", { id: "gust-lock-status", class: "lovis-note" }),
-                            h("button", { id: "btn-gust-locks", class: "lovis-stamp-btn" }, "REMOVE GUST LOCKS, PITOT COVERS & BUNGEE")
+                            h("div", { class: "lovis-service-actions" },
+                                h("button", { id: "btn-service", class: "lovis-stamp-btn" }, "REPLENISH OIL, MAINT HYD & BATTERY"),
+                                h("button", { id: "btn-wash-aircraft", class: "lovis-stamp-btn" }, "WASH AIRCRAFT")),
+                            h("div", { id: "wash-aircraft-status", class: "lovis-note" }),
+                            h("div", { class: "lovis-sec-hdr" }, "REMOVE SAFETY DEVICES"),
+                            h("div", { class: "lovis-note" }, "REMOVE BEFORE FLIGHT. CHOCKS AND GROUND EXTINGUISHERS ARE A COMBINED SET. SAFETY DEVICES CANNOT BE REMOVED AIRBORNE."),
+                            h("div", { class: "lovis-note" }, "OIL COOLER PLUGS: PARK, SET BRAKE AND STOP BOTH ENGINES TO INSTALL OR REMOVE. LEFT / RIGHT ARE INDEPENDENT. LEAVING ONE INSTALLED CAN OVERHEAT THAT ENGINE'S OIL."),
+                            h("div", { class: "lovis-safety-devices" },
+                                ...[["Chocks", "CHOCKS AND EXTINGUISHERS"],
+                                    ["Gust_Locks", "GUST LOCKS"], ["Pitot_Covers", "PITOT COVERS"],
+                                    ["Gear_Pins", "GEAR PINS"], ["Oil_Pans", "OIL DRIP PANS"],
+                                    ["Oil_Cooler_Plug_1", "LEFT OIL COOLER PLUG"], ["Oil_Cooler_Plug_2", "RIGHT OIL COOLER PLUG"]].map(([device, label]) =>
+                                    h("div", { class: "lovis-safety-device" },
+                                        h("div", { id: "status-safety-" + device, class: "lovis-note" }),
+                                        h("button", { id: "btn-safety-" + device, class: "lovis-stamp-btn" },
+                                            "REMOVE " + label))))
                         ),
                         h("div", { class: "lovis-stamp-box" },
                             h("div", { class: "lovis-sec-hdr" }, "TIRES, AIR CHARGE, FUEL SAMPLES & CONSUMABLES"),
@@ -3362,6 +4700,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                         h("div", { class: "lovis-planning-tabs", role: "group", "aria-label": "Flight pages" },
                             h("button", { id: "flight-live", class: "lovis-preheat-mode active", "aria-pressed": "true" }, "FLIGHT DATA"),
                             h("button", { id: "planning-cruise", class: "lovis-preheat-mode", "aria-pressed": "false" }, "CRUISE SETTINGS"),
+                            h("button", { id: "flight-checklist", class: "lovis-preheat-mode", "aria-pressed": "false" }, "CHECKLIST"),
                             h("button", { id: "flight-diagnostics", class: "lovis-preheat-mode", "aria-pressed": "false" }, "DIAGNOSTICS")
                         ),
                         h("div", { id: "flight-live-page", class: "lovis-planning-page" },
@@ -3379,6 +4718,26 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                                 h("div", { class: "lovis-note" }, "ALL 28 TROOP MASKS DRAW FROM THE COPILOT BANK WHEN ITS VALVE IS OPEN, DILUTER-DEMAND ABOVE 8,000 FT. RESETS TO OFF EACH SESSION."),
                                 h("button", { id: "btn-troops", class: "lovis-stamp-btn", "aria-pressed": "false" }, "ALL TROOPS ON OXYGEN")
                             )
+                        ),
+                        h("div", { id: "flight-checklist-page", class: "lovis-planning-page", hidden: true },
+                            h("div", { class: "lovis-sec-hdr" }, "LOVIS C-47 ABBREVIATED CHECKLIST"),
+                            h("details", { class: "lovis-diagnostic-limits" },
+                                h("summary", null, "SIMULATOR ONLY - MANUAL / APPLICABILITY"),
+                                h("div", { class: "lovis-note" }, "C-47 MANUAL, CHAPTER 19, SECTION III. USE THE EXPANDED MANUAL AND APPLICABLE AIRCRAFT CHARTS; SELECT CLASSIC OR RETROFIT PROCEDURES AS FITTED. READ ONLY: NO CONTROLS OR MAINTENANCE ACTIONS ARE EXECUTED.")),
+                            h("div", { class: "lovis-checklist-sections", role: "group", "aria-label": "Checklist sections" },
+                                ...flightChecklist.map(([title], index) =>
+                                    h("button", { id: "checklist-section-" + index,
+                                        class: "lovis-preheat-mode" + (index === 0 ? " active" : ""),
+                                        hidden: index >= 4, "aria-pressed": index === 0 ? "true" : "false" }, title))),
+                            h("div", { class: "lovis-checklist-navigation", role: "group", "aria-label": "Checklist section groups" },
+                                h("button", { id: "checklist-previous", class: "lovis-preheat-mode", disabled: true }, "PREVIOUS SECTIONS"),
+                                h("span", { id: "checklist-range", class: "lovis-note", "aria-live": "polite" }, "1-4 / " + flightChecklist.length),
+                                h("button", { id: "checklist-next", class: "lovis-preheat-mode" }, "NEXT SECTIONS")),
+                            h("div", { id: "checklist-scroll", tabindex: "0", "aria-label": "Selected checklist" },
+                                ...flightChecklist.map(([title, items], index) =>
+                                    h("section", { id: "checklist-content-" + index, hidden: index !== 0 },
+                                        h("h3", { class: "lovis-sec-hdr" }, title),
+                                        h("ol", null, ...items.map(item => h("li", null, item))))))
                         ),
                         h("div", { id: "planning-cruise-page", class: "lovis-planning-page", hidden: true },
                             h("div", { class: "lovis-sec-hdr" }, "LONG-RANGE CRUISE REFERENCE"),
@@ -3419,6 +4778,25 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
                         h("button", { id: "btn-inspect-owner", class: "lovis-mini-btn" }, "CHECK OWNER CONNECTION"),
                         h("div", { id: "owner-inspection-status", class: "lovis-note" },
                             "READ-ONLY CHECK; DOES NOT EXECUTE A GENERATOR TEST."),
+                        h("details", { class: "lovis-diagnostic-limits" },
+                            h("summary", null, "PARKED LEAKAGE / FUEL BASELINE REVIEW"),
+                            h("div", { class: "lovis-note" }, "ONLY FOR A STOPPED OWNER AFTER INTERRUPTED ACCOUNTING OR CHANGED/REFUELED TANKS. NEVER REPLAYS AN UNKNOWN FUEL WRITE."),
+                            h("button", { id: "btn-review-parked-leak", class: "lovis-mini-btn" }, "REVIEW PARKED LEAKAGE"),
+                            h("button", { id: "btn-confirm-parked-leak", class: "lovis-mini-btn", disabled: true }, "ACCEPT CURRENT FUEL / SKIP UNCERTAIN INTERVAL"),
+                            h("div", { id: "parked-leak-status", class: "lovis-note" }, "NO RECOVERY PREPARED."),
+                            h("pre", { id: "parked-leak-snapshot" })
+                        ),
+                        h("details", { class: "lovis-diagnostic-limits" },
+                            h("summary", null, "FUEL SELECTOR RESTORE REVIEW"),
+                            h("div", { class: "lovis-note" },
+                                "REVIEW THE STOPPED AIRCRAFT AND SELECTORS BEFORE RECOVERY. NO SELECTOR EVENT IS SENT. RECOVERY SKIPS THE OLD SAVED SELECTION ON RELOAD."),
+                            h("div", { class: "lovis-note" },
+                                "COCKPIT / NATIVE CODES: OFF 0 / 0; LEFT AUX 1 / 4 OR 6; LEFT MAIN 2 / 2 OR 19; RIGHT MAIN 3 / 3 OR 20; RIGHT AUX 4 / 5 OR 7."),
+                            h("button", { id: "btn-review-fuel-journal", class: "lovis-mini-btn" }, "REVIEW FUEL RESTORE"),
+                            h("button", { id: "btn-confirm-fuel-recovery", class: "lovis-mini-btn", disabled: true }, "CONFIRM FUEL RECOVERY"),
+                            h("div", { id: "fuel-recovery-status", class: "lovis-note" }, "NO RECOVERY PREPARED."),
+                            h("pre", { id: "fuel-recovery-snapshot" })
+                        ),
                         h("details", { id: "generator-test-preparation", class: "lovis-diagnostic-limits", hidden: true },
                             h("summary", null, "GENERATOR TEST CONTROL / REVIEW"),
                             h("div", { class: "lovis-note" },
@@ -3631,11 +5009,7 @@ window.LovisAutomaticOwnerMetadata20261122={"fields":["L:Lovis_Eng1_Oil_Gal","L:
         }
         get isReady() { return this._isReady; }
         get internalName() { return "LovisDC3LogbookApp"; }
-        get name() {
-            const title = typeof SimVar === "undefined" ? "" : SimVar.GetSimVarValue("TITLE", "string");
-            const airframe = airframeName(title);
-            return airframe ? airframe + " Logbook" : "LoVis Logbook (aircraft unavailable)";
-        }
+        get name() { return "LoVis Logbook"; }
         get icon() { return "coui://html_ui/efb_ui/efb_apps/LovisDC3Logbook/Assets/app-icon.svg"; }
         get compatibleAircraftModels() { return undefined; }
         get favoriteIndex() { return this._favoriteIndex; }

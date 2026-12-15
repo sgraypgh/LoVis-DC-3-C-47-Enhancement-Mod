@@ -276,5 +276,5 @@ GENERAL
 - The pilot operates aircraft controls. Use CART for startup; no fault
   injection, maintenance-record changes or servicing without separate approval.
 
-Sources: readme.txt, LoVis DC-3 Master Flight Test Protocol.txt, the electrical
+Sources: LoVis DC-3 - Internal Testing and Verification.txt, LoVis DC-3 Master Flight Test Protocol.txt, the electrical
 test protocol, and the recorded Classic tests and temporary comparisons.

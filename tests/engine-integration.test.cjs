@@ -5,6 +5,7 @@ const test = require("node:test");
 const vm = require("node:vm");
 const { parse: parseStrictRpn, Machine: StrictRpnMachine } =
     require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
+const parkedOil = require("../src/maintenance/LovisParkedLeak.js");
 
 const root = path.join(__dirname, "..");
 const templates = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Engines.xml"), "utf8");
@@ -16,6 +17,211 @@ const cockpits = ["dc3_interior.xml"].map(name =>
 const decode = text => text.replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/&amp;/g, "&");
 const generatorName = engine => engine === 1 ? "LH_Alternator" : "RH_Alternator";
 const generatorLine = engine => engine === 1 ? "LH_Alternator_Line" : "RH_Alternator_Line";
+
+test("installed cockpit gauge avoids object-spread syntax rejected by Coherent", () => {
+    const gauge = fs.readFileSync(path.join(root, "html_ui", "Pages", "VCockpit", "Instruments",
+        "LovisDC3", "LovisPersistence.js"), "utf8");
+    assert.equal(/\{\s*\.\.\./.test(gauge), false, "Cockpit gauge contains unsupported object spread");
+    const planner = fs.readFileSync(path.join(root, "src", "maintenance", "LovisParkedLeak.js"), "utf8");
+    assert.ok(gauge.replace(/\r\n/g, "\n").includes(planner.replace(/\r\n/g, "\n")),
+        "Cockpit gauge does not contain the current parked-leak planner");
+});
+
+test("parked oil seepage follows elapsed real-time stages and tapers after five days", () => {
+    const ounces = (start, end) => parkedOil.seepageGallons(75, start, end) * 128;
+    for (const [start, end, expected] of [[0, 2, 5], [2, 6, 4.5], [6, 12, 2.5],
+        [12, 24, 3.5], [24, 48, 7], [48, 72, 5], [72, 96, 3], [96, 120, 2]])
+        assert.ok(Math.abs(ounces(start, end) - expected) < 1e-10);
+    assert.ok(ounces(120, 144) > ounces(144, 168));
+    assert.ok(ounces(144, 168) > 0);
+    for (const boundary of [2, 6, 12, 24, 48, 72, 96, 120])
+        assert.ok(ounces(boundary - 0.01, boundary) + 1e-10 >= ounces(boundary, boundary + 0.01),
+            "seepage rate increased at " + boundary + " hours");
+    assert.ok(Math.abs(ounces(0, 120) - 32.5) < 1e-10);
+    assert.ok(Math.abs(parkedOil.seepageGallons(130 / 3, 0, 120) * 128 - 80) < 1e-10);
+    assert.ok(Math.abs(ounces(0, 168) - ounces(0, 60) - ounces(60, 168)) < 1e-10);
+    assert.ok(Math.abs(parkedOil.seepageGallons(100, 0, 12) * 128 - 4) < 1e-10);
+    assert.ok(Math.abs(parkedOil.seepageGallons(10, 0, 12) * 128 - 48) < 1e-10);
+    const late = parkedOil.seepageGallons(75, 1200, 1224);
+    assert.ok(late > 0);
+    assert.ok(Math.abs(parkedOil.seepageGallons(75, 1224, 1248) / late - 0.5) < 1e-12);
+    const shutdown = Date.parse("2026-12-01T10:00:00Z");
+    const day = 24 * 3600000;
+    assert.ok(Math.abs(parkedOil.seepageBetween(75, shutdown, shutdown, shutdown + 5 * day) * 128 - 32.5) < 1e-10);
+    assert.ok(Math.abs(parkedOil.seepageBetween(75, shutdown, shutdown, shutdown + 2 * day) +
+        parkedOil.seepageBetween(75, shutdown, shutdown + 2 * day, shutdown + 5 * day) -
+        parkedOil.seepageBetween(75, shutdown, shutdown, shutdown + 5 * day)) < 1e-10);
+    assert.throws(() => parkedOil.seepageBetween(75, shutdown, shutdown + day, shutdown));
+    assert.throws(() => parkedOil.seepageGallons(75, 12, 11));
+    assert.throws(() => parkedOil.seepageGallons(NaN, 0, 12));
+});
+
+test("parked selector leaks are temperature-scaled and share available tank fuel", () => {
+    assert.deepEqual(parkedOil.selectorLeaks([1, 2], [100, 100, 0, 0], 10, 8, [0, 0]),
+        { remaining: [94, 94, 0, 0], leaked: [6, 6], nacelleLeaked: [0, 0] });
+    assert.deepEqual(parkedOil.selectorLeaks([2, 2], [0, 10, 0, 0], -20, 1, [0, 0]),
+        { remaining: [0, 0, 0, 0], leaked: [5, 5], nacelleLeaked: [0, 0] });
+    assert.deepEqual(parkedOil.selectorLeaks([0, 1], [100, 0, 0, 0], -10, 1, [0, 0]),
+        { remaining: [92.125, 0, 0, 0], leaked: [0, 7.875], nacelleLeaked: [0, 0] });
+    assert.throws(() => parkedOil.selectorLeaks([5, 0], [1, 1, 1, 1], 0, 1, [0, 0]));
+    assert.throws(() => parkedOil.selectorLeaks([1, 0], [1, 1, 1, 1], 0, 1, [-1, 0]));
+});
+
+test("pan collection shares capacity and removal empties previous contents", () => {
+    const capacity = 42 * 54 * 2 / 231;
+    const result = parkedOil.collect(true, capacity - 1, 0, 1, 1);
+    assert.equal(result.oil, capacity - 0.5);
+    assert.equal(result.fuel, 0.5);
+    assert.equal(result.groundOil, 0.5);
+    assert.equal(result.groundFuel, 0.5);
+    assert.deepEqual(parkedOil.collect(false, 2, 1, 0.1, 0.2),
+        { oil: 0, fuel: 0, groundOil: 0.1, groundFuel: 0.2 });
+    assert.throws(() => parkedOil.collect(true, capacity, 1, 0, 0));
+});
+
+test("parked water accumulation accounts for fuel headspace and open strainers", () => {
+    const result = parkedOil.waterAccumulation([1, 0], [1, 100, 50, 0], [100, 100, 100, 100],
+        0, 100, 4, [0, 0, 0, 9999], [0, 5], [0, 0]);
+    assert.deepEqual(result.remainingFuel, [0, 100, 50, 0]);
+    assert.ok(Math.abs(result.tanks[0] - (2 - 1 / 300)) < 1e-10);
+    assert.equal(result.tanks[1], 0);
+    assert.equal(result.tanks[2], 1);
+    assert.equal(result.tanks[3], 10000);
+    assert.deepEqual(result.strainers, [1, 5]);
+    assert.throws(() => parkedOil.waterAccumulation([0, 0], [1, 0, 0, 0], [0, 100, 100, 100],
+        0, 100, 4, [0, 0, 0, 0], [0, 0], [0, 0]));
+});
+
+test("parked timeline collects only after pan placement and uses real elapsed time", () => {
+    const start = Date.parse("2026-12-01T10:00:00Z"), hour = 3600000;
+    const initial = {
+        timestamp: start, shutdown: [start, start], health: [75, 75], oil: [29, 29],
+        pansInstalled: false, pans: [{oil: 0, fuel: 0}, {oil: 0, fuel: 0}],
+        groundOil: [0, 0], groundFuel: [0, 0], groundNacelleFuel: [0, 0],
+        selectors: [1, 0], nacelleRates: [0, 0],
+        tanks: [100, 100, 100, 100], capacities: [100, 100, 100, 100],
+        water: [0, 0, 0, 0], strainers: [0, 0], temperature: 10, humidity: 50,
+        retainedMarker: "unchanged"
+    };
+    const placed = parkedOil.advanceParked(initial, start + hour, true);
+    assert.equal(placed.retainedMarker, "unchanged");
+    assert.equal(initial.timestamp, start);
+    assert.ok(Math.abs(placed.groundOil[0] * 128 - 2.5) < 1e-10);
+    assert.equal(placed.pans[0].oil, 0);
+    const overnight = parkedOil.advanceParked(placed, start + 12 * hour, true);
+    assert.ok(Math.abs(overnight.pans[0].oil * 128 - 9.5) < 1e-10);
+    assert.ok(Math.abs(overnight.groundOil[0] * 128 - 2.5) < 1e-10);
+    assert.ok(Math.abs(overnight.oil[0] - (29 - 12 / 128)) < 1e-10);
+    assert.equal(overnight.tanks[0], 91);
+    assert.equal(overnight.groundFuel[0], 9);
+    assert.equal(overnight.strainers[0], 3);
+    const removed = parkedOil.advanceParked(overnight, start + 12 * hour, false);
+    assert.equal(removed.pans[0].oil, 0);
+    assert.equal(removed.groundOil[0], overnight.groundOil[0]);
+    assert.throws(() => parkedOil.advanceParked(overnight, start, true));
+    assert.throws(() => parkedOil.advanceParked({...initial,
+        pans: [{oil: 1, fuel: 0}, {oil: 0, fuel: 0}]}, start, false), /invalid_removed_pan_contents/);
+
+    const fiveDays = parkedOil.advanceParked(initial, start + 120 * hour, false);
+    let hourly = initial;
+    for (let h = 1; h <= 120; h++)
+        hourly = parkedOil.advanceParked(hourly, start + h * hour, false);
+    for (const field of ["oil", "groundOil", "groundFuel", "groundNacelleFuel", "tanks", "water", "strainers"])
+        for (let i = 0; i < fiveDays[field].length; i++)
+            assert.ok(Math.abs(fiveDays[field][i] - hourly[field][i]) < 1e-8, field);
+
+    const capacity = 42 * 54 * 2 / 231;
+    const nearlyFull = {...initial, pansInstalled: true, selectors: [0, 0],
+        pans: [{oil: capacity - 0.01, fuel: 0}, {oil: 0, fuel: 0}]};
+    const overflow = parkedOil.advanceParked(nearlyFull, start + 2 * hour, true);
+    assert.ok(Math.abs(overflow.pans[0].oil - capacity) < 1e-10);
+    assert.ok(Math.abs(overflow.groundOil[0] - (5 / 128 - 0.01)) < 1e-10);
+    assert.equal(overflow.groundFuel[0], 0);
+    const dryOil = parkedOil.advanceParked({...initial, oil: [0.01, 0]}, start + 24 * hour, false);
+    assert.equal(dryOil.oil[0], 0);
+    assert.equal(dryOil.groundOil[0], 0.01);
+    assert.equal(dryOil.groundOil[1], 0);
+    dryOil.selectors[0] = 4;
+    dryOil.shutdown[0] = 0;
+    assert.equal(initial.selectors[0], 1);
+    assert.equal(initial.shutdown[0], start);
+    const shared = parkedOil.advanceParked({...initial, selectors: [1, 1], tanks: [1, 100, 100, 100],
+        pansInstalled: true}, start + 2 * hour, true);
+    assert.equal(shared.tanks[0], 0);
+    assert.deepEqual(shared.groundFuel, [0.5, 0.5]);
+    assert.deepEqual(shared.pans.map(pan => pan.fuel), [0, 0]);
+
+    const mixed = parkedOil.advanceParked({...initial, selectors: [1, 1], tanks: [3, 100, 100, 100],
+        nacelleRates: [0.75, 0], pansInstalled: true}, start + 2 * hour, true);
+    assert.equal(mixed.tanks[0], 0);
+    assert.deepEqual(mixed.groundFuel, [1, 1]);
+    assert.equal(mixed.pans[0].fuel, 1);
+    assert.equal(mixed.pans[1].fuel, 0);
+    assert.deepEqual(mixed.groundNacelleFuel, [0, 0]);
+    const mixedNoPan = parkedOil.advanceParked({...initial, selectors: [1, 1], tanks: [3, 100, 100, 100],
+        nacelleRates: [0.75, 0]}, start + 2 * hour, false);
+    assert.deepEqual(mixedNoPan.groundFuel, [1, 1]);
+    assert.deepEqual(mixedNoPan.groundNacelleFuel, [1, 0]);
+
+    const changing = {...initial, selectors: [1, 1], tanks: [1, 100, 100, 100],
+        nacelleRates: [0.25, 0], pansInstalled: true,
+        pans: [{oil: capacity - 0.1, fuel: 0}, {oil: 0, fuel: 0}]};
+    const whole = parkedOil.advanceParked(changing, start + 12 * hour, true);
+    let stepped = changing;
+    for (let h = 1; h <= 120; h++)
+        stepped = parkedOil.advanceParked(stepped, start + h * hour / 10, true);
+    for (const field of ["oil", "fuel"])
+        assert.ok(Math.abs(whole.pans[0][field] - stepped.pans[0][field]) < 1e-10, field);
+    for (const field of ["groundOil", "groundFuel", "groundNacelleFuel", "water"])
+        assert.ok(Math.abs(whole[field][0] - stepped[field][0]) < 1e-10, field);
+});
+
+test("parked owner plan starts without backdating and refuses changed fuel", () => {
+    const fields = require("../src/maintenance/programs-template.json").metadata.fields;
+    const values = fields.map(() => 0);
+    const set = (name, value) => { values[fields.indexOf("L:Lovis_" + name)] = value; };
+    const read = (plan, name) => plan.values[fields.indexOf("L:Lovis_" + name)];
+    for (const id of [1, 2]) {
+        set("Eng" + id + "_Oil_Gal", 29);
+        set("Wear_Eng" + id + "_Health", 75);
+    }
+    const start = Date.parse("2026-12-01T10:00:00Z");
+    const observed = {pansInstalled: false, selectors: [1, 0], tanks: [100, 100, 100, 100],
+        capacities: [100, 100, 100, 100], temperature: 10, humidity: 50, nacelleRates: [0, 0]};
+    const initial = parkedOil.planOwner(fields, values, start, observed);
+    assert.equal(read(initial, "Parked_Accounted_Ms"), start);
+    assert.equal(read(initial, "Eng1_Oil_Gal"), 29);
+    assert.equal(values[fields.indexOf("L:Lovis_Parked_Initialized")], 0);
+    const after = parkedOil.planOwner(fields, initial.values, start + 3600000,
+        {...observed, pansInstalled: true});
+    assert.equal(after.fuelBefore[0], 100);
+    assert.equal(after.fuelAfter[0], 99.25);
+    assert.ok(Math.abs(read(after, "Parked_Ground1_Oil_Gal") * 128 - 2.5) < 1e-10);
+    assert.equal(read(after, "Parked_Pan1_Oil_Gal"), 0);
+    assert.throws(() => parkedOil.planOwner(fields, after.values, start + 7200000, observed),
+        /parked_fuel_baseline_changed/);
+    const next = parkedOil.planOwner(fields, after.values, start + 7200000,
+        {...observed, tanks: after.fuelAfter, pansInstalled: true});
+    assert.ok(Math.abs(read(next, "Parked_Pan1_Oil_Gal") * 128 - 2.5) < 1e-10);
+    assert.throws(() => parkedOil.planOwner(fields, initial.values, start - 1, observed));
+});
+
+test("parked apron states start both engines' throttle, propeller and mixture levers at zero", () => {
+    for (const aircraft of ["lovis-c47", "lovis-c47-cargo", "lovis-c47-troop", "lovis-dc3",
+        "lovis-dc3-cargo", "lovis-dc3-sleeper", "lovis-dc3-21-seat", "lovis-dc3-28-seat"]) {
+        const state = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", aircraft, "apron.flt"), "utf8");
+        for (const engine of [1, 2]) {
+            const section = state.match(new RegExp("^\\[Engine Parameters\\." + engine +
+                "\\.0\\]\\s*([\\s\\S]*?)(?=^\\[|$(?![\\s\\S]))", "m"));
+            assert.ok(section, aircraft + " engine " + engine);
+            for (const lever of ["ThrottleLeverPct", "PropellerLeverPct", "MixtureLeverPct"]) {
+                const values = [...section[1].matchAll(new RegExp("^" + lever + "\\s*=\\s*(\\S+)\\s*$", "gm"))];
+                assert.equal(values.length, 1, aircraft + " engine " + engine + " " + lever);
+                assert.equal(Number(values[0][1]), 0, aircraft + " engine " + engine + " " + lever);
+            }
+        }
+    }
+});
 
 test("Retrofit panel binds its GNS and KAP140 screen materials without removing the owner", () => {
     const aircraft = path.join(root, "SimObjects", "Airplanes", "lovis-dc3");
@@ -134,7 +340,8 @@ test("LoVis DC-3 and C-47 have separate selectable aircraft and native flight mo
         /^SimObjects\/Airplanes\/(?:douglas-dc3-livery-PLmetal|JK_C-47_NATS)\//i.test(entry.path)), false);
     const sharedSound=layout.content.filter(entry=>/^SimObjects\/Airplanes\/douglas-dc3\//i.test(entry.path));
     assert.ok(sharedSound.some(entry=>entry.path==="SimObjects/Airplanes/douglas-dc3/sound/sound.xml"));
-    assert.ok(sharedSound.every(entry=>/^SimObjects\/Airplanes\/douglas-dc3\/sound\/(?:sound\.xml|LovisPreheaterEngine(?:Inside)?_[01]\.wav)$/.test(entry.path)));
+    assert.ok(sharedSound.every(entry=>/^SimObjects\/Airplanes\/douglas-dc3\/sound\/(?:sound\.xml|LovisPreheaterEngine(?:Inside)?_[01]\.wav)$/.test(entry.path) ||
+        entry.path==="SimObjects/Airplanes/douglas-dc3/model.PaxCargo/dc3_PaxCargo.xml"));
     const dc3Cfg = fs.readFileSync(path.join(dc3, "aircraft.cfg"), "utf8");
     const c47Cfg = fs.readFileSync(path.join(c47, "aircraft.cfg"), "utf8");
     const cargoCfg = fs.readFileSync(path.join(aircraft, "lovis-c47-cargo", "aircraft.cfg"), "utf8");
@@ -143,6 +350,22 @@ test("LoVis DC-3 and C-47 have separate selectable aircraft and native flight mo
     assert.match(dc3Cfg, /title="LoVis DC-3 Retrofit"/);
     assert.match(c47Cfg, /title="LoVis C-47 Classic"/);
     assert.match(c47Cfg, /title="LoVis C-47 Retrofit"/);
+    assert.match(dc3Cfg, /model="\\\.\.\\\.\.\\lovis-dc3\\model\.LovisPaxRetrofit"/);
+    assert.match(c47Cfg, /model="\\\.\.\\\.\.\\lovis-dc3\\model\.LovisPaxCargoRetrofit"/);
+    assert.match(dc3Cfg, /ui_variation="VIP - Classic"/);
+    assert.match(dc3Cfg, /ui_variation="VIP - Retrofit"/);
+    assert.match(c47Cfg, /ui_variation="VIP - Classic"/);
+    assert.match(c47Cfg, /ui_variation="VIP - Retrofit"/);
+    for (const [directory, label] of [
+        ["lovis-dc3-cargo", "Cargo"],
+        ["lovis-dc3-21-seat", "21-Seat"],
+        ["lovis-dc3-28-seat", "28-Seat"],
+        ["lovis-dc3-sleeper", "Sleeper"]
+    ]) {
+        const variantCfg = fs.readFileSync(path.join(aircraft, directory, "aircraft.cfg"), "utf8");
+        assert.match(variantCfg, new RegExp(`ui_variation="${label} Configuration - Classic"`));
+        assert.match(variantCfg, new RegExp(`ui_variation="${label} Configuration - Retrofit"`));
+    }
     assert.match(cargoCfg, /title="LoVis C-47 - Cargo Configuration - Classic"/);
     assert.match(cargoCfg, /title="LoVis C-47 - Cargo Configuration - Retrofit"/);
     assert.match(cargoCfg, /model="\\\.\.\\\.\.\\lovis-dc3\\model\.LovisCargoRetrofit"/);
@@ -580,6 +803,158 @@ test("AFT pitot heater, AFT head icing, copilot airspeed and de-icer boot valve 
     assert.ok(Math.abs(air.get("L:Lovis_Pitot_Aft_Ice") - 0.5) < 1e-9);
 });
 
+function propFrostFixture(title = "LoVis C-47 - NATS - Classic") {
+    const source = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Deice.xml"), "utf8");
+    const update = source.match(/<Template Name="Lovis_Prop_Frost_Visuals">[\s\S]*?<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/);
+    const visibility = source.match(/<Template Name="Lovis_Prop_Frost_Visibility">[\s\S]*?<VISIBILITY_CODE>([\s\S]*?)<\/VISIBILITY_CODE>/);
+    assert.ok(update, "Missing prop frost visual controller");
+    assert.ok(visibility, "Missing prop-only frost visibility");
+    const controller = source.match(/<Template Name="Lovis_Prop_Frost_Visuals">([\s\S]*?)<\/Template>/)[1];
+    const thresholds = [...controller.matchAll(/<THRESHOLD>([^<]+)<\/THRESHOLD>/g)].map(match => Number(match[1]));
+    assert.equal(thresholds.length, 6);
+    const values = new Map([["A:TITLE", title], ["E:SIMULATION TIME", 100],
+        ["A:MOTION SIMULATION", 1], ["A:STRUCTURAL ICE PCT", 1],
+        ["A:AMBIENT TEMPERATURE", -7], ["A:AMBIENT IN CLOUD", 1],
+        ["A:AMBIENT PRECIP STATE", 8], ["A:CIRCUIT ON:12", 1],
+        ["A:PROP DEICE SWITCH:1", 1], ["A:PROP DEICE SWITCH:2", 1],
+        ["A:GENERAL ENG RPM:1", 0], ["A:GENERAL ENG RPM:2", 0],
+        ["L:Lovis_Persistence_Ready", 2], ["L:Lovis_Persistence_Stop_Reason", 0],
+        ["L:Lovis_FailureEffects_Disabled", 1]]);
+    for (const group of ["Engines", "Electrical", "Hydraulics", "Brakes", "Vacuum"])
+        values.set("L:Lovis_FaultEffects_" + group + "_Enabled", 0);
+    const frame = (seconds = 0) => {
+        values.set("E:SIMULATION TIME", values.get("E:SIMULATION TIME") + seconds);
+        for (const id of [1, 2])
+            assert.deepEqual(runRpn(decode(update[1]).replace(/#ID#/g, id), values), []);
+    };
+    const tick = seconds => { for (let i = 0; i < seconds * 10; i++) frame(0.1); };
+    const visible = (id, index) => {
+        const code = decode(visibility[1]).replace(/#ID#/g, id).replace(/#THRESHOLD#/g, thresholds[index]);
+        assert.deepEqual(runRpn(code + " (>L:Lovis_Test_Prop_Frost_Visible, bool)", values), []);
+        return values.get("L:Lovis_Test_Prop_Frost_Visible");
+    };
+    frame();
+    return { values, frame, tick, visible };
+}
+
+test("prop frost visuals clear in three stages within 60 powered seconds without native or maintenance writes", () => {
+    const f = propFrostFixture();
+    const protectedValues = [...f.values].filter(([name]) => !name.startsWith("L:Lovis_Prop"));
+    const meshes = [0, 1, 2, 3, 4, 5];
+    assert.equal(f.values.get("L:Lovis_Prop1_Frost_Visual_Pct"), 100, "no free de-icing on load");
+    assert.deepEqual(meshes.map(index => f.visible(1, index)), [1, 1, 1, 1, 1, 1]);
+    f.tick(20);
+    assert.deepEqual(meshes.map(index => f.visible(1, index)), [0, 1, 1, 1, 1, 1]);
+    f.tick(20);
+    assert.deepEqual(meshes.map(index => f.visible(1, index)), [0, 0, 1, 1, 1, 1]);
+    f.tick(20);
+    assert.deepEqual(meshes.map(index => f.visible(1, index)), [0, 0, 0, 0, 0, 0]);
+    for (const id of [1, 2]) assert.equal(f.values.get(`L:Lovis_Prop${id}_Frost_Visual_Pct`), 0);
+    for (const [name, value] of protectedValues)
+        if (name !== "E:SIMULATION TIME") assert.equal(f.values.get(name), value, name);
+});
+
+test("prop frost visuals require native switch and circuit power independently on each propeller", () => {
+    const f = propFrostFixture();
+    f.values.set("A:CIRCUIT ON:12", 0);
+    f.tick(60);
+    assert.equal(f.values.get("L:Lovis_Prop1_Frost_Visual_Pct"), 100);
+    f.values.set("A:CIRCUIT ON:12", 1);
+    f.values.set("A:PROP DEICE SWITCH:2", 0);
+    f.tick(60);
+    assert.equal(f.values.get("L:Lovis_Prop1_Frost_Visual_Pct"), 0);
+    assert.equal(f.values.get("L:Lovis_Prop2_Frost_Visual_Pct"), 100);
+    f.values.set("A:PROP DEICE SWITCH:1", 0);
+    f.values.set("A:PROP DEICE SWITCH:2", 1);
+    f.tick(60);
+    assert.equal(f.values.get("L:Lovis_Prop2_Frost_Visual_Pct"), 0);
+    assert.ok(f.values.get("L:Lovis_Prop1_Frost_Visual_Pct") > 30);
+});
+
+test("prop frost visuals return gradually only in freezing moisture and follow native clearing or warm thaw", () => {
+    const f = propFrostFixture();
+    f.tick(60);
+    for (const id of [1, 2]) f.values.set(`A:PROP DEICE SWITCH:${id}`, 0);
+    f.values.set("A:AMBIENT IN CLOUD", 0);
+    f.values.set("A:AMBIENT PRECIP STATE", 2);
+    f.tick(180);
+    assert.equal(f.values.get("L:Lovis_Prop1_Frost_Visual_Pct"), 0, "dry cold does not instantly restore frost");
+    f.values.set("A:AMBIENT PRECIP STATE", 8);
+    f.tick(90);
+    assert.ok(Math.abs(f.values.get("L:Lovis_Prop1_Frost_Visual_Pct") - 50) < 1e-8);
+    f.tick(90);
+    assert.equal(f.values.get("L:Lovis_Prop1_Frost_Visual_Pct"), 100);
+    f.values.set("A:AMBIENT TEMPERATURE", 5);
+    f.tick(180);
+    assert.equal(f.values.get("L:Lovis_Prop1_Frost_Visual_Pct"), 0);
+    f.values.set("A:AMBIENT TEMPERATURE", -7);
+    f.tick(180);
+    f.values.set("A:STRUCTURAL ICE PCT", 0.25);
+    f.frame();
+    assert.equal(f.values.get("L:Lovis_Prop1_Frost_Visual_Pct"), 25);
+    f.values.set("A:STRUCTURAL ICE PCT", 0);
+    f.frame();
+    assert.equal(f.values.get("L:Lovis_Prop1_Frost_Visual_Pct"), 0);
+});
+
+test("prop frost visuals preserve Retrofit and stock aircraft and bound paused or discontinuous clocks", () => {
+    for (const title of ["LoVis C-47 - NATS - Retrofit", "LOVIS_IMPORT_V1_C47_RETROFIT_NATS",
+        "Douglas DC-3 Classic", "Unrelated Aircraft"]) {
+        const f = propFrostFixture(title);
+        f.tick(60);
+        assert.equal(f.values.get("L:Lovis_Prop1_Frost_Visual_Active"), 0, title);
+        assert.equal(f.visible(1, 3), 1, "leave native frost visibility untouched");
+    }
+    const f = propFrostFixture("LOVIS_IMPORT_V1_C47_CLASSIC_NATS");
+    assert.equal(f.values.get("L:Lovis_Prop1_Frost_Visual_Active"), 1);
+    f.values.set("A:MOTION SIMULATION", 0);
+    f.tick(60);
+    f.frame(-120);
+    assert.equal(f.values.get("L:Lovis_Prop1_Frost_Visual_Pct"), 100);
+    f.values.set("A:MOTION SIMULATION", 1);
+    f.frame(600);
+    assert.ok(Math.abs(f.values.get("L:Lovis_Prop1_Frost_Visual_Pct") - (100 - 100 / 60)) < 1e-8);
+    f.values.set("A:TITLE", "LoVis C-47 - NATS - Retrofit");
+    f.frame();
+    assert.equal(f.visible(1, 3), 1);
+    f.values.set("A:TITLE", "LoVis C-47 - NATS - Classic");
+    f.frame();
+    assert.equal(f.values.get("L:Lovis_Prop1_Frost_Visual_Pct"), 100, "re-enter Classic from native frost");
+});
+
+test("prop frost visuals bind only the twelve stock PaxCargo prop meshes and survive exterior regeneration", () => {
+    const exterior = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "douglas-dc3",
+        "model.PaxCargo", "dc3_PaxCargo.xml"), "utf8").replace(/\r\n/g, "\n");
+    assert.match(exterior, /<Include ModelBehaviorFile="LovisDC3\\Deice.xml"\/>/);
+    const component = exterior.match(/\n    <Component ID="Lovis_Prop_Frost_Visuals">([\s\S]*?)    <\/Component>\n/);
+    assert.ok(component, "Frost template calls must be attached to an explicit exterior root component");
+    const bindings = [...component[1].matchAll(/<UseTemplate Name="Lovis_Prop_Frost_Visuals">([\s\S]*?)<\/UseTemplate>/g)];
+    assert.equal(bindings.length, 2);
+    assert.doesNotMatch(exterior.replace(component[0], ""), /<UseTemplate Name="Lovis_Prop_Frost_Visuals">/);
+    const tag = (body, name) => body.match(new RegExp(`<${name}>([^<]+)</${name}>`))[1];
+    const expected = [
+        ["propblade_frost_00", "propblade_frost_01", "propblade_frost_02",
+            "spinner_frost_05", "spinner_frost_01", "spinner_frost_04"],
+        ["propblade_frost_03", "propblade_frost_04", "propblade_frost_05",
+            "spinner_frost_00", "spinner_frost_02", "spinner_frost_03"]
+    ];
+    for (const [i, binding] of bindings.entries()) {
+        assert.equal(tag(binding[1], "ID"), String(i + 1));
+        assert.deepEqual(["BLADE_1", "BLADE_2", "BLADE_3", "SPINNER_1", "SPINNER_2", "SPINNER_3"]
+            .map(name => tag(binding[1], name)), expected[i]);
+    }
+    const { patchPropFrostVisuals } = require("../tools/Build-GroundEquipmentVisibility.cjs");
+    assert.equal(patchPropFrostVisuals(exterior), exterior, "idempotent regeneration");
+    const upstream = exterior.replace(/\s*<Include ModelBehaviorFile="LovisDC3\\Deice.xml"\/>/, "")
+        .replace(component[0], "");
+    assert.equal(patchPropFrostVisuals(upstream), exterior);
+    const legacy = exterior.replace(component[0], component[1].replace(/^    /gm, ""));
+    assert.equal(patchPropFrostVisuals(legacy), exterior, "upgrade unwrapped template calls");
+    assert.equal(patchPropFrostVisuals(legacy.replace(/\n/g, "\r\n")), exterior.replace(/\n/g, "\r\n"),
+        "preserve CRLF during integration upgrade");
+    assert.throws(() => patchPropFrostVisuals(upstream.replace("</Behaviors>", "")), /Behaviors/);
+});
+
 test("all seven cockpits split the copilot airspeed needle and label the de-icer boot valve lever", () => {
     const aircraft = path.join(root, "SimObjects", "Airplanes", "lovis-dc3");
     for (const [directory, modelName] of [["model.PaxLeftDoor", "dc3PAXL"], ["model.Cargo", "dc3_Cargo"],
@@ -602,6 +977,85 @@ test("all seven cockpits split the copilot airspeed needle and label the de-icer
     const cfg = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "lovis-dc3", "systems.cfg"), "utf8");
     assert.match(cfg, /^circuit\.59=Name:Pitot_Heat_Aft#Type:CIRCUIT_XML#ConsumerCfg:Pitot_Heat_Aft_Consumer$/m);
     assert.match(cfg, /^line\.\d+=Name:Pitot_Heat_Aft_Line#Connection:Pitot_Heat_Aft,MAIN_DC_BUS$/m);
+});
+
+test("fire extinguisher requires a fresh pull and never repeats a held or restored discharge", () => {
+    const {instrument,values}=fixture();
+    values.set("L:Fire_door",1);
+    values.set("L:ExtinguisherSelector",1);
+    values.set("L:ExtinguisherPULL",1);
+    values.set("L:Lovis_CO2_Bottle_Used",0);
+    values.set("L:Lovis_Fire_Eng1",1);
+    values.set("L:Lovis_Fire_Eng2",1);
+    instrument.checkCockpitActions(0);
+    assert.equal(values.get("L:Lovis_CO2_Bottle_Used"),0,"already-pulled startup handle is not an action");
+    values.set("L:ExtinguisherPULL",0);
+    instrument.checkCockpitActions(0);
+    values.set("L:ExtinguisherPULL",1);
+    instrument.checkCockpitActions(0);
+    assert.equal(values.get("L:Lovis_CO2_Bottle_Used"),1);
+    assert.equal(values.get("L:Lovis_Fire_Eng1"),1);
+    assert.equal(values.get("L:Lovis_Fire_Eng2"),0);
+    const discharges=()=>instrument.eventLog.filter(entry=>entry.includes("CO2 DISCHARGED")).length;
+    assert.equal(discharges(),1);
+    values.set("L:Lovis_CO2_Bottle_Used",0);
+    instrument.checkCockpitActions(0);
+    assert.equal(values.get("L:Lovis_CO2_Bottle_Used"),0,"refilling does not replay a held handle");
+    instrument._automaticOwner={...instrument._automaticOwner};
+    instrument.checkCockpitActions(0);
+    assert.equal(values.get("L:Lovis_CO2_Bottle_Used"),0,"replacement owner establishes a fresh baseline");
+    assert.equal(discharges(),1);
+    values.set("L:ExtinguisherPULL",0);
+    instrument.checkCockpitActions(0);
+    values.set("L:ExtinguisherSelector",0);
+    values.set("L:ExtinguisherPULL",1);
+    instrument.checkCockpitActions(0);
+    assert.equal(values.get("L:Lovis_CO2_Bottle_Used"),1);
+    assert.equal(values.get("L:Lovis_Fire_Eng1"),0);
+});
+
+test("fire oil cutoff operates the selected side only on deliberate handle movement", () => {
+    for(const file of ["dc3_interior.xml","dc3_interior_retrofit.xml"]) {
+        const source=fs.readFileSync(path.join(root,"SimObjects","Airplanes","lovis-dc3","model.common",file),"utf8");
+        const control=source.match(/<NODE_ID>OilCut_emerg<\/NODE_ID>([\s\S]*?)<\/UseTemplate>/)[1];
+        for(const selected of [0,1])for(const [tag,value] of [["ONVAR",1],["OFFVAR",0]]) {
+            const code=parseStrictRpn(decode(control.match(new RegExp(`<${tag}>([\\s\\S]*?)<\\/${tag}>`))[1]));
+            const machine=new StrictRpnMachine({"L:ExtinguisherSelector":selected,
+                "L:Left_engine_oilcut":1-value,"L:right_engine_oilcut":1-value}).execute(code);
+            assert.equal(machine.get("L:OilCut_emerg"),value);
+            assert.equal(machine.get(selected===0?"L:Left_engine_oilcut":"L:right_engine_oilcut"),value);
+            assert.equal(machine.get(selected===0?"L:right_engine_oilcut":"L:Left_engine_oilcut"),1-value);
+        }
+    }
+});
+
+test("fuel puddle cleanup is guarded, independent and clears when the aircraft moves", () => {
+    const {instrument,values}=fixture();
+    for (const name of ["SIM ON GROUND","BRAKE PARKING INDICATOR","MOTION SIMULATION"])
+        values.set("A:"+name,1);
+    values.set("A:GENERAL ENG RPM:2",0);
+    values.set("L:Lovis_Fuel_Puddle_1",40);
+    values.set("L:Lovis_Fuel_Puddle_2",70);
+    values.set("L:Lovis_Fuel_Center_Water_Ml",3);
+    values.set("L:Lovis_Fuel_Puddle_1_Clean_Request",1);
+    values.set("A:GENERAL ENG RPM:1",100);
+    instrument.checkCockpitActions(0);
+    assert.equal(values.get("L:Lovis_Fuel_Puddle_1"),40);
+    assert.equal(values.get("L:Lovis_Fuel_Puddle_1_Clean_Status"),-1);
+    assert.equal(values.get("L:Lovis_Fuel_Puddle_1_Clean_Request"),0);
+    values.set("A:GENERAL ENG RPM:1",0);
+    values.set("L:Lovis_Fuel_Puddle_1_Clean_Request",1);
+    instrument.checkCockpitActions(0);
+    assert.equal(values.get("L:Lovis_Fuel_Puddle_1"),0);
+    assert.equal(values.get("L:Lovis_Fuel_Puddle_1_Clean_Status"),1);
+    assert.equal(values.get("L:Lovis_Fuel_Puddle_2"),70);
+    assert.equal(values.get("L:Lovis_Fuel_Center_Water_Ml"),3);
+    values.set("A:GROUND VELOCITY",0.1);
+    instrument.checkCockpitActions(0);
+    assert.equal(values.get("L:Lovis_Fuel_Puddle_2"),70);
+    values.set("A:GROUND VELOCITY",0.11);
+    instrument.checkCockpitActions(0);
+    assert.equal(values.get("L:Lovis_Fuel_Puddle_2"),0);
 });
 
 test("inspection clocks count either running engine once and retain independent intervals", () => {
@@ -1134,7 +1588,8 @@ test("cold humid manifold lines respond slowly and engine-line bleed clears mois
         const code = templateCode("Lovis_Manifold_Line_Moisture", engine);
         const values = new Map([
             ["E:SIMULATION TIME", 100], ["L:DC3_manifold_gauge_select", 3],
-            ["A:AMBIENT TEMPERATURE", -10], ["L:Lovis_Humidity_Est", 60],
+            ["A:AMBIENT TEMPERATURE", 2], ["L:Lovis_Humidity_Est", 60],
+            ["A:SIM ON GROUND", 1], [`A:GENERAL ENG RPM:${engine}`, 700],
             [`A:GENERAL ENG COMBUSTION:${engine}`, 1],
             [`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 20]
         ]);
@@ -1160,17 +1615,136 @@ test("cold humid manifold lines respond slowly and engine-line bleed clears mois
         tick(5);
         assert.ok(values.get(`L:1:Lovis_MP${engine}_Moisture`) > 0.99);
         values.set("L:DC3_manifold_gauge_select", 0);
-        tick(6);
+        tick(14);
+        assert.ok(values.get(`L:1:Lovis_MP${engine}_Moisture`) > 0);
+        tick(1);
         assert.equal(values.get(`L:1:Lovis_MP${engine}_Moisture`), 0);
         assert.equal(values.get(`L:1:Lovis_MP${engine}_Sensed`), 30);
         values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 20);
+        values.set("L:DC3_manifold_gauge_select", 3);
         tick(900);
+        assert.ok(values.get(`L:1:Lovis_MP${engine}_Moisture`) > 0.99);
         values.set("A:AMBIENT TEMPERATURE", 15);
         tick(600);
         assert.ok(values.get(`L:1:Lovis_MP${engine}_Moisture`) < 0.001);
         const machine = new StrictRpnMachine(Object.fromEntries(values))
             .execute(parseStrictRpn(code));
         assert.deepEqual(machine.stack, []);
+    }
+});
+
+test("wet manifold lines freeze their sensed pressure and thaw before a ground idle purge", () => {
+    for (const engine of [1, 2]) {
+        const code = templateCode("Lovis_Manifold_Line_Moisture", engine);
+        const moisture = `L:1:Lovis_MP${engine}_Moisture`;
+        const sensed = `L:1:Lovis_MP${engine}_Sensed`;
+        const frozen = `L:1:Lovis_MP${engine}_Frozen`;
+        const values = new Map([
+            ["E:SIMULATION TIME", 100], ["L:DC3_manifold_gauge_select", 3],
+            ["A:AMBIENT TEMPERATURE", 1], ["L:Lovis_Humidity_Est", 0],
+            ["A:SIM ON GROUND", 1], [`A:GENERAL ENG RPM:${engine}`, 700],
+            [`A:GENERAL ENG COMBUSTION:${engine}`, 1],
+            [`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 20]
+        ]);
+        const tick = seconds => {
+            for (let i = 0; i < seconds; i++) {
+                values.set("E:SIMULATION TIME", values.get("E:SIMULATION TIME") + 1);
+                assert.deepEqual(runRpn(code, values), []);
+            }
+        };
+        tick(1);
+        values.set(moisture, 0.799);
+        values.set("A:AMBIENT TEMPERATURE", 0);
+        tick(1);
+        assert.equal(values.get(frozen), 0);
+        values.set(moisture, 0.8);
+        values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 30);
+        tick(1);
+        assert.equal(values.get(frozen), 1);
+        assert.equal(values.get(sensed), 20);
+        values.set("L:DC3_manifold_gauge_select", 0);
+        tick(15);
+        assert.equal(values.get(moisture), 0.8);
+        assert.equal(values.get(sensed), 20);
+        values.set("A:AMBIENT TEMPERATURE", 1);
+        tick(29);
+        assert.equal(values.get(frozen), 1);
+        values.set("A:AMBIENT TEMPERATURE", 0);
+        tick(1);
+        values.set("A:AMBIENT TEMPERATURE", 1);
+        tick(29);
+        assert.equal(values.get(frozen), 1);
+        values.set("L:DC3_manifold_gauge_select", 3);
+        tick(1);
+        assert.equal(values.get(frozen), 0);
+        assert.ok(values.get(sensed) > 20);
+        values.set("L:DC3_manifold_gauge_select", 0);
+        values.set("A:SIM ON GROUND", 0);
+        tick(3);
+        assert.equal(values.get(moisture), 0.8);
+        values.set("A:SIM ON GROUND", 1);
+        values.set(`A:GENERAL ENG COMBUSTION:${engine}`, 0);
+        tick(3);
+        assert.equal(values.get(moisture), 0.8);
+        values.set(`A:GENERAL ENG COMBUSTION:${engine}`, 1);
+        values.set(`A:GENERAL ENG RPM:${engine}`, 599);
+        tick(3);
+        assert.equal(values.get(moisture), 0.8);
+        values.set(`A:GENERAL ENG RPM:${engine}`, 801);
+        tick(3);
+        assert.equal(values.get(moisture), 0.8);
+        values.set(`A:GENERAL ENG RPM:${engine}`, 600);
+        tick(15);
+        assert.equal(values.get(moisture), 0);
+        assert.equal(values.get(sensed), 30);
+        assert.deepEqual(new StrictRpnMachine(Object.fromEntries(values))
+            .execute(parseStrictRpn(code)).stack, []);
+    }
+});
+
+test("warm engine oil thaws wet manifold lines in subfreezing conditions without refreezing", () => {
+    for (const engine of [1, 2]) {
+        const code = templateCode("Lovis_Manifold_Line_Moisture", engine);
+        const moisture = `L:1:Lovis_MP${engine}_Moisture`;
+        const sensed = `L:1:Lovis_MP${engine}_Sensed`;
+        const frozen = `L:1:Lovis_MP${engine}_Frozen`;
+        const values = new Map([
+            ["E:SIMULATION TIME", 100], ["L:DC3_manifold_gauge_select", 3],
+            ["A:AMBIENT TEMPERATURE", -5], ["L:Lovis_Humidity_Est", 80],
+            ["A:SIM ON GROUND", 0], [`A:GENERAL ENG RPM:${engine}`, 2200],
+            [`A:GENERAL ENG COMBUSTION:${engine}`, 1],
+            [`A:ENG OIL TEMPERATURE:${engine}`, 20],
+            [`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 30]
+        ]);
+        const tick = seconds => {
+            for (let i = 0; i < seconds; i++) {
+                values.set("E:SIMULATION TIME", values.get("E:SIMULATION TIME") + 1);
+                assert.deepEqual(runRpn(code, values), []);
+            }
+        };
+        tick(1);
+        values.set(moisture, 0.8);
+        values.set(frozen, 1);
+        values.set(sensed, 20);
+        tick(29);
+        assert.equal(values.get(frozen), 1);
+        values.set(`A:ENG OIL TEMPERATURE:${engine}`, 39);
+        tick(30);
+        assert.equal(values.get(frozen), 1);
+        values.set(`A:ENG OIL TEMPERATURE:${engine}`, 40);
+        tick(29);
+        assert.equal(values.get(frozen), 1);
+        tick(1);
+        assert.equal(values.get(frozen), 0);
+        assert.ok(values.get(sensed) > 20);
+        tick(120);
+        assert.equal(values.get(frozen), 0);
+        assert.equal(values.get(moisture), 0.8);
+        const indicationBeforeRefreeze = values.get(sensed);
+        values.set(`A:ENG OIL TEMPERATURE:${engine}`, 39);
+        tick(1);
+        assert.equal(values.get(frozen), 1);
+        assert.equal(values.get(sensed), indicationBeforeRefreeze);
     }
 });
 
@@ -1939,6 +2513,7 @@ function fixture(random = () => 1) {
     for (const engine of [1, 2]) {
         values.set(`A:GENERAL ENG RPM:${engine}`, 2000);
         values.set(`A:ENG OIL TEMPERATURE:${engine}`, 65);
+        values.set(`A:ENG OIL PRESSURE:${engine}`, 80);
         values.set(`A:ENG CYLINDER HEAD TEMPERATURE:${engine}`, 180);
         values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 29);
         values.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0.5);
@@ -1951,8 +2526,9 @@ function fixture(random = () => 1) {
 
 function preheatFixture(withoutPromiseFinally = false, options = {}) {
     const values = new Map([
-        ["L:Lovis_Persistence_Ready", 2], ["SIM ON GROUND", 1],
+        ["TITLE", "LoVis test aircraft"], ["L:Lovis_Persistence_Ready", 2], ["SIM ON GROUND", 1],
         ["BRAKE PARKING INDICATOR", 1], ["MOTION SIMULATION", 1],
+        ["GEAR LEFT POSITION", 100], ["GEAR RIGHT POSITION", 100],
         ["GENERAL ENG OIL TEMPERATURE:1", -10], ["RECIP ENG CYLINDER HEAD TEMPERATURE:1", -5],
         ["GENERAL ENG OIL TEMPERATURE:2", 40], ["RECIP ENG CYLINDER HEAD TEMPERATURE:2", 10]
     ]);
@@ -1986,6 +2562,143 @@ function preheatFixture(withoutPromiseFinally = false, options = {}) {
     return { values, writes, errors, instrument, storage,
         fail: name => { failName = name; }, after: callback => { afterWrite = callback; } };
 }
+
+function parkingFixture(storage) {
+    const f=preheatFixture(false,{storage});
+    for(const [name,value] of [["PLANE LATITUDE",40],["PLANE LONGITUDE",-80],
+        ["PLANE ALTITUDE",1200],["PLANE PITCH DEGREES",-11],["PLANE BANK DEGREES",0],
+        ["PLANE HEADING DEGREES TRUE",359]])f.values.set(name,value);
+    const owner={pending:false,phase:"ready"},requests=[];
+    f.instrument._automaticOwner={owner,rpc:async (operation,body)=>{
+        assert.equal(owner.pending,true,"claim the owner before awaiting acknowledgement");
+        requests.push([operation,body]);
+    }};
+    return Object.assign(f,{owner,requests});
+}
+
+function setParkingRequestStamp(values,savedAt) {
+    values.set("L:Lovis_Parking_RequestedStampHi",Math.floor(savedAt/1000000));
+    values.set("L:Lovis_Parking_RequestedStampLo",savedAt%1000000);
+}
+
+test("parking automatically saves shutdown positions without replacing them merely on reload elsewhere", async () => {
+    const f=parkingFixture();
+    for(let i=0;i<6;i++)await f.instrument.runParking(1);
+    const key="LOVIS_PARKING_V1_"+encodeURIComponent("LoVis test aircraft"),saved=f.storage.get(key);
+    assert.ok(saved);
+    const savedState=JSON.parse(saved);
+    assert.equal(savedState.latitude,40);
+    assert.equal(f.values.get("L:Lovis_Parking_StampHi"),Math.floor(savedState.savedAt/1000000));
+    assert.equal(f.values.get("L:Lovis_Parking_StampLo"),savedState.savedAt%1000000);
+    assert.ok(f.values.get("L:Lovis_Parking_StampHi")<=16777216);
+    assert.ok(f.values.get("L:Lovis_Parking_StampLo")<1000000);
+    const reload=parkingFixture(f.storage);
+    reload.values.set("PLANE LATITUDE",51);
+    for(let i=0;i<10;i++)await reload.instrument.runParking(1);
+    assert.equal(f.storage.get(key),saved,"a new spawn must not overwrite the return destination");
+    reload.values.set("SIM ON GROUND",0);
+    await reload.instrument.runParking(1);
+    reload.values.set("SIM ON GROUND",1);
+    reload.values.set("PLANE LATITUDE",52);
+    for(let i=0;i<6;i++)await reload.instrument.runParking(1);
+    assert.equal(JSON.parse(f.storage.get(key)).latitude,52,"the next flight's shutdown replaces the spot");
+    assert.equal(f.requests.length+reload.requests.length,0,"saving must never reposition");
+});
+
+test("parking return uses one native dispatch, survives scenery wait and verifies placement before success", async () => {
+    const f=parkingFixture();
+    for(let i=0;i<6;i++)await f.instrument.runParking(1);
+    const saved=[...f.storage.values()][0];
+    f.values.set("PLANE LATITUDE",51);
+    setParkingRequestStamp(f.values,JSON.parse(saved).savedAt);
+    f.values.set("L:Lovis_Parking_Request",1);
+    f.owner.pending=true;
+    await f.instrument.runParking(1);
+    assert.equal(f.requests.length,0);
+    assert.equal(f.values.get("L:Lovis_Parking_Request"),1,"busy maintenance must defer, not lose the request");
+    f.owner.pending=false;
+    await f.instrument.runParking(1);
+    assert.equal(f.requests.length,1);
+    assert.equal(f.requests[0][0],"parking_return");
+    assert.equal(f.requests[0][1].position.latitude,40);
+    assert.equal(f.values.get("L:Lovis_Parking_Status"),2,"dispatch is not placement success");
+    for(let i=0;i<8;i++)await f.instrument.runParking(1);
+    assert.equal(f.values.get("L:Lovis_Parking_Status"),2);
+    assert.equal([...f.storage.values()][0],saved);
+    f.values.set("PLANE LATITUDE",40);
+    f.values.set("PLANE HEADING DEGREES TRUE",1);
+    for(let i=0;i<6;i++)await f.instrument.runParking(1);
+    assert.equal(f.values.get("L:Lovis_Parking_Status"),3);
+    assert.equal(f.requests.length,1);
+    assert.equal(f.owner.pending,false);
+});
+
+test("parking refuses unsafe or stale returns and surfaces invalid storage without overwriting it", async () => {
+    for(const [name,value] of [["SIM ON GROUND",0],["BRAKE PARKING INDICATOR",0],
+        ["MOTION SIMULATION",0],["IS SLEW ACTIVE",1],["GROUND VELOCITY",0.5],
+        ["GENERAL ENG RPM:1",1],["GENERAL ENG STARTER ACTIVE:2",1],["GEAR LEFT POSITION",0],
+        ["L:Lovis_Parking_RequestedStampLo",-1]]) {
+        const f=parkingFixture();
+        for(let i=0;i<6;i++)await f.instrument.runParking(1);
+        const saved=[...f.storage.values()][0];
+        setParkingRequestStamp(f.values,JSON.parse(saved).savedAt);
+        f.values.set("L:Lovis_Parking_Request",1);
+        f.values.set(name,value);
+        await f.instrument.runParking(1);
+        assert.equal(f.requests.length,0,name);
+        assert.equal([...f.storage.values()][0],saved,name);
+    }
+    const storage=new Map([["LOVIS_PARKING_V1_"+encodeURIComponent("LoVis test aircraft"),"{broken"]]);
+    const bad=parkingFixture(storage);
+    await bad.instrument.runParking(1);
+    assert.equal(bad.values.get("L:Lovis_Parking_Status"),5);
+    assert.equal([...storage.values()][0],"{broken");
+    assert.ok(bad.errors.length);
+});
+
+test("parking tracks an airborne load and genuine ground travel without overwriting a fresh spawn", async () => {
+    const seed=parkingFixture();
+    for(let i=0;i<6;i++)await seed.instrument.runParking(1);
+    const airborne=parkingFixture(seed.storage);
+    airborne.values.set("SIM ON GROUND",0);
+    airborne.values.set("PLANE BANK DEGREES",45);
+    await airborne.instrument.runParking(1);
+    assert.equal(airborne.instrument.parking.departed,true);
+    airborne.values.set("SIM ON GROUND",1);
+    airborne.values.set("PLANE BANK DEGREES",0);
+    airborne.values.set("PLANE LATITUDE",41);
+    for(let i=0;i<6;i++)await airborne.instrument.runParking(1);
+    assert.equal(JSON.parse([...seed.storage.values()][0]).latitude,41);
+    const taxi=parkingFixture(seed.storage);
+    for(let i=0;i<8;i++)await taxi.instrument.runParking(1);
+    assert.equal(JSON.parse([...seed.storage.values()][0]).latitude,41);
+    taxi.values.set("GROUND VELOCITY",5);
+    taxi.values.set("PLANE LATITUDE",40.001);
+    await taxi.instrument.runParking(1);
+    taxi.values.set("GROUND VELOCITY",0);
+    for(let i=0;i<6;i++)await taxi.instrument.runParking(1);
+    assert.equal(JSON.parse([...seed.storage.values()][0]).latitude,40.001);
+});
+
+test("parking holds maintenance during placement, rejects wrong elevation, and never retries a timeout", async () => {
+    const f=parkingFixture();
+    for(let i=0;i<6;i++)await f.instrument.runParking(1);
+    setParkingRequestStamp(f.values,JSON.parse([...f.storage.values()][0]).savedAt);
+    f.values.set("L:Lovis_Parking_Request",1);
+    await f.instrument.runParking(1);
+    assert.equal(f.owner.pending,true);
+    f.values.set("PLANE ALTITUDE",1250);
+    for(let i=0;i<12;i++)await f.instrument.runParking(1);
+    assert.equal(f.values.get("L:Lovis_Parking_Status"),2,"near coordinates at wrong elevation is not arrival");
+    f.instrument.parking.returning.expires=Date.now()-1;
+    await f.instrument.runParking(1);
+    assert.equal(f.values.get("L:Lovis_Parking_Status"),5);
+    assert.equal(f.owner.pending,false);
+    assert.equal(f.instrument.parkingFailed,true);
+    f.instrument.updateParking(1);
+    assert.equal(f.requests.length,1,"unknown relocation must never be repeated automatically");
+    assert.ok(f.errors.length);
+});
 
 test("CART preference persists and random result changes only on load and landing", async () => {
     const draws = [0.2, 0.8, 0.1];
@@ -2024,17 +2737,94 @@ test("CART preference persists and random result changes only on load and landin
     assert.equal(unavailableReload.values.get("L:Lovis_Cart_Unavailable"), 1);
 });
 
-test("gust locks install on a parked load, toggle from the EFB with guards and clear when airborne", async () => {
+test("pan requests defer to the Driver owner and checkpoint the old placement before changes", async () => {
+    const f = preheatFixture(), placements = [];
+    await f.instrument.runGustLocks();
+    const owner = {pending:true,parkedCheckpoint:async () => {
+        placements.push(f.values.get("L:Lovis_Oil_Pans_Installed"));
+    }};
+    f.instrument._automaticOwner = {owner};
+    f.values.set("L:Lovis_Oil_Pans_Request",1);
+    await f.instrument.runGustLocks();
+    assert.equal(f.values.get("L:Lovis_Oil_Pans_Request"),1);
+    assert.deepEqual(placements,[]);
+    owner.pending = false;
+    await f.instrument.runGustLocks();
+    assert.deepEqual(placements,[0]);
+    assert.equal(f.values.get("L:Lovis_Oil_Pans_Installed"),1);
+    f.values.set("L:Lovis_Oil_Pans_Request",2);
+    await f.instrument.runGustLocks();
+    assert.deepEqual(placements,[0,1]);
+    assert.equal(f.values.get("L:Lovis_Oil_Pans_Installed"),0);
+});
+
+test("pan requests reserve the accounting checkpoint before yielding to a new owner frame", async () => {
+    const f=preheatFixture(), checkpoints=[], framePlacements=[];
+    await f.instrument.runGustLocks();
+    const owner={pending:false,parkedCheckpoint:async function() {
+        if(this.pending) throw new Error("parked_owner_busy");
+        this.pending=true;
+        checkpoints.push(f.instrument.gustLocks.Oil_Pans.installed);
+        await Promise.resolve();
+        this.pending=false;
+    }};
+    f.instrument._automaticOwner={owner};
+    f.after(name=>{
+        if(name==="L:Lovis_Oil_Pans_Request") {
+            framePlacements.push(f.instrument.gustLocks.Oil_Pans.installed);
+            owner.pending=true;
+        }
+    });
+    for(const request of [1,2]) {
+        owner.pending=false;
+        f.values.set("L:Lovis_Oil_Pans_Request",request);
+        await f.instrument.runGustLocks();
+        assert.equal(f.instrument.gustLocksFailed,false);
+        assert.equal(f.values.get("L:Lovis_Oil_Pans_Status"),1);
+        assert.equal(f.values.get("L:Lovis_Oil_Pans_Installed"),request===1?1:0);
+    }
+    assert.deepEqual(checkpoints,[0,1],"account the old placement before either change");
+    assert.deepEqual(framePlacements,[1,0],"the next frame must see the new placement");
+    assert.equal(f.errors.length,0);
+});
+
+test("pan requests recheck ground conditions after accounting and before changing placement", async () => {
+    const f=preheatFixture();
+    await f.instrument.runGustLocks();
+    const saved=[...f.storage.entries()];
+    f.instrument._automaticOwner={owner:{pending:false,parkedCheckpoint:async ()=>{
+        f.values.set("SIM ON GROUND",0);
+    }}};
+    f.values.set("L:Lovis_Oil_Pans_Request",1);
+    await f.instrument.runGustLocks();
+    assert.equal(f.instrument.gustLocksFailed,false);
+    assert.equal(f.values.get("L:Lovis_Oil_Pans_Status"),-1);
+    assert.equal(f.values.get("L:Lovis_Oil_Pans_Installed"),0);
+    assert.deepEqual([...f.storage.entries()],saved);
+});
+
+test("safety devices are independent, guarded and remain installed airborne", async () => {
     const f = preheatFixture();
     f.values.set("L:Lovis_Persistence_Ready", 0);
+    f.values.set("TITLE", "");
     f.values.set("L:Lovis_Gust_Locks_Installed", 1);
     await f.instrument.runGustLocks();
     assert.equal(f.values.get("L:Lovis_Gust_Locks_Installed"), 0, "stale previous-flight state is cleared before load");
+    f.values.set("TITLE", "LoVis test aircraft");
     f.values.set("L:Lovis_Persistence_Ready", 2);
     await f.instrument.runGustLocks();
     assert.equal(f.values.get("L:Lovis_Gust_Locks_Installed"), 1);
     assert.equal(f.values.get("L:Lovis_Gust_Locks_Status"), 1);
+    assert.equal(f.values.get("L:Lovis_Oil_Pans_Installed"), 0, "pans require manual placement");
+    f.values.set("L:Lovis_Oil_Pans_Request", 1);
+    await f.instrument.runGustLocks();
+    assert.equal(f.values.get("L:Lovis_Oil_Pans_Installed"), 1);
+    assert.equal(f.values.get("L:Lovis_Oil_Pans_Receipt"), 1);
     f.values.set("GENERAL ENG RPM:1", 600);
+    f.values.set("L:Lovis_Oil_Pans_Request", 2);
+    await f.instrument.runGustLocks();
+    assert.equal(f.values.get("L:Lovis_Oil_Pans_Installed"), 1);
+    assert.equal(f.values.get("L:Lovis_Oil_Pans_Status"), -1, "pan removal requires stopped engines");
     f.values.set("L:Lovis_Gust_Locks_Request", 2);
     await f.instrument.runGustLocks();
     assert.equal(f.values.get("L:Lovis_Gust_Locks_Installed"), 0, "removal is allowed at a stop with engines running");
@@ -2045,13 +2835,50 @@ test("gust locks install on a parked load, toggle from the EFB with guards and c
     assert.equal(f.values.get("L:Lovis_Gust_Locks_Status"), -1, "install requires engines stopped");
     assert.equal(f.values.get("L:Lovis_Gust_Locks_Request"), 0);
     f.values.set("GENERAL ENG RPM:1", 0);
+    f.values.set("L:Lovis_Oil_Pans_Request", 2);
+    await f.instrument.runGustLocks();
+    assert.equal(f.values.get("L:Lovis_Oil_Pans_Installed"), 0);
     f.values.set("L:Lovis_Gust_Locks_Request", 1);
     await f.instrument.runGustLocks();
     assert.equal(f.values.get("L:Lovis_Gust_Locks_Installed"), 1);
     assert.equal(f.values.get("L:Lovis_Gust_Locks_Receipt"), 3);
-    f.values.set("SIM ON GROUND", 0);
+    for (const device of ["Pitot_Covers", "Gear_Pins", "Yoke_Bungee"])
+        assert.equal(f.values.get("L:Lovis_" + device + "_Installed"), 1);
+    f.values.set("L:Lovis_Pitot_Covers_Request", 2);
     await f.instrument.runGustLocks();
-    assert.equal(f.values.get("L:Lovis_Gust_Locks_Installed"), 0);
+    assert.equal(f.values.get("L:Lovis_Pitot_Covers_Installed"), 0);
+    assert.equal(f.values.get("L:Lovis_Gear_Pins_Installed"), 1);
+    f.values.set("L:Lovis_Oil_Pans_Request", 1);
+    await f.instrument.runGustLocks();
+    f.values.set("SIM ON GROUND", 0);
+    f.values.set("L:Lovis_Oil_Pans_Request", 2);
+    for (const device of ["Gust_Locks", "Gear_Pins", "Yoke_Bungee"])
+        f.values.set("L:Lovis_" + device + "_Request", 2);
+    await f.instrument.runGustLocks();
+    for (const device of ["Gust_Locks", "Gear_Pins", "Yoke_Bungee"]) {
+        assert.equal(f.values.get("L:Lovis_" + device + "_Installed"), 1, device);
+        assert.equal(f.values.get("L:Lovis_" + device + "_Status"), -1, device);
+    }
+    assert.equal(f.values.get("L:Lovis_Oil_Pans_Installed"), 1);
+    assert.equal(f.values.get("L:Lovis_Oil_Pans_Status"), -1);
+    f.values.set("L:Lovis_Pitot_Covers_Request", 1);
+    await f.instrument.runGustLocks();
+    assert.equal(f.values.get("L:Lovis_Pitot_Covers_Installed"), 0);
+    f.values.set("SIM ON GROUND", 1);
+    f.values.set("L:Lovis_Gear_Pins_Request", 2);
+    await f.instrument.runGustLocks();
+    f.values.set("GEAR LEFT POSITION", 50);
+    f.values.set("L:Lovis_Gear_Pins_Request", 1);
+    await f.instrument.runGustLocks();
+    assert.equal(f.values.get("L:Lovis_Gear_Pins_Installed"), 0, "pins cannot be installed unless both gears are down");
+    assert.equal(f.values.get("L:Lovis_Gear_Pins_Status"), -1);
+    f.values.set("L:Lovis_Yoke_Bungee_Request", 2);
+    await f.instrument.runGustLocks();
+    assert.equal(f.values.get("L:Lovis_Yoke_Bungee_Installed"), 0);
+    f.values.set("L:Lovis_Yoke_Bungee_Request", 1);
+    await f.instrument.runGustLocks();
+    assert.equal(f.values.get("L:Lovis_Yoke_Bungee_Installed"), 1);
+    assert.equal(f.values.get("L:Lovis_Gust_Locks_Installed"), 1, "bungee action leaves external locks alone");
     const running = preheatFixture();
     running.values.set("GENERAL ENG COMBUSTION:2", 1);
     await running.instrument.runGustLocks();
@@ -2060,6 +2887,142 @@ test("gust locks install on a parked load, toggle from the EFB with guards and c
     await running.instrument.runGustLocks();
     assert.equal(running.values.get("L:Lovis_Gust_Locks_Status"), 5);
     assert.ok(running.errors.length);
+});
+
+test("safety-device placement survives reload and rejected actions do not alter it", async () => {
+    const f = preheatFixture();
+    await f.instrument.runGustLocks();
+    f.values.set("L:Lovis_Gust_Locks_Request", 2);
+    f.values.set("L:Lovis_Oil_Pans_Request", 1);
+    await f.instrument.runGustLocks();
+    const saved = f.storage.get("LOVIS_SAFETY_DEVICES_V1_LoVis%20test%20aircraft");
+    const reload = preheatFixture(false, { storage: f.storage });
+    reload.values.set("SIM ON GROUND", 0);
+    await reload.instrument.runGustLocks();
+    assert.equal(reload.values.get("L:Lovis_Gust_Locks_Installed"), 0);
+    assert.equal(reload.values.get("L:Lovis_Pitot_Covers_Installed"), 1);
+    assert.equal(reload.values.get("L:Lovis_Oil_Pans_Installed"), 1);
+    reload.values.set("L:Lovis_Oil_Pans_Request", 2);
+    await reload.instrument.runGustLocks();
+    assert.equal(f.storage.get("LOVIS_SAFETY_DEVICES_V1_LoVis%20test%20aircraft"), saved);
+    assert.equal(reload.values.get("L:Lovis_Oil_Pans_Status"), -1);
+    const other = preheatFixture(false, { storage: f.storage });
+    other.values.set("TITLE", "Another aircraft");
+    await other.instrument.runGustLocks();
+    assert.equal(other.values.get("L:Lovis_Gust_Locks_Installed"), 1);
+    assert.equal(other.values.get("L:Lovis_Oil_Pans_Installed"), 0);
+});
+
+test("safety-device storage failures and invalid saved states are reported", async () => {
+    const bad = preheatFixture(false, { storage: new Map([
+        ["LOVIS_SAFETY_DEVICES_V1_LoVis%20test%20aircraft", '{"version":1,"devices":{}}']
+    ]) });
+    await bad.instrument.runGustLocks();
+    assert.equal(bad.values.get("L:Lovis_Oil_Pans_Status"), 5);
+    assert.ok(bad.errors.length);
+    const refused = preheatFixture(false, { refuseStorage: true });
+    await refused.instrument.runGustLocks();
+    assert.equal(refused.values.get("L:Lovis_Gust_Locks_Status"), 5);
+    assert.ok(refused.errors.length);
+    const changed = preheatFixture();
+    await changed.instrument.runGustLocks();
+    changed.values.set("TITLE", "Another aircraft");
+    changed.values.set("L:Lovis_Oil_Pans_Request", 1);
+    await changed.instrument.runGustLocks();
+    assert.equal(changed.values.get("L:Lovis_Oil_Pans_Status"), 5);
+    assert.equal(changed.values.get("L:Lovis_Oil_Pans_Installed"), 0);
+});
+
+test("cooler plugs migrate removed, persist independently and every safety device refuses airborne removal", async () => {
+    const f=preheatFixture();
+    await f.instrument.runGustLocks();
+    const key="LOVIS_SAFETY_DEVICES_V1_LoVis%20test%20aircraft";
+    const legacy=JSON.parse(f.storage.get(key));
+    delete legacy.devices.Oil_Cooler_Plug_1;
+    delete legacy.devices.Oil_Cooler_Plug_2;
+    f.storage.set(key,JSON.stringify(legacy));
+    const reload=preheatFixture(false,{storage:f.storage});
+    await reload.instrument.runGustLocks();
+    for(const id of [1,2])
+        assert.equal(reload.values.get("L:Lovis_Oil_Cooler_Plug_"+id+"_Installed"),0);
+    const devices=["Gust_Locks","Pitot_Covers","Gear_Pins","Yoke_Bungee","Oil_Pans","Oil_Cooler_Plug_1","Oil_Cooler_Plug_2"];
+    for(const device of devices) reload.values.set("L:Lovis_"+device+"_Request",1);
+    await reload.instrument.runGustLocks();
+    const saved=reload.storage.get(key);
+    reload.values.set("SIM ON GROUND",0);
+    for(const device of devices) reload.values.set("L:Lovis_"+device+"_Request",2);
+    await reload.instrument.runGustLocks();
+    for(const device of devices) {
+        assert.equal(reload.values.get("L:Lovis_"+device+"_Installed"),1,device);
+        assert.equal(reload.values.get("L:Lovis_"+device+"_Status"),-1,device);
+    }
+    assert.equal(reload.storage.get(key),saved,"rejected removals must not alter stored placement");
+    reload.values.set("SIM ON GROUND",1);
+    reload.values.set("GENERAL ENG RPM:1",600);
+    reload.values.set("L:Lovis_Oil_Cooler_Plug_1_Request",2);
+    await reload.instrument.runGustLocks();
+    assert.equal(reload.values.get("L:Lovis_Oil_Cooler_Plug_1_Installed"),1);
+    reload.values.set("GENERAL ENG RPM:1",0);
+    reload.values.set("L:Lovis_Oil_Cooler_Plug_1_Request",2);
+    await reload.instrument.runGustLocks();
+    assert.equal(reload.values.get("L:Lovis_Oil_Cooler_Plug_1_Installed"),0);
+    assert.equal(reload.values.get("L:Lovis_Oil_Cooler_Plug_2_Installed"),1);
+});
+
+test("chock-holding brake does not animate the pedals when the parking knob is released",()=>{
+    for(const filename of ["dc3_interior.xml","dc3_interior_retrofit.xml"]) {
+        const xml=fs.readFileSync(path.join(root,"SimObjects","Airplanes","lovis-dc3","model.common",filename),"utf8");
+        for(const side of ["LEFT","RIGHT"]) {
+            const body=xml.match(new RegExp("<ANIM_NAME>"+side+"_BRAKE</ANIM_NAME>\\s*<ANIM_CODE>([\\s\\S]*?)</ANIM_CODE>"))[1];
+            const code=decode(body);
+            for(const [knob,input,expected] of [[0,0,0],[0,37,37],[1,0,100],[1,37,100]]) {
+                const values=new Map([["L:DUCKWORKS_PARKING_BRAKE_SET",knob],
+                    ["A:BRAKE "+side+" POSITION",100],["A:BRAKE "+side+" POSITION EX1",input]]);
+                runRpn(code+" (>L:Test_Pedal_Animation, number)",values);
+                assert.equal(values.get("L:Test_Pedal_Animation"),expected,filename+" "+side);
+            }
+        }
+    }
+});
+
+test("chock-holding brake does not trigger toe-brake sounds",()=>{
+    const sound=fs.readFileSync(path.join(root,"SimObjects","Airplanes","douglas-dc3","sound","sound.xml"),"utf8");
+    const events=[...sound.matchAll(/<Sound [^>]*WwiseEvent="toe_brake_(?:press_left|press_right|release)"[^>]*>[\s\S]*?<\/Sound>/g)];
+    assert.equal(events.length,4);
+    for(const event of events) {
+        assert.match(event[0],/SimVar="BRAKE (?:LEFT|RIGHT) POSITION EX1"/);
+        assert.match(event[0],/<Requires LocalVar="DUCKWORKS_PARKING_BRAKE_SET"/);
+    }
+});
+
+test("Classic and Retrofit ground-equipment switch controls the combined set on ground",()=>{
+    for(const filename of ["dc3_interior.xml","dc3_interior_retrofit.xml"]) {
+        const xml=fs.readFileSync(path.join(root,"SimObjects","Airplanes","lovis-dc3","model.common",filename),"utf8");
+        const input=xml.match(/<UseTemplate Name="AH_modern_switch_template">\s*<NODE_ID>SWITCH_security<\/NODE_ID>[\s\S]*?<\/UseTemplate>/)[0];
+        assert.doesNotMatch(input,/<DISABLE_MOUSERECT>/);
+        for(const [field,state] of [["ONVAR",1],["OFFVAR",0]]) {
+            const inputCode=decode(input.match(new RegExp("<"+field+">([\\s\\S]*?)</"+field+">"))[1]);
+            const values=new Map([["A:SIM ON GROUND",0],["L:SWITCH_security",1-state]]);
+            runRpn(inputCode,values);
+            assert.equal(values.get("L:SWITCH_security"),1-state);
+            values.set("A:SIM ON GROUND",1);
+            runRpn(inputCode,values);
+            assert.equal(values.get("L:SWITCH_security"),state);
+        }
+    }
+});
+
+test("EFB combined equipment requests preserve ground guards",async()=>{
+    const f=preheatFixture();
+    await f.instrument.runGustLocks();
+    f.values.set("L:Lovis_Chocks_Request",1);
+    await f.instrument.runGustLocks();
+    assert.equal(f.values.get("L:SWITCH_security"),1);
+    assert.equal(f.values.get("K:PARKING_BRAKE_SET"),1);
+    f.values.set("SIM ON GROUND",0);
+    f.values.set("L:Lovis_Chocks_Request",2);
+    await f.instrument.runGustLocks();
+    assert.equal(f.values.get("L:SWITCH_security"),1);
 });
 
 test("CART controller reports storage and SimVar errors", async () => {
@@ -2757,10 +3720,34 @@ test("civilian blower and oxygen placards and wire meshes are gated in every coc
     }
 });
 
+test("door switch labels preserve the original plate and rebuild in every cockpit", () => {
+    const labels = require("../tools/Build-DoorSwitchLabels.cjs");
+    const {inspect} = require("../tools/Build-SperryArtwork.cjs");
+    const texture = inspect(fs.readFileSync(path.join(labels.root, "texture", labels.textureName)));
+    assert.equal(texture.width, labels.width);
+    assert.equal(texture.height, labels.height);
+    for (const [directory, name] of labels.models) {
+        const folder = path.join(labels.root, directory);
+        const model = JSON.parse(fs.readFileSync(path.join(folder, name + "_interior_LOD00.gltf"), "utf8"));
+        const original = model.nodes.find(node => node.name === "doorswitchplate");
+        const overlay = model.nodes.find(node => node.name === "Lovis_Door_Switch_Labels");
+        assert.deepEqual(overlay.translation, original.translation, directory);
+        assert.deepEqual(overlay.rotation, original.rotation, directory);
+        assert.equal(model.materials[model.meshes[original.mesh].primitives[0].material].name, "PanelsA", directory);
+        const material = model.materials[model.meshes[overlay.mesh].primitives[0].material];
+        assert.equal(material.normalTexture.texCoord, 1, directory);
+        assert.equal(material.occlusionTexture.texCoord, 1, directory);
+        const before = JSON.stringify(model);
+        assert.deepEqual(labels.build(model), fs.readFileSync(path.join(folder, labels.bufferName)), directory);
+        assert.equal(JSON.stringify(model), before, directory);
+    }
+});
+
 test("fire warning test and individual lamps respect power and fire sources", () => {
     const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "FireWarning.xml"), "utf8");
-    const press = decode(xml.match(/<LEFT_SINGLE_CODE>([\s\S]*?)<\/LEFT_SINGLE_CODE>/)[1]);
-    const release = decode(xml.match(/<LEFT_LEAVE_CODE>([\s\S]*?)<\/LEFT_LEAVE_CODE>/)[1]);
+    const fireTest = xml.match(/<Component ID="Lovis_Fire_Test"[\s\S]*?<\/Component>/)[0];
+    const press = decode(fireTest.match(/<LEFT_SINGLE_CODE>([\s\S]*?)<\/LEFT_SINGLE_CODE>/)[1]);
+    const release = decode(fireTest.match(/<LEFT_LEAVE_CODE>([\s\S]*?)<\/LEFT_LEAVE_CODE>/)[1]);
     assert.match(xml, /<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Leave_Code">/);
     assert.match(xml, /<PART_ID>Lovis_Fire_Test<\/PART_ID>/);
     assert.match(xml, /<TOOLTIPID>Engine fire warning test<\/TOOLTIPID>/);
@@ -3045,6 +4032,46 @@ test("Classic selector isolates gear feed and return in neutral and reconnects i
         values.set("A:HYDRAULIC VALVE TARGET POS:GearSelectorValve", 0);
         values.set("A:HYDRAULIC VALVE TARGET POS:GearReturnValve", 0);
     }
+});
+
+test("installed gear pins isolate the native gear actuator on up commands", () => {
+    const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const selector = xml.match(/<Template Name="Lovis_Landing_Gear_Selector">([\s\S]*?)<\/Template>/);
+    const code = decode(selector[1].match(/<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/)[1]);
+    for (const [nativeHandle, selectorValue] of [[0, 0], [1, 0], [0, 2]]) {
+        const values = new Map([
+            ["A:GEAR HANDLE POSITION", nativeHandle], ["L:Lovis_GearSelector_Initialized", 1],
+            ["L:Lovis_GearSelector_PreviousHandle", nativeHandle], ["L:Lovis_GearSelector", selectorValue],
+            ["L:Lovis_Gear_Pins_Installed", 1],
+            ["A:HYDRAULIC VALVE TARGET POS:GearSelectorValve", 1],
+            ["A:HYDRAULIC VALVE TARGET POS:GearReturnValve", 1]
+        ]);
+        assert.deepEqual(runRpn(code, values).filter(event => /HYDRAULIC_VALVE/.test(event.name)), [
+            { name: "K:HYDRAULIC_VALVE_CLOSE", value: "GearSelectorValve" },
+            { name: "K:HYDRAULIC_VALVE_CLOSE", value: "GearReturnValve" }
+        ]);
+    }
+});
+
+test("pitot covers hold both cockpit airspeed indications at zero", () => {
+    for (const cockpit of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const xml = readCockpitRpn(cockpit);
+        const pilot = decode(xml.match(/<ANIM_NAME>GAUGE_ndl_asi_mph<\/ANIM_NAME>[\s\S]*?<ANIM_CODE>([\s\S]*?)<\/ANIM_CODE>/)[1]);
+        for (const [covered, expected] of [[1, 0], [0, 150]]) {
+            const values = new Map([["L:Lovis_Pitot_Covers_Installed", covered], ["A:AIRSPEED INDICATED", 150]]);
+            runRpn(pilot + " (>L:Test_Pilot_ASI, number)", values);
+            assert.equal(values.get("L:Test_Pilot_ASI"), expected);
+        }
+    }
+    const deice = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Deice.xml"), "utf8");
+    const update = decode(deice.match(/<FREQUENCY>10<\/FREQUENCY>\s*<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/)[1]);
+    const values = new Map([["L:Lovis_Pitot_Covers_Installed", 1], ["A:AIRSPEED INDICATED", 150],
+        ["A:AIRSPEED TRUE", 160], ["A:AMBIENT PRESSURE", 29.92], ["A:AMBIENT TEMPERATURE", 15]]);
+    runRpn(update, values);
+    assert.equal(values.get("L:Lovis_ASI_Copilot_mph"), 0);
+    values.set("L:Lovis_Pitot_Covers_Installed", 0);
+    runRpn(update, values);
+    assert.equal(values.get("L:Lovis_ASI_Copilot_mph"), 150);
 });
 
 test("Classic selector starts neutral without commanding either native gear position", () => {
@@ -4238,12 +5265,13 @@ test("master and each system gate isolate existing effects while fault and relay
         runRpn(electrical,relay);
         assert.equal(relay.get("L:Lovis_Gen1_Relay_Tripped"),1);
     }
-    const {instrument,values}=fixture(()=>0);
+    const {instrument,values}=fixture(()=>{throw new Error("unexpected_random_draw");});
     values.set("L:Lovis_FailureEffects_Disabled",1);
     values.set("A:GENERAL ENG COMBUSTION:1",1);
+    values.set("L:Lovis_Wear_Vac_Health",10);
     instrument.evaluateWearAndBathtub(3);
-    assert.equal(values.get("L:Lovis_Fault_Sys")&4,4);
-    assert.equal(values.get("L:Lovis_Hyd_Fluid_Pct"),75);
+    assert.equal(values.get("L:Lovis_Fault_Sys")&8,8);
+    assert.equal(values.get("L:Lovis_Fail_Vac"),1);
 });
 
 test("Sperry teardown before key-listener readiness cannot hang or register stale blocked inputs", async () => {
@@ -4658,6 +5686,65 @@ test("Sperry model rebuild rejects duplicate or competing owned rotation channel
             model.animations.push(copy);
         }
         assert.throws(()=>build(model),/Duplicate Sperry animation|Competing rotation|Sperry animation path changed/);
+    }
+});
+
+test("cowl selectors synchronize their input-event positions after cockpit restoration", () => {
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const source = readCockpitRpn(name);
+        const fragment = source.match(/<Component ID="Lovis_Cowl_Selector_Sync">([\s\S]*?)<\/Component>/);
+        assert.ok(fragment, `${name}: missing cowl selector synchronization`);
+        const update = fragment[1].match(/<Update Frequency="[^"]+">([\s\S]*?)<\/Update>/);
+        assert.ok(update);
+        const program = parseStrictRpn(decode(update[1]));
+        for (const [ready, complete, admission, left, right, inputLeft, inputRight, expected] of [
+            [2,1,1,3,3,0,0,[[0,3],[1,3]]],
+            [2,1,1,0,2,3,2,[[0,0]]],
+            [2,1,1,2,1,2,1,[]],
+            [0,1,1,3,3,0,0,[]], [2,0,1,3,3,0,0,[]], [2,1,2,3,3,0,0,[]],
+            [2,1,1,4,2.5,0,0,[]], [2,1,1,-1,3,0,0,[[1,3]]]
+        ]) {
+            const machine = new StrictRpnMachine({
+                "L:Lovis_Persistence_Ready": ready, "L:Lovis_Cockpit_Restore_Complete": complete,
+                "L:Lovis_Cockpit_Restore_Admission": admission,
+                "L:DC3_lever_cowl_flaps0": left, "L:DC3_lever_cowl_flaps1": right,
+                "B:INSTRUMENT_DC3_lever_cowl_flaps0_knob": inputLeft,
+                "B:INSTRUMENT_DC3_lever_cowl_flaps1_knob": inputRight
+            }).execute(program);
+            assert.deepEqual(machine.stack, []);
+            const writes = machine.writes.filter(([key]) =>
+                /^B:INSTRUMENT_DC3_lever_cowl_flaps[01]_knob_Set$/.test(key));
+            assert.deepEqual(writes, expected.map(([side,value]) =>
+                [`B:INSTRUMENT_DC3_lever_cowl_flaps${side}_knob_Set`, value]));
+        }
+    }
+});
+
+test("manifold selector synchronizes the input-event position after cockpit restoration", () => {
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const source = readCockpitRpn(name);
+        const fragment = source.match(/<Component ID="Lovis_Manifold_Selector_Sync">([\s\S]*?)<\/Component>/);
+        assert.ok(fragment, `${name}: missing selector synchronization`);
+        const update = fragment[1].match(/<Update Frequency="[^"]+">([\s\S]*?)<\/Update>/);
+        assert.ok(update);
+        const program = parseStrictRpn(decode(update[1]));
+        for (const [ready, complete, admission, local, input, expected] of [
+            [2,1,1,3,0,3], [2,1,1,0,3,0], [2,1,1,2,2,null],
+            [0,1,1,3,0,null], [2,0,1,3,0,null], [2,1,2,3,0,null],
+            [2,1,1,4,0,null], [2,1,1,-1,0,null], [2,1,1,2.5,0,null]
+        ]) {
+            const machine = new StrictRpnMachine({
+                "L:Lovis_Persistence_Ready": ready, "L:Lovis_Cockpit_Restore_Complete": complete,
+                "L:Lovis_Cockpit_Restore_Admission": admission,
+                "L:DC3_manifold_gauge_select": local,
+                "B:INSTRUMENT_DC3_manifold_gauge_select_knob": input
+            }).execute(program);
+            assert.deepEqual(machine.stack, []);
+            const calls = machine.writes.filter(([key]) =>
+                key === "B:INSTRUMENT_DC3_manifold_gauge_select_knob_Set");
+            assert.deepEqual(calls, expected === null ? [] :
+                [["B:INSTRUMENT_DC3_manifold_gauge_select_knob_Set", expected]]);
+        }
     }
 });
 
@@ -5159,6 +6246,7 @@ test("cowl target replay uses each engine's state, actuator and selector", () =>
                 "L:DC3_lever_cowl_flaps0": leftSelector,
                 "L:DC3_lever_cowl_flaps1": rightSelector,
                 "L:Lovis_Persistence_Ready": 2,
+                "L:Lovis_Cockpit_Restore_Complete": 1,
                 "A:GENERAL ENG COMBUSTION:1": left,
                 "A:GENERAL ENG COMBUSTION:2": right
             }).execute(code);
@@ -5172,6 +6260,9 @@ test("cowl target replay uses each engine's state, actuator and selector", () =>
             "L:Lovis_Persistence_Ready": 0
         }).execute(code);
         assert.deepEqual(stopped.events, [], `${name}: stopped owner`);
+        stopped.set("L:Lovis_Persistence_Ready",2);
+        stopped.execute(code);
+        assert.deepEqual(stopped.events, [], `${name}: cockpit restoration pending`);
     }
 });
 
@@ -5222,6 +6313,7 @@ test("cowl movement uses simulation time, integrity and the actual position", ()
                 ["L:DC3_lever_cowl_flaps0", engine === 1 ? selector : 1],
                 ["L:DC3_lever_cowl_flaps1", engine === 2 ? selector : 1],
                 ["L:Lovis_Persistence_Ready", ready],
+                ["L:Lovis_Cockpit_Restore_Complete", 1],
                 ["L:Lovis_Hyd_CowlClock_Initialized", 1],
                 ["L:Lovis_Hyd_CowlClock", 10],
                 ["E:SIMULATION TIME", 10.1],
@@ -5242,7 +6334,7 @@ test("cowl movement uses simulation time, integrity and the actual position", ()
             const values = new Map([
                 ["L:DC3_lever_cowl_flaps0", engine === 1 ? 3 : 1],
                 ["L:DC3_lever_cowl_flaps1", engine === 2 ? 3 : 1],
-                ["L:Lovis_Persistence_Ready", 2], ["E:SIMULATION TIME", 0],
+                ["L:Lovis_Persistence_Ready", 2], ["L:Lovis_Cockpit_Restore_Complete", 1], ["E:SIMULATION TIME", 0],
                 [`L:Lovis_Hyd_Cowl${engine}Available`, 1],
                 [`L:Lovis_Hyd_Cowl${engine}Integrity`, 1],
                 [`A:RECIP ENG COWL FLAP POSITION:${engine}`, 0]
@@ -5262,7 +6354,8 @@ test("cowl movement uses simulation time, integrity and the actual position", ()
         const values = new Map([
             ["L:DC3_lever_cowl_flaps0", engine === 1 ? 3 : 1],
             ["L:DC3_lever_cowl_flaps1", engine === 2 ? 3 : 1],
-            ["L:Lovis_Persistence_Ready", 2], ["L:Lovis_Hyd_CowlClock_Initialized", 1],
+            ["L:Lovis_Persistence_Ready", 2], ["L:Lovis_Cockpit_Restore_Complete", 1],
+            ["L:Lovis_Hyd_CowlClock_Initialized", 1],
             ["L:Lovis_Hyd_CowlClock", 1], ["E:SIMULATION TIME", 3],
             [`L:Lovis_Hyd_Cowl${engine}Available`, 1], [`L:Lovis_Hyd_Cowl${engine}Integrity`, 1],
             [`A:RECIP ENG COWL FLAP POSITION:${engine}`, 0]
@@ -5273,9 +6366,53 @@ test("cowl movement uses simulation time, integrity and the actual position", ()
         values.set("E:SIMULATION TIME", 3.1);
         values.set(`A:RECIP ENG COWL FLAP POSITION:${engine}`, 99.9);
         assert.equal(runRpn(code, values)[0].value, 16383, "movement stops at its target");
+        values.set("L:Lovis_Cockpit_Restore_Complete",0);
+        values.set("E:SIMULATION TIME",3.2);
+        assert.equal(runRpn(code,values).length,0,"restoration holds the actuator stationary");
     }
 });
 
+test("TRAIL cowl targets and caches stay within command bounds in both variants", () => {
+    for(const variant of ["classic","retrofit"]) {
+        const source=fs.readFileSync(path.join(root,"src","maintenance",`${variant}-rpn.xml`),"utf8");
+        const start=source.indexOf("(L:DC3_lever_cowl_flaps0, number) 2 ==");
+        const end=source.indexOf("(L:ExtinguisherSelector, number)",start);
+        assert.ok(start>=0&&end>start);
+        const code=decode(source.slice(start,end));
+        for(const [wind,expected] of [[-6.449,16383],[0,16383],[100,10561],[400,0]]) {
+            const values=new Map([
+                ["L:DC3_lever_cowl_flaps0",2],["L:DC3_lever_cowl_flaps1",2],
+                ["L:Lovis_Cockpit_Restore_Complete",1],["L:Lovis_Persistence_Ready",2],
+                ["L:cowlflapcount",50],["A:RELATIVE WIND VELOCITY BODY Z",wind]
+            ]);
+            const machine=new StrictRpnMachine(Object.fromEntries(values)).execute(parseStrictRpn(code));
+            assert.deepEqual(machine.events.map(event=>event[0]),["K:COWLFLAP1_SET","K:COWLFLAP2_SET"]);
+            for(const [index,event] of machine.events.entries()) {
+                assert.ok(event[1]>=0&&event[1]<=16383,`${variant}: ${wind} mph`);
+                assert.ok(Math.abs(event[1]-expected)<1e-8);
+                assert.equal(machine.get(`L:Duckworks_Cowl_Position_${index+1}`),event[1]);
+            }
+            assert.deepEqual(machine.stack,[]);
+        }
+    }
+});
+
+test("carb heat lock updates wait for cockpit restoration in both variants", () => {
+    for(const name of ["dc3_interior.xml","dc3_interior_retrofit.xml"]) {
+        const source=readCockpitRpn(name);
+        const update=source.match(/<Update Frequency="25">\s*(\(L:Lovis_Cockpit_Restore_Complete[\s\S]*?)<\/Update>/);
+        assert.ok(update,name);
+        for(const [ready,locked,count] of [[0,1,0],[1,1,1],[1,0,0]]) {
+            const values=new Map([
+                ["L:Lovis_Cockpit_Restore_Complete",ready],["L:CarbHeatLock",locked],
+                ["L:DUCKWORKS_CARB_HEAT_HOLD1",75],["A:GENERAL ENG ANTI ICE POSITION:1",50]
+            ]);
+            const events=runRpn(decode(update[1]),values);
+            assert.equal(events.filter(event=>event.name==="K:ANTI_ICE_GRADUAL_SET_ENG1").length,count);
+            assert.equal(values.get("L:DUCKWORKS_CARB_HEAT_HOLD1"),ready&&!locked?50:75);
+        }
+    }
+});
 test("each hydraulic wiper consumes fluid while selected and follows actuator integrity", () => {
     const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
     const template = xml.match(/<Template Name="Lovis_Hydraulic_Wiper">([\s\S]*?)<\/Template>/);
@@ -5591,6 +6728,85 @@ test("disabled failure effects remove modeled ice and fouling throttle penalties
     assert.equal(values.get("L:Lovis_Plug_Foul_1"), 50);
 });
 
+test("engine wear throttle penalty is bounded, independent and gated by restored state and engine effects", () => {
+    for (const engine of [1, 2]) {
+        const code = templateCode("Lovis_Engine_Throttle", engine);
+        const state = () => new Map([
+            [`L:DUCKWORKS_THROTTLE${engine}_SET`, 1], [`L:C47_supercharger_eng${engine}`, 1],
+            [`A:RECIP ENG LEFT MAGNETO:${engine}`, 1], [`A:RECIP ENG RIGHT MAGNETO:${engine}`, 1],
+            ["L:Lovis_Persistence_Ready", 2], ["L:Lovis_FaultEffects_Engines_Enabled", 1]
+        ]);
+        for (const [health, factor] of [[100, 1], [75, 1], [50, 1 - 5 / 65], [10, 0.8], [0, 0.8]]) {
+            const values = state();
+            values.set(`L:Lovis_Wear_Eng${engine}_Health`, health);
+            assert.ok(Math.abs(runRpn(code, values)[0].value - 16384 * factor) < 1e-8);
+            for (const [name, value] of [["L:Lovis_FailureEffects_Disabled", 1],
+                ["L:Lovis_FaultEffects_Engines_Enabled", 0], ["L:Lovis_Persistence_Ready", 1]]) {
+                const gated = state();
+                gated.set(`L:Lovis_Wear_Eng${engine}_Health`, health);
+                gated.set(name, value);
+                assert.equal(runRpn(code, gated)[0].value, 16384);
+            }
+        }
+    }
+});
+
+test("sustained low oil pressure wears only the affected running engine after a grace period", () => {
+    const { values, instrument } = fixture();
+    instrument.updateLowOilPressureWear(1, true, 1800, 10, 30);
+    assert.equal(values.get("L:Lovis_Wear_Eng1_Health"), 100);
+    instrument.updateLowOilPressureWear(1, true, 1800, 10, 10);
+    assert.equal(values.get("L:Lovis_Wear_Eng1_Health"), 99.5);
+    assert.equal(values.get("L:Lovis_Wear_Eng2_Health"), 100);
+    assert.equal(values.get("L:Lovis_Fault_Eng1") & 2, 2);
+    assert.ok(instrument.eventLog.some(text => text.includes("ENG1_LOW_OIL_PRESSURE")));
+    instrument.updateLowOilPressureWear(1, true, 1800, 20, 5);
+    instrument.updateLowOilPressureWear(1, true, 1800, 10, 30);
+    instrument.updateLowOilPressureWear(1, true, 1200, 10, 10);
+    instrument.updateLowOilPressureWear(1, false, 1800, 10, 60);
+    assert.equal(values.get("L:Lovis_Wear_Eng1_Health"), 99.5);
+    assert.throws(() => instrument.updateLowOilPressureWear(1, true, 1800, NaN, 1),
+        /invalid_low_oil_pressure_wear_input/);
+});
+
+test("engine wear failure is deterministic, independent and gated by engine effects", () => {
+    for (const engine of [1, 2]) {
+        const { values, instrument } = fixture(() => { throw new Error("unexpected_random_draw"); });
+        values.set("A:MOTION SIMULATION", 1);
+        values.set("L:Lovis_FaultEffects_Engines_Enabled", 1);
+        values.set(`L:Lovis_Wear_Eng${engine}_Health`, 10.01);
+        instrument.updateEngineWearFailure(engine, true, 40, 3600);
+        assert.equal(values.get(`L:Lovis_Fail_Eng${engine}`), 0);
+        values.set(`L:Lovis_Wear_Eng${engine}_Health`, 10);
+        instrument.updateEngineWearFailure(engine, true, 35, 1);
+        assert.equal(values.get(`L:Lovis_Fail_Eng${engine}`), 1);
+        assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`) & 2, 2);
+        assert.ok(instrument.eventLog.some(text => text.includes(`ENG${engine} WEAR FAILURE`)));
+        assert.equal(values.get(`L:Lovis_Fail_Eng${3-engine}`), 0);
+        runRpn(templateCode("Lovis_Engine_Failure_Integration", engine), values);
+        assert.equal(values.get(`A:ENG FAILED:${engine}`), 1);
+        assert.equal(values.get(`L:Lovis_Eng${engine}_Failure_Owned`), 1);
+        values.set(`L:Lovis_Fail_Eng${engine}`, 0);
+        for (const [name, value] of [["L:Lovis_FailureEffects_Disabled", 1],
+            ["L:Lovis_FaultEffects_Engines_Enabled", 0], ["L:Lovis_FailureEffects_Freeze", 1],
+            ["A:MOTION SIMULATION", 0]]) {
+            const original = values.get(name) || 0;
+            values.set(name, value);
+            instrument.updateEngineWearFailure(engine, true, 40, 3600);
+            assert.equal(values.get(`L:Lovis_Fail_Eng${engine}`), 0, name);
+            values.set(name, original);
+        }
+        instrument.updateEngineWearFailure(engine, false, 40, 3600);
+        instrument.updateEngineWearFailure(engine, true, 40, 0);
+        assert.equal(values.get(`L:Lovis_Fail_Eng${engine}`), 0);
+        values.set(`L:Lovis_Wear_Eng${engine}_Health`, 50);
+        instrument.updateEngineWearFailure(engine, true, 40, 3600);
+        assert.equal(values.get(`L:Lovis_Fail_Eng${engine}`), 0);
+        assert.throws(() => instrument.updateEngineWearFailure(engine, true, 40, NaN),
+            /invalid_engine_wear_failure_delta/);
+    }
+});
+
 test("ice power factor and magneto faults reduce throttle only behind the Engines gate", () => {
     const code = templateCode("Lovis_Engine_Throttle", 1);
     const run = extra => runRpn(code, new Map([["L:DUCKWORKS_THROTTLE1_SET", 1], ["L:C47_supercharger_eng1", 1],
@@ -5633,6 +6849,115 @@ test("congealing, governor runaway and fuel leak act only on a running engine be
     runRpn(code, values);
     assert.equal(values.get("A:GENERAL ENG OIL TEMPERATURE:1"), 60);
     assert.equal(values.get("A:FUEL TANK LEFT MAIN QUANTITY"), 100);
+});
+
+test("cooler plugs lose cooling only after thermostat opening, with airflow and oil thermal mass",()=>{
+    const code=templateCode("Lovis_Engine_Cold_Fault_Effects",1,{SELECTOR:"LeftFuelSelector"});
+    const step=(temperature,airspeed,oil=29,ambient=20)=>{
+        const values=new Map([["A:MOTION SIMULATION",1],["A:GENERAL ENG COMBUSTION:1",1],
+            ["A:GENERAL ENG OIL TEMPERATURE:1",temperature],["A:GENERAL ENG OIL PRESSURE:1",80],
+            ["A:RECIP ENG MANIFOLD PRESSURE:1",20],["A:GENERAL ENG RPM:1",1700],
+            ["A:AIRSPEED TRUE",airspeed],["A:AMBIENT TEMPERATURE",ambient],
+            ["L:Lovis_Eng1_Oil_Gal",oil],["L:Lovis_Oil_Cooler_Plug_1_Installed",1],
+            ["E:SIMULATION TIME",1],["L:Lovis_Eng1_Effects_Clock",0]]);
+        const writes=[],set=values.set.bind(values);
+        values.set=(name,value)=>{
+            if(name==="A:GENERAL ENG OIL TEMPERATURE:1")writes.push(value);
+            return set(name,value);
+        };
+        runRpn(code,values);
+        if(temperature<=70||ambient>=temperature)
+            assert.equal(writes.length,0,
+                "bypassed or ineffective core must not write native temperature");
+        return values.get("A:GENERAL ENG OIL TEMPERATURE:1")-temperature;
+    };
+    for(const temperature of [40,65,70])
+        assert.equal(step(temperature,60),0,"thermostatic bypass must suppress lost core cooling");
+    const staticLoss=step(75,0),ramLoss=step(75,60);
+    assert.ok(staticLoss>0 && staticLoss<0.06,"propwash must provide gradual static cooling loss");
+    assert.ok(ramLoss>staticLoss,"air-relative flow must increase blocked cooling");
+    assert.ok(step(72.5,60)>0 && step(72.5,60)<ramLoss,"thermostat must open progressively");
+    assert.equal(step(75,60,29,80),0,"a cooler cannot reject heat into hotter ambient air");
+    assert.ok(step(75,0,20)>staticLoss,"smaller oil mass must warm faster below the rate cap");
+    assert.ok(step(75,500,0)<=0.08,"extreme airflow and low quantity must remain bounded");
+});
+
+test("cooler-plug thermal response is gradual, gated and retains hot-oil pressure behavior",()=>{
+    const code=templateCode("Lovis_Engine_Cold_Fault_Effects",1,{SELECTOR:"LeftFuelSelector"});
+    // Native temperature/pressure relaxation is a surrogate, not the MSFS solver.
+    const simulate=(airspeed,seconds,extra=[])=>{
+        const values=new Map([["A:MOTION SIMULATION",1],["A:GENERAL ENG COMBUSTION:1",1],
+            ["A:GENERAL ENG OIL TEMPERATURE:1",75],["A:GENERAL ENG OIL PRESSURE:1",80],
+            ["A:RECIP ENG MANIFOLD PRESSURE:1",20],["A:GENERAL ENG RPM:1",1700],
+            ["A:AIRSPEED TRUE",airspeed],["A:AMBIENT TEMPERATURE",20],
+            ["L:Lovis_Eng1_Oil_Gal",29],["L:Lovis_Oil_Cooler_Plug_1_Installed",1],...extra]);
+        const nativeTemperature=values.get("A:GENERAL ENG OIL TEMPERATURE:1");
+        for(let time=1;time<=seconds;time++) {
+            values.set("E:SIMULATION TIME",time);
+            values.set("L:Lovis_Eng1_Effects_Clock",time-1);
+            values.set("A:GENERAL ENG OIL TEMPERATURE:1",values.get("A:GENERAL ENG OIL TEMPERATURE:1")+
+                (nativeTemperature-values.get("A:GENERAL ENG OIL TEMPERATURE:1"))*0.005);
+            values.set("A:GENERAL ENG OIL PRESSURE:1",values.get("A:GENERAL ENG OIL PRESSURE:1")+
+                (80-values.get("A:GENERAL ENG OIL PRESSURE:1"))*0.8);
+            runRpn(code,values);
+        }
+        return {temperature:values.get("A:GENERAL ENG OIL TEMPERATURE:1"),
+            pressure:values.get("A:GENERAL ENG OIL PRESSURE:1"),values};
+    };
+    const brief=simulate(0,120);
+    assert.ok(brief.temperature>78 && brief.temperature<81,"brief run-up should add only a few degrees");
+    const extended=simulate(0,900),wind=simulate(60,900);
+    assert.ok(extended.temperature>85 && extended.temperature<90,"static divergence must develop gradually");
+    const warm=simulate(0,900,[["A:GENERAL ENG OIL TEMPERATURE:1",85]]);
+    assert.ok(warm.temperature>95 && warm.temperature<103,"warm native baseline must permit significant prolonged heating");
+    assert.ok(wind.temperature>extended.temperature,"headwind proxy must increase lost cooling over time");
+    for(const extra of [
+        [["L:Lovis_Oil_Cooler_Plug_1_Installed",0],["L:Lovis_Oil_Cooler_Plug_2_Installed",1]],
+        [["A:GENERAL ENG COMBUSTION:1",0]],[["A:MOTION SIMULATION",0]]
+    ]) {
+        const off=simulate(60,60,extra);
+        assert.equal(off.temperature,75);
+        assert.equal(off.pressure,80);
+    }
+    for(const extra of [
+        [["L:Lovis_FailureEffects_Disabled",1]],
+        [["L:Lovis_FaultEffects_Engines_Enabled",0]],
+        [["L:Lovis_FailureEffects_Disabled",1],["L:Lovis_FaultEffects_Engines_Enabled",0]]
+    ]) {
+        const normal=simulate(60,120,extra);
+        assert.equal(normal.temperature,simulate(60,120).temperature,
+            "normal blocked cooling must remain active with fault effects off");
+    }
+    const hot=simulate(120,300,[["A:GENERAL ENG OIL TEMPERATURE:1",95]]);
+    assert.ok(hot.temperature>95 && hot.temperature<120);
+    assert.ok(hot.pressure>=0 && hot.pressure<80);
+    const values=hot.values;
+    values.set("L:Lovis_Oil_Cooler_Plug_1_Installed",0);
+    values.set("E:SIMULATION TIME",301);
+    values.set("L:Lovis_Eng1_Effects_Clock",300);
+    runRpn(code,values);
+    assert.equal(values.get("A:GENERAL ENG OIL TEMPERATURE:1"),hot.temperature,"removal must not instantly cool hot oil");
+    assert.ok(values.get("A:GENERAL ENG OIL PRESSURE:1")<hot.pressure,"hot-oil pressure effect persists until cooling");
+});
+
+test("plug-related hot oil produces significant pressure sag above 85 C with faults off",()=>{
+    const code=templateCode("Lovis_Engine_Cold_Fault_Effects",1,{SELECTOR:"LeftFuelSelector"});
+    for(const [temperature,expected] of [[85,87.6],[90,75.1],[95,62.6],[100,52.6],[120,52.6]]) {
+        const values=new Map([["A:MOTION SIMULATION",1],["A:GENERAL ENG COMBUSTION:1",1],
+            ["A:GENERAL ENG OIL TEMPERATURE:1",temperature],["A:GENERAL ENG OIL PRESSURE:1",87.6],
+            ["L:Lovis_Eng1_Cooler_Plug_Hot",1],["L:Lovis_Oil_Cooler_Plug_1_Installed",0],
+            ["L:Lovis_FailureEffects_Disabled",1],["L:Lovis_FaultEffects_Engines_Enabled",0]]);
+        for(let tick=1;tick<=200;tick++) {
+            values.set("E:SIMULATION TIME",tick/10);
+            values.set("L:Lovis_Eng1_Effects_Clock",(tick-1)/10);
+            const pressure=values.get("A:GENERAL ENG OIL PRESSURE:1");
+            values.set("A:GENERAL ENG OIL PRESSURE:1",pressure+(87.6-pressure)*0.8/10);
+            assert.equal(runRpn(code,values).some(event=>event.name.startsWith("K:")),false,
+                "thermal pressure response must not inject native faults");
+        }
+        assert.ok(Math.abs(values.get("A:GENERAL ENG OIL PRESSURE:1")-expected)<0.1,
+            "pressure at "+temperature+" C");
+    }
 });
 
 test("cold-soaked oil slows the Duckworks starter energizer for the selected engine only", () => {
@@ -5878,6 +7203,86 @@ test("random extended faults set their squawk bits and an electrical fire needs 
     instrument.checkCockpitActions(0);
     assert.equal(values.get("L:Lovis_Supply_Work_Status"), 2);
     assert.equal(values.get("L:Lovis_Fault_Sys"), 64, "only the fire damage bit is cleared");
+});
+
+function hotBrakeSmoke(values, side) {
+    const source=fs.readFileSync(path.join(root,"ModelBehaviorDefs","LovisDC3","GroundEquipment.xml"),"utf8");
+    const code=source.match(/<Template Name="Lovis_Hot_Brake_Smoke">[\s\S]*?<FX_CODE>([\s\S]*?)<\/FX_CODE>/);
+    assert.ok(code,"Missing thermal brake smoke effect");
+    const before=[...values];
+    const result="L:Lovis_Test_Brake_Smoke";
+    assert.deepEqual(runRpn(decode(code[1]).replace(/#SIDE#/g,side)
+        .replace(/#GEAR_SIDE#/g,side==="L"?"LEFT":"RIGHT")+" (>"+result+", bool)",values),[]);
+    for(const [name,value] of before)if(name!==result)assert.equal(values.get(name),value,name);
+    return values.get(result);
+}
+
+test("hot brake smoke follows independent modeled drum heat and continues after stopping", () => {
+    const {instrument,values}=fixture();
+    for(const [name,value] of [["A:TITLE","LoVis C-47 - NATS - Classic"],["A:MOTION SIMULATION",1],
+        ["A:SIM ON GROUND",1],["A:GROUND VELOCITY",60],["A:BRAKE LEFT POSITION",100],
+        ["A:GEAR LEFT POSITION",100],["A:GEAR RIGHT POSITION",100],
+        ["L:Lovis_Persistence_Ready",2],["L:Lovis_Cockpit_Restore_Complete",1]])
+        values.set(name,value);
+    assert.equal(hotBrakeSmoke(values,"L"),0);
+    for(let i=0;i<13;i++)instrument.updateExtendedMaintenance(1);
+    assert.ok(values.get("L:Lovis_BrakeL_Temp_C")>=450);
+    assert.equal(hotBrakeSmoke(values,"L"),1);
+    assert.equal(hotBrakeSmoke(values,"R"),0);
+    values.set("A:GROUND VELOCITY",0);
+    values.set("A:BRAKE LEFT POSITION",0);
+    instrument.updateExtendedMaintenance(1);
+    assert.equal(hotBrakeSmoke(values,"L"),1,"Residual heat, not pedal input, produces smoke");
+    for(let i=0;i<180;i++)instrument.updateExtendedMaintenance(1);
+    assert.ok(values.get("L:Lovis_BrakeL_Temp_C")<450);
+    assert.equal(hotBrakeSmoke(values,"L"),0);
+});
+
+test("hot brake smoke respects exact threshold, gear, owner, pause and aircraft scope", () => {
+    const base=new Map([["A:TITLE","LoVis DC-3 - Classic"],["A:MOTION SIMULATION",1],
+        ["A:GEAR LEFT POSITION",100],["A:GEAR RIGHT POSITION",100],
+        ["L:Lovis_Persistence_Ready",2],["L:Lovis_Persistence_Stop_Reason",0],
+        ["L:Lovis_Cockpit_Restore_Complete",1],["L:Lovis_BrakeL_Temp_C",450],
+        ["L:Lovis_BrakeR_Temp_C",449.9]]);
+    assert.equal(hotBrakeSmoke(base,"L"),1);
+    assert.equal(hotBrakeSmoke(base,"R"),0);
+    for(const [name,value] of [["A:GEAR LEFT POSITION",89.9],["A:MOTION SIMULATION",0],
+        ["L:Lovis_Persistence_Ready",1],["L:Lovis_Persistence_Stop_Reason",1],
+        ["L:Lovis_Cockpit_Restore_Complete",0],["A:TITLE","Douglas DC-3"],
+        ["A:TITLE","C-47 - NATS - Classic"]]) {
+        const values=new Map(base);values.set(name,value);
+        assert.equal(hotBrakeSmoke(values,"L"),0,name);
+    }
+    for(const title of ["LoVis C-47 - NATS - Retrofit","LOVIS_IMPORT_V1_NATS_CLASSIC_TEST"]) {
+        const values=new Map(base);values.set("A:TITLE",title);
+        values.set("L:Lovis_BrakeR_Temp_C",450);
+        values.set("L:Lovis_BrakeL_Temp_C",449.9);
+        values.set("A:GEAR RIGHT POSITION",90);
+        assert.equal(hotBrakeSmoke(values,"L"),0);
+        assert.equal(hotBrakeSmoke(values,"R"),1);
+    }
+});
+
+test("hot brake smoke binds both main brake contact points and survives common model regeneration", () => {
+    const {patchHotBrakeSmoke}=require("../tools/Build-GroundEquipmentVisibility.cjs");
+    const model=fs.readFileSync(path.join(root,"SimObjects","Airplanes","lovis-dc3","flight_model.cfg"),"utf8");
+    for(const filename of ["dc3_interior.xml","dc3_interior_retrofit.xml"]) {
+        const source=fs.readFileSync(path.join(root,"SimObjects","Airplanes","lovis-dc3","model.common",filename),"utf8");
+        assert.equal(patchHotBrakeSmoke(source),source,"Generated smoke bindings must be idempotent");
+        const component=source.match(/<Component ID="Lovis_Hot_Brake_Smoke">([\s\S]*?)<\/Component>/);
+        assert.ok(component);
+        const bindings=[...component[1].matchAll(/<SIDE>([LR])<\/SIDE>[\s\S]*?<FX_CONTACT_POINT_ID>(\d)<\/FX_CONTACT_POINT_ID>/g)];
+        assert.equal(bindings.length,2);
+        for(const [,side,id] of bindings) {
+            const point=model.match(new RegExp("^point\\."+id+"\\s*=([^;\\r\\n]+)","m"))[1].split(",").map(Number);
+            assert.equal(point[5],Number(id),"Effect follows the corresponding brake contact point");
+            assert.equal(point[2]<0,side==="L");
+        }
+        const without=source.replace(component[0],"");
+        assert.equal(patchHotBrakeSmoke(without).match(/<UseTemplate Name="Lovis_Hot_Brake_Smoke">/g).length,2);
+        assert.throws(()=>patchHotBrakeSmoke(source.replace("</Behaviors>",component[0]+"</Behaviors>")),
+            /Duplicate hot-brake smoke component/);
+    }
 });
 
 test("brakes heat with pressure and speed, fade above 450 C and recover below 250 C", () => {
@@ -6266,19 +7671,37 @@ test("Classic generator status rejects stopped and zero-voltage sources despite 
     }
 });
 
-test("suspended random generator faults do not create misleading fault flags", () => {
-    const draws = [0, 0.4];
-    const { values, instrument } = fixture(() => draws.shift() ?? 1);
+test("hydraulic wear causes progressive reserve loss until repaired and never replenishes fluid", () => {
+    const { values, instrument } = fixture();
+    instrument.updateHydraulicWear(true, 3600);
+    assert.ok(Math.abs(values.get("L:Lovis_Wear_Hyd_Health") - 99.98) < 1e-8);
+    assert.equal(values.get("L:Lovis_Hyd_Fluid_Pct"), 100);
+    values.set("L:Lovis_Wear_Hyd_Health", 10);
+    instrument.updateHydraulicWear(true, 3600);
+    assert.equal(values.get("L:Lovis_Hyd_Fluid_Pct"), 99.5);
+    assert.equal(values.get("L:Lovis_Fault_Sys") & 4, 4);
+    assert.ok(instrument.eventLog.some(text => text.includes("HYDRAULIC WEAR")));
+    instrument.updateHydraulicWear(false, 3600);
+    assert.equal(values.get("L:Lovis_Hyd_Fluid_Pct"), 99.5);
+    values.set("L:Lovis_Wear_Hyd_Health", 100);
+    instrument.updateHydraulicWear(true, 3600);
+    assert.equal(values.get("L:Lovis_Hyd_Fluid_Pct"), 99.5);
+    assert.throws(() => instrument.updateHydraulicWear(true, NaN), /invalid_hydraulic_wear_delta/);
+});
+
+test("wear evaluation does not create random faults and records a worn vacuum pump", () => {
+    const { values, instrument } = fixture(() => { throw new Error("unexpected_random_draw"); });
     values.set("A:GENERAL ENG COMBUSTION:1", 1);
-    values.set("L:Lovis_Fail_GenReg1", 1);
-    values.set("L:Lovis_Fault_Eng1", 8);
     instrument.evaluateWearAndBathtub(3);
-    assert.equal(values.get("L:Lovis_Fail_GenReg1"), 1);
-    assert.equal(values.get("L:Lovis_Fault_Eng1"), 8);
-    assert.ok(!values.get("L:Lovis_Fail_Gen1"));
-    assert.ok(!values.get("L:Lovis_Fail_Gen2"));
-    assert.ok(!values.get("L:Lovis_Fail_GenReg2"));
-    assert.equal(instrument.eventLog.length, 0);
+    assert.equal(values.get("L:Lovis_Fail_Vac"), 0);
+    values.set("L:Lovis_Wear_Vac_Health", 10);
+    instrument.evaluateWearAndBathtub(3);
+    assert.equal(values.get("L:Lovis_Fail_Vac"), 1);
+    assert.equal(values.get("L:Lovis_Fault_Sys") & 8, 8);
+    assert.ok(instrument.eventLog.some(text => text.includes("VACUUM PUMP WEAR FAILURE")));
+    const count = instrument.eventLog.length;
+    instrument.evaluateWearAndBathtub(3);
+    assert.equal(instrument.eventLog.length, count);
 });
 
 test("log timestamps use simulator UTC across leap-day rollover and reject invalid time", () => {

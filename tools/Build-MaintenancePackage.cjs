@@ -52,7 +52,7 @@ const classicShipBatteryCapacityAh=Number(capacity[1]);
 assert.ok(Number.isFinite(classicShipBatteryCapacityAh)&&classicShipBatteryCapacityAh>0,
     "Invalid configured SHIP battery capacity");
 const programs={metadata:{...template.metadata,classicShipBatteryCapacityAh,electricalComponentIndexes,
-    fuelSelectorRestoreEnabled:false},variants};
+    fuelSelectorRestoreEnabled:true,parkedLeakEnabled:true},variants};
 const flightModel=fs.readFileSync(path.join(root,"SimObjects","Airplanes","lovis-dc3","flight_model.cfg"),"utf8");
 const cargoCompartments=[
     {name:"A",start:0,end:86,capacity:600},
@@ -174,7 +174,8 @@ const identityXml="<ModelBehaviors>\n    <Template Name=\"Lovis_Airframe_Identit
     "            </UseTemplate>\n        </Component>\n    </Template>\n</ModelBehaviors>\n";
 fs.writeFileSync(path.join(root,"ModelBehaviorDefs","LovisDC3","Airframe.xml"),identityXml);
 const aircraftIdentity=fs.readFileSync(path.join(source,"LovisAircraftIdentity20261204.js"),"utf8");
-const runtime=aircraftIdentity+"\n"+[".js","-rpn.js"].map(suffix=>fs.readFileSync(path.join(source,prefix+suffix),"utf8")).join("\n")+
+const runtime=aircraftIdentity+"\n"+fs.readFileSync(path.join(source,"LovisParkedLeak.js"),"utf8")+"\n"+
+    [".js","-rpn.js"].map(suffix=>fs.readFileSync(path.join(source,prefix+suffix),"utf8")).join("\n")+
     "\nwindow.LovisAutomaticOwnerPrograms20261122="+JSON.stringify(programs)+";\n"+
     fs.readFileSync(path.join(source,prefix+"-browser.js"),"utf8");
 const gauge=fs.readFileSync(path.join(source,prefix+"-gauge.js"));
@@ -205,8 +206,28 @@ assertNoOwnerWrites(fs.readFileSync(path.join(root,"ModelBehaviorDefs","LovisDC3
     "Crew oxygen model behavior");
 assertNoOwnerWrites(fs.readFileSync(path.join(root,"ModelBehaviorDefs","LovisDC3","Deice.xml")),
     "Pitot heater and de-icer boot valve model behavior");
+assertNoOwnerWrites(fs.readFileSync(path.join(root,"ModelBehaviorDefs","LovisDC3","GroundEquipment.xml")),
+    "Ground equipment and hot-brake smoke model behavior");
 for(const [variant,filename]of [["classic","dc3_interior.xml"],["retrofit","dc3_interior_retrofit.xml"]]) {
-    const xml=fs.readFileSync(path.join(root,"SimObjects","Airplanes","lovis-dc3","model.common",filename));
+    const modelPath=path.join(root,"SimObjects","Airplanes","lovis-dc3","model.common",filename);
+    let xml=fs.readFileSync(modelPath,"utf8");
+    const oil=xml.match(/<NODE_ID>OilCut_emerg<\/NODE_ID>[\s\S]*?<\/UseTemplate>/);
+    assert.ok(oil,"Missing fire-panel oil cutoff: "+filename);
+    let control=oil[0];
+    for(const [tag,value] of [["ONVAR",1],["OFFVAR",0]]) {
+        const pattern=new RegExp("<"+tag+">([\\s\\S]*?)<\\/"+tag+">");
+        const existing=control.match(pattern);
+        assert.ok(existing,"Missing oil cutoff "+tag+": "+filename);
+        const legacy=value+" (&gt;L:OilCut_emerg, bool)";
+        const code=legacy+" (L:ExtinguisherSelector, number) 0 == if{ "+value+
+            " (&gt;L:Left_engine_oilcut, bool) } els{ "+value+" (&gt;L:right_engine_oilcut, bool) }";
+        const normalize=text=>text.replace(/\s/g,"");
+        assert.ok([legacy,code].some(known=>normalize(known)===normalize(existing[1])),
+            "Unrecognized oil cutoff "+tag+": "+filename);
+        control=control.replace(pattern,"<"+tag+">"+code+"</"+tag+">");
+    }
+    xml=require("./Build-GroundEquipmentVisibility.cjs").patchHotBrakeSmoke(xml.replace(oil[0],control));
+    if(xml!==fs.readFileSync(modelPath,"utf8"))fs.writeFileSync(modelPath,xml);
     assertNoOwnerWrites(xml,"Native "+variant+" XML");
     fs.writeFileSync(path.join(generated,prefix+"-"+variant+".xml"),xml);
 }

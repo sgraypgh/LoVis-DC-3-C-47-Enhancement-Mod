@@ -3,10 +3,12 @@
 #include <rapidjson/document.h>
 #include <rapidjson/stringbuffer.h>
 #include <rapidjson/writer.h>
+#include <algorithm>
 #include <cerrno>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <dirent.h>
 #include <limits>
 #include <utility>
 #include <fcntl.h>
@@ -56,7 +58,20 @@ const char* const StateFieldNames[StateFieldCount] = {
     "L:Lovis_Item_12_Hours", "L:Lovis_Item_12_Cycles", "L:Lovis_Item_12_History_Known",
     "L:Lovis_Item_13_Hours", "L:Lovis_Item_13_Cycles", "L:Lovis_Item_13_History_Known",
     "L:Lovis_Item_14_Hours", "L:Lovis_Item_14_Cycles", "L:Lovis_Item_14_History_Known",
-    "L:Lovis_Item_15_Hours", "L:Lovis_Item_15_Cycles", "L:Lovis_Item_15_History_Known"
+    "L:Lovis_Item_15_Hours", "L:Lovis_Item_15_Cycles", "L:Lovis_Item_15_History_Known",
+    "L:Lovis_Parked_Initialized", "L:Lovis_Parked_Accounted_Ms",
+    "L:Lovis_Parked_Shutdown1_Ms", "L:Lovis_Parked_Shutdown2_Ms",
+    "L:Lovis_Parked_Pans_Installed",
+    "L:Lovis_Parked_Pan1_Oil_Gal", "L:Lovis_Parked_Pan1_Fuel_Gal",
+    "L:Lovis_Parked_Pan2_Oil_Gal", "L:Lovis_Parked_Pan2_Fuel_Gal",
+    "L:Lovis_Parked_Ground1_Oil_Gal", "L:Lovis_Parked_Ground2_Oil_Gal",
+    "L:Lovis_Parked_Ground1_Nacelle_Fuel_Gal", "L:Lovis_Parked_Ground2_Nacelle_Fuel_Gal",
+    "L:Lovis_Parked_Ground1_Selector_Fuel_Gal", "L:Lovis_Parked_Ground2_Selector_Fuel_Gal",
+    "L:Lovis_Parked_Tank1_Gal", "L:Lovis_Parked_Tank2_Gal",
+    "L:Lovis_Parked_Tank3_Gal", "L:Lovis_Parked_Tank4_Gal",
+    "L:Lovis_Parked_Temperature_K", "L:Lovis_Parked_Humidity_Pct",
+    "L:Lovis_Parked_Selector1", "L:Lovis_Parked_Selector2",
+    "L:Lovis_Parked_Nacelle1_Gph", "L:Lovis_Parked_Nacelle2_Gph"
 };
 
 const char* const ControlFieldNames[ControlFieldCount] = {"L:LeftFuelSelector", "L:RightFuelSelector", "L:DC3_fuelquantgauge", "L:CarbHeatLock", "L:SWITCH_Doormain", "L:SWITCH_DoorLuggage", "L:Duckworks_Cabin_Door", "L:Duckworks_Pilot_sliding_window", "L:Duckworks_CoPilot_sliding_window", "L:SWITCH_security", "L:SEAT_arm"};
@@ -72,11 +87,12 @@ struct Record {
     std::string parent;
     std::string checksum;
     AircraftState state;
-    int version = 6;
+    int version = 7;
 };
 
 size_t fieldCountForVersion(int version) {
-    return version == 2 ? 41 : version == 3 ? 43 : version == 4 ? 45 : version == 5 ? 47 : StateFieldCount;
+    return version == 2 ? 41 : version == 3 ? 43 : version == 4 ? 45 :
+        version == 5 ? 47 : version == 6 ? 114 : StateFieldCount;
 }
 
 std::string checksum(const std::string& data) {
@@ -146,7 +162,7 @@ bool parse(const std::string& raw, const std::string& title, unsigned slot, Reco
     rapidjson::Document json;
     json.Parse<rapidjson::kParseFullPrecisionFlag>(raw.data(), raw.size());
     if (json.HasParseError() || !exactMembers(json) || !json["version"].IsInt() ||
-        (json["version"].GetInt() < 2 || json["version"].GetInt() > 6) || !json["title"].IsString() ||
+        (json["version"].GetInt() < 2 || json["version"].GetInt() > 7) || !json["title"].IsString() ||
         std::string(json["title"].GetString(), json["title"].GetStringLength()) != title ||
         !json["revision"].IsUint64() || json["revision"].GetUint64() == 0 ||
         (json["revision"].GetUint64() - 1) % 2 != slot ||
@@ -212,10 +228,55 @@ std::string pendingGuard(const std::string& title) {
 }
 bool isCurrent(CurrentCheck check, void* context) { return !check || check(context); }
 
-StoreResult readFile(const std::string& path, std::string& contents) {
+bool sameFileName(const std::string& left, const std::string& right) {
+    if (left.size() != right.size()) return false;
+    for (size_t i = 0; i < left.size(); ++i) {
+        const auto lower = [](unsigned char ch) {
+            return ch >= 'A' && ch <= 'Z' ? ch + ('a' - 'A') : ch;
+        };
+        if (lower(left[i]) != lower(right[i])) return false;
+    }
+    return true;
+}
+
+bool confirmedAbsent(const std::string& path, const std::string& proofPath) {
+    const auto separator = path.find_last_of("\\/");
+    const auto proofSeparator = proofPath.find_last_of("\\/");
+    if (separator == std::string::npos || proofSeparator == std::string::npos ||
+        path.substr(0, separator) != proofPath.substr(0, proofSeparator)) return false;
+    // MSFS can report EIO for a missing file; an anchored, complete listing
+    // distinguishes that case without treating an unreadable file as absent.
+    DIR* directory = ::opendir(path.substr(0, separator).c_str());
+    if (!directory) return false;
+    const std::string target = path.substr(separator + 1), proof = proofPath.substr(proofSeparator + 1);
+    bool foundTarget = false, foundProof = false, complete = false;
+    while (true) {
+        errno = 0;
+        const dirent* entry = ::readdir(directory);
+        if (!entry) {
+            complete = errno == 0;
+            break;
+        }
+        foundTarget = foundTarget || sameFileName(entry->d_name, target);
+        foundProof = foundProof || sameFileName(entry->d_name, proof);
+        if (foundTarget) break;
+    }
+    const bool closed = ::closedir(directory) == 0;
+    return complete && closed && foundProof && !foundTarget;
+}
+
+StoreResult readFile(const std::string& path, std::string& contents,
+                     StoreReadDiagnostic* diagnostic = nullptr, const char* fileName = "",
+                     const std::string& absenceProof = "") {
     errno = 0;
     FILE* file = std::fopen(path.c_str(), "rb");
-    if (!file) return errno == ENOENT ? StoreResult::NotFound : StoreResult::IoError;
+    if (!file) {
+        const int error = errno;
+        if (error == EIO && !absenceProof.empty() && confirmedAbsent(path, absenceProof))
+            return StoreResult::NotFound;
+        if (error != ENOENT && diagnostic) *diagnostic = {fileName, "open", error};
+        return error == ENOENT ? StoreResult::NotFound : StoreResult::IoError;
+    }
     contents.clear();
     char buffer[4096];
     while (true) {
@@ -228,7 +289,10 @@ StoreResult readFile(const std::string& path, std::string& contents) {
         if (count < sizeof(buffer)) break;
     }
     const bool failed = std::ferror(file) != 0;
+    const int readError = errno;
     const int closeResult = std::fclose(file);
+    if (diagnostic && failed) *diagnostic = {fileName, "read", readError};
+    else if (diagnostic && closeResult != 0) *diagnostic = {fileName, "close", errno};
     return failed || closeResult != 0 ? StoreResult::IoError : StoreResult::Ok;
 }
 
@@ -251,12 +315,15 @@ StoreResult writeFile(const std::string& path, const std::string& contents) {
     return result == StoreResult::Ok && actual == padded ? StoreResult::Ok : StoreResult::UnknownWrite;
 }
 
-StoreResult readSlotsUnchecked(const std::string& root, const std::string& title, Record& head) {
+StoreResult readSlotsUnchecked(const std::string& root, const std::string& title, Record& head,
+                               StoreReadDiagnostic* diagnostic = nullptr,
+                               const std::string& absenceProof = "") {
     Record records[2];
     StoreResult results[2];
     for (unsigned slot = 0; slot < 2; ++slot) {
         std::string raw;
-        results[slot] = readFile(pathFor(root, title, slot), raw);
+        results[slot] = readFile(pathFor(root, title, slot), raw, diagnostic,
+                                 slot == 0 ? "slot0" : "slot1", absenceProof);
         if (results[slot] == StoreResult::Ok && !parse(raw, title, slot, records[slot])) {
             return StoreResult::Corrupt;
         }
@@ -272,17 +339,18 @@ StoreResult readSlotsUnchecked(const std::string& root, const std::string& title
     head = std::move(records[newest]);
     return StoreResult::Ok;
 }
-StoreResult readSlots(const std::string& root, const std::string& title, Record& head) {
+StoreResult readSlots(const std::string& root, const std::string& title, Record& head,
+                      StoreReadDiagnostic* diagnostic = nullptr, const std::string& absenceProof = "") {
     std::string guard;
-    const StoreResult result = readFile(guardPath(root, title), guard);
+    const StoreResult result = readFile(guardPath(root, title), guard, diagnostic, "guard", absenceProof);
     if (result == StoreResult::NotFound) {
-        const StoreResult slots = readSlotsUnchecked(root, title, head);
+        const StoreResult slots = readSlotsUnchecked(root, title, head, diagnostic, absenceProof);
         if (slots == StoreResult::NotFound || slots == StoreResult::IoError) return slots;
         return StoreResult::RecoveryRequired;
     }
     if (result != StoreResult::Ok) return result;
     if (guard != pendingGuard(title) + "complete\n") return StoreResult::RecoveryRequired;
-    const StoreResult slots = readSlotsUnchecked(root, title, head);
+    const StoreResult slots = readSlotsUnchecked(root, title, head, diagnostic, absenceProof);
     return slots == StoreResult::NotFound ? StoreResult::RecoveryRequired : slots;
 }
 StoreResult checkedAppend(int fd, const std::string& bytes, size_t offset,
@@ -326,7 +394,7 @@ void initializeExtendedMaintenance(AircraftState& state, bool historyKnown) {
     state.values[49] = 47.5;
     for (size_t i : {50, 51, 52, 66, 67, 68}) state.values[i] = 100;
     state.values[53] = 250;
-    for (size_t i = 71; i < StateFieldCount; i += 3) state.values[i] = historyKnown ? 1 : 0;
+    for (size_t i = 71; i < 114; i += 3) state.values[i] = historyKnown ? 1 : 0;
 }
 
 bool validAircraftState(const AircraftState& state) {
@@ -336,7 +404,7 @@ bool validAircraftState(const AircraftState& state) {
         state.values[42] < 0 || state.values[42] > 821.18855232 * 4) return false;
     if (state.values[43] < 0 || state.values[43] > 100 || state.values[44] < 0) return false;
     if (state.values[19] < 0 || state.values[45] < 0 || state.values[46] < 0) return false;
-    for (size_t i = 47; i < StateFieldCount; ++i) {
+    for (size_t i = 47; i < 114; ++i) {
         const double value = state.values[i];
         if (value < 0) return false;
         if (i < 50 && value > 120) return false;
@@ -346,6 +414,22 @@ bool validAircraftState(const AircraftState& state) {
         if (i >= 69 && ((i - 69) % 3 == 2 ? value != 0 && value != 1 :
             value > 999999999 || ((i - 69) % 3 == 1 && std::floor(value) != value))) return false;
     }
+    const auto& v = state.values;
+    if ((v[114] != 0 && v[114] != 1 && v[114] != 2) ||
+        std::any_of(v.begin() + 115, v.end(), [](double value) { return value < 0; })) return false;
+    if (v[114] == 0) {
+        if (std::any_of(v.begin() + 115, v.end(), [](double value) { return value != 0; })) return false;
+    } else {
+        for (size_t i : {115, 116, 117})
+            if (v[i] > 9007199254740991.0 || std::floor(v[i]) != v[i]) return false;
+        if (v[116] > v[115] || v[117] > v[115] || (v[118] != 0 && v[118] != 1) ||
+            v[119] + v[120] > 42.0 * 54 * 2 / 231 + 1e-9 ||
+            v[121] + v[122] > 42.0 * 54 * 2 / 231 + 1e-9 ||
+            (v[118] == 0 && (v[119] != 0 || v[120] != 0 || v[121] != 0 || v[122] != 0)) ||
+            v[133] > 400 || v[134] > 100) return false;
+        for (size_t i : {135, 136})
+            if (v[i] > 4 || std::floor(v[i]) != v[i]) return false;
+    }
     for (double value : state.controls) if (!std::isfinite(value)) return false;
     for (const std::string& entry : state.log) {
         if (entry.size() > MaxLogEntrySize || entry.find('\0') != std::string::npos) return false;
@@ -353,12 +437,16 @@ bool validAircraftState(const AircraftState& state) {
     return true;
 }
 
-StateStore::StateStore(std::string root) : root_(std::move(root)) {}
+StateStore::StateStore(std::string root, std::string absenceProofRoot)
+    : root_(std::move(root)), absenceProofRoot_(std::move(absenceProofRoot)) {}
 
-StoreResult StateStore::load(const std::string& title, StoredState& state) const {
+StoreResult StateStore::load(const std::string& title, StoredState& state,
+                             StoreReadDiagnostic* diagnostic) const {
+    if (diagnostic) *diagnostic = {};
     if (!validTitle(title)) return StoreResult::InvalidInput;
     Record record;
-    const StoreResult result = readSlots(root_, title, record);
+    const std::string absenceProof = absenceProofRoot_.empty() ? "" : guardPath(absenceProofRoot_, title);
+    const StoreResult result = readSlots(root_, title, record, diagnostic, absenceProof);
     if (result == StoreResult::Ok) {
         state = {record.revision, record.checksum, std::move(record.state)};
     }

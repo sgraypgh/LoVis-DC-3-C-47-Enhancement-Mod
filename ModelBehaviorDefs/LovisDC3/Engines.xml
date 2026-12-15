@@ -157,12 +157,34 @@
                     (L:1:Lovis_MP#ID#_Initialized, bool) ! if{
                         1 (&gt;L:1:Lovis_MP#ID#_Initialized, bool)
                         0 (&gt;L:1:Lovis_MP#ID#_Moisture, number)
+                        0 (&gt;L:1:Lovis_MP#ID#_Frozen, bool)
+                        0 (&gt;L:1:Lovis_MP#ID#_Thaw_Seconds, number)
                         (A:RECIP ENG MANIFOLD PRESSURE:#ID#, inHg) (&gt;L:1:Lovis_MP#ID#_Sensed, number)
                         0 sp0
                     }
                     (L:1:Lovis_MP#ID#_Moisture, number) sp1
+                    (A:ENG OIL TEMPERATURE:#ID#, celsius) 40 &gt;= sp2
+                    (L:1:Lovis_MP#ID#_Frozen, bool) ! l1 0.8 &gt;= and
+                    (A:AMBIENT TEMPERATURE, celsius) 0 &lt;= and l2 ! and if{
+                        1 (&gt;L:1:Lovis_MP#ID#_Frozen, bool)
+                    }
+                    (L:1:Lovis_MP#ID#_Frozen, bool) if{
+                        (A:AMBIENT TEMPERATURE, celsius) 0 &gt; l2 or if{
+                            (L:1:Lovis_MP#ID#_Thaw_Seconds, number) l0 + 30 min
+                            (&gt;L:1:Lovis_MP#ID#_Thaw_Seconds, number)
+                            (L:1:Lovis_MP#ID#_Thaw_Seconds, number) 30 &gt;= if{
+                                0 (&gt;L:1:Lovis_MP#ID#_Frozen, bool)
+                                0 (&gt;L:1:Lovis_MP#ID#_Thaw_Seconds, number)
+                            }
+                        } els{ 0 (&gt;L:1:Lovis_MP#ID#_Thaw_Seconds, number) }
+                    }
+                    (L:1:Lovis_MP#ID#_Frozen, bool) ! if{
                     (L:DC3_manifold_gauge_select, enum) 0 == if{
-                        l1 l0 5 / - 0 max sp1
+                        (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:#ID#, bool) and
+                        (A:GENERAL ENG RPM:#ID#, rpm) 600 &gt;= and
+                        (A:GENERAL ENG RPM:#ID#, rpm) 800 &lt;= and if{
+                            l1 l0 15 / - 0 max sp1
+                        }
                     } els{
                         (A:GENERAL ENG COMBUSTION:#ID#, bool) if{
                             (A:AMBIENT TEMPERATURE, celsius) 5 &lt;=
@@ -176,7 +198,9 @@
                             }
                         }
                     }
+                    }
                     l1 (&gt;L:1:Lovis_MP#ID#_Moisture, number)
+                    (L:1:Lovis_MP#ID#_Frozen, bool) ! if{
                     l1 0 &lt;= if{
                         (A:RECIP ENG MANIFOLD PRESSURE:#ID#, inHg) (&gt;L:1:Lovis_MP#ID#_Sensed, number)
                     } els{
@@ -184,6 +208,7 @@
                         (A:RECIP ENG MANIFOLD PRESSURE:#ID#, inHg) (L:1:Lovis_MP#ID#_Sensed, number) -
                         l0 1 l1 11 * + / 1 min * +
                         (&gt;L:1:Lovis_MP#ID#_Sensed, number)
+                    }
                     }
                 </UPDATE_CODE>
             </UseTemplate>
@@ -356,6 +381,9 @@
                         0.82 *
                     }
                     (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! if{
+                        (L:Lovis_Persistence_Ready, number) 2 == if{
+                            1 75 (L:Lovis_Wear_Eng#ID#_Health, number) - 0 max 65 min 0.2 * 65 / - *
+                        }
                         (L:Lovis_Eng#ID#_Power_Factor, number) sp0
                         l0 0 &gt; l0 1 &lt;= and if{ l0 * }
                         (L:Lovis_Eng#ID#_Mag_Fault, number) sp1
@@ -387,6 +415,32 @@
                         l2 95 &lt; if{
                             (L:Lovis_Eng#ID#_Oil_Congeal, number) 30 - 70 / 0.2 * l0 * l2 + 95 min
                             (&gt;A:GENERAL ENG OIL TEMPERATURE:#ID#, celsius)
+                        }
+                    }
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool) l0 0 &gt; and if{
+                        (A:GENERAL ENG OIL TEMPERATURE:#ID#, celsius) sp2
+                        (L:Lovis_Oil_Cooler_Plug_#ID#_Installed, number) 1 == if{
+                            l2 135 &lt; if{
+                                (A:AIRSPEED TRUE, knots) 0 max
+                                (A:GENERAL ENG RPM:#ID#, rpm) 0 max 2700 min 1700 /
+                                (A:RECIP ENG MANIFOLD PRESSURE:#ID#, inHg) 0 max 40 min 20 / * 25 * + sp3
+                                l2 70 - 5 / 0 max 1 min
+                                l2 (A:AMBIENT TEMPERATURE, celsius) - 0 max *
+                                l3 l3 40 + / *
+                                29 (L:Lovis_Eng#ID#_Oil_Gal, number) 5 max 29 min / *
+                                0.0024 * 0.08 min sp4
+                                l4 0 &gt; if{
+                                    l4 l0 * l2 + 135 min
+                                    (&gt;A:GENERAL ENG OIL TEMPERATURE:#ID#, celsius)
+                                }
+                            }
+                            l2 85 &gt; if{ 1 (&gt;L:Lovis_Eng#ID#_Cooler_Plug_Hot, bool) }
+                        }
+                        l2 85 &lt;= if{ 0 (&gt;L:Lovis_Eng#ID#_Cooler_Plug_Hot, bool) }
+                        (L:Lovis_Eng#ID#_Cooler_Plug_Hot, bool) if{
+                            (A:GENERAL ENG OIL PRESSURE:#ID#, psi)
+                            l2 85 - 0 max 2.5 * 35 min 0.8 * l0 * - 0 max
+                            (&gt;A:GENERAL ENG OIL PRESSURE:#ID#, psi)
                         }
                     }
                     l1 (L:Lovis_Eng#ID#_Governor_Runaway, bool) and (L:DC3_propfeather#ID#, bool) ! and

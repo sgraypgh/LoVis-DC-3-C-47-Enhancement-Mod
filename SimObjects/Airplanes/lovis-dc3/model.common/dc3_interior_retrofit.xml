@@ -23,6 +23,7 @@
 <Include ModelBehaviorFile="LovisDC3\CabinHeat.xml"/>
 <Include ModelBehaviorFile="LovisDC3\Oxygen.xml"/>
 <Include ModelBehaviorFile="LovisDC3\Deice.xml"/>
+<Include ModelBehaviorFile="LovisDC3\GroundEquipment.xml"/>
 <Component ID="Lovis_Pitot_Heaters_And_Boot_Valve">
     <UseTemplate Name="Lovis_Pitot_And_Boot_Controls"/>
 </Component>
@@ -264,6 +265,42 @@
 <TT_VALUE_3>'Trail'</TT_VALUE_3>
 <TT_VALUE_4>'Open'</TT_VALUE_4>
 			</UseTemplate>
+</Component>
+
+<Component ID="Lovis_Cowl_Selector_Sync">
+    <Update Frequency="5">
+        (L:Lovis_Persistence_Ready, number) 2 == (L:Lovis_Cockpit_Restore_Complete, bool) and
+        (L:Lovis_Cockpit_Restore_Admission, number) 1 == and if{
+            (L:DC3_lever_cowl_flaps0, enum) 0 ==
+            (L:DC3_lever_cowl_flaps0, enum) 1 == or
+            (L:DC3_lever_cowl_flaps0, enum) 2 == or
+            (L:DC3_lever_cowl_flaps0, enum) 3 == or
+            (L:DC3_lever_cowl_flaps0, enum) (B:INSTRUMENT_DC3_lever_cowl_flaps0_knob, number) != and if{
+                (L:DC3_lever_cowl_flaps0, enum) (&gt;B:INSTRUMENT_DC3_lever_cowl_flaps0_knob_Set)
+            }
+            (L:DC3_lever_cowl_flaps1, enum) 0 ==
+            (L:DC3_lever_cowl_flaps1, enum) 1 == or
+            (L:DC3_lever_cowl_flaps1, enum) 2 == or
+            (L:DC3_lever_cowl_flaps1, enum) 3 == or
+            (L:DC3_lever_cowl_flaps1, enum) (B:INSTRUMENT_DC3_lever_cowl_flaps1_knob, number) != and if{
+                (L:DC3_lever_cowl_flaps1, enum) (&gt;B:INSTRUMENT_DC3_lever_cowl_flaps1_knob_Set)
+            }
+        }
+    </Update>
+</Component>
+
+<Component ID="Lovis_Manifold_Selector_Sync">
+    <Update Frequency="5">
+        (L:Lovis_Persistence_Ready, number) 2 == (L:Lovis_Cockpit_Restore_Complete, bool) and
+        (L:Lovis_Cockpit_Restore_Admission, number) 1 == and
+        (L:DC3_manifold_gauge_select, enum) 0 ==
+        (L:DC3_manifold_gauge_select, enum) 1 == or
+        (L:DC3_manifold_gauge_select, enum) 2 == or
+        (L:DC3_manifold_gauge_select, enum) 3 == or and
+        (L:DC3_manifold_gauge_select, enum) (B:INSTRUMENT_DC3_manifold_gauge_select_knob, number) != and if{
+            (L:DC3_manifold_gauge_select, enum) (&gt;B:INSTRUMENT_DC3_manifold_gauge_select_knob_Set)
+        }
+    </Update>
 </Component>
 
    <Component ID="DC3_manifold_gauge">
@@ -1055,8 +1092,8 @@
 			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
 			<TT_DESCRIPTION>'Secure or release the aircraft'</TT_DESCRIPTION>
 			<TT_DESCRIPTION_ID/>
-			<ONVAR>1 (&gt;L:SWITCH_security, bool) 1 (&gt;K:PARKING_BRAKE_SET) </ONVAR>
-			<OFFVAR>0 (&gt;L:SWITCH_security, bool)</OFFVAR>
+			<ONVAR>(A:SIM ON GROUND, bool) if{ 1 (&gt;L:SWITCH_security, bool) 1 (&gt;K:PARKING_BRAKE_SET) }</ONVAR>
+			<OFFVAR>(A:SIM ON GROUND, bool) if{ 0 (&gt;L:SWITCH_security, bool) }</OFFVAR>
 		</UseTemplate>
 
 
@@ -1338,7 +1375,7 @@
 		  <UseTemplate Name="ASOBO_GT_Anim_Code">
 			<ANIM_NAME>GAUGE_ndl_asi_mph</ANIM_NAME>
 			<PART_ID>GAUGE_ndl_asi_mph</PART_ID>
-			<ANIM_CODE>(A:AIRSPEED INDICATED, mph)</ANIM_CODE>
+			<ANIM_CODE>(L:Lovis_Pitot_Covers_Installed, number) 1 == if{ 0 } els{ (A:AIRSPEED INDICATED, mph) }</ANIM_CODE>
 			<ANIM_LENGTH>320</ANIM_LENGTH>
 		  </UseTemplate>
 
@@ -1687,8 +1724,8 @@
         <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
         <TT_DESCRIPTION>'Shut off oil to the selected engine'</TT_DESCRIPTION>
         <TT_DESCRIPTION_ID/>
-        <ONVAR>1 (&gt;L:OilCut_emerg, bool)</ONVAR>
-        <OFFVAR>0 (&gt;L:OilCut_emerg, bool)</OFFVAR>
+        <ONVAR>1 (&gt;L:OilCut_emerg, bool) (L:ExtinguisherSelector, number) 0 == if{ 1 (&gt;L:Left_engine_oilcut, bool) } els{ 1 (&gt;L:right_engine_oilcut, bool) }</ONVAR>
+        <OFFVAR>0 (&gt;L:OilCut_emerg, bool) (L:ExtinguisherSelector, number) 0 == if{ 0 (&gt;L:Left_engine_oilcut, bool) } els{ 0 (&gt;L:right_engine_oilcut, bool) }</OFFVAR>
     </UseTemplate>
 </Component>
 
@@ -2196,19 +2233,21 @@
             </UseTemplate>
 
             <Update Frequency="25">
-                    (L:DUCKWORKS_CARB_HEAT_HOLD1) (A:GENERAL ENG ANTI ICE POSITION:1, percent) != (L:CarbHeatLock, bool) 0 == if{
+                (L:Lovis_Cockpit_Restore_Complete, bool) if{
+                    (L:DUCKWORKS_CARB_HEAT_HOLD1) (A:GENERAL ENG ANTI ICE POSITION:1, percent) != (L:CarbHeatLock, bool) 0 == and if{
                         (A:GENERAL ENG ANTI ICE POSITION:1, percent) (&gt;L:DUCKWORKS_CARB_HEAT_HOLD1)
                     }
-                    (L:DUCKWORKS_CARB_HEAT_HOLD1) (A:GENERAL ENG ANTI ICE POSITION:1, percent) != (L:CarbHeatLock, bool) 1 == if{
+                    (L:DUCKWORKS_CARB_HEAT_HOLD1) (A:GENERAL ENG ANTI ICE POSITION:1, percent) != (L:CarbHeatLock, bool) 1 == and if{
                         (L:DUCKWORKS_CARB_HEAT_HOLD1) 163.84 * (&gt;K:ANTI_ICE_GRADUAL_SET_ENG1)
                     }
 
-                    (L:DUCKWORKS_CARB_HEAT_HOLD2) (A:GENERAL ENG ANTI ICE POSITION:2, percent) != (L:CarbHeatLock, bool) 0 == if{
+                    (L:DUCKWORKS_CARB_HEAT_HOLD2) (A:GENERAL ENG ANTI ICE POSITION:2, percent) != (L:CarbHeatLock, bool) 0 == and if{
                         (A:GENERAL ENG ANTI ICE POSITION:2, percent) (&gt;L:DUCKWORKS_CARB_HEAT_HOLD2)
                     }
-                    (L:DUCKWORKS_CARB_HEAT_HOLD2) (A:GENERAL ENG ANTI ICE POSITION:2, percent) != (L:CarbHeatLock, bool) 1 == if{
+                    (L:DUCKWORKS_CARB_HEAT_HOLD2) (A:GENERAL ENG ANTI ICE POSITION:2, percent) != (L:CarbHeatLock, bool) 1 == and if{
                         (L:DUCKWORKS_CARB_HEAT_HOLD2) 163.84 * (&gt;K:ANTI_ICE_GRADUAL_SET_ENG2)
                     }
+                }
             </Update>
             <!-- Arm rest clickspot -->
             <UseTemplate Name="Duckworks_Lvar_Toggle_Template">
@@ -2282,10 +2321,10 @@
             </UseTemplate>
             <UseTemplate Name="Lovis_Shared_Hydraulic_Pressure"/>
             <Update Frequency="10">
-                    (L:Duckworks_Cowl_Position_1) 0 &gt; (A:GENERAL ENG COMBUSTION:1, bool) 0 == and (L:Lovis_Hyd_Cowl1Available, bool) and (L:DC3_lever_cowl_flaps0, number) 3 == and (L:Lovis_Persistence_Ready, number) 2 == and if{
+                    (L:Duckworks_Cowl_Position_1) 0 &gt; (A:GENERAL ENG COMBUSTION:1, bool) 0 == and (L:Lovis_Hyd_Cowl1Available, bool) and (L:DC3_lever_cowl_flaps0, number) 3 == and (L:Lovis_Persistence_Ready, number) 2 == and (L:Lovis_Cockpit_Restore_Complete, bool) and if{
                         (L:Duckworks_Cowl_Position_1) (&gt;K:COWLFLAP1_SET)
                     }
-                    (L:Duckworks_Cowl_Position_2) 0 &gt; (A:GENERAL ENG COMBUSTION:2, bool) 0 == and (L:Lovis_Hyd_Cowl2Available, bool) and (L:DC3_lever_cowl_flaps1, number) 3 == and (L:Lovis_Persistence_Ready, number) 2 == and if{
+                    (L:Duckworks_Cowl_Position_2) 0 &gt; (A:GENERAL ENG COMBUSTION:2, bool) 0 == and (L:Lovis_Hyd_Cowl2Available, bool) and (L:DC3_lever_cowl_flaps1, number) 3 == and (L:Lovis_Persistence_Ready, number) 2 == and (L:Lovis_Cockpit_Restore_Complete, bool) and if{
                         (L:Duckworks_Cowl_Position_2) (&gt;K:COWLFLAP2_SET)
                     }
                 </Update>
@@ -2791,7 +2830,7 @@
                     (L:DUCKWORKS_PARKING_BRAKE_SET, number) 1 == if{
                         100
                     } els{
-                        (A:BRAKE RIGHT POSITION, percent)
+                        (A:BRAKE RIGHT POSITION EX1, percent)
                     }
                 </ANIM_CODE>
                 <ANIM_LENGTH>100</ANIM_LENGTH>
@@ -2803,14 +2842,14 @@
                     (L:DUCKWORKS_PARKING_BRAKE_SET, number) 1 == if{
                         100
                     } els{
-                        (A:BRAKE LEFT POSITION, percent)
+                        (A:BRAKE LEFT POSITION EX1, percent)
                     }
                 </ANIM_CODE>
                 <ANIM_LENGTH>100</ANIM_LENGTH>
                 <ANIM_LAG>300</ANIM_LAG>
             </UseTemplate>
 
-            <UseTemplate Name="Duckworks_PARKING_BRAKE_Template">
+            <UseTemplate Name="Lovis_Parking_Brake_Template">
             </UseTemplate>
 
             <!-- Fuel Quant Gauge -->
@@ -3559,7 +3598,20 @@
     </UseTemplate>
 </Component>
 
-    </Behaviors>
+
+    <Component ID="Lovis_Hot_Brake_Smoke">
+        <UseTemplate Name="Lovis_Hot_Brake_Smoke">
+            <SIDE>L</SIDE>
+            <GEAR_SIDE>LEFT</GEAR_SIDE>
+            <FX_CONTACT_POINT_ID>1</FX_CONTACT_POINT_ID>
+        </UseTemplate>
+        <UseTemplate Name="Lovis_Hot_Brake_Smoke">
+            <SIDE>R</SIDE>
+            <GEAR_SIDE>RIGHT</GEAR_SIDE>
+            <FX_CONTACT_POINT_ID>2</FX_CONTACT_POINT_ID>
+        </UseTemplate>
+    </Component>
+</Behaviors>
 </ModelInfo>
 
 

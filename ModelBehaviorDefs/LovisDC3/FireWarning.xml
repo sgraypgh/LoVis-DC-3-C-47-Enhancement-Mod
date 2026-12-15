@@ -11,6 +11,34 @@
             </UseTemplate>
         </Component>
     </Template>
+    <Template Name="Lovis_Yoke_Bungee_Click">
+        <Component ID="Lovis_Yoke_Bungee_Click_#NODE_ID#" Node="#NODE_ID#">
+            <UseTemplate Name="ASOBO_GT_Part_ID">
+                <PART_ID>#NODE_ID#</PART_ID>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+                <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
+                <TOOLTIP_TITLE>
+                    (L:Lovis_Yoke_Bungee_Status, number) 1 == (L:Lovis_Yoke_Bungee_Status, number) -1 == or if{
+                        (L:Lovis_Yoke_Bungee_Installed, number) 1 == if{ 'Remove yoke bungee' } els{ 'Install yoke bungee' }
+                    } els{ 'Yoke bungee unavailable' }
+                </TOOLTIP_TITLE>
+                <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+                <TT_DESCRIPTION>
+                    (L:Lovis_Yoke_Bungee_Status, number) -1 == if{
+                        'Request refused: remove stopped on ground; install parked with brake set and engines stopped'
+                    } els{ 'Remove stopped on ground; install parked with brake set and engines stopped' }
+                </TT_DESCRIPTION>
+                <LEFT_SINGLE_CODE>
+                    (L:Lovis_Yoke_Bungee_Status, number) 1 == (L:Lovis_Yoke_Bungee_Status, number) -1 == or
+                    (L:Lovis_Yoke_Bungee_Request, number) 0 == and (A:SIM ON GROUND, bool) and if{
+                        (L:Lovis_Yoke_Bungee_Installed, number) 1 == if{ 2 } els{ 1 }
+                        (&gt;L:Lovis_Yoke_Bungee_Request, number)
+                    }
+                </LEFT_SINGLE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
     <Template Name="Lovis_Fire_Warning_Panel">
         <Component ID="Lovis_Fire_Test" Node="Lovis_Fire_Test">
             <UseTemplate Name="ASOBO_GT_Part_ID">
@@ -42,5 +70,7 @@
                 (A:GENERAL ENG FIRE DETECTED:2, bool) or and
             </LAMP_CODE>
         </UseTemplate>
+        <UseTemplate Name="Lovis_Yoke_Bungee_Click"><NODE_ID>Lovis_Fire_Eng1</NODE_ID></UseTemplate>
+        <UseTemplate Name="Lovis_Yoke_Bungee_Click"><NODE_ID>Lovis_Fire_Eng1_Bezel</NODE_ID></UseTemplate>
     </Template>
 </ModelBehaviors>

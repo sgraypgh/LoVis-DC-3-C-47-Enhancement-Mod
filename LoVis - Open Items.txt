@@ -1,0 +1,1239 @@
+LOVIS OPEN ITEMS
+
+Work through these one at a time; update this list as items are completed.
+
+REMAINING WORK BY TEST CONDITIONS - DECEMBER 12
+This grouping separates current follow-ups from historical pending notes.
+Completed Classic normal-flight and ground checks are not reopened.
+
+DECEMBER 13 CLASSIC FLIGHT CONFIRMATION
+- [x] C-47 Classic radar-altimeter operation: pilot reports it is working in
+  flight. This does not independently verify every indication, warning-lamp
+  condition, cockpit model or Retrofit aircraft.
+- Cold-weather C-47 Classic flight: cabin 18.7 C and cockpit 20.0 C reported
+  with heat on full, in cruise above 75 kt IAS and outside air about -5.5 C.
+  The copilot ASI returned after the pilot selected AFT pitot heat. Duckworks'
+  PANELSB atlas has a legacy WING / DE-ICER legend; a LoVis-owned texture
+  override now restores the default PITOT / HEATER / FORWARD / AFT wording
+  without changing the AFT pitot function. Live visual verification remains
+  pending.
+- Native structural ice read 19.1% with boots on, then 32.1% and 43.0%
+  with boots off. Pilot saw no visible icing. At 45.7% the pilot selected
+  boots on; subsequent readings declined slowly to 35.6%, and reached zero
+  before landing. Weather and flight conditions were not controlled, so this
+  does not isolate boot effectiveness or prove the cause of the earlier
+  slowdown and increasing nose-up trim. Review visual feedback and operating
+  guidance; do not extend icing exposure solely to reproduce the event.
+  The MSFS 2024 SDK describes icing_scalar as scaling icing effects on lift
+  and weight, not as a visual threshold or documented accumulation rate.
+  Keep the merged CCM value of 4. The December 8 parked check showed visible
+  wing leading-edge ice at 100%; the December 13 flight did not at 43%.
+  Compare the existing native visual at intermediate ice levels before
+  designing a supplemental leading-edge cue.
+  December 13 parked visual-slider check, C-47 NATS Classic: at 0% and
+  25.7% the boot looked largely clear; at 50.3% the propeller and windshield
+  showed ice but the wing boot still looked largely clear. The pilot reported
+  slight leading-edge ice beginning around 65%. At 99.8%, the image showed
+  obvious ice over the leading edge. View and lighting affect detectability;
+  these are qualitative visual observations, not measured aerodynamic ice
+  thresholds or evidence of boot performance.
+  The pilot also reported visible windshield ice with the slider just above
+  1%; this suggests a substantially earlier visual response than on the boot,
+  but is not a calibrated comparison of ice thickness.
+  The pilot subsequently reported prop ice beginning just above 10% on
+  the visual slider; this is a visual observation, not an accumulation rate.
+  Supported read-only VFS inspection: stock PaxCargo exterior LODs 0-3 have
+  one frost_fuse node with an airframe-wide FROST primitive and a separate
+  FROST_BLAST primitive, not an independently addressable wing-only node.
+  The FROST mesh has varied vertex alpha; in a coarse outer-wing spatial
+  sample, many vertices have low alpha, but the inspected region is not
+  isolated to the visible leading edge. This is a plausible contributor to
+  the late cue, not proven shader behavior. Avoid changing the stock
+  airframe-wide mesh or treating the DevMode slider as a boot test.
+  An isolated, ground-only leading-edge visual probe has been prepared:
+  independent small guessed-fit strips, an always-on reference and a
+  separate read-only native structural-ice-driven candidate. The assumed
+  visual response starts above 5% and reaches full tint at 50%; these are
+  not calibrated ice thickness or boot thresholds. The tint and fit are
+  experimental and not approved for flight. Three focused offline tests pass.
+  The separate test package is installed in Community after MSFS closed;
+  its 11 files were hash-verified. A DevMode visual slider alone does not
+  establish that the native-ice-driven candidate responds or that boots work.
+  Pilot screenshots showed the attachment and fit-grid render; the first
+  reference strip was not visible. It may have been inside the wing, but
+  this was not established. The pilot confirmed that the opaque grid is
+  occluded by the wing; oblique screenshots do not establish an accurate
+  leading-edge profile. The strip was moved using an unverified surface
+  estimate. Four focused offline tests passed, but MSFS crashed during the subsequent
+  ground-only test load at 11:00:48. The simulator crash report identifies
+  the ice test aircraft and exception 0xC000001D during transition into
+  the game, but does not establish the cause. Relative to the prior
+  rendered grid version, only the candidate glTF, geometry buffer and
+  layout changed. Offline checks found no out-of-range indices, buffer-view
+  alignment/bounds errors or degenerate triangles in either candidate;
+  these checks do not establish model validity or simulator stability.
+  Windows attributes the exception address to KERNEL32.DLL, without identifying
+  the underlying cause. The recorded instruction pointer is three bytes
+  into the exported LoadLibraryA entry, with a recorded argument of
+  ntdll.dll; this is an abnormal control-flow clue, not proof of what
+  redirected execution or which package caused it.
+  The isolated test package was removed from Community and
+  retained in session files; normal aircraft and liveries were not changed.
+  Do not reinstall the candidate without investigating and resolving its
+  stability risk. The SDK's GeoDecalFrosted material is the supported native
+  ice rendering path, but it does not by itself establish earlier wing
+  visibility, correct surface fit or safe integration. No flight/boot or
+  aerodynamic behavior is established.
+  A new isolated candidate uses independently constructed strips informed by
+  aggregate leading-edge envelopes measured from the supported VFS projection.
+  It omits the fit grid and leaves a gap at the landing light. Four focused
+  offline tests pass; the earlier crash cause remains unknown, and neither
+  this candidate's fit nor its simulator stability is established. The
+  user approved installation despite the unresolved crash risk; after MSFS
+  closed, the separate test package was installed and all 11 files were
+  hash-verified. It remains ground-only, not a production fix.
+  The measured-envelope test subsequently loaded and the pilot's images show
+  the always-on strip on the boot, but with solid white bands, sharp edges
+  and visible clipping; neither appearance nor fit is accepted. A revised
+  translucent, feathered candidate has five passing offline checks. It is
+  installed in the isolated test after MSFS closed and its 11 files were
+  hash-verified; visual fit and native-ice response are still unverified.
+  The pilot's latest images show clear, repetitive scallops on the surface.
+  The geometry is retained; an irregular, lower-opacity coverage revision
+  has five passing offline tests and is built outside Community. After MSFS
+  fully exited, it was installed into the same isolated test package; all 11
+  files were hash-verified. Visual acceptance remains open.
+  The opaque-tint candidate has now been replaced in that isolated package
+  with a native GeoDecalFrosted material, MSFS detail-map settings and five
+  locally generated textures. The custom icing threshold and fixed/control
+  samples were removed. Five focused tests pass; independent package checks
+  validated the glTF buffer and all PNG chunks, and all 14 listed package
+  files were hash-verified after installation. The prior installed candidate
+  was preserved in session files. This new candidate has not yet been
+  visually loaded or accepted; surface fit and simulator stability remain
+  unverified, and the earlier crash cause is unknown. Only the isolated test
+  package changed; production aircraft and installed liveries are untouched.
+  The native-frost probe subsequently loaded, with wings clear at zero
+  structural ice. At 48.8% structural ice during the visual-slider check,
+  the image showed stark, straight white strips on both wings. The pilot
+  rejected the appearance; the test demonstrates a visible icing response,
+  not realistic ice, correct fit, de-icing performance or flight readiness.
+  Do not promote this candidate or request another visual iteration without
+  a substantive, better-grounded correction. The earlier crash cause remains
+  unknown.
+  Offline inspection found two candidate-authoring limitations: the albedo
+  texture is nearly uniform and opaque, and every small quad repeats the
+  complete texture UV range. The mesh also follows approximate envelopes,
+  not the actual boot surface. These are plausible contributors to the
+  strip-like appearance, not an isolated diagnosis. The SDK calls for a
+  surface-following frost mesh, painted vertex alpha, and frost detail
+  textures; substituting the native material alone did not solve this.
+  The pilot clarified that earlier ice on the whole airframe is acceptable;
+  wing-only isolation is not required. With the pilot-enabled VFS projection,
+  read-only inspection of the inherited PaxCargo LOD00-03 frost_fuse FROST
+  primitive found the same 6,066 vertex-alpha values in each LOD: range
+  0.0385-0.5601, median 0.5054, with 987 values below 0.1. The native frost
+  materials are also used by propeller and spinner meshes. Raising airframe
+  alpha is a concrete candidate, not proof of a particular slider onset;
+  it requires a safe, scoped way to apply it and simulator validation.
+  Changing the shared textures might also affect the propellers. No stock
+  model or texture has been modified or copied by this inspection.
+  Follow-up read-only VFS inspection reached the exact active CargoStd exterior
+  used by the isolated visual-test aircraft. Its LOD00-03 each contain the
+  same 6,066-vertex, 6,720-triangle frost_fuse FROST surface and alpha range;
+  LOD04-06 have no frost_fuse. The FROST material is shared with propeller and
+  spinner primitives, but the airframe primitive is separately addressable.
+  A direct-material test package was built outside Community from those exact
+  CargoStd LODs. It raises airframe COLOR_0 alpha to max(original * 1.75, 0.35),
+  clamped to 1, and assigns a cloned FROST material only to frost_fuse. This
+  avoids the previous overlapping decal attachment; propeller, spinner,
+  windshield and FROST_BLAST assignments remain unchanged. Four LOD binaries
+  were verified byte-for-byte unchanged except for the airframe alpha fields;
+  all 16 package layout entries match disk. Thirteen focused offline tests
+  pass. The first direct-material candidate was installed in an isolated
+  Community folder but telemetry continued to identify the prior VISUAL TEST
+  ONLY aircraft, so it was not confirmed loaded and was not visually tested.
+  A corrected copy with a unique internal aircraft folder and distinct title
+  is now installed in a second isolated Community folder after pilot approval
+  and MSFS shutdown; all 17 files match the prepared source by SHA256. The
+  direct-alpha candidate remains unverified and is not accepted for flight
+  or production. Load it only for a parked, ground-only visual check.
+  After the pilot was instructed to select the direct-alpha aircraft, a
+  screenshot showed the exterior missing, with only the interior visible.
+  SimConnect could not confirm the loaded title afterward because MSFS was
+  no longer running, so the screenshot cannot independently identify the
+  loaded package. This is a failed model-load check, not a frost result.
+  Inspection of the installed direct-alpha LOD00 glTF found it was generated
+  by the MSFS VFS renormalizer and contains 112 absolute texture paths from
+  the original developer's machine. Copying these projected files was not
+  verified as a valid method of producing loadable MSFS aircraft models;
+  unresolved paths and projected-model compatibility require investigation.
+  Their declared vertex buffer views overlap the index views, but the
+  actual vertex accessor ranges end where the index data starts. A scan found
+  no out-of-range mesh indices in LOD00-03. The declared overlap alone is
+  not proof of corruption, and the missing exterior's cause is unconfirmed.
+  Do not repeat this test or promote the candidate based on offline hashes.
+  Further comparison showed that the copied projection uses 72-byte float
+  vertices, unconverted PNG texture references and no ASOBO optimized
+  primitive metadata; the working installed interior uses 36-byte packed VTX
+  vertices, converted texture references and optimized metadata. This is a
+  compatibility gap, not proof of the specific missing-exterior cause.
+  A new isolated, uniquely named candidate has been prepared outside
+  Community: it packs LOD00-03 to VTX format and converts texture references.
+  Independent full-buffer checks confirmed positions exact, indices and
+  animation buffers unchanged, material assignments unchanged, and
+  quantization errors at most 0.003936 for directions and 0.000244 for
+  UV/color. Seventeen focused tests pass and its 16 layout entries match.
+  With the pilot's approval and MSFS closed, this candidate was installed in
+  its own Community folder; all 17 files match the source by SHA256. The
+  older test packages and production aircraft were not changed. Actual model
+  loading, texture resolution, frost appearance and simulator stability
+  remain unverified. Do not use for flight or production.
+  The pilot subsequently clarified MSFS crashed while selecting this aircraft;
+  the preceding form response that the exterior appeared is not a confirmed
+  successful load. The simulator was no longer running when telemetry was
+  checked, so its loaded title could not be independently confirmed. Windows
+  Application Error records FlightSimulator2024.exe crashing at 15:21:45 on
+  December 13 with 0xc0000005 in mimalloc.dll; this does not identify the
+  cause. Treat the candidate as potentially unstable and do not reload or
+  promote it. No icing sweep result was obtained.
+  Read-only dump inspection found the packed candidate's exact aircraft title
+  and its LOD00 glTF VFS path in the process memory. This confirms it was the
+  selected aircraft and its model was referenced before the crash, but does
+  not establish which asset or operation caused the allocator access violation.
+  The original FROST material and its ALBD, COMP, normal and detail textures
+  are shared by the airframe, twelve propeller/spinner nodes, and the stock
+  FROST_BLAST material shares the first three textures. Sampling their LOD00
+  UV triangles with repeat wrapping found 7,683 shared cells in a 128-by-128
+  grid, so a simple texture replacement cannot be assumed to isolate the
+  airframe. SDK dynamic livery overrides target materials by name; no
+  per-node frost shader control has been established. SDK simulation-driven
+  material animation is limited to emissive, although separately authored
+  glTF material animations support other properties. Neither provides a
+  demonstrated fix for this inherited model without suitable source assets.
+  At the pilot's request, all four isolated frost-test packages (packed,
+  both direct-alpha copies and the older leading-edge test) were removed
+  from Community with MSFS closed. Prepared candidate sources remain in
+  session files; production aircraft and installed liveries were untouched.
+  A substantive airframe-response candidate is now built outside Community:
+  it reuses only the inherited frost_fuse FROST surface geometry/material
+  for the isolated visual-test attachment, raises its vertex-alpha coverage
+  by 1.75x (clamped), and offsets the surface 5 mm along its normals to avoid
+  z-fighting. This keeps the existing airframe shape and texture mapping,
+  rather than guessed strips; the existing propeller and windshield visuals
+  are not altered. Four focused offline tests pass. Independent checks
+  verified 6,066 vertices, 6,720 triangles, valid indices and updated alpha
+  values (median 0.8844 versus 0.5054). The pilot's ground-only visual check
+  around 50% showed severe displaced, neon-colored polygon artifacts across
+  the aircraft. This candidate is rejected; do not use it or integrate it
+  into production. The isolated test package was installed only in its
+  dedicated Community folder; production aircraft and installed liveries
+  were not changed. The attachment's coordinate-space or transform handling
+  is a likely area to investigate, but the exact cause is unconfirmed.
+  At the pilot's request, the rejected isolated Community package was removed
+  after MSFS was closed. The build source and prior-package backup remain
+  outside Community for investigation. Any new candidate requires offline
+  verification of its transformed bounds and a fresh parked visual check
+  before consideration.
+  Follow-up identified a concrete encoding mismatch: the rejected builder
+  tagged 72-byte float vertices as optimized VTX, while functioning MSFS
+  models in this package use a 36-byte packed VTX layout. This is a strong
+  explanation for the corruption, but not proof that it was the only issue.
+  The builder now converts to that packed layout, preserves static ancestor
+  transforms and calculates transformed asset bounds. Six focused tests pass;
+  conversion preserves all triangle indices and vertex positions to the
+  expected offset/rounding tolerance. The pilot re-enabled read-only VFS;
+  the original frost_fuse node was confirmed to be a scene root. A corrected
+  isolated candidate was built from the original projection in session files,
+  outside Community. Independent comparison verified 6,066 vertices, 6,720
+  triangles, identical indices, 36-byte stride, expected 5 mm offsets and
+  quantized alpha/normal/UV values. It also uses the native-style converted
+  texture references and preserves the source DirectX normal convention.
+  Six focused tests pass and all nine layout entries match files on disk.
+  These checks do not prove the simulator will render it correctly or that
+  earlier ice will look right. With MSFS closed and the pilot's approval,
+  this candidate was installed only in the isolated Community test package;
+  all 11 installed files match the source by SHA256. It has not yet been
+  visually accepted. Production aircraft and liveries were not changed.
+  The pilot supplied an exterior image after loading the corrected test and
+  confirmed the visual-icing slider was at 50% and airframe frost was clearly
+  visible. The large displaced polygons from the previous candidate are no
+  longer visible, and propeller frost is visible. This is encouraging relative
+  to the previously observed approximately 65% airframe onset, but the image
+  does not isolate the added surface from stock frost. The pilot reported faint
+  airframe frost at 30%, with acceptable appearance, then clarified that it
+  still does not look like much until approximately 65%. The candidate therefore
+  does not yet satisfy the goal of a useful earlier visual cue. Whether the
+  attachment contributes meaningfully is unproven: the SDK warns that
+  overlapping GeoDecalFrosted decals in separate sub-meshes can render
+  incorrectly. Further diagnosis must distinguish the added surface from the
+  stock frost before attributing the result to vertex-alpha scaling.
+  In a subsequent live, pilot-operated slider sweep viewed from above, the
+  assistant observed little obvious airframe frost at roughly 44%, some
+  nose/leading-edge frost around 65%, and strong white coverage near 100%.
+  This supports the pilot's assessment; it does not identify whether the
+  test attachment or stock mesh produced the visible frost.
+  Analysis of the retained source-alpha values found that raising the 1.75x
+  multiplier to 2.5x would saturate 4,650 of 6,066 vertices, and 3.5x would
+  saturate 4,869; the relationship to the icing slider is undocumented.
+  Therefore a larger multiplier alone cannot be assumed to provide an earlier
+  useful cue. The isolated test's cargo exterior wrapper is available from the
+  installed Duckworks package; identifying its frost node in read-only VFS
+  would permit investigation of a stock-frost-hidden diagnostic, without
+  touching the production aircraft.
+  The pilot enabled read-only VFS. Cargo and PaxCargo LOD00-03 have the
+  same frost_fuse geometry, transforms, and vertex-data SHA256. The first
+  stock-frost-hidden diagnostic showed only window and prop ice at 98.8%;
+  no airframe frost came from the attached mesh. The attachment had been
+  placed in the cockpit ModelInfo. The MSFS 2024 SDK requires attachments on
+  each eligible LOD of the main model, and LODs below 5% or the last LOD may
+  not have attachments. The earlier cockpit-only attachment therefore did
+  not exercise the exterior model attachment path.
+  A corrected session-only diagnostic now puts AttachModel on the five
+  eligible exterior cargo LODs (minSize 120, 80, 50, 20, and 10), attaches
+  the frost mesh to exterior node frost_fuse, and removes the duplicate
+  cockpit attachment. Vertex positions and normals remain local to the
+  anchor, avoiding a second application of the source node transform.
+  Stock airframe, propeller, and windshield frost are left visible. Ten
+  focused tests pass; exterior XML, attachment routing, transform bounds,
+  and package layout were independently checked. This corrected diagnostic
+  was installed in the isolated Community package with MSFS closed and the
+  pilot's approval. All 12 installed files match source SHA256; the prior
+  diagnostic was backed up. The installation was checked to have five
+  exterior AttachModel entries targeting frost_fuse, with no cockpit duplicate.
+  No production aircraft or livery files were changed. At a live
+  visual-icing value near 98%, the exterior screen shows frost clearly on
+  the nose and wings, but stock frost is also enabled and can account for
+  that appearance. This observation does not establish that the attachment
+  renders or contributes. The pilot reports the wing still does not show
+  frost until approximately 65%; the exterior-attached candidate has not
+  achieved the requested earlier cue. The previous claim that it proved the
+  attachment path was rendering was incorrect.
+  Pilot requests two independently adjustable visual groups: retain the
+  windshield and propeller response, and advance the remaining airframe
+  response separately. Existing separate meshes do not establish independent
+  shader icing inputs. No working airframe response remap has been demonstrated.
+  Do not repeat slider/restart trials based solely on valid XML, passing
+  geometry tests, or stock frost appearing at high icing. Before another
+  onset trial, demonstrate the modified airframe surface independently of
+  stock frost and identify the specific response control being tested.
+  Further SDK review found two unaddressed constraints in the attachment
+  approach: the SDK says attached models must belong to the same Project
+  Editor project as the main model, while this test references the installed
+  cargo exterior and supplies a separate model in the test package; it is not
+  established that this arrangement meets that requirement. Also, the SDK
+  says the last LOD and LODs below minSize 5 cannot carry attachments, making
+  the earlier single-cockpit-LOD minSize 0 diagnostic invalid. Neither
+  constraint proves the exact observed failure mechanism. Hiding frost_fuse
+  cannot isolate an attachment parented to that same node without first
+  proving that its visibility is independent of its parent.
+  References:
+  https://docs.flightsimulator.com/msfs2024/flighting/models-and-textures/modeling/model-attachments/
+  https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/textures/materials/flightsim-material-textures/
+  The SDK describes airframe vertex alpha as affecting coverage, but does
+  not document a mapping that converts 65% visual icing to a lower percentage.
+  Its frosted material's detail-map red channel is the melt pattern; changing
+  it to control onset is unproven and may alter de-icing behavior.
+  The pilot confirmed there is no separate editable DC-3 exterior source or
+  SDK project available. Do not treat this as proof that no workaround exists:
+  direct material or texture overrides remain to be researched, but the
+  stock FROST material is shared with propeller meshes, so any such approach
+  must demonstrate that propeller visuals and installed liveries are preserved.
+- After the wing visual is working, characterize native flight effects
+  separately from appearance. The SDK says icing_scalar scales effects on
+  lift and weight; it does not establish a DC-3-specific drag, stall, trim
+  or boot-response curve. Compare controlled clean and naturally iced
+  observations when practical without extending an icing encounter solely
+  for testing or assuming the whole-airframe frost visual maps to physics.
+  Pilot requested a common visual-icing amplification, preserving each
+  surface material's different response, and a reduction of icing_scalar
+  from 4 to 3. The source configuration now uses 3 as an unvalidated trial
+  for reduced native lift/weight effects. It is not deployed while MSFS is
+  running. This does not implement visual amplification or change ice
+  accumulation. No supported programmatic control of the DevMode icing
+  slider has been identified; STRUCTURAL ICE PCT is not documented as
+  settable. Do not write physical ice or repeatedly drive a debug slider
+  as a substitute for an independent visual control.
+- Manifold indication lagged throttle changes in flight with unfrozen wet
+  lines; both lines subsequently froze on approach. The source revision now
+  uses engine oil at or above 40 C for 30 continuous seconds as a warm-engine
+  thaw proxy, including below-freezing ambient conditions. This is a LoVis
+  assumption, not a line-temperature measurement. A focused offline
+  regression passes; the revision is not yet installed or live-validated.
+  Moisture clears through the existing ground
+  BLEED ENG LINES procedure at 600-800 RPM. In-flight bleeding remains
+  unvalidated and is not added as a procedure.
+  C-47B Maintenance Manual, PDF page 311 (Section IV, paragraph 11.e.(3)),
+  says the selector bleeds moisture from BOTH instrument and engine lines
+  during engine warm-up. The present model's instrument-bleed position does
+  not clear modeled moisture. The reference does not establish an in-flight
+  bleed procedure, thaw temperature or timing; these require separate
+  investigation or explicitly identified simulation assumptions.
+- Pilot reports flap speed restriction works; exact flap position, speed and
+  extension/retraction boundaries were not captured in this observation.
+  Post-flight CG was 12.4% at 19,950 lb, near the configured 11% forward
+  limit; cruise CG was not recorded. CG may contribute to trim demand but
+  is not an established cause of the flight's deterioration.
+
+NEW REQUESTS - DECEMBER 12
+- Post-service sump water display corrected: NONE below 0.1 mL, rather than
+  TRACE for microscopic condensation immediately after draining. TRACE begins
+  at 0.1 mL; existing check boundaries, stored quantities and service logic
+  are unchanged. No assistant servicing or record reset.
+  December 13: pilot CONFIRMED the corrected EFB water display in MSFS.
+- Visual hot-brake smoke implemented: existing independent drum temperatures
+  drive a light stock effect at the main wheel contact points, starting at
+  450 C and stopping below 450 C. This rounded clean-brake visual assumption
+  follows the reference's ~454 C visible-smoke guidance, not a DC-3 certified
+  limit; low-temperature contamination smoke/odor are not modeled.
+  No added wheel fire, tire failure, damage or record logic. Offline checks
+  cover heat/cooling, threshold, side independence, gear/owner/title/pause
+  guards and regeneration. Simulator appearance remains pending; no
+  assistant-run overheating or fault injection is authorized.
+- Fire-panel persistence implemented and offline-verified: both covers,
+  selector, latched fuel/oil handles and separate modeled oil-cutoff states.
+  Emergency commands must not
+  replay on reload; an extinguisher handle may remain pulled only with an
+  already-used bottle/open cover. Fresh-pull detection also prevents discharge
+  after refill with a held handle. Selector restoration distinguishes the
+  legacy initialization default from pilot changes before/after initialization;
+  saved fuel routing is preserved without replaying the emergency OFF command.
+  Safe installed reload validation remains separate. No live discharge,
+  fault injection, servicing or maintenance-record reset authorized.
+  December 13: pilot CONFIRMED the safe fire-panel covers/selector
+  persistence check in MSFS. Emergency-handle command replay and bottle
+  discharge were not tested; no such test was authorized.
+- C-47 military baggage implemented and offline-verified: three original olive
+  B-4-style flying bags replace the separable stock suitcase node for LoVis
+  passenger-cargo Classic/Retrofit models only. DC-3/non-LoVis C-47 luggage and
+  loading/CG are unchanged; cargo/troop models are not covered. No stock
+  geometry was copied. Five tests cover bounds, title scope, root order and
+  safe detach/reapply; regeneration is byte-idempotent and integrated into the
+  package build. Installed appearance/reload validation remains pending.
+  First installed visual check at 20:17 showed an empty aft bay on LoVis
+  C-47 - NATS - Classic: stock suitcases gone, replacement bags not visible.
+  All five installed baggage assets match source SHA-256; read-only telemetry
+  confirms the correct title and healthy owner. Rendering correction reopened;
+  the offline geometry tests did not establish simulator visibility.
+  Corrected the generated bag primitives to use the existing model's MSFS
+  VTX v2 packed vertex format, ASOBO_primitive metadata and matching winding.
+  Eight Python tests now cover format, scene placement and v1/v2 migration
+  plus detach/reapply. Corrected installed visibility still requires reload.
+
+COLD WEATHER TESTS
+- [x] Natural manifold-line moisture/icing, thaw, bleed and restored indication.
+  December 12 at -7 C with snow/cloud and modeled humidity 100%: both lines
+  accumulated to ~80% and froze. Pilot confirmed fixed LEFT needle during a
+  modest throttle change; native MP 12.1 inHg versus frozen sensed 10.4.
+  Owner healthy. Accumulation/frozen-indication check passes.
+  Weather changed to +5 C/no precipitation; thaw counter reached 25.5 seconds
+  with flags still frozen, then both cleared in the next sample, consistent
+  with the modeled 30-second requirement. Moisture stayed at 80%.
+  Instrument bleed confirmed at raw selector 2: moisture remained 80%.
+  Engine-line bleed at raw selector 0, RPM 764/750: both moisture values ZERO.
+  Pilot returned NORMAL and confirmed needle follows throttle again. Final
+  readback: selector 3, zero moisture, frozen flags 0/0; sensed/native MP
+  agree at 8.27995/8.11383 inHg, owner Ready=2/reason=0. Complete.
+  Final normal shutdown verified: both RPM zero, selectors/boost pumps OFF,
+  prop de-ice OFF, manifold NORMAL, parking brake ON and owner healthy.
+- Independently demonstrate that propeller de-icing removes accumulated ice.
+  December 12 latest result: natural-weather stopped-prop VISUAL clearing
+  demonstrated qualitatively on LoVis C-47 - NATS - Classic.
+  Pilot reset forced DevMode icing to zero and switched PROP DEICE OFF.
+  Nine natural-accumulation samples showed structural ice rising from 5.97%
+  to 12.66%; modeled prop levels closely followed the native ceiling.
+  Pilot confirmed light visible frost, operated PROP DEICE ON, then reported
+  clean blades and both hubs, with airframe frost still present/no obvious
+  change. Follow-up capture contained 21 samples with both controllers active
+  and both modeled levels zero while native structural ice rose 56.88-58.04%.
+  Temperature remained about -19.9 C in cloud/snow, CART about 29.62 V,
+  both native prop switches ON, circuit 12 powered, engines stopped and
+  maintenance owner healthy (Ready=2/StopReason=0). Operations were read-only.
+  Capture began after clearing: natural clearing time was NOT measured.
+  This does not establish native prop-ice removal or aerodynamic recovery.
+  Rotating-prop/flight behavior remains untested; the separate forced-slider
+  fuselage appearance change remains unresolved.
+  December 12 approved prop-only VISUAL correction: first installation verified;
+  follow-up exterior integration correction is now installed.
+  Native VFS projection exposed separate blade/spinner frost meshes: all
+  twelve targets verified in PaxCargo exterior LODs 0-3; higher LODs lack frost.
+  Behavior XML now gives each prop three blade-clearing steps over about
+  60 powered simulation seconds, with spinner frost gone at the final step.
+  Refrost and passive warm thaw take about 180 seconds, capped by native
+  structural ice. These are provisional VISUAL modeling assumptions only.
+  Native propulsion, structural ice, other aircraft frost and maintenance
+  records are untouched. Applies only to LoVis Classic PaxCargo exterior;
+  Retrofit, stock aircraft and other exterior models retain their visuals.
+  Eight focused offline tests pass, including actual thresholds at 10 Hz,
+  independent switches/power, paused/discontinuous clocks and regeneration.
+  No stock glTF/buffer is edited or bundled by this correction. Read-only
+  telemetry includes per-prop visual percentage and active/initialized flags.
+  Installed after pilot confirmed MSFS closed: all three assets SHA256
+  verified, all 1,314 installed inventory paths retained, metadata and total
+  package size verified. Original assets/layout/manifest are backed up.
+  First cold reload at -19.9 C in snow/cloud reached about 42% native
+  structural ice with de-icing OFF. Both visual active/initialized flags
+  and update clocks stayed zero. The correct exterior was selected in
+  Behaviors Inspector, but neither new frost component existed in its tree.
+  No rendered clearing test was accepted; offline RPN tests did not prove
+  runtime template instantiation. Template calls are now attached to an
+  explicit exterior root component, matching the existing component structure.
+  Regeneration upgrades the first unwrapped form and preserves CRLF. Eight
+  focused tests pass with the integration regression strengthened.
+  Follow-up installed with MSFS process confirmed stopped: XML and README
+  SHA256 verified, all 1,314 original paths retained, inventory metadata and
+  total package size verified. The installed root contains both prop calls.
+  Follow-up reload CONFIRMED both visual controllers active and initialized.
+  Cold METAR settled below freezing: snow/cloud, temperature -5.4 to -10.6 C,
+  both modeled prop levels rising from 1.56% to 4.92% over 30 seconds with
+  both switches OFF. The root-component integration corrected instantiation.
+  Stopped-prop VISUAL-ONLY slider check is NOT ACCEPTED: pilot subsequently
+  reported that part of the fuselage cleared as well. Prop-only scope remains
+  unverified; investigate frost-node hierarchy and the stock PROP DEICE response.
+  Pilot forced DevMode icing
+  to 1.0 and confirmed visible prop and airframe frost, then applied CART
+  power with engines stopped and both native de-ice switches OFF.
+  Powered baseline: 29.62 V, SHIP OFF, CART ON, both modeled prop levels 100%.
+  Pilot operated the existing PROP DEICE switch: both native switch readings
+  became ON and circuit 12 powered. Both modeled levels declined together
+  at about 1.667 percentage points per simulation second: 68.97%, 52.17%,
+  35.31%, 18.66%, 1.84%, then 0% by 17:44:42 local and remained at zero.
+  Pilot images showed successive blade clearing, then both visible props
+  and hubs clear while the airframe remained heavily frosted.
+  Native structural ice remained 100%, both engine RPM readings stayed zero,
+  CART remained 29.62 V and maintenance owner stayed Ready=2/StopReason=0
+  throughout the observed powered samples. Assistant operations were read-only.
+  This demonstrates prop visual clearing, but does not verify isolation from
+  fuselage frost, native ice removal or aerodynamic recovery. Native structural
+  ice remaining 100% does not establish unchanged airframe mesh visibility.
+  Supported VFS metadata inspection across LODs 0-3 confirms all twelve
+  targeted prop frost nodes are leaves with prop-sized geometry (largest local
+  extent about 1.50 m). None shares a mesh with, or contains, frost_fuse.
+  frost_fuse is a separate leaf spanning the airframe; it and the blades use
+  stock FROST/FROST_BLAST materials. No explicit blast/melt parameters were
+  exposed in the inspected material metadata. Direct fuselage-node hiding
+  is not supported by this evidence; stock shader/visual behavior remains a
+  possible explanation, not an established cause.
+  Follow-up native snapshot: structural and windshield de-icing both OFF,
+  prop de-icing both ON, temperature -19.9 C, structural ice still 100%.
+  All eight powered samples confirm both props reached zero, measured decline
+  exactly 1.667 percentage points per simulation second, stopped engines and
+  healthy maintenance ownership. Retain the working visual improvement; do
+  not claim a prop-only rendered-isolation or native aerodynamic pass from
+  that forced-slider run. The subsequent natural-weather qualitative visual
+  result is recorded above; rotating-prop/flight behavior and other LODs
+  still require validation. Pilot restored forced icing to zero beforehand.
+  December 12 visual check did NOT demonstrate clearing: blade frost visible
+  before start and after powered prop de-icing and shutdown at -7 C in snow.
+  Both native switches read ON, circuit 12 powered at ~1.8 A; owner healthy.
+  Pilot reports no visible change; comparison images retain blade frost.
+  Structural ice stayed 100%, which is not a prop-specific removal measure.
+  No wiring failure established; do not mark removal passed or add speculative
+  native-ice overrides. Further prop test is not needed during the thaw check.
+  Offline follow-up: engines.cfg already has prop_deice_available=1; the
+  cockpit uses the native propeller-deice template and circuit 12 is the
+  native CIRCUIT_PROP_DEICE. No missing enablement or power fix identified.
+  LoVis exterior model configurations reference inherited exterior models.
+  The inspected PaxCargo exterior XML references stock LOD glTF files; those
+  exterior geometry files are not supplied in this workspace or installed
+  LoVis package. The editable interior glTF files are not a substitute.
+  MSFS 2024 SDK "Frost And Ice" documents separate frost materials with
+  blast/melt settings for selective visual clearing. This establishes a
+  model-authoring mechanism, not that the inherited DC-3 prop materials use
+  it or that native aerodynamic prop ice failed to clear in our test.
+  Removal remains unresolved: no functional correction installed, no global
+  structural-ice clearing workaround, and no further simulator test requested
+  without a specific correction or independent prop-ice measurement.
+  SDK reference:
+  https://docs.flightsimulator.com/msfs2024/retail/models-and-textures/modeling/aircraft/airframe/frost-and-ice/
+  Further research separates functional and visual work:
+  A March 2026 Just Flight thread reports prop-RPM recovery with de-icing
+  in both MSFS 2020 and 2024 on the Black Square Duke. The developer suspects
+  a shared simulator-level prop system. This is evidence from another
+  aircraft, not acceptance of LoVis, but makes an added custom performance
+  penalty premature and potentially duplicative of native icing effects.
+  https://community.justflight.com/topic/10368/left-prop-heat-de-ices-both-props
+  Flysimware describes a concrete independent visual approach: five separate
+  ice meshes, progressively swapped over several minutes until none remains.
+  This avoids relying on the structural frost shader for other ice systems.
+  https://devsupport.flightsimulator.com/t/can-we-animate-material-alpha/16996
+  SDK simulation-driven material animations support emissive only; an XML
+  material-alpha fade is therefore not a documented alternative.
+  https://docs.flightsimulator.com/msfs2024/retail/content-configuration/models/model-xml-examples/
+  The inherited PaxCargo XML exposes Prop1/Prop2 and prop1_still/prop2_still,
+  slow and blurred nodes. These provide concrete targets for further
+  prop-specific model work; missing exterior glTF is not proof that every
+  attachment or replacement approach is impossible. A new ice overlay alone
+  would not remove existing stock frost: its layer must first be identified
+  and separately controlled, or the affected visual geometry replaced.
+  Inspected editable PaxCargo interior glTF has only prop controls, not blade
+  geometry or frost materials. No usable exterior glTF was found in the
+  installed Duckworks packages or retained desktop LoVis package either.
+  A visual solution thus has a credible mesh-authoring route, not a verified
+  drop-in XML fix. No new performance penalty or functional change approved.
+- C-47 cabin/cockpit heat: confirm in-flight zone warming above 75 kt IAS;
+  ground duct, spill, mixing and lamp press-to-test checks already pass.
+
+NORMAL WEATHER TESTS
+- Oil-cooler inlet plugs: final plug-only calibration is installed. The pilot
+  declined further simulator tests on December 12; no active ground-test gate.
+  Final calibration is offline-verified, not live-accepted against exact targets.
+  Historical development/test observations follow for reference:
+  December 12 approved left-plug-only attempt stopped before run-up:
+  owner changed from Ready=2/reason=0 before start to Ready=-2/reason=30
+  (parked_conditions_changed) at idle. Oil was only 31.8/38.3 C at
+  956/1031 RPM; no thermal acceptance is possible. Pilot shut down and
+  removed the plug; readback confirms both engines stopped and both plugs
+  removed. Owner remains stopped. Cause is not established; no recovery,
+  maintenance-record reset or assistant control operation was performed.
+  Offline reproduction then confirmed a matching startup race: a parked
+  plan can reach native admission after the starter engages. Native rejects
+  it before any journal/fuel write, but the browser treated that safe refusal
+  as fatal. Workspace correction skips only ordinary accounting when that
+  exact refusal accompanies loss of parked conditions. Forced checkpoints,
+  fuel mismatches while still parked and uncertain transactions still fail.
+  Eleven focused tests pass. Two corrected bundles installed with MSFS closed;
+  source/destination and backup hashes match, all 1,314 inventory entries
+  verify and existing inventory paths are retained. Live startup retest
+  remains pending; this is not a passed cooler-plug thermal check.
+  December 12 live retest: reload and subsequent CART startup/run-up/shutdown
+  retain Ready=2/reason=0. Initial no-fire attempt preceded the pilot's SPAD
+  restart; both engines then ran. Do not attribute that attempt to the plug
+  or use its controller readbacks to reject persistence.
+  Left plug installed, right removed; warm idle oil 62.2/63.8 C. Ninety-second
+  run-up capture at approximately 1705/1728 RPM and 19.6/20.3 inHg:
+  left oil 68.99 -> 74.70 C, right 70.12 -> 75.61 C; pressures about
+  87.6-87.8 PSI, owner healthy throughout. Left gained only about 0.23 C
+  more than right; unequal power and starting temperatures prevent thermal
+  acceptance. Low-power response remains inconclusive, not a proven failure;
+  no high-power/overheat extension authorized. Pilot shut down and removed
+  the plug; readback confirms both engines stopped, both plugs removed and
+  owner Ready=2/reason=0. Startup-race correction passes this live sequence.
+  Airflow-model correction: workspace now compensates estimated lost cooler
+  heat rejection, with provisional 70-75 C thermostat opening, TRUE airspeed
+  plus RPM/MP-based propwash, oil-to-ambient temperature difference and
+  inverse oil mass. Bypassed/ineffective cooling makes no native temperature
+  write. Rate is bounded; native cooling and existing hot-oil pressure logic
+  remain. Five focused tests pass, including two regressions that failed
+  with the original model. The pilot's proposed extended-run timelines and
+  limits are unverified guidance, not exact calibration or a new test mandate.
+  Installed engine behavior and README with MSFS closed; source/destination
+  and backup hashes match. All 1,314 installed inventory entries verify with
+  existing paths retained. Corrected native response is not live-validated.
+  No extended or overheating run requested.
+  Later live check exposed a missed prerequisite in all recorded plug runs:
+  master fault effects were disabled (1) and engine effects disabled (0).
+  The installed thermal block was therefore inactive. These runs establish
+  normal engine/owner operation, not plug thermal behavior or bypass response.
+  Approved extension initially found idle; after pilot reset normal run-up,
+  readback was about 1665/1689 RPM and 73.5/74.0 C when the gate was identified.
+  Workspace correction now makes normal plug heat-rejection/pressure behavior
+  independent of fault-effects switches. It does not enable fault injection
+  or alter maintenance wear logic. Five focused tests pass, including fault-
+  disabled thermal behavior and unchanged unrelated engine fault guards.
+  Final gate correction and README installed with MSFS closed on December 12.
+  Installed/source and backup hashes verified; all 1,314 inventory entries
+  match file metadata and existing inventory paths are unchanged. Fault
+  settings and maintenance records were not altered.
+  Final live check with faults OFF demonstrates delayed temperature divergence:
+  at ~1730/1735 RPM and 20.1/20.3 inHg, left/right oil began at 65.36/62.96 C.
+  The gap narrowed to ~1.72 C near 71.45/69.73 C, then widened as the left
+  thermostat opened. At 181 seconds, left/right were 79.47/76.53 C, pressure
+  ~87.5/87.6 PSI, owner Ready=2/reason=0; aircraft stationary, left plug
+  installed/right removed, master effects disabled=1 and engine enabled=0.
+  This supports the intended thermal trend, not exact timing, wind response
+  or high-temperature pressure calibration. Recording stopped below 80 C.
+  Pilot reports idle/completing normal shutdown; final stopped/plug-removed
+  state not verified in that capture.
+  Subsequent pressure run crossed 85 C with faults OFF: at 86.72/82.36 C,
+  pressures were 85.92/87.37 PSI, left hot-oil flag 1 and owner healthy.
+  This demonstrated the former formula, not adequate calibration to the
+  pilot's supplied expectations. Pilot requested stronger calibration and
+  no further simulator tests, then confirmed MSFS closed.
+  Final plug-only heat-loss coefficient doubled to 0.0024/sec; existing
+  thermostat, airflow/oil-mass scaling and 0.08 C/sec rate bound retained.
+  Pressure deficit now grows at 2.5 PSI/C above 85 C, capped at 35 PSI:
+  targets 12.5 PSI deficit at 90 C and 25 PSI at 95 C. Native unplugged
+  engine configuration is unchanged; fault switches remain independent.
+  Six focused offline tests pass, including significant pressure targets
+  and unchanged fault guards. Engine behavior and README installed; hashes
+  and all 1,314 inventory entries verified. These are provisional modeling
+  assumptions, not measured aircraft limits or guaranteed live timing.
+  Close further live plug testing at the pilot's request; no record reset.
+- Drip pans: judge the larger irregular fluid-pool outline when natural
+  collection makes it visible; accepted collection/accounting stays closed.
+- Ground stain appearance: pilot observed a much larger oil/possibly fuel
+  stain during the latest tests. Visibility/growth appearance is confirmed;
+  fluid identity and quantitative attribution are not established by sight.
+  No dedicated overnight wait is needed just to prove ground-spot visibility.
+- Retrofit is excluded from the pilot's current scope; it is not a remaining
+  weather-test item. Earlier Retrofit pending entries are historical only.
+
+WEATHER-INDEPENDENT DEVELOPMENT / TABLED WORK (NOT ACTIVE TEST GATES)
+- Oil/grime surface fit, visible washing and normal-aircraft production
+  integration remain unfinished; preserve accepted prototype artwork.
+- Experimental mud/dirt placement is paused; no further speculative tests.
+- Walkaround click/removal and gear-pin integration remain tabled.
+- Earlier simulator crashes are excluded from the active backlog.
+
+DECEMBER 12 CLASSIC GROUND CLOSEOUT
+The immediate three-item closeout passes on NATS Classic: ON-state parking
+brake/tailwheel and saved-location reload; no automatic chock placement after
+pilot taxi/shutdown; ordinary chock-switch click after the sound correction.
+Restoration-order correction is installed and live validated: Ready=2/reason=0,
+restore complete=1, manifold visibly NORMAL. The stopped-owner review error
+is also corrected. No fuel/record recovery or reset was performed.
+Released-brake/other lock combinations, broader operational follow-ups and
+Retrofit are not covered. Earlier candidate/pending notes below are historical
+where superseded by this closeout.
+
+PRIORITY UPDATE
+Classic only: the pilot reaffirmed on December 12 that Retrofit testing is
+not wanted. Earlier Retrofit pending entries are outside the current scope.
+Pilot considers Classic persistence testing complete for the practical scope
+covered; untested combinations remain unverified, not automatic test gates.
+Walkaround enhancements are TABLED at the pilot's request: no verified quick
+fix, and further investigation is not justified now. This includes selection,
+drain/strainer interactions and puddle cleanup. Keep the existing safety-device
+and EFB behavior; no further model experiments or deployment are authorized.
+The later authorized overnight-leakage assignment is now implemented and
+installed, including its pan fill/oil ground visuals and EFB cleanup controls.
+This does not resume the tabled legacy walkaround-click investigation.
+Classic cockpit switch/valve persistence validation has been accepted.
+Earlier simulator crashes are removed from the active backlog at the pilot's
+request on December 12. The pilot considers a system reboot the likely
+explanation; this is not a verified cause. No dedicated crash investigation
+or stability test remains required for these earlier events. Historical
+observations below are retained for reference, not as open test gates.
+After reboot, MSFS loaded the same NATS Classic aircraft and restored the
+tested controls again. A 90-second parked observation remained healthy.
+Preserve the installed build and all records; no automatic recovery or reset.
+MSFS then crashed again as the pilot opened the local MSFS inspector view
+list, before selecting a view. Causation remains unconfirmed; do not reopen
+the inspector. After another reboot, the window and cabin
+light baseline also restored in three samples; pilot authorized continued
+testing without the inspector. This earlier event is historical, not open work.
+DEC 12 overnight load: read-only comparison showed no visible pan oil and a
+fuel-baseline mismatch (native mains 101/101 gal versus saved 99.904/99.701).
+Owner stopped Ready=-2/reason=26 before accounting; this is inconclusive, not
+a passed overnight check. Pilot confirms loadout unchanged. A one-time safe
+parked, journaled decrease-only fuel reconciliation is implemented in the
+workspace candidate; 621 affected offline tests plus focused first-load and
+journal tests pass. It is installed with MSFS closed, and all 1,305 inventory
+entries/unrelated hashes verify. Next pilot-operated load must verify Ready=2,
+reason=0, saved fuel/leak accounting and device states before further checks.
+Never add native fuel or clear/reset records; actual reconciliation remains
+unvalidated until this read-only reload evidence is captured.
+
+[x] Classic cockpit switch and valve persistence, including fuel selectors:
+    accepted for the tested practical scope.
+    Scope now includes all maintained switches/valves, including both cowl
+    selector positions and actual openings, carb-heat positions and locks,
+    hydraulic isolation, ignition/magnetos, boost pumps, fitted blowers/heat,
+    cabin lighting/dimmers and audio/radio mode/power settings.
+    Throttle/propeller/mixture settings are excluded. The approved safety
+    boundary preserves safe movement-handle startup and never replays
+    momentary, test, starter, primer, feather or emergency/discharge actions.
+    Expanded source/runtime passes all 189 owner tests in memory-bounded
+    batches, all 93 EFB tests and 39 affected engine/hydraulic checks (321).
+    First expanded NATS Classic cold reload FAILED with
+    invalid_cockpit_control_restore (generic reason 99): cowl selectors
+    showed OFF/TRAIL, but the right opening and locked 25%/75% carb heat
+    were not restored. Diagnostic reload confirmed reason 24 and identified
+    the right TRAIL target cache at 16758.45332, above the 16383 maximum.
+    The correction bounds new TRAIL targets and permits only finite legacy
+    cache values outside the range, retaining exact previous-value matching.
+    Saved physical openings and new commands remain range-checked; dispatch
+    races still stop restoration. The root-cause regressions failed before
+    this correction and pass offline. The corrected runtime/WASM and three
+    related documents are installed; all 1303 inventory entries verified,
+    with unrelated installed hashes/liveries unchanged. Its live retest
+    restored cowl and locked carb-heat values, but stopped with
+    cockpit_restore_unconfirmed: command 16383 read back as 99.993896%,
+    not 100%. The browser correction uses native 16384-unit resolution
+    capped at 16383, preserving strict tolerance and all guards. Its offline
+    regression reproduced the failure; all 321 checks pass with the fix.
+    Browser correction installed and all 1303 inventory entries verified;
+    native module and unrelated hashes unchanged. The NATS Classic cold reload
+    passed all three read-only samples: Ready=2/reason=0/restore_complete=1,
+    OFF/TRAIL, native openings 0%/99.993896%, carb heat/holds
+    24.993896%/74.981689% and lock ON. This is a limited restoration pass,
+    not full persistence or stability acceptance. MSFS subsequently crashed;
+    Windows reported CoherentGTJS.dll, exception 0xc0000005. Cause unproven.
+    After the pilot's reboot, the same restoration passed again; four samples
+    over 90 seconds remained Ready=2/reason=0/complete=1, with the same cowl
+    and carb-heat values. The process remained responsive. This brief parked
+    observation neither explains the crash nor establishes long-term stability.
+    Remaining control, partial-cowl and variant checks remain unproven.
+    In a later parked restart the pilot had selected both cowls OPEN before
+    shutdown but had not checked their physical openings. Both selectors
+    restored OPEN; the left opening was 0% and the right 99.993896%. The
+    pilot confirmed the left flap visually closed. Both cowl actuators read
+    unavailable with hydraulic system pressure 14.5 PSI and engines stopped.
+    The pre-shutdown physical openings were not sampled, so this does not
+    establish whether an open left flap failed to save or restore.
+    The pilot then used the hand pump to open both. Six baseline samples
+    recorded OPEN/OPEN selectors and 99.993896%/99.993896% actual openings.
+    After a full restart of the same NATS Classic, three samples matched both
+    selectors and openings, with Ready=2/reason=0/restore_complete=1 and
+    cowl actuator availability 0/0. The pilot subsequently reported both
+    cockpit selector levers/tooltips showed CLOSED despite raw OPEN/OPEN;
+    the native opening restore passed, but cockpit indication failed.
+    A candidate synchronizes each cowl selector's input-event position to
+    its validated restored raw state after an admitted cold restore, using
+    the same approach as the manifold selector. Offline regressions pass;
+    candidate installed. After reload, the pilot confirmed both cockpit
+    levers/tooltips showed OPEN, matching three healthy samples of raw
+    OPEN/OPEN selectors and 99.993896%/99.993896% actual openings.
+    Next baseline was captured before the second crash: pilot sliding window
+    44%, cabin-light control 4 position 1, three healthy samples. It
+    subsequently restored across the pilot's reboot: three samples showed
+    window 44% and cabin light 4 position 1, with Ready=2/reason=0/complete=1.
+    A further pilot-operated full restart restored C-47 cabin heat ON and
+    mix 50% in three samples, retaining the window, light, cowl and carb
+    settings; the inspector was not opened.
+    A larger NATS Classic batch matched 21 read-only values over three
+    samples after a full restart: manifold selector, AP hydraulic valve,
+    left boost switch, asymmetric blower switches, beacon/nav switches,
+    cabin lights/dimmer, cabin heat, window and prior cowl/carb settings.
+    The pilot confirmed both AP valves visually match. However, the manifold
+    selector visibly indicates BLEED LINES rather than the selected ENG
+    NORMAL despite a raw value of 3 before and after reload. Lights were
+    unpowered, so switch positions—not illumination—were verified.
+    SDK input-event code initializes its separate visible position from the
+    raw selector once, before the saved value is restored. Candidate syncs
+    that position via its Set input event only after an admitted cold restore.
+    Offline regression covers mismatches, unchanged states, invalid values
+    and excluded starts. After installation, the pilot twice confirmed Normal
+    on reload while the raw selector was 3; that Classic visual case passed.
+    Pilot requested independent yoke visibility persistence. The prior build
+    did not save either yoke; the installed candidate stores both as guarded, separate
+    title-scoped preferences and skips replay on hot/airborne loads. A new
+    baseline was set pilot-visible/copilot-hidden and independently restored
+    across a full NATS Classic restart, confirmed visually and in three
+    samples. Other yoke configurations and Retrofit remain unverified live.
+    The pilot recalled previously selecting MAIN/MAIN, while all available
+    recent snapshots since 15:01 showed OFF/OFF; the cause is unknown. A
+    newly approved test set both mains, then a full restart restored cockpit
+    2/3 and native 19/20 with the loaded archive 2/3, in three healthy samples.
+    In that historical test the left boost switch was ON and both MAIN tanks
+    were selected; these are not a statement of the current cockpit state.
+    Second Windows crash identifies the same
+    CoherentGTJS.dll exception 0xc0000005 and offset 0x6f366a as the first.
+    Windows also recorded that exact offset on November 22, before these
+    latest changes; this does not establish a common cause.
+    Parked/stopped admission and no-retry behavior are unchanged. Preserve the
+    saved baseline and maintenance records.
+    The notes below describe the earlier installed selector candidate.
+    Earlier test requirements below are historical. The pilot accepted the
+    tested Classic scope; no further dedicated persistence test is required.
+    Retrofit testing is deferred until Classic is completely finished.
+    Installed candidate failed the C-47 ground test with stop reason 23;
+    read-only fuel journal review also failed. No fuel journal files were
+    found. A read-only EFB diagnostic exposing the native review code
+    reported guard-open EIO (errno 29) for
+    the absent journal guard. A candidate checks a complete, archive-anchored
+    work-directory listing before accepting EIO as absence; otherwise it
+    remains fenced. Offline tests passed and the candidate is installed;
+    after reboot the C-47 loaded with Ready=2, stop reason 0, brake set and
+    engines stopped. Cockpit/native selectors agreed at OFF/OFF. That load
+    passed startup admission, not full cross-reload persistence validation.
+    The next reload stopped at Ready=-2, reason 1
+    (commbus_reply_unknown_no_retry), rather than the earlier journal error.
+    Read-only telemetry confirms simulation running and engines stopped.
+    Do not retry unknown mutations or clear storage to recover it.
+    Simulator console confirms error 0xc0000005 during the native owner
+    request callback, followed by the owner WASM being marked dirty.
+    Console tracing localized the fault to open, before fuel-journal checks.
+    Offline replay of byte-identical C-47 archive copies wrote into the
+    protected stack guard, 3,968 bytes below the default 64 KB stack.
+    The build now reserves 128 KB. Tests emulate MSFS guard-page protection;
+    fractional-value regression fails at 64 KB and passes at 128 KB.
+    All 178 owner tests pass in memory-bounded batches, and the exact C-47
+    archive opens with its guard intact. Temporary console tracing is removed
+    from the fixed candidate. The fix is installed and hash-verified;
+    all 1,302 installed layout entries and archive hashes were preserved.
+    First fixed-build live load held Ready=2, stop reason 0 across three
+    read-only samples. Pilot selected left/right mains; cockpit positions 2/3,
+    native routing 19/20 and both saved archive slots agreed. Full simulator
+    restart retained Ready=2 / reason 0 but restored neither selector:
+    cockpit and native routing were OFF/OFF, independently confirmed by pilot.
+    Browser restoration read a separate preference cache instead of the
+    archived controls. Normal archive open now latches and restores its saved
+    selector positions; legacy/create preference handling and safety gates
+    remain unchanged. Missing/stale preference regressions pass, along with
+    all 180 owner and 93 EFB tests. Browser/EFB fix is installed and verified;
+    all 1,302 installed layout entries, native WASM and archives were preserved.
+    Pilot again selected left/right mains and fully exited MSFS. Both archive
+    slots retained positions 2/3 after shutdown. The archive-authoritative
+    fix alone also failed live: Ready=2 / reason 0, cockpit/native OFF/OFF,
+    no restoration journal. A separate offline regression reproduces skipped
+    restoration when the gauge opens before MOTION SIMULATION becomes 1.
+    Cold-load capture now waits for that first simulation frame; unsafe/hot
+    admission still prevents later replay. All 182 owner and 93 EFB tests pass.
+    Startup diagnostics expose admission and the latched archived selectors.
+    Timing candidate is installed and the C-47 MAAM Classic cold-restart
+    test now passes: three samples held Ready=2 / reason 0, admission=1,
+    archived/cockpit positions 2/3 and native routing 19/20, engines stopped.
+    The restoration journal exists and subsequent checkpoints retain 2/3.
+    Other maintained controls, other variants and hot-load behavior still
+    require their representative live checks; this is a fuel-selector pass.
+    MSFS crashed before the main menu on
+    the first launch after installation (access violation in the simulator);
+    the cause and any relationship to the candidate are not established.
+    The separate Eastern N18124 legacy marker requires pilot review and
+    confirmation; do not assume it applies to the C-47.
+[x] Implement overnight fuel loss and additional water accumulation.
+    Runtime integration and offline verification complete; live acceptance pending.
+[x] For fuel loss while MSFS is closed, use the last observed shutdown
+    temperature as an approximation; actual historical weather is unknown.
+[~] Fuel puddle and cleanup: parked leakage now supplies natural spills.
+    Redundant EFB ground-cleanup buttons are removed; amounts clear on movement.
+    A separate manual WASH AIRCRAFT action clears native-driven surface grime,
+    not spills, fluids, faults or pan contents. Classic wash readback passed.
+    December 11 retest: approved LEAKS 0.5 followed by pilot wash reads zero;
+    regular dirt retains only its accepted 0.00001 floor. Pilot confirms
+    ground puddle remains; quantities remain positive, fuel stays 402 gallons
+    and owner Ready 2 / reason 0. Oil artwork was not visible before washing,
+    so artwork stand-off/visible cleaning remain unverified.
+    After switching from the visual test to NATS Classic, the owner reported
+    ready 0 and all five dirt values remained 1; wash was locked. An installed update
+    makes that lock visible and explains it. Cause of owner startup failure
+    remains unverified; do not bypass the guard.
+    Owner remained unready with the visual-test package disabled. A tested
+    object-spread compatibility fix for the gauge is installed, and after
+    pilot restart owner ready 2 was observed. This supports but does not prove
+    the cause. The prototype junction has been restored. Classic wash cleared
+    the five dirt sliders, initially reporting unverified due to a 0.00001
+    regular dirt readback. After the tolerance fix, a second wash reported
+    verified clean with four zeroes and regular dirt at 0.00001. Visual cleaning
+    and persistence remain unverified.
+    Legacy walkaround click/link acceptance remains tabled.
+    Revised spill geometry is offline-calibrated to roughly 5, 16, and 70 ft
+    for 1, 10, and 200 gallons. Larger spills grow aft from the medium
+    footprint; the 23-model-test candidate is installed, with simulator
+    validation still required.
+[x] At pilot request, remove the six walkaround tank-sump/strainer markers
+    and their interactions. Generated candidate is offline-validated; EFB
+    servicing remains available. Candidate installed; pilot confirmed the
+    floating markers are gone from both sides after reload.
+[~] Walkaround removal of gust locks, pitot covers, and gear pins: test
+    candidate installed. With the owner ready after reboot, the pilot
+    confirmed all three groups visible and EFB buttons reporting REMOVE.
+    Clicking a pitot cover in walkaround gave no target or response.
+    Found graph-link/PartID mismatch; corrected generated target PartIDs
+    and passed 21 model tests. This correction is installed and hash-verified.
+    The next reload's owner communication failure blocks live validation.
+    The simulator also reports missing component instances for all 17
+    walkaround mouse rectangles; matching PartIDs alone did not resolve
+    the binding. Do not mark the walkaround correction validated.
+    Pilot again reports no selectable/removable walkaround items after the
+    owner startup fix; the interaction defect remains separate from readiness.
+    Runtime MouseRects inspection now confirms the legacy pitot-cover
+    component exists as LOVIS_WALKAROUND_PITOT_COVER_UPPER, with the expected
+    guarded removal code and PITOT_COVER_UPPER highlight node. Its path has
+    no extra parent prefix. Graph links still used mixed-case XML IDs.
+    Candidate regenerates all eight preflight graphs with uppercase runtime
+    paths for all 17 links; no geometry or model XML changes. The regression
+    fails on mixed-case links and all 21 model tests pass after correction.
+    Graph-only correction was installed but live targeting still failed.
+    Console still reports all 17 exact uppercase component paths as missing.
+    Case normalization alone is not the binding fix.
+    Pilot approved one invisible exterior pitot-interaction probe. Its first
+    additional-model hookup did not appear in the loaded-model dropdown.
+    A primary-exterior MergeModel hookup then left the exterior mesh missing;
+    pilot also reported inability to enter walkaround and a left-twisted yoke.
+    Testing stopped. Original model.cfg and pre-probe graph were restored
+    byte-for-byte, all four installed probe assets removed, and the complete
+    1,302-entry pre-probe inventory verified. Native/browser/EFB and six
+    C-47 archive/journal hashes were unchanged. No maintenance edits.
+    Probe code remains only in session diagnostics, not repository sources
+    or the installed aircraft. Pilot confirmed the full exterior, walkaround
+    entry and yoke are normal again after rollback. Device targeting remains
+    failed. Do not repeat the merge probe or convert all targets
+    on the assumption that exterior scope alone solves the binding.
+    Follow-up read-only Components/Inspector checks confirm the upper pitot
+    component's full Path exactly matches the uppercase graph link, without
+    a parent prefix. Its MouseRect remains listed with interaction enabled
+    both in the cockpit and beside the covers in avatar walkaround. This
+    does not establish that the graph resolves a live component instance.
+    No aircraft files, control values or maintenance records were changed.
+    SimObject Editor could not be opened for graph inspection without a
+    project. The documented InteractionMgr configuration has no model-scope
+    selector. Interior scope versus legacy behavior lookup remains unresolved;
+    do not infer that a full EX1 or modular conversion is required.
+    A separate SDK diagnostic reproduced the difference in both Legacy V1
+    and Compiled V2: orange exterior callback count 0->1; blue interior 0;
+    green unlinked control 0. The pilot clarified blue had NO hand cursor.
+    Legacy Console reported a missing PROBE_INTERIOR_LINKED component
+    instance. Changing behavior version alone did not resolve this fixture.
+    No LoVis runtime or maintenance changes were made for the SDK test.
+    Further attachment investigation is TABLED, not a pending pilot test.
+    Runtime also displays an invalid pitot tooltip; track separately from
+    graph resolution if it remains after the target becomes accessible.
+    Device state remains connected to the existing gear interlock.
+[ ] Validate gear-pin operation and placement with the walkaround integration.
+[ ] Validate manifold-line icing in the simulator.
+[x] EFB water descriptions: revised to NONE, TRACE, GLOBULES, LAYER and ALL
+    using an assumed 4 oz draw into a 12 oz tester. All 93 EFB checks pass;
+    installed and inventory-verified. Pilot confirmed Classic TRACE / CHECK
+    with read-only main-tank water around 1.67 mL on December 11.
+[x] Normal Classic engine, propeller, LOW/HIGH blower and airborne-system
+    checks: pilot accepted December 6; do not repeat because of older labels.
+[ ] Complete remaining Retrofit checks; Classic acceptance is not inherited.
+[ ] Independently verify propeller de-icing removes ice.
+[x] Decide whether to implement the proposed oil leaks, puddles, and streaks: yes.
+[~] Oil seepage and ground puddles implemented; production cosmetic airframe
+    streaks remain. Separate visual-test R3 is installed with experimental
+    front mist, underside cooler trail and outboard soot in addition to the
+    heavier aft oil pattern. All use the same native LEAKS slider for testing;
+    their placement, appearance, accumulation and production integration are
+    not validated. Moving gear and windshield effects are not included.
+    Pilot observed too little oil, missing inboard staining and floating
+    geometry around the lowered gear. R4 is installed: it adds
+    stronger staining on both nacelle flanks and removes the fixed underside
+    and cooler trail rather than pretending they follow the gear cover.
+    Its surface fit and absence of floating still require pilot validation.
+    R4 pilot images at LEAKS 0, approximately 0.51 and 1 show progressive
+    darkening on both nacelle sides. The previous long floating underside
+    streaks are not apparent in the supplied views; complete geometry fit,
+    artistic acceptance and moving-gear behavior remain unverified.
+    R5 is installed: streaks are narrower and staggered over a
+    softer background, guided by the supplied oil-buildup reference. Six
+    focused tests pass. Pilot images show progressive darkening at LEAKS 0,
+    about 0.5 and 1 on both sides; no floating streaks are obvious in those
+    views. At full level the streaks still appear fairly parallel and mostly
+    aft of the cowling. Pilot accepted R5 appearance for the prototype;
+    production integration and full surface-fit validation remain open.
+    Pilot requested all five grime sliders, not only LEAKS. REGULAR, RUNWAY,
+    MUD and DUST need their own surface-fitted visuals and independent behavior.
+    The normal cockpit uses legacy behavior, while progressive native grime
+    requires Version 2. A separate model attachment is a possible integration
+    route, but it has not been tested with this cockpit or its project setup.
+    Do not repeat the failed exterior MergeModel probe or mix behavior versions.
+    A separate no-owner attachment candidate now combines the existing R5
+    oil with experimental independent regular/runway/mud/dust layers on the
+    right nacelle. Eight offline checks pass; the separate test is installed
+    and awaits visual validation. Full-airframe coverage and normal-aircraft
+    integration remain open.
+    First live run showed the attachment's reference board but no apparent
+    change from the dirt sliders. A diagnostic revision with four individual
+    slider-controlled squares confirmed response when they disappeared at zero.
+    MUD, RUNWAY and REGULAR produce tint near the exhaust, not accepted coverage.
+    A revised isolated candidate moves new dirt aft and uses separated mud/runway
+    splashes. Eight offline checks pass; installed, awaiting pilot comparison.
+    R5 oil geometry is unchanged. Normal-aircraft integration remains open.
+    Aft-splash revision FAILED live surface fit: MUD 1 produces orange strips
+    crossing the exhaust and extending off the intended surface. Do not promote
+    it to production or keep tuning opacity against this uncalibrated shell.
+    Surface placement must be established before further appearance acceptance.
+    Working spray model, accepted direction from pilot: main wheels throw mud
+    and water outward/rearward onto lower nacelles, wing undersides and lower
+    fuselage. Use practical assumptions; an exact documented spray map is not
+    required. Anchor placement to the main-wheel stations, not engine/exhaust
+    positions. Keep soil splashes distinct from oil seepage and exhaust soot.
+    Wheel-based replacement is installed in the isolated test. New dirt starts
+    0.10 m aft of the configured main wheel and uses an assumed tapered flank;
+    mud/runway patterns widen rearward. Nine offline tests pass; live fit pending.
+    Lower-wing/lower-fuselage coverage and normal-aircraft integration remain open.
+    Paired pilot screenshots reject this wheel-based revision too: no useful
+    MUD 1/0 change. A temporary colored fit grid is installed in the isolated test;
+    establish actual visible skin intersections before more dirt geometry.
+    Pilot supplied the fit-grid view. An image-guided wing-underside candidate
+    replaces the failed shell on a local panel outboard of the gear opening.
+    Ten tests pass; installed in the isolated test after confirmed MSFS closure.
+    This is still a fit candidate, not full coverage or visual acceptance.
+    New MUD 1 screenshot confirms visible brown marks on the local underside,
+    but only narrow, sharply bounded patches. Flush fit versus clipping remains
+    unresolved from this angle; do not promote or blindly increase opacity.
+    PAUSED after pilot feedback on time spent versus results. No further
+    mud/dirt test requests or speculative placement iterations.
+    Leak appearance was basically satisfactory, but a later close view exposes
+    a stand-off gap on its estimated nacelle shell. Preserve the artwork;
+    track leak surface fit separately. Normal-aircraft grime remains unpromoted.
+[~] Removable OIL COOLER INLET PLUGS: operational candidate implemented and
+    installed with MSFS closed. All 23 focused checks passed; all 1,303 installed
+    inventory entries verified, with unrelated installed content unchanged.
+    Separate left/right EFB controls, title-scoped placement, red solid pads,
+    handles and streamers. Default/upgrade state is removed. No walkaround
+    integration (tabled). Park, set brake and stop both engines/starters for
+    installation/removal; aircraft-side logic refuses all airborne removals.
+    Blocked-airflow heat penalty feeds native oil temperature; hot oil reduces
+    native pressure and existing temperature-wear logic remains authoritative.
+    Coefficients and initial scoop anchors are modeling assumptions; live
+    placement and native thermal/pressure response remain unverified.
+    First live fit REJECTED: rectangular plug is high and forward of the round
+    inlet. New candidate uses a 32-segment circular face sized from the supplied
+    11-inch core plus 3-mm rim overlap, moved aft/lower from pilot images.
+    Exact fit remains unverified. The subsequent pan request failed and left
+    the owner stopped (-2/reason 99). An offline pan/checkpoint scheduling race
+    reproduces the failure path; checkpoint ordering and post-checkpoint ramp
+    guards are corrected. All 33 focused checks pass. Installed the 10 corrected
+    assets with MSFS closed; all 1,303 inventory entries verified and unrelated
+    files unchanged. Owner readiness, pan operation and round-plug fit still
+    require pilot confirmation after reload. Retain the existing records;
+    do not initialize or clear them.
+    Latest front/side images show the round candidate below and slightly aft
+    of the inlet. Installed a position-only adjustment: 0.35 m up, 0.15 m
+    forward, with the 11-inch core/rim size unchanged. Four focused geometry
+    tests pass; every plug vertex has the exact translation and all 59 other
+    equipment meshes are unchanged. Only nine geometry assets copied; all
+    1,303 installed inventory entries verified. New inlet-fit confirmation
+    remains pending; no pan/EFB acceptance is inferred from these images.
+    Next front view still exposes a crescent at the left. Latest installed
+    candidate moves each plug 35 mm inboard and 10 mm up, with aft position
+    unchanged. It retains an 11-inch rear insert and tapers to a wider
+    315.4-mm outer sealing face; this lip is an estimated fit allowance.
+    All 26 geometry/equipment tests pass; 59 unrelated mesh buffers are
+    byte-for-byte unchanged. Nine geometry assets installed with MSFS closed,
+    all 1,303 inventory entries verified. Visual seating still awaits the
+    pilot; no additional EFB/pan or operational acceptance is implied.
+    Latest close side view shows excessive protrusion. Installed a 60-mm
+    depth-only move aft (hub aft offset 1.43 m); size, centring and height
+    unchanged. Four focused checks pass; all moved vertices and 59 unchanged
+    mesh buffers verified. Nine geometry files installed with MSFS closed,
+    all 1,303 inventory entries verified. Seating acceptance remains pending.
+    Pilot next requested tilt with the top free to move outward. Installed
+    a 12-degree centre-pivot tilt (top forward / bottom aft), plus 10 mm
+    inboard per side. Sizes and centre height/depth unchanged; handle rotates
+    with the pad and the streamer retains its hanging shape. All 26 equipment
+    tests pass; exact vertex transforms, 59 unchanged mesh buffers and all
+    1,303 installed inventory entries verified. Visual acceptance pending.
+    Following the next frontal image, installed a 25.4-mm forward and
+    25.4-mm upward translation of both complete assemblies. Current hub
+    offsets: below 0.9346 m, aft 1.4046 m, inboard 45 mm. Tilt and dimensions
+    unchanged. All 26 equipment tests pass; all 864 moved vertices and
+    59 unchanged mesh buffers verified. Nine geometry files installed,
+    all 1,303 inventory entries verified. Visual seating and separate
+    pan/EFB and operational acceptance remain pending.
+    Pilot accepted the latest inlet seating on December 11: stop fitting.
+    Retain the current calibration; thermal/native operational checks remain
+    separate. Pilot also confirms both pans visible and correctly placed,
+    with EFB controls available. Readbacks agree on installed/accounted state;
+    owner Ready 2 / reason 0. Pilot subsequently removed the pans: both
+    installed/accounted states are zero, both contents are zero and the owner
+    remains Ready 2 / reason 0. Existing ground oil remains separate.
+[~] Paired 42 x 54 x 2 inch drip pans: temporary Classic visual preview shown;
+    EFB safety controls and wheel-compression placement pass offline checks.
+    Pilot confirms Classic placement and EFB controls. Natural oil collection
+    matches engine-oil loss while installed; ground amounts stayed unchanged.
+    Requested visual revision removes permanent floor stains/square marks
+    and replaces the rectangular fluid surface with an irregular pool.
+    All 27 equipment tests pass; nine geometry assets generated, with 59
+    retained mesh buffers, placements, materials and animations unchanged.
+    Installed; clean-floor check passes, larger pool outline remains pending.
+    Fluid quantities and
+    growth/height accounting are unchanged.
+    Subsequent Classic reload: pilot confirms clean floors and photographs a
+    tiny fresh center drop. Natural pan collection verified with ground oil
+    unchanged. Larger irregular-pool outline remains too small to judge.
+[x] Persist LoVis safety-device placement per aircraft title, and the
+    Duckworks aircraft-restraints switch with cockpit settings. Focused offline
+    tests passed and the candidate is installed. Current Classic reload restores
+    all six previously monitored device states; practical observed scope passes.
+    Other combinations/configurations remain unverified, not automatic new gates.
+    Short reload also retains 402 gallons, with oil loss matching ground gain
+    and tank water increasing across 17.9149 accounted minutes; closed-selector
+    strainers stay unchanged. True overnight duration remains separate.
+[x] Nacelle leakage collects in a placed pan up to the assumed 19.6-gallon
+    rim capacity, then overflow; without a pan it should spread beneath the
+    cowling. Tank/selector leakage is separate, farther aft. A 200-gallon
+    release is a reference for a much wider footprint than the current test.
+    Use real elapsed time and the pilot's tapered daily oil ranges. The ranges
+    total less than the separate five-day estimate; use the daily ranges.
+    Use engine health only as an approximate condition indicator; seepage
+    alone does not establish a fault. Removing the pans empties them.
+    Runtime and focused tests cover oil, fuel, water,
+    and combined pan capacity. They use 32.5 oz over five days at the
+    normal-health reference; worn engines can be higher (for example,
+    80 oz). After day five the assumed seepage rate halves every 24 hours.
+    The offline timeline now accounts for pan placement/removal, overflow,
+    depleted oil and selector fuel, and passes equivalent hourly/five-day
+    calculations. Selector and nacelle leaks now compete for shared fuel
+    without double-counting; only nacelle fuel enters the pans. Pan overflow
+    accounts for changing oil rates and fuel exhaustion. The parked nacelle
+    leak uses an explicit assumed 12 GPH only with the existing enabled fuel
+    leak fault. The running fault magnitude is not a historical parked-rate
+    reference. Oil-puddle and pan-fluid geometry pass offline model tests.
+    Simulator appearance is unverified.
+    The version-7 owner archive stores parked timestamps, pan
+    contents, ground amounts, fuel baselines and environmental snapshots.
+    Isolated native WASM tests pass for v2-v6 migration, round-trip storage
+    and invalid-state rejection. The runtime owner planner rejects changed
+    fuel baselines. Guarded native transactions persist intent before fuel
+    writes; uncertain results fence on reload with no automatic replay.
+    EFB review and explicit recovery retain committed owner quantities/current
+    fuel, skip the uncertain interval and require aircraft reload.
+    First upgrade load establishes a baseline without backdating.
+    A v7 checkpoint cannot be read by an older owner; rollback needs a matching
+    older archive backup. Runtime integration avoids double-counting live tank
+    water. The existing oil-burn clamp already preserves quantities
+    below its 5-gallon floor rather than refilling them; a regression test
+    covers that behavior.
+    Final verification: 201 owner assertions and 387 engine/model/EFB checks
+    pass (588 total). Installed 24 files with backups while MSFS was closed;
+    all 1,303 inventory entries verified and unrelated/livery hashes unchanged.
+    No live maintenance records were accessed or altered during deployment.
+    Classic natural-seepage, pan-fill appearance and real overnight reload
+    acceptance still require the pilot; all Retrofit live checks remain.
+[x] EFB FLIGHT > CHECKLIST now contains the completed C-47 Chapter 19
+    abbreviated procedures: 18 normal, cold-weather and emergency sections,
+    section-selection buttons and an independently scrolling procedure.
+    All 101 EFB tests pass; browser preview verifies narrow-window readability,
+    section selection, refresh-preserved scroll and no aircraft writes.
+    Cockpit confirmation remains; no flight or maintenance actions are run.
+    Pilot found the live section selector clipped its lower buttons.
+    Replaced scroll-only selection with explicit PREVIOUS / NEXT SECTIONS
+    groups of up to four complete buttons. Browser check reaches all 18
+    sections within a 439 x 514 layout, with retained independent scroll
+    and zero aircraft writes. Installed; Classic cockpit result follows.
+    Subsequent Classic cockpit check passes: pilot reaches all 18 sections
+    across five groups, with no clipping and independent scroll held on refresh.
+[x] Current Classic chocks/extinguishers/CART walking-visibility correction:
+    Original report: chocks and fire extinguishers disappear while the pilot walks
+    in avatar mode and return when stopped; added equipment stays visible.
+    Pilot also reports CART disappearing. Confirmed cause on current C-47:
+    GPS GROUND SPEED follows avatar movement (captured up to 4.77 knots),
+    while aircraft GROUND VELOCITY remains effectively zero. The actual
+    Duckworks exterior uses GPS speed for security and three CART/door guards.
+    Pilot approves aircraft GROUND VELOCITY with the existing 0.1-knot limit.
+    Generated LoVis exterior override; exactly four inputs change, upstream
+    files and electrical/control behavior preserved. All 28 equipment tests
+    pass. Installed; subsequent Classic walking result follows.
+    Classic/Retrofit C-47 PaxCargo share that exterior. The other four older
+    Discord exterior overrides are absent here; other layouts remain
+    unverified, not implicitly covered. Walkaround click bindings stay tabled.
+    Pilot approves removing engine-start auto-stow. Both Classic/Retrofit
+    cockpits now select a LoVis-owned brake template without that step.
+    Chocks stay installed after either/both engines start until removed with
+    the existing cockpit switch. Brake hold/manual controls and existing
+    warm-shutdown auto-securing are retained; motion guards use aircraft
+    velocity. All 29 equipment tests pass. Installed; Classic start result follows.
+    An EFB REQUEST CHOCK REMOVAL alias remains discussion only; not implemented.
+    Subsequent native Classic PaxCargo checks pass: pilot confirms all three
+    equipment groups stay visible while walking. Read-only capture measures
+    avatar speed to 4.5189 knots with effectively zero aircraft motion.
+    Normal pilot CART startup leaves chocks fitted with both engines running.
+    Deliberate restraint removal leaves the set brake applied; pilot release
+    and reapplication produce corresponding native/handle OFF then ON states.
+    Final aircraft remains parked with brake set. Other exteriors and Retrofit
+    acceptance are not inherited from these Classic results.
+[x] Update associated completed manual chapters for the installed equipment.
+    Updated C-47/DC-3 Chapters 7, 12, 13 and 14, both Appendix A references,
+    and C-47 Chapter 19. Eleven originals backed up; exact DOCX edits,
+    ZIP integrity, unrelated-part preservation and installed hashes verified.
+    Native acceptance remains distinct from documentation/offline verification.
+[~] Ground Return to Parking requested: automatic safe shutdown saving and
+    an explicit confirmed EFB return from any airport. Preserve an existing
+    destination on a fresh spawn; replace it after actual movement/flight and
+    safe shutdown elsewhere. Activated gauge and confirmed EFB workflow;
+    SDK WASM build and offline parking/regression validation completed.
+    Selective installation is recorded in Internal Testing and Verification.
+    No automatic relocation on load and no retrospective shutdown coordinate
+    recovery. First eligible load initializes the saved spot. Preserve the
+    overnight baseline and read fluids BEFORE testing return. Native moves,
+    destination scenery/clearance and actual EFB presentation remain OPEN:
+    only the pilot may approve and operate live relocation.
+
+The pilot operates the aircraft. Do not operate controls, inject faults, alter
+maintenance records, or perform servicing without approval. Use CART for startup.

@@ -184,7 +184,8 @@ LATEST PILOT ACCEPTANCE - supersedes older pending-test labels below
   historical evidence or possible refinements, not automatic completion
   gates. No duplicate DC-3 test campaign is required.
 - Remaining observations include natural icing recovery/independent prop-ice
-  removal and manifold-line moisture buildup/bleeding when conditions permit.
+  removal and live validation of the revised warm-engine manifold-line thaw.
+  Manifold moisture buildup, lag and freezing were observed on December 12-13.
   Further cold-weather characterization and new enhancements are separate
   follow-up work. Maintenance/fault expansion requires separate approval.
 
@@ -405,6 +406,9 @@ SYSTEMS WITH GROUND CHECKS DONE - flight confirmation still needed
     indications across flight conditions are unchecked. The Operations
     Manual gives 3.75-4.25 inHg as the Sperry suction check range; the
     checklist now identifies it as a reference, pending gauge-face verification.
+    December 13 update: pilot reports the C-47 Classic radar altimeter working
+    in flight. This does not independently validate all indications, warning
+    lamp conditions, other cockpit models or Retrofit.
 
 11. Electrical
     Why: the hybrid ammeter behavior and dial calibration, charging, battery
@@ -758,7 +762,7 @@ ADDED FROM THE REFERENCE REVIEW (not previously listed)
     and the engine and pump de-ice switches are clickable but not described
     in the readme or checklist. Confirm what each does and document it.
 
-Sources: LoVis DC-3 Classic - Enhancements and Open Work.txt, readme.txt,
+Sources: LoVis DC-3 Classic - Enhancements and Open Work.txt, LoVis DC-3 - Internal Testing and Verification.txt,
 LoVis DC-3 Master Flight Test Protocol.txt, the electrical test protocol,
 src\maintenance\LovisAutomaticOwner20261122-gauge.js, the installed
 flight_model.cfg, engines.cfg and systems.cfg, and the reference library

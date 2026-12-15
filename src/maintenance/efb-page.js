@@ -7,7 +7,7 @@
         ["hydraulic", "HYDRAULICS", "System pressure and reservoir are modular readbacks. Scaled pressure proxies are not PSI. Flap caches and cowl targets are not proof of native actuation."],
         ["fuel", "FUEL", "Compare pilot selectors/mixture and boost commands with native selector and pump readback. Selector codes are raw values; this view does not change fuel routing."],
         ["avionics", "AVIONICS / AP", "Circuit power does not certify individual radio operation or warning-lamp rendering. Radio and decision heights are native inputs, not a corrected instrument calibration."],
-        ["icing", "COLD WEATHER / ICING", "Cabin heat is the C-47 exhaust-shroud approximation, not the exterior preheater. Left exhaust heats the cabin; right exhaust heats the cockpit. Red warnings indicate a duct above 232 C with electrical supply, not heat ON. Spill valves divert both hot-air supplies. Fluid temperature and flow factor are bounded cold-hydraulic assumptions; compare native valve position and movement before accepting their effect. Manifold moisture is an indication-only model: BLEED LINES clears it; BLEED INSTRUMENTS does not. Carb ice is the LoVis model percentage. Wing, windshield, and prop de-ice switches are native states. De-icer pressure is a steady RPM-derived gauge estimate; the cockpit needle's cyclic pulse is not synchronized here. Neither the estimate nor switch state proves boot inflation or ice removal. Prop circuit power confirms electrical supply only, not prop ice removal."],
+        ["icing", "COLD WEATHER / ICING", "Cabin heat is the C-47 exhaust-shroud approximation, not the exterior preheater. Left exhaust heats the cabin; right exhaust heats the cockpit. Red warnings indicate a duct above 232 C with electrical supply, not heat ON. Spill valves divert both hot-air supplies. Fluid temperature and flow factor are bounded cold-hydraulic assumptions; compare native valve position and movement before accepting their effect. Manifold moisture is an indication-only model: oil temperature at or above 40 C for 30 seconds thaws a frozen line; BLEED ENG LINES clears modeled engine-line moisture on the ground at 600-800 RPM. Bleeding in flight is unvalidated. BLEED INST LINES does not clear engine-line moisture. Carb ice is the LoVis model percentage. Wing, windshield, and prop de-ice switches are native states. De-icer pressure is a steady RPM-derived gauge estimate; the cockpit needle's cyclic pulse is not synchronized here. Neither the estimate nor switch state proves boot inflation or ice removal. Prop circuit power confirms electrical supply only, not prop ice removal."],
         ["weight", "WEIGHT / BALANCE", "These are native weight readbacks, not a loading planner or a center-of-gravity calculation."],
         ["oxygen", "CREW OXYGEN", "C-47 Classic/Retrofit pilot/copilot oxygen only. Columns are pilot / copilot. Pilot has one isolated G-1; copilot uses the four-cylinder other-crew bank with its other outlets unused. AUTO-MIX OFF means pure oxygen on demand, NOT shutoff. Click regulator body for mask, AUTO-MIX lever for mixture, pipe valve for isolation, and lower knob for emergency continuous flow. Emergency flow uses oxygen even without a mask and is normally closed; 6 L/min is an assumption. Control animations need cockpit validation; no visible masks or animated pressure/flow gauges are modeled. Remaining supplies are saved with the airframe maintenance record. LINE SERVICING provides a separate logged refill: parked, engines stopped, brake set, both supply valves and emergency bypasses closed. Regulator controls still reset each session. Existing records without oxygen data start with full banks once; subsequent sessions restore quantities. Altitude enrichment and breathing cadence are assumptions, anchored to 4.75 man-hours per G-1 at 20,000 ft. No hypoxia effect/protection is implemented. Troop oxygen (EFB FLIGHT tab, one ALL TROOPS ON/OFF toggle for 28 masks) draws from the copilot four-cylinder bank with diluter-demand flow above 8,000 ft; it resets to off each session."]
     ];
@@ -20,14 +20,161 @@
         ["vacuum", "VACUUM"]
     ];
     const defaultTabKey = "LOVIS_DC3_EFB_DEFAULT_TAB";
+    const washableGrime = ["REGULAR DIRT PCT", "RUNWAY DIRT PCT", "MUD DIRT PCT", "LEAKS DIRT PCT", "DUST DIRT PCT"];
+    const regularGrimeCleanThreshold = 0.000011; // MSFS reported 0.00001 on a clean aircraft.
     const defaultTabs = ["tab-service", "tab-flight", "tab-shop", "tab-log"];
     // Saved preferences from before Planning and Diagnostics were folded into FLIGHT.
     const legacyDefaultTabs = { "tab-planning": ["tab-flight", "cruise"], "tab-diagnostics": ["tab-flight", "diagnostics"] };
-    const subPages = { service: ["servicing", "balance"], flight: ["live", "cruise", "diagnostics"] };
+    const subPages = { service: ["servicing", "balance"], flight: ["live", "cruise", "checklist", "diagnostics"] };
     const subPageIds = {
         "service-servicing": "service-servicing", "service-balance": "planning-balance",
-        "flight-live": "flight-live", "flight-cruise": "planning-cruise", "flight-diagnostics": "flight-diagnostics"
+        "flight-live": "flight-live", "flight-cruise": "planning-cruise",
+        "flight-checklist": "flight-checklist", "flight-diagnostics": "flight-diagnostics"
     };
+    const flightChecklist = [
+        ["PLANNING AND EXTERIOR", [
+            "Variant, mission and airframe EFB record - VERIFY; review without servicing.",
+            "Route, weather, icing, fuel and alternate - PLAN; calculate independent reserves.",
+            "Load, restraints, doors and cargo - CHECK secure.",
+            "Airframe, controls, boots, engines, propellers, gear and tires - INSPECT. Before handling pans, compare pan/ground fluids and engine/tank quantities; investigate unexplained fuel loss.",
+            "Pitot covers, gust locks, gear pins, bungee, both oil cooler inlet plugs, oil pans and ground equipment - REMOVE before start; verify each state. Use EFB LINE SERVICING for the available device controls.",
+            "Snow, frost, ice and obstructions - CHECK; use the cold-weather supplement if needed.",
+            "Oil/fuel quantities and sump/strainer water - REVIEW after loaded parked accounting; service, draining or repair only by a separate pilot decision.",
+            "Aircraft-record warning, selector disagreement or unexplained fluid loss - HOLD DEPARTURE; see the expanded manual."
+        ]],
+        ["COCKPIT AND BEFORE START", [
+            "Brakes and chocks - SECURE; gear - DOWN and latched; flaps - UP.",
+            "Flight controls and trim - FREE and set; autopilot - OFF.",
+            "Loaded fuel quantities, restored selectors and intended MAIN selections - VERIFY before reconfiguring; no LoVis crossfeed.",
+            "Mixtures - IDLE CUT-OFF; propellers - HIGH RPM; throttles - START setting.",
+            "Carburetor air COLD, blowers LOW; cowl flaps OPEN as required, actual openings CHECK. Supply hydraulics if movement is needed; do not trust selector position alone.",
+            "Instruments, radios, warning test and oxygen if needed - CHECK.",
+            "Both oil cooler inlet plugs REMOVED; heater and hoses DISCONNECTED and clear; propeller areas CLEAR.",
+            "CART - DEPLOY and select; both generators - OFF before either starter."
+        ]],
+        ["START - RIGHT, THEN LEFT", [
+            "Selected engine booster pump - ON; fuel pressure - CHECK.",
+            "Starter - ENERGIZE and MESH; ignition - BOTH while turning.",
+            "Primer - AS NEEDED; after firing, mixture - AUTO RICH; release starter and primer.",
+            "Oil and fuel pressure, RPM and engine response - CHECK promptly; abort abnormal start.",
+            "Booster pump - OFF after stable running if pressure remains satisfactory; repeat for other engine.",
+            "Both engines stable - select SHIP, stow CART, turn generators ON and check indications."
+        ]],
+        ["WARM-UP, TAXI AND RUN-UP", [
+            "Engines - WARM gradually; compare temperatures, oil/fuel pressures, RPM and response. MANIFOLD selector NORMAL; both needles responsive.",
+            "Hydraulics - CHECK toward green arc, 675-925 PSI; vacuum and instruments - CHECK.",
+            "Cooler plugs, covers, locks, bungee, pins, pans, chocks, heater/hoses and CART - VERIFY CLEAR before taxi.",
+            "Brakes - CHECK; tailwheel - UNLOCK for turns, lock for straight taxi.",
+            "Run-up area - STOP, brake SET and tailwheel LOCKED.",
+            "Ignition, carburetor heat, propeller governor, generators and instruments - CHECK by applicable procedure. Compare bus voltage, separate generator loads and SHIP charge; investigate before RESET.",
+            "Blowers - SET to the applicable LOW/HIGH chart. Check normal governor response; full feather is not part of the normal run-up."
+        ]],
+        ["TAKEOFF AND CLIMB", [
+            "MAIN tanks and booster pumps - CHECK / ON; fuel pressures - CHECK.",
+            "Mixtures - AUTO RICH; propellers - HIGH RPM; cowl flaps, flaps and trim - SET.",
+            "Gear down and latched, controls free, doors and load secure - CONFIRM.",
+            "Hydraulics, instruments, radios and lights - CHECK; autopilot - OFF.",
+            "Pitot heaters and boots - AS CONDITIONS REQUIRE; boot valve is not fuel crossfeed.",
+            "Runway and takeoff data - CONFIRM; tailwheel - LOCK for runway alignment.",
+            "Power - APPLY smoothly within selected aircraft chart; maintain directional control.",
+            "Positive climb - gear UP and indication CHECK; flaps, power and pumps - AS PROCEDURE DIRECTS."
+        ]],
+        ["CRUISE, DESCENT AND APPROACH", [
+            "Power, mixture, propellers, cooling and LOW/HIGH blowers - SET by applicable chart.",
+            "Engine, electrical, hydraulic, vacuum and fuel indications - MONITOR.",
+            "Tank selection and fuel reserves - MONITOR; no LoVis fuel crossfeed.",
+            "Icing - MONITOR; use pitot heaters and boot valve separately; leave icing if ineffective.",
+            "Autopilot - use correct Classic Sperry or Retrofit KAP140 only; monitor and be ready to disconnect.",
+            "Approach, runway, weather, landing data and go-around plan - REVIEW.",
+            "MAIN tanks and booster pumps - SELECT / ON as directed; fuel pressure - CHECK.",
+            "Mixtures, propellers, carburetor air, cooling and blowers - SET for approach.",
+            "Autopilot - OFF; gear - DOWN and LATCHED; flaps, trim and tailwheel - SET for landing.",
+            "Boots - OFF only when clear of icing and deflated; maintain a stable approach."
+        ]],
+        ["SHUTDOWN AND PARKING", [
+            "Clear runway; flaps UP, cowl flaps AS REQUIRED, trim NEUTRAL and propellers HIGH RPM.",
+            "Booster pumps - OFF as directed; tailwheel - UNLOCK for taxi; brakes - CHECK.",
+            "Park; brake SET and chocks PLACED. Retain the brake for ground equipment and parked fluid collection.",
+            "Mixtures IDLE CUT-OFF; both fuel selectors and boost pumps OFF; ignition, radios/nonessential loads, generators and SHIP OFF in installed sequence. Verify stop and selector positions. MANIFOLD selector - NORMAL after shutdown; do not leave it in a BLEED position.",
+            "Engines and starters STOPPED, brake SET, gear DOWN; fit required covers, cooler plugs, gust locks, pins and bungee. Verify each state.",
+            "Oil/fuel/water, pan/ground amounts and records - REVIEW before handling. Service, draining, cleanup or repair only by separate pilot approval.",
+            "Oil pans - PLACE if wanted overnight and verify INSTALLED; they do not auto-load. Removing pans empties them, not ground spills or aircraft leaks.",
+            "Selectors and boost pumps OFF; electrical loads and sources OFF; heat OFF; unused oxygen valves and bypasses CLOSED. Verify the intended safety equipment, cooler plugs, pans and heater arrangement.",
+            "Retain brake SET. Allow several unpaused seconds for saving before exit. On the next flight, allow the same aircraft record and parked quantities to load, then inspect before changing fuel selections or equipment."
+        ]],
+        ["COLD WEATHER", [
+            "Cold soak, engine condition and visible ice - CHECK; inspect surfaces, propellers and pitot heads.",
+            "Preheat if needed with engines stopped; disconnect equipment before start; use CART.",
+            "Brush off frost and snow as required. Reinspect within the indicated holdover period and whenever conditions change; check structural ice separately.",
+            "AIRFRAME ICED: NO TAKEOFF or remaining structural ice - DO NOT DEPART.",
+            "Complete the ground-ice removal procedure in the expanded manual and confirm the aircraft is clear.",
+            "Warm gradually; check control, brake and engine response before taxi and run-up.",
+            "In moisture use FWD/AFT pitot heaters as needed; boots and carburetor heat are separate. MANIFOLD - NORMAL; both needles responsive. Frozen lines: thaw above 0 C for 30 continuous seconds. Ground only: 600-800 RPM, BLEED ENG LINES up to 15 seconds, then NORMAL and confirm response.",
+            "Check propeller icing separately; leave icing if accumulation continues or protection is ineffective.",
+            "Taxi gently. After shutdown, park with brake SET and fit the required covers, cooler plugs, locks, pins and pans. Use installed preheat equipment when required."
+        ]],
+        ["EMERGENCY - FIRST ACTIONS", [
+            "Maintain control and a safe flight path; identify the condition and affected side before moving controls.",
+            "Identify the affected engine or system positively and use the applicable expanded instructions in the manual."
+        ]],
+        ["ENGINE FAILURE / TAKEOFF ABORT", [
+            "Before liftoff - close throttles, maintain direction and stop; do not attempt a single-engine takeoff.",
+            "In flight - control aircraft, reduce drag as appropriate and positively identify the failed engine.",
+            "Affected throttle CLOSED; command feather; mixture IDLE CUT-OFF; fuel OFF.",
+            "Verify propeller response; ignition OFF after propeller stops; affected generator OFF.",
+            "Monitor the operating engine and systems; plan the nearest suitable landing.",
+            "Feather - VERIFY propeller response and decreasing RPM; check the available oil supply."
+        ]],
+        ["ENGINE FIRE", [
+            "Control aircraft and positively identify the affected engine.",
+            "Affected throttle CLOSED; command feather; mixture IDLE CUT-OFF; fuel OFF.",
+            "Use identified fire-panel cutoffs and select the affected engine; discharge the single-shot bottle.",
+            "Ignition and generator OFF as propeller stops; land as soon as possible; do not restart.",
+            "Extinguisher - ONE DISCHARGE. Confirm the affected engine before selecting and discharging."
+        ]],
+        ["FUEL / ENGINE / PROPELLER", [
+            "Fuel pressure low - check selected tank, quantity and engine response; corresponding booster pump ON.",
+            "No recovery - plan a landing and use engine-failure actions as appropriate; no crossfeed.",
+            "Carburetor icing suspected - apply carburetor heat as directed, monitor response and leave icing.",
+            "Rising oil temperature or falling pressure - reduce affected power/RPM, increase cooling airflow and plan a suitable landing. A retained cooler plug cannot be removed airborne.",
+            "Propeller overspeed or failure to govern - reduce power, monitor RPM and land; see the expanded manual."
+        ]],
+        ["HYDRAULICS / GEAR", [
+            "Check pressure and actual gear, flap and brake indications; avoid repeated cycling.",
+            "For hand-pump gear lowering: star valve CLOSED, gear DOWN, pump; confirm down and latched.",
+            "Return gear selector NEUTRAL as directed; no fixed pump stroke count.",
+            "Red star valve is not the separate autopilot emergency shutoff; anticipate impaired braking."
+        ]],
+        ["ELECTRICAL / INSTRUMENT / AP", [
+            "Generator abnormal - reduce nonessential loads; monitor remaining sources.",
+            "Smoke or fire indication - isolate a positively identified load; land if safety is uncertain.",
+            "Instrument disagreement - cross-check other references and aircraft response.",
+            "Autopilot abnormal - DISCONNECT; fly manually. Use the correct Classic or Retrofit controls."
+        ]],
+        ["ICING / HEAT / OXYGEN", [
+            "Unreliable airspeed in icing - use remaining attitude/power references; FWD/AFT pitot heat ON.",
+            "Airframe ice - operate boots as required; leave icing if ineffective. Check propellers separately.",
+            "Heat warning or smoke - reduce/stop heat, open applicable spill path and land if needed.",
+            "Oxygen concern - check supply, mask and demand. Descend if the required supply cannot be maintained."
+        ]],
+        ["FORCED LANDING / DITCHING", [
+            "Select a suitable reachable area; configure for the surface and aircraft condition. Secure occupants and cargo when time permits.",
+            "After stopping, secure the aircraft as circumstances permit and use the safest available exit.",
+            "Use the expanded instructions for the landing configuration and securing sequence."
+        ]],
+        ["MANIFOLD INDICATION", [
+            "Cross-check RPM, fuel flow and response; selector NORMAL. BLEED reads ambient; OPPOSITE exchanges needles.",
+            "Ground only: thaw frozen lines above 0 C for 30 continuous seconds; affected engine 600-800 RPM, BLEED ENG LINES up to 15 seconds, then NORMAL and confirm response.",
+            "Do not depart with unreliable indications. In flight use remaining references and plan a suitable landing; no improvised airborne bleeding procedure."
+        ]],
+        ["PARKED LEAK / WATER / RECORD", [
+            "Engines/starters STOPPED, brake SET, fuel selectors/boost pumps OFF. Before pan removal, compare oil/fuel, pan/ground amounts and sump/strainer water.",
+            "Unexplained fuel loss or inadequate oil - NO START pending investigation. Drain/service/repair only if authorized; then recheck. Removing pans empties them; it does not refill oil or clean the ground.",
+            "WASH AIRCRAFT removes aircraft grime, not ground spills, pan contents or the cause of leakage. Inspect and correct the leak.",
+            "Aircraft-record or parked fuel warning - HOLD. Review the matching saved baseline; do not clear logs, delete records or force fluid quantities.",
+            "If the pilot accepts the reviewed parked baseline, confirm recovery, retain current fuel and saved oil/pans, then reload and check. Establish an uncertain result before repeating an action; use the expanded manual."
+        ]]
+    ];
     const planning = window.LovisAutomaticOwnerMetadata20261122.planning;
     const cruiseBands = [
         [[1900,30.5,79],[1800,30.5,76],[1700,30,69],[1700,28,64],[1700,26,60]],
@@ -73,6 +220,128 @@
             });
     }
 
+    const parkingAirportLookup = (() => {
+        let listenerReady = null;
+        const searches = new Map();
+        const earlySearchResults = new Map();
+        const facilities = new Map();
+        const airportNames = new Map();
+
+        function airportKey(icao) {
+            return [icao.type, icao.region, icao.airport, icao.ident].join("|");
+        }
+
+        function completeWaiter(waiters, key, value, error) {
+            const waiter = waiters.get(key);
+            if (!waiter) return false;
+            clearTimeout(waiter.timer);
+            waiters.delete(key);
+            if (error) waiter.reject(error);
+            else waiter.resolve(value);
+            return true;
+        }
+
+        function onSearchCompleted(results) {
+            const key = results.sessionId + ":" + results.searchId;
+            if (completeWaiter(searches, key, results)) return;
+            earlySearchResults.set(key, results);
+            if (earlySearchResults.size > 8)
+                earlySearchResults.delete(earlySearchResults.keys().next().value);
+        }
+
+        function onAirportReceived(airport) {
+            if (!airport || !airport.icaoStruct) return;
+            completeWaiter(facilities, airportKey(airport.icaoStruct), airport);
+        }
+
+        function ensureListener() {
+            if (listenerReady) return listenerReady;
+            listenerReady = new Promise((resolve, reject) => {
+                let listener;
+                const timer = setTimeout(() => reject(new Error("facility_listener_timeout")), 10000);
+                try {
+                    listener = window.RegisterViewListener("JS_LISTENER_FACILITY", () => {
+                        try {
+                            listener.on("NearestSearchCompletedWithStruct", onSearchCompleted);
+                            listener.on("SendAirport", onAirportReceived);
+                            clearTimeout(timer);
+                            resolve();
+                        } catch (error) {
+                            clearTimeout(timer);
+                            reject(error);
+                        }
+                    }, true);
+                } catch (error) {
+                    clearTimeout(timer);
+                    reject(error);
+                }
+            });
+            return listenerReady;
+        }
+
+        function waitForResult(waiters, key, errorCode) {
+            return new Promise((resolve, reject) => {
+                const timer = setTimeout(() => {
+                    waiters.delete(key);
+                    reject(new Error(errorCode));
+                }, 10000);
+                waiters.set(key, { resolve, reject, timer });
+            });
+        }
+
+        async function nearestAirport(latitude, longitude) {
+            if (typeof window.RegisterViewListener !== "function" ||
+                !window.Coherent || typeof window.Coherent.call !== "function")
+                throw new Error("facility_api_unavailable");
+            await ensureListener();
+            const sessionId = await window.Coherent.call("START_NEAREST_SEARCH_SESSION_WITH_STRUCT", 1);
+            if (!Number.isSafeInteger(sessionId) || sessionId < 0)
+                throw new Error("nearest_airport_session_invalid");
+            const searchId = await window.Coherent.call("SEARCH_NEAREST", sessionId, latitude, longitude, 500000, 1);
+            if (!Number.isSafeInteger(searchId) || searchId < 0)
+                throw new Error("nearest_airport_search_invalid");
+            const searchKey = sessionId + ":" + searchId;
+            let results = earlySearchResults.get(searchKey);
+            if (results) earlySearchResults.delete(searchKey);
+            else results = await waitForResult(searches, searchKey, "nearest_airport_search_timeout");
+            const icao = Array.isArray(results.added) ? results.added[0] : null;
+            if (!icao || typeof icao.ident !== "string" || !icao.ident.trim()) return null;
+
+            const key = airportKey(icao);
+            if (airportNames.has(key)) return airportNames.get(key);
+            let name = null;
+            try {
+                const airportPromise = waitForResult(facilities, key, "nearest_airport_facility_timeout");
+                try {
+                    const valid = await window.Coherent.call("LOAD_AIRPORT_FROM_STRUCT", icao, 0);
+                    if (valid !== true) throw new Error("nearest_airport_facility_invalid");
+                } catch (error) {
+                    completeWaiter(facilities, key, null, error);
+                }
+                const airport = await airportPromise;
+                if (typeof airport.name !== "string" || !airport.name.trim())
+                    throw new Error("nearest_airport_name_unavailable");
+                name = airport.name.trim();
+                if (name.startsWith("TT:")) {
+                    if (!window.Utils || typeof window.Utils.Translate !== "function")
+                        throw new Error("nearest_airport_translation_unavailable");
+                    name = window.Utils.Translate(name);
+                    if (typeof name !== "string" || !name.trim() || name.trim().startsWith("TT:"))
+                        throw new Error("nearest_airport_translation_unresolved");
+                    name = name.trim();
+                }
+            } catch (error) {
+                console.error("LoVis nearest airport name unavailable", error);
+                name = null;
+            }
+            const result = { name, ident: icao.ident.trim() };
+            airportNames.set(key, result);
+            return result;
+        }
+
+        return { nearestAirport };
+    })();
+
     class LovisDC3LogbookPage extends sdk.DisplayComponent {
         constructor(props) {
             super(props);
@@ -86,12 +355,22 @@
             this.diagnosticErrors = new Set();
             this.identityErrors = new Set();
             this.serviceReadErrors = new Set();
+            this.washRequest = null;
+            this.washStatus = "";
+            this.parkingConfirmation = null;
+            this.parkingSending = false;
+            this.parkingAwaiting = null;
+            this.parkingError = "";
+            this.parkingAirportKey = "";
+            this.parkingAirportState = "idle";
+            this.parkingAirportName = null;
+            this.parkingAirportPromise = null;
             this.oxygenRequestError = "";
             this.oxygenRequestPending = false;
             this.oxygenAwaiting = null;
-            this.gustLockRequestError = "";
-            this.gustLockRequestPending = false;
-            this.gustLockAwaiting = null;
+            this.safetyDevices = {};
+            for (const device of ["Chocks", "Gust_Locks", "Pitot_Covers", "Gear_Pins", "Oil_Pans", "Oil_Cooler_Plug_1", "Oil_Cooler_Plug_2"])
+                this.safetyDevices[device] = { error: "", pending: false, awaiting: null };
             this.preheatRequestError = "";
             this.preheatRequestPending = false;
             this.preheatAwaiting = null;
@@ -101,6 +380,8 @@
             this.cartRequestError = "";
             this.servicePage = "servicing";
             this.flightPage = "live";
+            this.checklistSection = 0;
+            this.checklistGroup = 0;
             this.planApplyPending = false;
             this.planZone = "";
             this.planZoneFirstIndex = -1;
@@ -141,7 +422,12 @@
         onPause() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
         onClose() {
             this.onPause();
+            this.parkingConfirmation = null;
             this.clearGeneratorPreparation();
+            if (this.washRequest) {
+                this.washRequest = null;
+                this.washStatus = "WASH STOPPED; CHECK NATIVE GRIME LEVELS. NO AUTOMATIC RETRY.";
+            }
         }
 
         onAfterRender(node) {
@@ -223,8 +509,21 @@
             });
             root.querySelector("#btn-service").onclick = () => this.requestMaintenance("L:Lovis_Service_Aircraft");
             root.querySelector("#btn-oxygen").onclick = () => this.requestOxygenRefill();
+            root.querySelector("#btn-wash-aircraft").onclick = () => this.washAircraft();
+            root.querySelector("#btn-parking-return").onclick = () => this.requestParkingReturn();
+            root.querySelector("#btn-parking-cancel").onclick = () => {
+                this.parkingConfirmation = null;
+                this.refreshParking();
+            };
+            flightChecklist.forEach((_section, index) => {
+                root.querySelector("#checklist-section-" + index).onclick = () => this.showChecklistSection(index);
+            });
+            root.querySelector("#checklist-previous").onclick = () => this.showChecklistGroup(this.checklistGroup - 1);
+            root.querySelector("#checklist-next").onclick = () => this.showChecklistGroup(this.checklistGroup + 1);
+            this.showChecklistGroup(0);
             root.querySelector("#btn-troops").onclick = () => this.toggleTroops();
-            root.querySelector("#btn-gust-locks").onclick = () => this.requestGustLocks();
+            for (const device of ["Chocks", "Gust_Locks", "Pitot_Covers", "Gear_Pins", "Oil_Pans", "Oil_Cooler_Plug_1", "Oil_Cooler_Plug_2"])
+                root.querySelector("#btn-safety-" + device).onclick = () => this.requestSafetyDevice(device);
             for (const mode of [1, 2, 3]) {
                 root.querySelector("#preheat-mode-" + mode).onclick = () => {
                     if (root.querySelector("#preheat-mode-" + mode).disabled) return;
@@ -340,6 +639,10 @@
             root.querySelector("#btn-prepare-generator2").onclick = () => this.prepareGeneratorTest(2);
             root.querySelector("#btn-review-generator-markers").onclick = () => this.reviewGeneratorMarkers();
             root.querySelector("#btn-review-stopped-journal").onclick = () => this.reviewStoppedJournal();
+            root.querySelector("#btn-review-fuel-journal").onclick = () => this.reviewFuelJournal();
+            root.querySelector("#btn-confirm-fuel-recovery").onclick = () => this.confirmFuelRecovery();
+            root.querySelector("#btn-review-parked-leak").onclick = () => this.reviewParkedLeak();
+            root.querySelector("#btn-confirm-parked-leak").onclick = () => this.confirmParkedLeak();
             root.querySelector("#btn-copy-generator-snapshot").onclick = () => this.copyGeneratorSnapshot();
             root.querySelector("#btn-prepare-generator-recovery").onclick = () => this.prepareGeneratorRecovery();
             root.querySelector("#btn-arm-generator-test").onclick = () => this.armGeneratorExecution();
@@ -397,6 +700,122 @@
 
         async reviewGeneratorMarkers() {
             return this.captureGeneratorSnapshot(null);
+        }
+
+        async reviewParkedLeak() {
+            if (this.parkedReviewPending) return;
+            this.parkedReviewPending = true;this.parkedRecovery = null;
+            const root = this.rootRef.getOrDefault(), status = root.querySelector("#parked-leak-status");
+            root.querySelector("#btn-confirm-parked-leak").disabled = true;
+            try {
+                if (!this.logClient) this.logClient = window.LovisAutomaticOwnerBrowser20261122.createLogClient();
+                const review = await this.logClient.reviewParkedLeak();
+                const fuel = ["CENTER","LEFT MAIN","RIGHT MAIN","CENTER2"].map(name =>
+                    window.LovisAutomaticOwnerBrowser20261122.readSimVar("FUEL TANK " + name + " QUANTITY", "gallons"));
+                if (!fuel.every(value => Number.isFinite(value) && value >= 0)) throw new Error("invalid_fuel_reading");
+                const saved = {};
+                window.LovisAutomaticOwnerMetadata20261122.fields.forEach((name,index) => {
+                    if (name.indexOf("L:Lovis_Parked_") === 0 || /^L:Lovis_Eng[12]_Oil_Gal$/.test(name))
+                        saved[name] = review.state.values[index];
+                });
+                root.querySelector("#parked-leak-snapshot").textContent =
+                    JSON.stringify({title:review.title, revision:review.savedRevision,
+                        interruptedTransaction:review.code === 1, currentFuelGallons:fuel, saved}, null, 2);
+                this.parkedRecovery = {review, fuel, expires:Date.now()+60000};
+                root.querySelector("#btn-confirm-parked-leak").disabled = false;
+                status.textContent = "REVIEW ONLY. CONFIRM KEEPS CURRENT FUEL AND COMMITTED OIL/PANS; SKIPS THE UNCERTAIN INTERVAL. OWNER MUST BE STOPPED.";
+            } catch (error) {
+                console.error("LoVis parked leakage review failed", error);
+                status.textContent = "REVIEW FAILED; NO CHANGES. " + String(error.message || error);
+            } finally { this.parkedReviewPending = false; }
+        }
+
+        async confirmParkedLeak() {
+            if (this.parkedReviewPending || !this.parkedRecovery) return;
+            const root = this.rootRef.getOrDefault(), status = root.querySelector("#parked-leak-status");
+            const prepared = this.parkedRecovery;this.parkedRecovery = null;
+            root.querySelector("#btn-confirm-parked-leak").disabled = true;
+            if (Date.now() >= prepared.expires) {status.textContent = "REVIEW EXPIRED; NO CHANGES.";return;}
+            this.parkedReviewPending = true;
+            try {
+                await this.logClient.recoverParkedLeak(prepared.review, prepared.fuel);
+                status.textContent = "CURRENT FUEL ACCEPTED; UNCERTAIN INTERVAL SKIPPED. RELOAD AIRCRAFT.";
+            } catch (error) {
+                console.error("LoVis parked leakage recovery failed", error);
+                status.textContent = "REFUSED OR UNKNOWN; DO NOT RETRY WITHOUT REVIEW. " + String(error.message || error);
+            } finally {this.parkedReviewPending = false;}
+        }
+
+        async reviewFuelJournal() {
+            if (this.fuelReviewPending) return;
+            this.fuelReviewPending = true;
+            const root = this.rootRef.getOrDefault(), status = root.querySelector("#fuel-recovery-status");
+            const confirm = root.querySelector("#btn-confirm-fuel-recovery");
+            const snapshot = root.querySelector("#fuel-recovery-snapshot");
+            confirm.disabled = true;this.fuelRecovery = null;snapshot.textContent = "";
+            status.textContent = "READING FUEL RESTORE JOURNAL; NO CHANGES.";
+            try {
+                if (!this.logClient) this.logClient = window.LovisAutomaticOwnerBrowser20261122.createLogClient();
+                let review = await this.logClient.reviewFuelJournal(), legacy = false;
+                if (review.status === "fuel_journal_absent" || review.state.values[0] !== 1) {
+                    const saved = await this.logClient.reviewSavedJournal();
+                    if (saved.state.log.some(entry => entry.indexOf("LOVIS_FUEL_RESTORE:") === 0)) {
+                        review = saved;legacy = true;
+                    } else {
+                        status.textContent = "NO ACTIVE FUEL RESTORE TO RECOVER.";
+                        return;
+                    }
+                }
+                const readings = this.fuelJournalReadings(review.title);
+                const left = readings.find(item => item.name === "FUEL TANK SELECTOR:1").value;
+                const right = readings.find(item => item.name === "FUEL TANK SELECTOR:2").value;
+                snapshot.textContent = JSON.stringify(legacy ?
+                    {title:review.title,revision:review.savedRevision,
+                        legacyMarkers:review.state.log.filter(entry => entry.indexOf("LOVIS_FUEL_RESTORE:") === 0),
+                        readings} :
+                    {title:review.title,revision:review.savedRevision,
+                        journalState:review.state.values[0],plannedControls:review.state.controls.slice(0,4),
+                        readings}, null, 2);
+                this.fuelRecovery = {review,left,right,legacy,expires:Date.now()+60000};
+                confirm.disabled = false;
+                status.textContent = "REVIEW SELECTORS AND PARKED CONDITIONS. CONFIRM ONLY AFTER INSPECTION; RESTART REQUIRED.";
+            } catch (error) {
+                console.error("LoVis fuel journal review failed", error);
+                const message = String(error.message || error), receipt = this.logClient && this.logClient.lastReceipt;
+                const code = message === "fuel_journal_review_unavailable" && receipt &&
+                    receipt.operation === "fuel_journal_review" && receipt.status === message &&
+                    Number.isInteger(receipt.code) ? " (native code " + receipt.code + ")" : "";
+                const io = code && typeof receipt.ioFile === "string" &&
+                    typeof receipt.ioOperation === "string" && Number.isInteger(receipt.ioErrno) ?
+                    " [" + receipt.ioFile + " " + receipt.ioOperation + ", errno " + receipt.ioErrno + "]" : "";
+                status.textContent = "FUEL JOURNAL REVIEW FAILED; NO CHANGES. " + message + code + io;
+            } finally {
+                this.fuelReviewPending = false;
+            }
+        }
+
+        async confirmFuelRecovery() {
+            if (this.fuelReviewPending || !this.fuelRecovery) return;
+            const root = this.rootRef.getOrDefault(), status = root.querySelector("#fuel-recovery-status");
+            const prepared = this.fuelRecovery;
+            this.fuelRecovery = null;root.querySelector("#btn-confirm-fuel-recovery").disabled = true;
+            if (Date.now() >= prepared.expires) {
+                status.textContent = "REVIEW EXPIRED; NO CHANGES.";
+                return;
+            }
+            this.fuelReviewPending = true;
+            status.textContent = "RECOVERY REQUEST SENT ONCE; DO NOT RETRY IF THE RESULT IS UNKNOWN.";
+            try {
+                if (prepared.legacy)
+                    await this.logClient.recoverLegacyFuel(prepared.review,prepared.left,prepared.right);
+                else await this.logClient.recoverFuelJournal(prepared.review,prepared.left,prepared.right);
+                status.textContent = "RECOVERY RECORDED. RELOAD AIRCRAFT; OLD FUEL SELECTION WILL NOT BE REPLAYED.";
+            } catch (error) {
+                console.error("LoVis fuel journal recovery failed", error);
+                status.textContent = "RECOVERY REFUSED OR UNKNOWN; DO NOT RETRY. " + String(error.message || error);
+            } finally {
+                this.fuelReviewPending = false;
+            }
         }
 
         async reviewStoppedJournal() {
@@ -799,6 +1218,197 @@
             }
             SimVar.SetSimVarValue(command, "bool", 1);
         }
+        parkingReady() {
+            return this.inspectionReady() && this.readServiceNumber("IS SLEW ACTIVE", "bool") === 0 &&
+                [ "LEFT", "RIGHT" ].every(side =>
+                    this.readServiceNumber("GEAR " + side + " POSITION", "percent") === 100);
+        }
+        parkingSnapshot() {
+            const title = typeof SimVar === "undefined" ? "" : SimVar.GetSimVarValue("TITLE", "string");
+            const snapshot = { title };
+            for (const field of ["HasSaved", "StampHi", "StampLo", "Latitude", "Longitude", "Heading", "Receipt", "Status"])
+                snapshot[field] = this.readServiceNumber("L:Lovis_Parking_" + field);
+            if (typeof title !== "string" || !title || snapshot.HasSaved !== 1 ||
+                !Number.isSafeInteger(snapshot.StampHi) || snapshot.StampHi <= 0 || snapshot.StampHi > 16777216 ||
+                !Number.isSafeInteger(snapshot.StampLo) || snapshot.StampLo < 0 || snapshot.StampLo >= 1000000)
+                return null;
+            snapshot.Stamp = snapshot.StampHi * 1000000 + snapshot.StampLo;
+            if (!Number.isSafeInteger(snapshot.Stamp) || snapshot.Stamp <= 0 || snapshot.Stamp > Date.now() + 60000 ||
+                snapshot.Latitude === null || Math.abs(snapshot.Latitude) > 90 ||
+                snapshot.Longitude === null || Math.abs(snapshot.Longitude) > 180 ||
+                snapshot.Heading === null || snapshot.Heading < 0 || snapshot.Heading > 360 ||
+                !Number.isSafeInteger(snapshot.Receipt) || snapshot.Receipt < 0 ||
+                ![1, 2, 3, -1].includes(snapshot.Status)) return null;
+            return snapshot;
+        }
+        refreshParkingAirport(snapshot) {
+            const key = snapshot ?
+                [snapshot.title, snapshot.Latitude.toFixed(5), snapshot.Longitude.toFixed(5)].join("|") : "";
+            if (key !== this.parkingAirportKey) {
+                this.parkingAirportKey = key;
+                this.parkingAirportState = "idle";
+                this.parkingAirportName = null;
+                this.parkingAirportPromise = null;
+            }
+            if (!snapshot || this.parkingAirportState !== "idle") return;
+            if (typeof window.RegisterViewListener !== "function" ||
+                !window.Coherent || typeof window.Coherent.call !== "function") {
+                this.parkingAirportState = "unavailable";
+                return;
+            }
+            this.parkingAirportState = "loading";
+            const lookupKey = key;
+            this.parkingAirportPromise = parkingAirportLookup.nearestAirport(snapshot.Latitude, snapshot.Longitude).then(
+                result => {
+                    if (this.parkingAirportKey === lookupKey) {
+                        this.parkingAirportName = result;
+                        this.parkingAirportState = result ? "found" : "not_found";
+                    }
+                    this.parkingAirportPromise = null;
+                    this.refreshParking();
+                },
+                error => {
+                    console.error("LoVis nearest airport name lookup failed", error);
+                    if (this.parkingAirportKey === lookupKey) this.parkingAirportState = "failed";
+                    this.parkingAirportPromise = null;
+                    this.refreshParking();
+                }
+            );
+        }
+        async requestParkingReturn() {
+            if (this.parkingSending || this.parkingAwaiting) return;
+            try {
+                const snapshot = this.parkingSnapshot();
+                if (!snapshot || snapshot.Status === 2 || !this.parkingReady() ||
+                    this.readServiceNumber("L:Lovis_Parking_Request") !== 0)
+                    throw new Error("parking_unavailable_or_unsafe");
+                const key = JSON.stringify(snapshot);
+                if (!this.parkingConfirmation || this.parkingConfirmation.key !== key ||
+                    Date.now() >= this.parkingConfirmation.expires) {
+                    this.parkingConfirmation = { key, expires: Date.now() + 15000 };
+                    this.parkingError = "";
+                    this.refreshParking();
+                    return;
+                }
+                this.parkingConfirmation = null;
+                this.parkingSending = true;
+                this.refreshParking();
+                for (const [name, value] of [["RequestedStampHi", snapshot.StampHi],
+                    ["RequestedStampLo", snapshot.StampLo], ["Request", 1]]) {
+                    if (!this.parkingReady() || JSON.stringify(this.parkingSnapshot()) !== key ||
+                        this.readServiceNumber("L:Lovis_Parking_Request") !== 0)
+                        throw new Error("parking_confirmation_changed");
+                    await SimVar.SetSimVarValue("L:Lovis_Parking_" + name, "number", value);
+                }
+                this.parkingAwaiting = { title: snapshot.title, receipt: snapshot.Receipt, expires: Date.now() + 130000 };
+            } catch (error) {
+                console.error("LoVis parking return request failed", error);
+                this.parkingConfirmation = null;
+                this.parkingError = "RETURN NOT CONFIRMED; CHECK AIRCRAFT. NO AUTOMATIC RETRY. " +
+                    String(error.message || error);
+            } finally {
+                this.parkingSending = false;
+                this.refreshParking();
+            }
+        }
+        refreshParking() {
+            const root = this.rootRef.getOrDefault();
+            if (!root) return;
+            const snapshot = this.parkingSnapshot(), ready = this.parkingReady();
+            this.refreshParkingAirport(snapshot);
+            const status = this.readServiceNumber("L:Lovis_Parking_Status");
+            if (this.parkingConfirmation && (!snapshot || !ready ||
+                JSON.stringify(snapshot) !== this.parkingConfirmation.key ||
+                Date.now() >= this.parkingConfirmation.expires))
+                this.parkingConfirmation = null;
+            if (this.parkingAwaiting) {
+                const awaiting = this.parkingAwaiting;
+                const title = typeof SimVar === "undefined" ? "" : SimVar.GetSimVarValue("TITLE", "string");
+                if (title !== awaiting.title || status === 5 || status === -1 ||
+                    snapshot && snapshot.Receipt > awaiting.receipt) this.parkingAwaiting = null;
+                else if (Date.now() >= awaiting.expires) {
+                    this.parkingAwaiting = null;
+                    this.parkingError = "PLACEMENT NOT CONFIRMED; CHECK AIRCRAFT. NO AUTOMATIC RETRY.";
+                }
+            }
+            const airportLabel = this.parkingAirportState === "found" ?
+                this.parkingAirportName.ident + (this.parkingAirportName.name ? " - " + this.parkingAirportName.name : "") :
+                this.parkingAirportState === "loading" ? "NEAREST AIRPORT LOOKUP IN PROGRESS" :
+                this.parkingAirportState === "not_found" ? "NEAREST AIRPORT NOT FOUND" :
+                this.parkingAirportState === "failed" ? "AIRPORT NAME LOOKUP FAILED" :
+                this.parkingAirportState === "unavailable" ? "AIRPORT NAME LOOKUP UNAVAILABLE" :
+                "NEAREST AIRPORT NOT RESOLVED";
+            root.querySelector("#parking-destination").textContent = snapshot ?
+                airportLabel + (this.parkingAirportState === "found" ? "" :
+                    " | " + snapshot.Latitude.toFixed(5) + ", " + snapshot.Longitude.toFixed(5)) :
+                "NO CONFIRMED SAVED PARKING LOCATION.";
+            root.querySelector("#btn-parking-return").disabled = !snapshot || !ready ||
+                this.parkingSending || !!this.parkingAwaiting || status === 2 ||
+                this.readServiceNumber("L:Lovis_Parking_Request") !== 0;
+            root.querySelector("#btn-parking-return").textContent = this.parkingConfirmation ?
+                "CONFIRM RETURN TO SAVED PARKING" : "RETURN TO SAVED PARKING";
+            root.querySelector("#btn-parking-cancel").hidden = !this.parkingConfirmation;
+            root.querySelector("#parking-status").textContent = this.parkingError ||
+                (this.parkingConfirmation ? "THIS WILL MOVE THE AIRCRAFT TO THE LOCATION ABOVE, INCLUDING FROM ANOTHER AIRPORT. CONFIRM WITHIN 15 SECONDS; DO NOT USE FOR THE OVERNIGHT CHECK BEFORE RECORDING FLUIDS." :
+                status === 2 || this.parkingAwaiting || this.parkingSending ?
+                    "RETURN REQUESTED; WAITING FOR GROUND PLACEMENT. DO NOT REPEAT OR PERFORM OTHER WORK." :
+                status === 3 ? "POSITION AND HEADING VERIFIED ON GROUND. CHECK SCENERY, CLEARANCE AND AIRCRAFT BEFORE USE." :
+                status === 5 ? "PARKING FAILED; CHECK AIRCRAFT. NO AUTOMATIC RETRY; RELOAD BEFORE ANOTHER REQUEST." :
+                status === -1 ? "RETURN REFUSED; CHECK PARKED CONDITIONS AND SAVED DESTINATION." :
+                !ready ? "PARK, SET BRAKE, STOP BOTH ENGINES/STARTERS, GEAR DOWN AND UNPAUSE; NO SLEW." :
+                "AUTO-SAVES AFTER STABLE PARKED SHUTDOWN. A FRESH SPAWN DOES NOT REPLACE AN EXISTING LOCATION.");
+        }
+        async washAircraft() {
+            if (this.washRequest) return;
+            const request = {};
+            this.washRequest = request;
+            this.washStatus = "WASH REQUEST IN PROGRESS; VERIFYING NATIVE GRIME LEVELS.";
+            this.refresh();
+            try {
+                const title = SimVar.GetSimVarValue("TITLE", "string");
+                if (typeof title !== "string" || !title.trim() || !airframeName(title))
+                    throw new Error("supported_aircraft_required");
+                const check = () => {
+                    if (this.washRequest !== request) throw new Error("wash_cancelled");
+                    if (SimVar.GetSimVarValue("TITLE", "string") !== title)
+                        throw new Error("aircraft_changed");
+                    if (!this.inspectionReady()) throw new Error("park_brake_set_engines_stopped_unpaused_required");
+                };
+                const readGrime = () => washableGrime.map(name => {
+                    const value = this.readServiceNumber(name, "Percent over 100");
+                    if (value === null || value < 0 || value > 1)
+                        throw new Error("native_grime_unavailable: " + name);
+                    return value;
+                });
+                check();
+                const before = readGrime();
+                for (let index = 0; index < washableGrime.length; index++) {
+                    if (before[index] === 0) continue;
+                    check();
+                    await SimVar.SetSimVarValue(washableGrime[index], "Percent over 100", 0);
+                }
+                for (let attempt = 0; attempt < 10; attempt++) {
+                    check();
+                    if (readGrime().every((value, index) => washableGrime[index] === "REGULAR DIRT PCT"
+                        ? value <= regularGrimeCleanThreshold : value === 0)) {
+                        this.washStatus = "NATIVE GRIME LEVELS VERIFIED CLEAN. NO FLUID SERVICING OR REPAIRS PERFORMED.";
+                        return;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+                throw new Error("native_wash_not_confirmed");
+            } catch (error) {
+                console.error("LoVis aircraft wash not verified", error);
+                if (this.washRequest === request)
+                    this.washStatus = "WASH NOT VERIFIED; CHECK AIRCRAFT. SOME LAYERS MAY HAVE BEEN CLEANED. NO AUTOMATIC RETRY. " +
+                        String(error.message || error);
+            } finally {
+                if (this.washRequest === request) {
+                    this.washRequest = null;
+                    this.refresh();
+                }
+            }
+        }
         preheatReady() {
             if (this.maintenanceStatus() !== "ready") return false;
             const speed = this.readServiceNumber("GROUND VELOCITY", "knots");
@@ -933,27 +1543,34 @@
                 this.refresh();
             }
         }
-        async requestGustLocks() {
-            if (this.gustLockRequestPending || this.gustLockAwaiting) return;
-            const installed = this.readServiceNumber("L:Lovis_Gust_Locks_Installed");
-            const status = this.readServiceNumber("L:Lovis_Gust_Locks_Status");
-            const receipt = this.readServiceNumber("L:Lovis_Gust_Locks_Receipt");
-            if (![0, 1].includes(installed) || ![1, -1].includes(status) || !Number.isSafeInteger(receipt) || receipt < 0) {
-                this.gustLockRequestError = "GUST LOCK STATUS UNAVAILABLE.";
+        async requestSafetyDevice(device) {
+            const action = this.safetyDevices[device];
+            if (action.pending || action.awaiting) return;
+            if (this.readServiceNumber("SIM ON GROUND") !== 1) {
+                action.error = "SAFETY DEVICE ACTIONS LOCKED: AIRCRAFT MUST BE ON THE GROUND.";
                 this.refresh();
                 return;
             }
-            this.gustLockRequestPending = true;
-            this.gustLockRequestError = "";
+            const variable = field => "L:Lovis_" + device + "_" + field;
+            const installed = this.readServiceNumber(device === "Chocks" ? "L:SWITCH_security" : variable("Installed"));
+            const status = this.readServiceNumber(variable("Status"));
+            const receipt = this.readServiceNumber(variable("Receipt"));
+            if (![0, 1].includes(installed) || ![1, -1].includes(status) || !Number.isSafeInteger(receipt) || receipt < 0) {
+                action.error = "SAFETY DEVICE STATUS UNAVAILABLE.";
+                this.refresh();
+                return;
+            }
+            action.pending = true;
+            action.error = "";
             this.refresh();
             try {
-                await SimVar.SetSimVarValue("L:Lovis_Gust_Locks_Request", "number", installed ? 2 : 1);
-                this.gustLockAwaiting = { receipt, expires: Date.now() + 10000 };
+                await SimVar.SetSimVarValue(variable("Request"), "number", installed ? 2 : 1);
+                action.awaiting = { receipt, expires: Date.now() + 10000 };
             } catch (error) {
-                console.error("LoVis gust lock request failed", error);
-                this.gustLockRequestError = "GUST LOCK REQUEST FAILED.";
+                console.error("LoVis safety device request failed: " + device, error);
+                action.error = "SAFETY DEVICE REQUEST FAILED.";
             } finally {
-                this.gustLockRequestPending = false;
+                action.pending = false;
                 this.refresh();
             }
         }
@@ -1143,7 +1760,36 @@
                 }
             }
             root.classList[this.diagnosticsOpen() ? "add" : "remove"]("lovis-diagnostics-open");
+            root.classList[this.activeTab === "tab-flight" && this.flightPage === "checklist" ? "add" : "remove"]("lovis-checklist-open");
             this.refreshActivePage();
+        }
+
+        showChecklistGroup(group) {
+            const root = this.rootRef.getOrDefault();
+            if (!root || group < 0 || group >= Math.ceil(flightChecklist.length / 4)) return;
+            this.checklistGroup = group;
+            const first = group * 4, end = Math.min(first + 4, flightChecklist.length);
+            flightChecklist.forEach((_section, index) => {
+                root.querySelector("#checklist-section-" + index).hidden = index < first || index >= end;
+            });
+            root.querySelector("#checklist-range").textContent = (first + 1) + "-" + end + " / " + flightChecklist.length;
+            root.querySelector("#checklist-previous").disabled = first === 0;
+            root.querySelector("#checklist-next").disabled = end === flightChecklist.length;
+        }
+
+        showChecklistSection(index) {
+            const root = this.rootRef.getOrDefault();
+            if (!root) return;
+            this.checklistSection = index;
+            this.showChecklistGroup(Math.floor(index / 4));
+            flightChecklist.forEach((_section, section) => {
+                const selected = section === index;
+                const button = root.querySelector("#checklist-section-" + section);
+                button.classList[selected ? "add" : "remove"]("active");
+                button.setAttribute("aria-pressed", selected ? "true" : "false");
+                root.querySelector("#checklist-content-" + section).hidden = !selected;
+            });
+            root.querySelector("#checklist-scroll").scrollTop = 0;
         }
 
         diagnosticsOpen() { return this.activeTab === "tab-flight" && this.flightPage === "diagnostics"; }
@@ -1464,6 +2110,7 @@
                 : "N/A";
         }
         refresh() {
+            this.refreshParking();
             const root = this.rootRef.getOrDefault();
             if (!root) return;
             const g = (n) => (typeof SimVar !== "undefined" ? SimVar.GetSimVarValue(n, "number") : 0) || 0;
@@ -1598,9 +2245,14 @@
                 const valid = value !== null && value >= 0 && value <= item.max;
                 const warning = valid && ((item.low !== undefined && value < item.low) ||
                     (item.high !== undefined && value > item.high));
+                const water = /^Fuel_.*_Water_Ml$/.test(item.name);
+                const display = !valid ? "N/A" : water ?
+                    (value < 0.1 ? "NONE" : value < 2 ? "TRACE" :
+                        value < 15 ? "GLOBULES" : value < 120 ? "LAYER" : "ALL") :
+                    value.toFixed(item.unit === "ML" ? 2 : 1) + " " + item.unit;
                 return '<div class="lovis-row"><span>' + item.label + '</span><span class="' +
                     (!valid ? "" : warning ? "ink-warn" : "ink-ok") + '">' +
-                    (valid ? value.toFixed(item.unit === "ML" ? 2 : 1) + " " + item.unit + (warning ? " CHECK" : "") : "N/A") +
+                    display + (warning ? " CHECK" : "") +
                     "</span></div>";
             }).join("");
             const selectedItem = this.maintenanceItem;
@@ -1803,33 +2455,47 @@
                 ? "LAST OXYGEN REFILL COMPLETED; MAINTENANCE ENTRY RECORDED."
                 : oxygenStatus === -1 ? "OXYGEN REFILL REFUSED — CHECK GROUND AND VALVE CONDITIONS."
                 : "PARK, STOP ENGINES, SET BRAKE AND CLOSE BOTH SUPPLY / EMERGENCY VALVES.");
-            const gustReceipt = this.readServiceNumber("L:Lovis_Gust_Locks_Receipt");
-            if (this.gustLockAwaiting) {
-                if (Number.isSafeInteger(gustReceipt) && gustReceipt > this.gustLockAwaiting.receipt) {
-                    this.gustLockAwaiting = null;
-                } else if (Date.now() >= this.gustLockAwaiting.expires) {
-                    this.gustLockAwaiting = null;
-                    this.gustLockRequestError = "GUST LOCK REQUEST NOT CONFIRMED; CHECK AIRCRAFT STATUS. NO AUTOMATIC RETRY.";
+            for (const [device, label] of [["Chocks", "CHOCKS AND EXTINGUISHERS"],
+                ["Gust_Locks", "GUST LOCKS"], ["Pitot_Covers", "PITOT COVERS"],
+                ["Gear_Pins", "GEAR PINS"], ["Oil_Pans", "OIL DRIP PANS"],
+                ["Oil_Cooler_Plug_1", "LEFT OIL COOLER PLUG"], ["Oil_Cooler_Plug_2", "RIGHT OIL COOLER PLUG"]]) {
+                const action = this.safetyDevices[device];
+                const variable = field => "L:Lovis_" + device + "_" + field;
+                const receipt = this.readServiceNumber(variable("Receipt"));
+                if (action.awaiting) {
+                    if (Number.isSafeInteger(receipt) && receipt > action.awaiting.receipt) action.awaiting = null;
+                    else if (Date.now() >= action.awaiting.expires) {
+                        action.awaiting = null;
+                        action.error = label + " REQUEST NOT CONFIRMED; CHECK AIRCRAFT STATUS. NO AUTOMATIC RETRY.";
+                    }
                 }
+                const installed = this.readServiceNumber(device === "Chocks" ? "L:SWITCH_security" : variable("Installed"));
+                const status = this.readServiceNumber(variable("Status"));
+                const button = root.querySelector("#btn-safety-" + device);
+                button.textContent = (installed === 1 ? "REMOVE " : "INSTALL ") + label;
+                button.disabled = action.pending || !!action.awaiting ||
+                    this.readServiceNumber("SIM ON GROUND") !== 1 ||
+                    ![0, 1].includes(installed) || ![1, -1].includes(status);
+                root.querySelector("#status-safety-" + device).textContent = action.error ||
+                    (action.pending || action.awaiting ? "REQUEST SENT; WAITING FOR THE AIRCRAFT." :
+                        status === 5 ? "STATUS FAILED; RELOAD THE AIRCRAFT." :
+                        ![1, -1].includes(status) || ![0, 1].includes(installed) ? "STATUS NOT READY." :
+                        status === -1 ? (device === "Oil_Pans" || device.startsWith("Oil_Cooler_Plug_")
+                            ? "REFUSED: PARK, SET BRAKE AND STOP BOTH ENGINES."
+                            : "REFUSED: REMOVE STOPPED ON GROUND; INSTALL PARKED, BRAKE SET, ENGINES STOPPED, GEAR DOWN.") :
+                        label + (installed ? " INSTALLED." : " REMOVED."));
             }
-            const gustInstalled = this.readServiceNumber("L:Lovis_Gust_Locks_Installed");
-            const gustStatus = this.readServiceNumber("L:Lovis_Gust_Locks_Status");
-            root.querySelector("#btn-gust-locks").textContent = gustInstalled === 1
-                ? "REMOVE GUST LOCKS, PITOT COVERS & BUNGEE" : "INSTALL GUST LOCKS, PITOT COVERS & BUNGEE";
-            root.querySelector("#btn-gust-locks").disabled = this.gustLockRequestPending || !!this.gustLockAwaiting ||
-                ![0, 1].includes(gustInstalled) || ![1, -1].includes(gustStatus);
-            root.querySelector("#gust-lock-status").textContent = this.gustLockRequestError ||
-                (this.gustLockRequestPending || this.gustLockAwaiting ? "GROUND CREW REQUEST SENT; WAITING FOR THE AIRCRAFT." : "") ||
-                (gustStatus === 5 ? "GUST LOCK STATUS FAILED; RELOAD THE AIRCRAFT." :
-                    ![1, -1].includes(gustStatus) || ![0, 1].includes(gustInstalled) ? "GUST LOCK STATUS NOT READY." :
-                    gustStatus === -1 ? "REQUEST REFUSED: REMOVE ON THE GROUND AT A STOP; INSTALL PARKED, BRAKE SET, ENGINES STOPPED." :
-                    gustInstalled === 1 ? "GUST LOCKS (5), PITOT COVERS AND YOKE BUNGEE INSTALLED; CONTROLS HELD NEUTRAL. CHOCKS ARE SEPARATE." :
-                    "GUST LOCKS, PITOT COVERS AND YOKE BUNGEE REMOVED AND STOWED.");
             root.querySelector("#ramp-status").textContent = maintenance === "gauge"
                 ? "PERSISTENCE GAUGE NOT READY — SERVICING UNAVAILABLE"
                 : maintenance === "unavailable" ? "RAMP STATUS UNAVAILABLE — SERVICING LOCKED"
                 : maintenance === "ready" ? "GROUND CREW READY — SELECT SERVICING ACTION"
                 : "LOCKED IN FLIGHT (PARK ON GROUND, <50 RPM, BRAKE SET)";
+            const washReady = this.inspectionReady();
+            root.querySelector("#btn-wash-aircraft").disabled = !!this.washRequest || !washReady;
+            root.querySelector("#wash-aircraft-status").textContent = this.washStatus ||
+                (maintenance === "gauge" ? "WASH LOCKED: PERSISTENCE GAUGE NOT READY." :
+                    !washReady ? "WASH LOCKED: PARK, SET BRAKE, STOP ENGINES AND UNPAUSE THE SIMULATOR." :
+                    "COSMETIC WASH ONLY. DOES NOT SERVICE FLUIDS OR REPAIR LEAKS.");
             const preheatStatus = this.readServiceNumber("L:Lovis_Preheat_Status");
             const preheatProgress = this.readServiceNumber("L:Lovis_Preheat_Progress");
             const preheatRemaining = this.readServiceNumber("L:Lovis_Preheat_Remaining");
@@ -2113,6 +2779,14 @@
                 ["Combustion", engine(i => "GENERAL ENG COMBUSTION:" + i, "bool", flag, active)],
                 ["Oil pressure", engine(i => "ENG OIL PRESSURE:" + i, "psi", v => number(v, 1, " PSI"))],
                 ["Oil quantity", engine(i => "L:Lovis_Eng" + i + "_Oil_Gal", "number", v => number(v, 3, " gal"), quantity)],
+                ["Pan oil", engine(i => "L:Lovis_Parked_Pan" + i + "_Oil_Gal", "number", v => number(v * 128, 2, " oz"), quantity)],
+                ["Pan fuel", engine(i => "L:Lovis_Parked_Pan" + i + "_Fuel_Gal", "number", v => number(v, 3, " gal"), quantity)],
+                ["Ground oil", engine(i => "L:Lovis_Parked_Ground" + i + "_Oil_Gal", "number", v => number(v * 128, 2, " oz"), quantity)],
+                ["Ground nacelle fuel", engine(i => "L:Lovis_Parked_Ground" + i + "_Nacelle_Fuel_Gal", "number", v => number(v, 3, " gal"), quantity)],
+                ["Ground selector fuel", engine(i => "L:Lovis_Parked_Ground" + i + "_Selector_Fuel_Gal", "number", v => number(v, 3, " gal"), quantity)],
+                ["Ground cleanup result", engine(i => "L:Lovis_Fuel_Puddle_" + i + "_Clean_Status", "number",
+                    v => v === 1 ? "ACCEPTED" : v === -1 ? "REFUSED" : v === 0 ? "NO REQUEST" : "INVALID",
+                    v => v === -1 ? "ink-red" : "")],
                 ["Pilot throttle", engine(i => "L:DUCKWORKS_THROTTLE" + i + "_SET", "number", v => number(v === null ? null : v * 100, 1, "%"))],
                 ["Native throttle", engine(i => "GENERAL ENG THROTTLE LEVER POSITION:" + i, "percent", v => number(v, 1, "%"))],
                 ["High blower", engine(i => "L:C47_supercharger_eng" + i, "number", flag, active)],
@@ -2249,6 +2923,7 @@
                     ["Left / right heat lamp test", engine(i => "L:Lovis_Heat" + i + "_Test", "bool", flag, active)],
                     ["Left / right heat lamp display", engine(i => "L:Lovis_Heat" + i + "_Lamp", "bool", flag, active)],
                     ["MP line moisture (modeled)", engine(i => "L:1:Lovis_MP" + i + "_Moisture", "number", v => number(v === null ? null : v * 100, 1, "%"))],
+                    ["MP line blockage (modeled)", engine(i => "L:1:Lovis_MP" + i + "_Frozen", "bool", v => v === 1 ? "FROZEN" : v === 0 ? "CLEAR" : "N/A", active)],
                     ["Sensed manifold pressure", engine(i => "L:1:Lovis_MP" + i + "_Sensed", "number", v => number(v, 2, " inHg"))],
                     ["De-icer boot valve", shared("STRUCTURAL DEICE SWITCH", "bool", flag, active)],
                     ["De-icer pressure (steady gauge estimate)", deicePressureIndication()],
@@ -2268,9 +2943,9 @@
                     ["Pitot heater AFT circuit power", shared("CIRCUIT ON:Pitot_Heat_Aft", "bool", flag, active)],
                     ["AFT pitot ice (modeled, copilot ASI)", shared("L:Lovis_Pitot_Aft_Ice", "number", v => number(v === null ? null : v * 100, 1, "%"))],
                     ["Pilot / copilot ASI", {
-                        values: [colored(read("AIRSPEED INDICATED", "mph"), v => number(v, 0, " MPH"), () => "", "td"),
+                        values: [colored(read("L:Lovis_Pitot_Covers_Installed", "number") === 1 ? 0 : read("AIRSPEED INDICATED", "mph"), v => number(v, 0, " MPH"), () => "", "td"),
                             colored(read("L:Lovis_ASI_Copilot_mph", "number"), v => number(v, 0, " MPH"), () => "", "td")],
-                        source: source(["AIRSPEED INDICATED", "L:Lovis_ASI_Copilot_mph"], "mph")
+                        source: "Pilot: native IAS, masked by pitot covers; copilot: modeled AFT ASI."
                     }],
                     ["On ground", shared("SIM ON GROUND", "bool", flag)]
                 ],
@@ -2383,10 +3058,30 @@
                         h("div", { class: "lovis-note" }, "HYD SERVICE REPLENISHES THE MAINTENANCE RESERVE, NOT THE NATIVE RESERVOIR."),
                         h("div", { class: "lovis-grid", id: "fluids-grid" }),
                         h("div", { class: "lovis-stamp-box" },
+                            h("div", { class: "lovis-sec-hdr" }, "SAVED PARKING LOCATION"),
+                            h("div", { id: "parking-destination", class: "lovis-note" }),
+                            h("div", { class: "lovis-service-actions" },
+                                h("button", { id: "btn-parking-return", class: "lovis-stamp-btn" }, "RETURN TO SAVED PARKING"),
+                                h("button", { id: "btn-parking-cancel", class: "lovis-stamp-btn", hidden: true }, "CANCEL")),
+                            h("div", { id: "parking-status", class: "lovis-note", role: "status", "aria-live": "polite" })),
+                        h("div", { class: "lovis-stamp-box" },
                             h("div", { id: "ramp-status", class: "lovis-note" }, "PARK ON GROUND (<50 RPM, BRAKE SET) FOR RAMP WORK"),
-                            h("button", { id: "btn-service", class: "lovis-stamp-btn" }, "REPLENISH OIL, MAINT HYD & BATTERY"),
-                            h("div", { id: "gust-lock-status", class: "lovis-note" }),
-                            h("button", { id: "btn-gust-locks", class: "lovis-stamp-btn" }, "REMOVE GUST LOCKS, PITOT COVERS & BUNGEE")
+                            h("div", { class: "lovis-service-actions" },
+                                h("button", { id: "btn-service", class: "lovis-stamp-btn" }, "REPLENISH OIL, MAINT HYD & BATTERY"),
+                                h("button", { id: "btn-wash-aircraft", class: "lovis-stamp-btn" }, "WASH AIRCRAFT")),
+                            h("div", { id: "wash-aircraft-status", class: "lovis-note" }),
+                            h("div", { class: "lovis-sec-hdr" }, "REMOVE SAFETY DEVICES"),
+                            h("div", { class: "lovis-note" }, "REMOVE BEFORE FLIGHT. CHOCKS AND GROUND EXTINGUISHERS ARE A COMBINED SET. SAFETY DEVICES CANNOT BE REMOVED AIRBORNE."),
+                            h("div", { class: "lovis-note" }, "OIL COOLER PLUGS: PARK, SET BRAKE AND STOP BOTH ENGINES TO INSTALL OR REMOVE. LEFT / RIGHT ARE INDEPENDENT. LEAVING ONE INSTALLED CAN OVERHEAT THAT ENGINE'S OIL."),
+                            h("div", { class: "lovis-safety-devices" },
+                                ...[["Chocks", "CHOCKS AND EXTINGUISHERS"],
+                                    ["Gust_Locks", "GUST LOCKS"], ["Pitot_Covers", "PITOT COVERS"],
+                                    ["Gear_Pins", "GEAR PINS"], ["Oil_Pans", "OIL DRIP PANS"],
+                                    ["Oil_Cooler_Plug_1", "LEFT OIL COOLER PLUG"], ["Oil_Cooler_Plug_2", "RIGHT OIL COOLER PLUG"]].map(([device, label]) =>
+                                    h("div", { class: "lovis-safety-device" },
+                                        h("div", { id: "status-safety-" + device, class: "lovis-note" }),
+                                        h("button", { id: "btn-safety-" + device, class: "lovis-stamp-btn" },
+                                            "REMOVE " + label))))
                         ),
                         h("div", { class: "lovis-stamp-box" },
                             h("div", { class: "lovis-sec-hdr" }, "TIRES, AIR CHARGE, FUEL SAMPLES & CONSUMABLES"),
@@ -2592,6 +3287,7 @@
                         h("div", { class: "lovis-planning-tabs", role: "group", "aria-label": "Flight pages" },
                             h("button", { id: "flight-live", class: "lovis-preheat-mode active", "aria-pressed": "true" }, "FLIGHT DATA"),
                             h("button", { id: "planning-cruise", class: "lovis-preheat-mode", "aria-pressed": "false" }, "CRUISE SETTINGS"),
+                            h("button", { id: "flight-checklist", class: "lovis-preheat-mode", "aria-pressed": "false" }, "CHECKLIST"),
                             h("button", { id: "flight-diagnostics", class: "lovis-preheat-mode", "aria-pressed": "false" }, "DIAGNOSTICS")
                         ),
                         h("div", { id: "flight-live-page", class: "lovis-planning-page" },
@@ -2609,6 +3305,26 @@
                                 h("div", { class: "lovis-note" }, "ALL 28 TROOP MASKS DRAW FROM THE COPILOT BANK WHEN ITS VALVE IS OPEN, DILUTER-DEMAND ABOVE 8,000 FT. RESETS TO OFF EACH SESSION."),
                                 h("button", { id: "btn-troops", class: "lovis-stamp-btn", "aria-pressed": "false" }, "ALL TROOPS ON OXYGEN")
                             )
+                        ),
+                        h("div", { id: "flight-checklist-page", class: "lovis-planning-page", hidden: true },
+                            h("div", { class: "lovis-sec-hdr" }, "LOVIS C-47 ABBREVIATED CHECKLIST"),
+                            h("details", { class: "lovis-diagnostic-limits" },
+                                h("summary", null, "SIMULATOR ONLY - MANUAL / APPLICABILITY"),
+                                h("div", { class: "lovis-note" }, "C-47 MANUAL, CHAPTER 19, SECTION III. USE THE EXPANDED MANUAL AND APPLICABLE AIRCRAFT CHARTS; SELECT CLASSIC OR RETROFIT PROCEDURES AS FITTED. READ ONLY: NO CONTROLS OR MAINTENANCE ACTIONS ARE EXECUTED.")),
+                            h("div", { class: "lovis-checklist-sections", role: "group", "aria-label": "Checklist sections" },
+                                ...flightChecklist.map(([title], index) =>
+                                    h("button", { id: "checklist-section-" + index,
+                                        class: "lovis-preheat-mode" + (index === 0 ? " active" : ""),
+                                        hidden: index >= 4, "aria-pressed": index === 0 ? "true" : "false" }, title))),
+                            h("div", { class: "lovis-checklist-navigation", role: "group", "aria-label": "Checklist section groups" },
+                                h("button", { id: "checklist-previous", class: "lovis-preheat-mode", disabled: true }, "PREVIOUS SECTIONS"),
+                                h("span", { id: "checklist-range", class: "lovis-note", "aria-live": "polite" }, "1-4 / " + flightChecklist.length),
+                                h("button", { id: "checklist-next", class: "lovis-preheat-mode" }, "NEXT SECTIONS")),
+                            h("div", { id: "checklist-scroll", tabindex: "0", "aria-label": "Selected checklist" },
+                                ...flightChecklist.map(([title, items], index) =>
+                                    h("section", { id: "checklist-content-" + index, hidden: index !== 0 },
+                                        h("h3", { class: "lovis-sec-hdr" }, title),
+                                        h("ol", null, ...items.map(item => h("li", null, item))))))
                         ),
                         h("div", { id: "planning-cruise-page", class: "lovis-planning-page", hidden: true },
                             h("div", { class: "lovis-sec-hdr" }, "LONG-RANGE CRUISE REFERENCE"),
@@ -2649,6 +3365,25 @@
                         h("button", { id: "btn-inspect-owner", class: "lovis-mini-btn" }, "CHECK OWNER CONNECTION"),
                         h("div", { id: "owner-inspection-status", class: "lovis-note" },
                             "READ-ONLY CHECK; DOES NOT EXECUTE A GENERATOR TEST."),
+                        h("details", { class: "lovis-diagnostic-limits" },
+                            h("summary", null, "PARKED LEAKAGE / FUEL BASELINE REVIEW"),
+                            h("div", { class: "lovis-note" }, "ONLY FOR A STOPPED OWNER AFTER INTERRUPTED ACCOUNTING OR CHANGED/REFUELED TANKS. NEVER REPLAYS AN UNKNOWN FUEL WRITE."),
+                            h("button", { id: "btn-review-parked-leak", class: "lovis-mini-btn" }, "REVIEW PARKED LEAKAGE"),
+                            h("button", { id: "btn-confirm-parked-leak", class: "lovis-mini-btn", disabled: true }, "ACCEPT CURRENT FUEL / SKIP UNCERTAIN INTERVAL"),
+                            h("div", { id: "parked-leak-status", class: "lovis-note" }, "NO RECOVERY PREPARED."),
+                            h("pre", { id: "parked-leak-snapshot" })
+                        ),
+                        h("details", { class: "lovis-diagnostic-limits" },
+                            h("summary", null, "FUEL SELECTOR RESTORE REVIEW"),
+                            h("div", { class: "lovis-note" },
+                                "REVIEW THE STOPPED AIRCRAFT AND SELECTORS BEFORE RECOVERY. NO SELECTOR EVENT IS SENT. RECOVERY SKIPS THE OLD SAVED SELECTION ON RELOAD."),
+                            h("div", { class: "lovis-note" },
+                                "COCKPIT / NATIVE CODES: OFF 0 / 0; LEFT AUX 1 / 4 OR 6; LEFT MAIN 2 / 2 OR 19; RIGHT MAIN 3 / 3 OR 20; RIGHT AUX 4 / 5 OR 7."),
+                            h("button", { id: "btn-review-fuel-journal", class: "lovis-mini-btn" }, "REVIEW FUEL RESTORE"),
+                            h("button", { id: "btn-confirm-fuel-recovery", class: "lovis-mini-btn", disabled: true }, "CONFIRM FUEL RECOVERY"),
+                            h("div", { id: "fuel-recovery-status", class: "lovis-note" }, "NO RECOVERY PREPARED."),
+                            h("pre", { id: "fuel-recovery-snapshot" })
+                        ),
                         h("details", { id: "generator-test-preparation", class: "lovis-diagnostic-limits", hidden: true },
                             h("summary", null, "GENERATOR TEST CONTROL / REVIEW"),
                             h("div", { class: "lovis-note" },
@@ -2861,11 +3596,7 @@
         }
         get isReady() { return this._isReady; }
         get internalName() { return "LovisDC3LogbookApp"; }
-        get name() {
-            const title = typeof SimVar === "undefined" ? "" : SimVar.GetSimVarValue("TITLE", "string");
-            const airframe = airframeName(title);
-            return airframe ? airframe + " Logbook" : "LoVis Logbook (aircraft unavailable)";
-        }
+        get name() { return "LoVis Logbook"; }
         get icon() { return "coui://html_ui/efb_ui/efb_apps/LovisDC3Logbook/Assets/app-icon.svg"; }
         get compatibleAircraftModels() { return undefined; }
         get favoriteIndex() { return this._favoriteIndex; }

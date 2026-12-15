@@ -7,7 +7,7 @@ const { parse: parseStrictRpn, Machine: StrictRpnMachine } =
     require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
 const metadata = require("../src/maintenance/programs-template.json").metadata;
 
-const source = fs.readFileSync(path.join(__dirname, "..", "html_ui", "efb_ui", "efb_apps",
+const source = fs.readFileSync(process.env.LOVIS_EFB_TEST_BUNDLE || path.join(__dirname, "..", "html_ui", "efb_ui", "efb_apps",
     "LovisDC3Logbook", "LovisDC3Logbook.js"), "utf8");
 
 test("generated EFB script avoids the object-spread syntax rejected by Coherent", () => {
@@ -21,6 +21,7 @@ function fixture(withSimVar = true, options = {}) {
     const writes = [];
     const copies = [];
     const nodes = new Map();
+    const facilityHandlers = new Map();
     const makeNode = () => ({
         textContent: "", innerHTML: "", className: "",
         attributes: {},
@@ -75,6 +76,7 @@ function fixture(withSimVar = true, options = {}) {
         setInterval: callback => { interval = callback; return 42; },
         clearInterval: id => { cleared = id; },
         setTimeout: options.immediateTimeout ? callback => { callback(); return 1; } : setTimeout,
+        clearTimeout,
         console: { error: (...args) => errors.push(args) },
         navigator: options.legacyClipboard ? {} : { clipboard: options.clipboard || { writeText: async text => { copies.push(text); } } },
         document: {
@@ -88,6 +90,16 @@ function fixture(withSimVar = true, options = {}) {
             }
         }
     };
+    if (options.facilityApi) {
+        context.window.RegisterViewListener = (name, callback) => {
+            assert.equal(name, "JS_LISTENER_FACILITY");
+            const listener = { on: (event, handler) => facilityHandlers.set(event, handler) };
+            Promise.resolve().then(callback);
+            return listener;
+        };
+        context.window.Coherent = { call: (...args) => options.facilityApi(...args, facilityHandlers) };
+    }
+    if (options.translate) context.window.Utils = { Translate: options.translate };
     if (withSimVar) {
         context.SimVar = {
             GetSimVarValue(name) {
@@ -104,7 +116,8 @@ function fixture(withSimVar = true, options = {}) {
         };
         context.window.SimVar = context.SimVar;
     }
-    vm.runInNewContext((options.missingFlatMap ? "Array.prototype.flatMap = undefined;\n" : "") + source, context);
+    vm.runInNewContext((options.missingFlatMap ? "Array.prototype.flatMap = undefined;\n" : "") +
+        (options.missingFromEntries ? "Object.fromEntries = undefined;\n" : "") + source, context);
     if (options.missingOwnerReader) {
         context.window.LovisAutomaticOwnerBrowser20261122 = null;
     } else if (withSimVar) {
@@ -123,8 +136,294 @@ function fixture(withSimVar = true, options = {}) {
     const page = new element.type(element.props);
     page.refreshOwnerLog = () => {};
     page.ownerReceipt = withSimVar ? { status: "log_read", title: 0, state: { log: [] } } : null;
-    return { app, page, root, tabs, systems, avionicsSystems, values, reads, writes, copies, errors, storage, tick: () => interval(), cleared: () => cleared };
+    return { app, page, root, tabs, systems, avionicsSystems, values, reads, writes, copies, errors, storage, facilityHandlers, tick: () => interval(), cleared: () => cleared };
 }
+
+function parkingPage(options={}) {
+    const f=fixture(true,options);
+    const savedAt=Date.now()-1000;
+    for(const [name,value] of [["TITLE","LoVis parking test"],["SIM ON GROUND",1],
+        ["BRAKE PARKING INDICATOR",1],["MOTION SIMULATION",1],["GEAR LEFT POSITION",100],
+        ["GEAR RIGHT POSITION",100],["L:Lovis_Parking_HasSaved",1],
+        ["L:Lovis_Parking_StampHi",Math.floor(savedAt/1000000)],
+        ["L:Lovis_Parking_StampLo",savedAt%1000000],["L:Lovis_Parking_Latitude",40],
+        ["L:Lovis_Parking_Longitude",-80],["L:Lovis_Parking_Heading",359],
+        ["L:Lovis_Parking_Receipt",0],["L:Lovis_Parking_Status",1]])f.values.set(name,value);
+    f.page.ownerReceipt.title=f.values.get("TITLE");
+    f.page.onAfterRender();
+    assert.equal(f.page.parkingReady(),true,"parking fixture must be safely parked");
+    const snapshot=f.page.parkingSnapshot();
+    assert.ok(snapshot,"parking fixture must publish a saved destination");
+    assert.equal(snapshot.Stamp,savedAt,"split timestamp must reconstruct exactly");
+    return f;
+}
+
+test("parking EFB browsing and first click are read-only; confirmed return waits for placement", async () => {
+    const f=parkingPage();
+    await f.page.requestParkingReturn();
+    assert.deepEqual(f.writes,[]);
+    assert.match(f.root.querySelector("#btn-parking-return").textContent,/CONFIRM/,
+        f.errors.map(args=>args.map(value=>String(value)).join(" ")).join("\n"));
+    await f.page.requestParkingReturn();
+    assert.deepEqual(f.writes.map(w=>w[0]),["L:Lovis_Parking_RequestedStampHi",
+        "L:Lovis_Parking_RequestedStampLo","L:Lovis_Parking_Request"]);
+    await f.page.requestParkingReturn();
+    assert.equal(f.writes.length,3);
+    f.values.set("L:Lovis_Parking_Status",2);
+    f.page.refreshParking();
+    assert.match(f.root.querySelector("#parking-status").textContent,/WAITING FOR GROUND PLACEMENT/);
+    f.values.set("L:Lovis_Parking_Status",3);
+    f.values.set("L:Lovis_Parking_Receipt",1);
+    f.page.refreshParking();
+    assert.match(f.root.querySelector("#parking-status").textContent,/POSITION AND HEADING VERIFIED/);
+    assert.equal(f.page.parkingAwaiting,null);
+});
+
+test("parking EFB shows the nearest airport name without blocking a safe return", async () => {
+    const icao = { __Type: "JS_ICAO", type: "A", region: "US", airport: "", ident: "KNZY" };
+    const calls = [];
+    const f = parkingPage({ facilityApi: (method, ...args) => {
+        calls.push([method, ...args]);
+        if (method === "START_NEAREST_SEARCH_SESSION_WITH_STRUCT") return Promise.resolve(17);
+        if (method === "SEARCH_NEAREST") {
+            setTimeout(() => f.facilityHandlers.get("NearestSearchCompletedWithStruct")({
+                sessionId: args[0], searchId: 23, added: [icao], removed: []
+            }), 0);
+            return Promise.resolve(23);
+        }
+        if (method === "LOAD_AIRPORT_FROM_STRUCT") {
+            setTimeout(() => f.facilityHandlers.get("SendAirport")({
+                icaoStruct: args[0], name: "NAS North Island"
+            }), 0);
+            return Promise.resolve(true);
+        }
+        throw new Error("unexpected_facility_call:" + method);
+    }});
+    await f.page.parkingAirportPromise;
+    assert.equal(f.root.querySelector("#parking-destination").textContent, "KNZY - NAS North Island");
+    assert.equal(f.root.querySelector("#btn-parking-return").disabled, false);
+    assert.deepEqual(calls.map(call => call[0]), [
+        "START_NEAREST_SEARCH_SESSION_WITH_STRUCT", "SEARCH_NEAREST", "LOAD_AIRPORT_FROM_STRUCT"
+    ]);
+});
+
+test("parking EFB translates airport name keys and falls back to the ident if unresolved", async () => {
+    for (const [translation, expected] of [["NAS North Island", "KNZY - NAS North Island"],
+        ["TT:AIRPORTEK.KNZY.name", "KNZY"], [null, "KNZY"]]) {
+        const icao = { type: "A", region: "US", airport: "", ident: "KNZY" };
+        const f = parkingPage({
+            translate: translation === null ? null : key => {
+                assert.equal(key, "TT:AIRPORTEK.KNZY.name");
+                return translation;
+            },
+            facilityApi: (method, ...args) => {
+                if (method === "START_NEAREST_SEARCH_SESSION_WITH_STRUCT") return Promise.resolve(17);
+                if (method === "SEARCH_NEAREST") {
+                    setTimeout(() => f.facilityHandlers.get("NearestSearchCompletedWithStruct")({
+                        sessionId: args[0], searchId: 23, added: [icao], removed: []
+                    }), 0);
+                    return Promise.resolve(23);
+                }
+                if (method === "LOAD_AIRPORT_FROM_STRUCT") {
+                    setTimeout(() => f.facilityHandlers.get("SendAirport")({
+                        icaoStruct: args[0], name: "TT:AIRPORTEK.KNZY.name"
+                    }), 0);
+                    return Promise.resolve(true);
+                }
+                throw new Error("unexpected_facility_call:" + method);
+            }
+        });
+        await f.page.parkingAirportPromise;
+        assert.equal(f.root.querySelector("#parking-destination").textContent, expected);
+        assert.equal(f.root.querySelector("#btn-parking-return").disabled, false);
+        if (expected === "KNZY") assert.ok(f.errors.length);
+    }
+});
+
+test("parking EFB keeps coordinates when the nearest-airport search returns no airport", async () => {
+    const f = parkingPage({ facilityApi: (method, ...args) => {
+        if (method === "START_NEAREST_SEARCH_SESSION_WITH_STRUCT") return Promise.resolve(31);
+        if (method === "SEARCH_NEAREST") {
+            setTimeout(() => f.facilityHandlers.get("NearestSearchCompletedWithStruct")({
+                sessionId: args[0], searchId: 37, added: [], removed: []
+            }), 0);
+            return Promise.resolve(37);
+        }
+        throw new Error("unexpected_facility_call:" + method);
+    }});
+    await f.page.parkingAirportPromise;
+    assert.match(f.root.querySelector("#parking-destination").textContent, /NEAREST AIRPORT NOT FOUND/);
+    assert.match(f.root.querySelector("#parking-destination").textContent, /40\.00000, -80\.00000/);
+    assert.equal(f.root.querySelector("#btn-parking-return").disabled, false);
+});
+
+test("parking EFB refuses unsafe returns and cancels changed, expired or closed confirmations", async () => {
+    for(const [name,value] of [["SIM ON GROUND",0],["BRAKE PARKING INDICATOR",0],
+        ["MOTION SIMULATION",0],["GEAR LEFT POSITION",0],["IS SLEW ACTIVE",1],
+        ["GENERAL ENG RPM:1",1],["GENERAL ENG STARTER ACTIVE:2",1],["GROUND VELOCITY",0.5]]) {
+        const f=parkingPage();
+        await f.page.requestParkingReturn();
+        f.values.set(name,value);
+        await f.page.requestParkingReturn();
+        assert.deepEqual(f.writes,[],name);
+        assert.match(f.root.querySelector("#parking-status").textContent,/NOT CONFIRMED/);
+    }
+    const f=parkingPage();
+    await f.page.requestParkingReturn();
+    f.page.parkingConfirmation.expires=0;
+    await f.page.requestParkingReturn();
+    assert.deepEqual(f.writes,[]);
+    f.values.set("L:Lovis_Parking_StampLo",
+        (f.values.get("L:Lovis_Parking_StampLo")+1)%1000000);
+    await f.page.requestParkingReturn();
+    assert.deepEqual(f.writes,[],"changed destination requires a new confirmation");
+    f.page.onClose();
+    assert.equal(f.page.parkingConfirmation,null);
+});
+
+test("parking EFB rechecks aircraft after asynchronous writes and surfaces write failures", async () => {
+    const f=parkingPage({setSimVar:(_args,values)=>values.set("TITLE","Different aircraft")});
+    await f.page.requestParkingReturn();
+    await f.page.requestParkingReturn();
+    assert.equal(f.writes.length,1,"must not issue move request after aircraft changes");
+    assert.equal(f.writes[0][0],"L:Lovis_Parking_RequestedStampHi");
+    assert.ok(f.errors.length);
+    const failed=parkingPage({failWrite:true});
+    await failed.page.requestParkingReturn();
+    await failed.page.requestParkingReturn();
+    assert.match(failed.root.querySelector("#parking-status").textContent,/NO AUTOMATIC RETRY/);
+    assert.equal(failed.page.parkingSending,false);
+});
+
+test("checklist selects a section, preserves it across refresh and scrolls independently without aircraft writes", () => {
+    const f=fixture();
+    f.page.onAfterRender();
+    f.tabs[1].onclick();
+    f.root.querySelector("#flight-checklist").onclick();
+    assert.equal(f.root.querySelector("#flight-checklist-page").hidden,false);
+    f.root.querySelector("#checklist-scroll").scrollTop=150;
+    f.root.querySelector("#checklist-section-6").onclick();
+    assert.equal(f.page.checklistSection,6);
+    assert.equal(f.root.querySelector("#checklist-content-0").hidden,true);
+    assert.equal(f.root.querySelector("#checklist-content-6").hidden,false);
+    assert.equal(f.root.querySelector("#checklist-section-6").attributes["aria-pressed"],"true");
+    assert.equal(f.root.querySelector("#checklist-scroll").scrollTop,0);
+    f.root.querySelector("#checklist-scroll").scrollTop=70;
+    f.tick();
+    assert.equal(f.root.querySelector("#checklist-content-6").hidden,false);
+    assert.equal(f.root.querySelector("#checklist-scroll").scrollTop,70);
+    f.root.querySelector("#flight-live").onclick();
+    f.root.querySelector("#flight-checklist").onclick();
+    assert.equal(f.root.querySelector("#checklist-content-6").hidden,false);
+    f.root.querySelector("#checklist-section-17").onclick();
+    assert.equal(f.root.querySelector("#checklist-content-17").hidden,false);
+    assert.deepEqual(f.writes,[]);
+});
+
+test("checklist pagination exposes every section without a hidden scroll-only selector", () => {
+    const f=fixture(),seen=new Set();
+    f.page.onAfterRender();
+    assert.equal(f.root.querySelector("#checklist-previous").disabled,true);
+    for(let page=0;page<5;page++) {
+        const visible=[];
+        for(let index=0;index<18;index++)
+            if(!f.root.querySelector("#checklist-section-"+index).hidden){seen.add(index);visible.push(index);}
+        assert.ok(visible.length>0&&visible.length<=4,"show complete buttons in small groups");
+        if(page<4)f.root.querySelector("#checklist-next").onclick();
+    }
+    assert.equal(seen.size,18);
+    assert.equal(f.root.querySelector("#checklist-next").disabled,true);
+    assert.equal(f.root.querySelector("#checklist-range").textContent,"17-18 / 18");
+    f.root.querySelector("#checklist-previous").onclick();
+    assert.equal(f.root.querySelector("#checklist-section-12").hidden,false);
+    assert.deepEqual(f.writes,[]);
+});
+
+test("fuel water is presented as qualitative observations without changing stored quantities", () => {
+    const f=fixture();
+    const cases=[[0,"NONE",false],[0.001,"NONE",false],[0.099999,"NONE",false],[0.1,"TRACE",false],
+        [0.100001,"TRACE",true],[1.999,"TRACE",true],[2,"GLOBULES",true],
+        [14.999,"GLOBULES",true],[15,"LAYER",true],[119.999,"LAYER",true],
+        [120,"ALL",true],[10000,"ALL",true]];
+    f.values.set("L:Lovis_Fuel_Center_Sediment_Ml",2);
+    f.page.onAfterRender();
+    for (const [value,label,warning] of cases) {
+        f.values.set("L:Lovis_Fuel_Center_Water_Ml",value);
+        f.page.refresh();
+        const html=f.root.querySelector("#supplies-grid").innerHTML;
+        assert.match(html,new RegExp('LEFT MAIN WATER</span><span class="' +
+            (warning ? "ink-warn" : "ink-ok") + '">' + label + (warning ? " CHECK" : "") + "</span>"));
+        assert.match(html,/LEFT MAIN SEDIMENT<\/span><span[^>]*>2\.00 ML/);
+        assert.equal(f.values.get("L:Lovis_Fuel_Center_Water_Ml"),value);
+    }
+    f.values.set("L:Lovis_Fuel_Center_Water_Ml",NaN);
+    f.page.refresh();
+    assert.match(f.root.querySelector("#supplies-grid").innerHTML,/LEFT MAIN WATER<\/span><span[^>]*>N\/A/);
+    for (const name of ["Center","LeftMain","RightMain","Center2","Strainer1","Strainer2"])
+        f.values.set("L:Lovis_Fuel_" + name + "_Water_Ml",120);
+    f.page.refresh();
+    assert.equal((f.root.querySelector("#supplies-grid").innerHTML.match(/>ALL CHECK<\/span>/g) || []).length,6);
+    assert.deepEqual(f.writes,[]);
+    f.page.onClose();
+});
+
+test("safety-device controls initialize without Object.fromEntries and operate independently", async () => {
+    const f=fixture(true,{missingFromEntries:true});
+    f.values.set("SIM ON GROUND",1);
+    f.values.set("L:SWITCH_security",1);
+    const devices=["Chocks","Gust_Locks","Pitot_Covers","Gear_Pins","Oil_Pans","Oil_Cooler_Plug_1","Oil_Cooler_Plug_2"];
+    for (const device of devices) {
+        f.values.set("L:Lovis_"+device+"_Installed",1);
+        f.values.set("L:Lovis_"+device+"_Status",1);
+        f.values.set("L:Lovis_"+device+"_Receipt",0);
+    }
+    const tree=f.page.render();
+    const ids=new Set();
+    let safetyDevices;
+    const visit=node=>{
+        if (!node || typeof node!=="object") return;
+        if (node.props && node.props.id) ids.add(node.props.id);
+        if (node.props && node.props.class==="lovis-safety-devices") safetyDevices=node;
+        for (const child of node.children || []) visit(child);
+    };
+    visit(tree);
+    assert.ok(safetyDevices,"Safety device row missing");
+    assert.equal(safetyDevices.children.length,7);
+    const css=fs.readFileSync(path.join(__dirname,"..","html_ui","efb_ui","efb_apps",
+        "LovisDC3Logbook","LovisDC3Logbook.css"),"utf8");
+    assert.match(css,/\.lovis-safety-devices\s*\{[^}]*grid-template-columns:\s*repeat\(2,/);
+    for (const [index,device] of devices.entries()) {
+        const cell=safetyDevices.children[index];
+        assert.equal(cell.props.class,"lovis-safety-device");
+        assert.equal(cell.children[0].props.id,"status-safety-"+device);
+        assert.equal(cell.children[1].props.id,"btn-safety-"+device);
+    }
+    for (const device of devices) {
+        assert.ok(ids.has("btn-safety-"+device),device+" button missing from render");
+        assert.ok(ids.has("status-safety-"+device),device+" status missing from render");
+    }
+    assert.ok(!ids.has("btn-safety-Yoke_Bungee"),"Bungee is operated from the cockpit");
+    f.page.onAfterRender();
+    await f.root.querySelector("#btn-safety-Pitot_Covers").onclick();
+    assert.deepEqual(f.writes,[["L:Lovis_Pitot_Covers_Request","number",2]]);
+    assert.equal(f.root.querySelector("#btn-safety-Gear_Pins").textContent,"REMOVE GEAR PINS");
+    f.values.set("L:Lovis_Oil_Pans_Installed",0);
+    f.page.refresh();
+    assert.equal(f.root.querySelector("#btn-safety-Oil_Pans").textContent,"INSTALL OIL DRIP PANS");
+    await f.root.querySelector("#btn-safety-Oil_Pans").onclick();
+    assert.deepEqual(f.writes[1],["L:Lovis_Oil_Pans_Request","number",1]);
+    await f.root.querySelector("#btn-safety-Chocks").onclick();
+    assert.deepEqual(f.writes[2],["L:Lovis_Chocks_Request","number",2]);
+    assert.equal(f.root.querySelector("#btn-safety-Chocks").textContent,"REMOVE CHOCKS AND EXTINGUISHERS");
+    f.values.set("SIM ON GROUND",0);
+    f.page.refresh();
+    for(const device of devices) {
+        assert.equal(f.root.querySelector("#btn-safety-"+device).disabled,true);
+        await f.root.querySelector("#btn-safety-"+device).onclick();
+    }
+    assert.equal(f.writes.length,3,"airborne requests must be refused even through direct handler calls");
+    f.page.onClose();
+});
 
 test("shop UI shows exact inspection due thresholds and requires a separate item repair confirmation", async () => {
     const f=fixture();
@@ -439,6 +738,7 @@ test("cold-weather diagnostics expose heat, native cold-fluid opening and MP moi
     f.values.set("L:Lovis_CabinHeat_Spill", 1);
     f.values.set("L:Lovis_CabinHeat_Mix_Pct", 70);
     f.values.set("L:1:Lovis_MP1_Moisture", 0.5);
+    f.values.set("L:1:Lovis_MP1_Frozen", 1);
     f.values.set("HYDRAULIC VALVE POS:ColdFluidRestriction", 0.92);
     f.page.refreshDiagnostics();
     const text = f.root.querySelector("#diagnostics-body").innerHTML;
@@ -446,6 +746,8 @@ test("cold-weather diagnostics expose heat, native cold-fluid opening and MP moi
     assert.match(text, /18\.5 C/);
     assert.match(text, /OPEN/);
     assert.match(text, /50\.0%/);
+    assert.match(text, /MP line blockage \(modeled\)/);
+    assert.match(text, /FROZEN/);
     assert.match(text, /92\.0%/);
     assert.match(text, /Both heat mixing controls/);
     assert.match(text, /70%/);
@@ -642,8 +944,12 @@ test("fault buttons toggle each group independently, cancel confirmation and loc
     assert.deepEqual(f.writes, []);
 });
 
-test("logbook icon label and heading follow the supported aircraft, not cockpit type", () => {
+test("logbook launcher label stays stable while headings follow the available aircraft", () => {
+    assert.equal(fixture(false).app.name, "LoVis Logbook");
     const f = fixture();
+    assert.equal(f.app.name, "LoVis Logbook");
+    f.page.refresh();
+    assert.equal(f.root.querySelector("#airframe-identity").textContent, "AIRCRAFT TYPE UNAVAILABLE");
     for (const [title, name] of [
         ["Douglas DC-3 JK_C-47_NATS", "C-47"],
         ["LoVis C-47 Classic", "C-47"],
@@ -656,14 +962,14 @@ test("logbook icon label and heading follow the supported aircraft, not cockpit 
         ["Douglas DC-3 Eastern N18124 - Pax Retrofit", "DC-3"]
     ]) {
         f.values.set("TITLE", title);
-        assert.equal(f.app.name, name + " Logbook");
+        assert.equal(f.app.name, "LoVis Logbook");
         f.page.refresh();
         assert.equal(f.root.querySelector("#airframe-identity").textContent, "DOUGLAS " + name);
         assert.match(f.root.querySelector("#airframe-reference").textContent,
             name === "C-47" ? /31,100 LB.*180 MPH AT 31,000 LB; VA 132 MPH/ : /26,200 LB.*VNE 219 MPH; VA 132 MPH/);
     }
     f.values.set("TITLE", "unsupported aircraft");
-    assert.equal(f.app.name, "LoVis Logbook (aircraft unavailable)");
+    assert.equal(f.app.name, "LoVis Logbook");
     f.page.refresh();
     assert.equal(f.root.querySelector("#airframe-identity").textContent, "AIRCRAFT TYPE UNAVAILABLE");
     assert.match(f.root.querySelector("#airframe-reference").textContent, /UNAVAILABLE/);
@@ -1071,6 +1377,109 @@ test("saved generator journal remains reviewable with no running owner", async (
     assert.deepEqual(f.writes, []);
 });
 
+test("failed fuel review displays its native diagnostic without enabling recovery", async () => {
+    const f = fixture();
+    f.page.logClient = {
+        lastReceipt: {operation:"fuel_journal_review",status:"fuel_journal_review_unavailable",code:3,
+            ioFile:"guard",ioOperation:"open",ioErrno:29},
+        reviewFuelJournal: async () => { throw new Error("fuel_journal_review_unavailable"); }
+    };
+    f.page.onAfterRender(null);
+    await f.root.querySelector("#btn-review-fuel-journal").onclick();
+    assert.match(f.root.querySelector("#fuel-recovery-status").textContent, /native code 3/);
+    assert.match(f.root.querySelector("#fuel-recovery-status").textContent, /\[guard open, errno 29\]/);
+    assert.equal(f.root.querySelector("#btn-confirm-fuel-recovery").disabled, true);
+    assert.deepEqual(f.writes, []);
+    f.page.logClient.lastReceipt.code = 0;
+    await f.root.querySelector("#btn-review-fuel-journal").onclick();
+    assert.match(f.root.querySelector("#fuel-recovery-status").textContent, /native code 0/);
+    f.page.logClient.lastReceipt.operation = "log_read";
+    await f.root.querySelector("#btn-review-fuel-journal").onclick();
+    assert.doesNotMatch(f.root.querySelector("#fuel-recovery-status").textContent, /native code/);
+});
+
+test("fuel restore recovery requires review and explicit confirmation", async () => {
+    const f = fixture(), title = metadata.mappings[0].title, calls = [];
+    f.values.set("TITLE", title);
+    const review = {status:"fuel_journal_review",title,savedRevision:3,savedChecksum:"0123456789abcdef",
+        state:{values:[1],controls:[3,0,0,0],log:["owner"]}};
+    f.page.logClient = {
+        reviewFuelJournal: async () => review,
+        recoverFuelJournal: async (...args) => { calls.push(args); }
+    };
+    f.page.onAfterRender(null);
+    await f.root.querySelector("#btn-confirm-fuel-recovery").onclick();
+    assert.equal(calls.length, 0);
+    await f.root.querySelector("#btn-review-fuel-journal").onclick();
+    assert.equal(f.root.querySelector("#btn-confirm-fuel-recovery").disabled, false);
+    assert.equal(JSON.parse(f.root.querySelector("#fuel-recovery-snapshot").textContent).journalState, 1);
+    assert.equal(calls.length, 0);
+    await f.root.querySelector("#btn-confirm-fuel-recovery").onclick();
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][0], review);
+    assert.match(f.root.querySelector("#fuel-recovery-status").textContent, /OLD FUEL SELECTION WILL NOT BE REPLAYED/);
+    await f.root.querySelector("#btn-confirm-fuel-recovery").onclick();
+    assert.equal(calls.length, 1);
+    assert.deepEqual(f.writes, []);
+});
+
+test("parked leakage recovery requires review and one explicit confirmation", async () => {
+    const f = fixture(), calls = [];
+    const review = {status:"parked_review",title:metadata.mappings[0].title,savedRevision:3,code:1,
+        savedChecksum:"0123456789abcdef",state:{values:metadata.fields.map(() => 0)}};
+    f.values.set("TITLE",review.title);
+    for (const name of ["CENTER","LEFT MAIN","RIGHT MAIN","CENTER2"])
+        f.values.set("FUEL TANK " + name + " QUANTITY", 42);
+    f.page.logClient = {reviewParkedLeak:async () => review,
+        recoverParkedLeak:async (...args) => {calls.push(args);}};
+    f.page.onAfterRender(null);
+    await f.root.querySelector("#btn-confirm-parked-leak").onclick();
+    assert.equal(calls.length,0);
+    await f.root.querySelector("#btn-review-parked-leak").onclick();
+    assert.equal(calls.length,0);
+    assert.equal(JSON.parse(f.root.querySelector("#parked-leak-snapshot").textContent).interruptedTransaction,true);
+    await f.root.querySelector("#btn-confirm-parked-leak").onclick();
+    assert.equal(calls.length,1);
+    assert.equal(calls[0][0],review);
+    assert.deepEqual(Array.from(calls[0][1]),[42,42,42,42]);
+    await f.root.querySelector("#btn-confirm-parked-leak").onclick();
+    assert.equal(calls.length,1);
+    assert.match(f.root.querySelector("#parked-leak-status").textContent,/RELOAD AIRCRAFT/);
+    assert.deepEqual(f.writes,[]);
+    await f.root.querySelector("#btn-review-parked-leak").onclick();
+    f.page.parkedRecovery.expires = 0;
+    await f.root.querySelector("#btn-confirm-parked-leak").onclick();
+    assert.equal(calls.length,1);
+    assert.match(f.root.querySelector("#parked-leak-status").textContent,/EXPIRED/);
+    f.page.logClient.recoverParkedLeak = async () => {calls.push("unknown");throw new Error("lost_reply");};
+    await f.root.querySelector("#btn-review-parked-leak").onclick();
+    await f.root.querySelector("#btn-confirm-parked-leak").onclick();
+    await f.root.querySelector("#btn-confirm-parked-leak").onclick();
+    assert.equal(calls.length,2);
+    assert.match(f.root.querySelector("#parked-leak-status").textContent,/DO NOT RETRY/);
+});
+
+test("legacy fuel recovery displays the saved marker and requires confirmation", async () => {
+    const f = fixture(), title = metadata.mappings[0].title, calls = [];
+    f.values.set("TITLE", title);
+    const review = {status:"journal_review",title,savedRevision:3,savedChecksum:"0123456789abcdef",
+        state:{values:[],controls:[],log:["LOVIS_FUEL_RESTORE:old:ACTIVE"]}};
+    f.page.logClient = {
+        reviewFuelJournal: async () => ({status:"fuel_journal_absent",title}),
+        reviewSavedJournal: async () => review,
+        recoverLegacyFuel: async (...args) => { calls.push(args); }
+    };
+    f.page.onAfterRender(null);
+    await f.root.querySelector("#btn-review-fuel-journal").onclick();
+    assert.deepEqual(JSON.parse(f.root.querySelector("#fuel-recovery-snapshot").textContent).legacyMarkers,
+        review.state.log);
+    assert.equal(calls.length, 0);
+    await f.root.querySelector("#btn-confirm-fuel-recovery").onclick();
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][0], review);
+    assert.deepEqual(f.writes, []);
+});
+
 test("generator snapshot refuses invalid readings and changed owner identity without a copyable result", async () => {
     const f = fixture();
     const identity = { title: "Test Classic", variant: "classic", incarnation: "current", epoch: 1 };
@@ -1219,6 +1628,97 @@ test("CART setting reports a rejected request", async () => {
     assert.match(f.root.querySelector("#cart-status").textContent, /REQUEST FAILED.*write_refused/);
     assert.ok(f.errors.length);
     assert.equal(f.writes.length, 0);
+});
+
+function washFixture(options={}) {
+    const f=fixture(true,{immediateTimeout:true,...options});
+    for(const name of ["SIM ON GROUND","BRAKE PARKING INDICATOR","MOTION SIMULATION"])f.values.set(name,1);
+    f.values.set("TITLE",metadata.mappings[0].title);
+    f.page.ownerReceipt.title=metadata.mappings[0].title;
+    for(const name of ["REGULAR","RUNWAY","MUD","LEAKS","DUST"])f.values.set(name+" DIRT PCT",0.6);
+    f.page.onAfterRender(null);
+    return f;
+}
+test("manual aircraft wash replaces ground cleanup and never runs as part of replenishment",async()=>{
+    const f=washFixture({setSimVar:(args,values)=>values.set(args[0],args[2])});
+    const rendered=JSON.stringify(f.page.render());
+    assert.match(rendered,/WASH AIRCRAFT/);
+    assert.doesNotMatch(rendered,/btn-clean-spill|CLEAN LEFT GROUND SPILL|CLEAN RIGHT GROUND SPILL|spill-clean-status/);
+    f.root.querySelector("#btn-service").onclick();
+    assert.deepEqual(f.writes,[["L:Lovis_Service_Aircraft","bool",1]]);
+    f.writes.length=0;
+    for(const [name,value] of [["SCRATCHES DIRT PCT",0.7],["L:Lovis_Eng1_Oil_Gal",14],
+        ["L:Lovis_Oil_Pan_Content_1",2],["L:Lovis_Fuel_Puddle_1",0.5],["L:Lovis_Eng1_Health",60]])f.values.set(name,value);
+    await f.root.querySelector("#btn-wash-aircraft").onclick();
+    assert.deepEqual(f.writes,["REGULAR","RUNWAY","MUD","LEAKS","DUST"].map(name=>[name+" DIRT PCT","Percent over 100",0]));
+    assert.match(f.root.querySelector("#wash-aircraft-status").textContent,/VERIFIED CLEAN/);
+    for(const [name,value] of [["SCRATCHES DIRT PCT",0.7],["L:Lovis_Eng1_Oil_Gal",14],
+        ["L:Lovis_Oil_Pan_Content_1",2],["L:Lovis_Fuel_Puddle_1",0.5],["L:Lovis_Eng1_Health",60]])assert.equal(f.values.get(name),value);
+});
+test("wash accepts the observed regular dirt floor but not larger or other residuals",async()=>{
+    for(const [name,residual,clean] of [
+        ["REGULAR DIRT PCT",0.00001,true],
+        ["REGULAR DIRT PCT",0.00002,false],
+        ["LEAKS DIRT PCT",0.00001,false]
+    ]) {
+        const f=washFixture({setSimVar:(args,values)=>values.set(args[0],args[0]===name?residual:args[2])});
+        await f.root.querySelector("#btn-wash-aircraft").onclick();
+        assert.match(f.root.querySelector("#wash-aircraft-status").textContent,
+            clean?/VERIFIED CLEAN/:/native_wash_not_confirmed/,name+" "+residual);
+        assert.equal(f.writes.length,5,"Residual checking must not retry writes");
+    }
+});
+test("wash refuses stale ramp conditions and does not report ignored native writes as success",async()=>{
+    for(const [name,value] of [["L:Lovis_Persistence_Ready",0],["SIM ON GROUND",0],
+        ["BRAKE PARKING INDICATOR",0],["GENERAL ENG RPM:1",1],["GENERAL ENG STARTER:2",1],
+        ["GROUND VELOCITY",0.5],["MOTION SIMULATION",0],["LEAKS DIRT PCT",NaN]]) {
+        const f=washFixture();
+        f.values.set(name,value);
+        await f.root.querySelector("#btn-wash-aircraft").onclick();
+        assert.equal(f.writes.length,0,name);
+        assert.match(f.root.querySelector("#wash-aircraft-status").textContent,/WASH NOT VERIFIED/,name);
+    }
+    const ignored=washFixture();
+    await ignored.root.querySelector("#btn-wash-aircraft").onclick();
+    assert.equal(ignored.writes.length,5,"Readback polling must not retry writes");
+    assert.match(ignored.root.querySelector("#wash-aircraft-status").textContent,/native_wash_not_confirmed/);
+    assert.ok(ignored.errors.length);
+    const refused=washFixture({failWrite:true});
+    await refused.root.querySelector("#btn-wash-aircraft").onclick();
+    assert.match(refused.root.querySelector("#wash-aircraft-status").textContent,/write_refused/);
+    assert.equal(refused.writes.length,0);
+});
+test("wash control explains and visually exposes the owner and ramp locks",()=>{
+    const f=washFixture();
+    const button=f.root.querySelector("#btn-wash-aircraft");
+    const status=f.root.querySelector("#wash-aircraft-status");
+    assert.equal(button.disabled,false);
+    f.values.set("L:Lovis_Persistence_Ready",0);
+    f.page.refresh();
+    assert.equal(button.disabled,true);
+    assert.match(status.textContent,/WASH LOCKED: PERSISTENCE GAUGE NOT READY/);
+    f.values.set("L:Lovis_Persistence_Ready",2);
+    f.values.set("MOTION SIMULATION",0);
+    f.page.refresh();
+    assert.equal(button.disabled,true);
+    assert.match(status.textContent,/WASH LOCKED:.*UNPAUSE/);
+    const css=fs.readFileSync(path.join(__dirname,"..","html_ui","efb_ui","efb_apps",
+        "LovisDC3Logbook","LovisDC3Logbook.css"),"utf8");
+    assert.match(css,/\.lovis-stamp-btn:disabled\s*\{[^}]*opacity:\s*0\.4/);
+});
+test("wash stops further writes after an identity change or closing the page",async()=>{
+    for(const close of [false,true]) {
+        let f;
+        f=washFixture({setSimVar:()=>{
+            if(close)f.page.onClose();
+            else f.values.set("TITLE","another aircraft");
+        }});
+        await f.root.querySelector("#btn-wash-aircraft").onclick();
+        if(close)f.page.onOpen();
+        assert.equal(f.writes.length,1);
+        assert.match(f.root.querySelector("#wash-aircraft-status").textContent,
+            close?/WASH STOPPED/:/aircraft_changed/);
+    }
 });
 
 test("line service preheat requests the selected mode and permits cancellation", async () => {

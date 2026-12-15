@@ -4,7 +4,7 @@ param(
     [ValidateSet('DC3','C47')][string]$Airframe,
     [ValidateSet('Auto','Pax','PaxRight','PaxCargo','Cargo')][string]$Body = 'Auto',
     [ValidateSet('Auto','Classic','Retrofit')][string]$Cockpit = 'Auto',
-    [ValidateSet('Standard','Cargo','Troop','21-Seat','28-Seat','Sleeper')][string]$Configuration = 'Standard'
+    [ValidateSet('Standard','VIP','Cargo','Troop','21-Seat','28-Seat','Sleeper')][string]$Configuration = 'Standard'
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -234,7 +234,10 @@ function Get-ModelInfo($Section, [string]$Container) {
     }
     $description = $modelText + ' ' + (Get-Value $Section 'title') + ' ' +
         (Get-Value $Section 'ui_variation') + ' ' + (Get-Value $Section 'ui_type')
-    $bodyName = if ($Configuration -eq 'Standard') { $Body } elseif ($Configuration -in @('Cargo','Troop')) { 'Cargo' } else { 'Pax' }
+    $bodyName = if ($Airframe -eq 'C47' -and $Configuration -eq 'VIP') { 'PaxCargo' }
+        elseif ($Configuration -eq 'Standard') { $Body }
+        elseif ($Configuration -in @('Cargo','Troop')) { 'Cargo' }
+        else { 'Pax' }
     if ($bodyName -eq 'Auto') {
         if ($modelText -match '(?i)paxrightdoor|paxr|bluestripe') { $bodyName = 'PaxRight' }
         elseif ($modelText -match '(?i)paxcargo') { $bodyName = 'PaxCargo' }
@@ -305,7 +308,7 @@ if (-not $DestinationRoot) {
     if ($dialog.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { return }
     $DestinationRoot = $dialog.SelectedPath
 }
-if (($Airframe -eq 'DC3' -and $Configuration -eq 'Troop') -or
+if (($Airframe -eq 'DC3' -and $Configuration -in @('VIP','Troop')) -or
     ($Airframe -eq 'C47' -and $Configuration -in @('21-Seat','28-Seat','Sleeper'))) {
     throw "Configuration $Configuration is not available for $Airframe."
 }
@@ -318,7 +321,7 @@ if ($interactive -and -not $PSBoundParameters.ContainsKey('Configuration')) {
     $list = New-Object System.Windows.Forms.ComboBox
     $list.DropDownStyle = [System.Windows.Forms.ComboBoxStyle]::DropDownList
     $list.Left = 15; $list.Top = 15; $list.Width = 330
-    $options = if ($Airframe -eq 'C47') { @('Standard','Cargo','Troop') } else { @('Standard','Cargo','21-Seat','28-Seat','Sleeper') }
+    $options = if ($Airframe -eq 'C47') { @('VIP','Cargo','Troop') } else { @('Standard','Cargo','21-Seat','28-Seat','Sleeper') }
     [void]$list.Items.AddRange($options)
     $list.SelectedIndex = 0
     $ok = New-Object System.Windows.Forms.Button
@@ -333,6 +336,10 @@ if ($interactive -and -not $PSBoundParameters.ContainsKey('Configuration')) {
         if ($form.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { return }
         $Configuration = [string]$list.SelectedItem
     } finally { $form.Dispose() }
+}
+if ($Airframe -eq 'C47' -and $Configuration -eq 'Standard') { $Configuration = 'VIP' }
+if ($Airframe -eq 'C47' -and $Configuration -eq 'VIP' -and $Body -notin @('Auto','PaxCargo')) {
+    throw 'The C-47 VIP configuration requires the passenger-capable PaxCargo model.'
 }
 
 $sourceRoot = (Resolve-Path -LiteralPath $LiveryPath).ProviderPath
@@ -431,7 +438,13 @@ try {
             if ($titleName -match '(?i) - (Cargo|Troop|21-Seat|28-Seat|Sleeper) Configuration$') {
                 throw "Livery name uses a reserved loading configuration marker: $titleName"
             }
-            if ($Configuration -ne 'Standard') {
+            if ($Airframe -eq 'C47' -and $Configuration -eq 'VIP') {
+                $base = 'lovis-c47'
+                $modelName = 'LovisPaxCargo'
+                if ($model.Cockpit -eq 'Retrofit') { $modelName += 'Retrofit' }
+                $variation = "$titleName - VIP - $($model.Cockpit)"
+                $title = "$uiType - $titleName - $($model.Cockpit)"
+            } elseif ($Configuration -ne 'Standard') {
                 $base = 'lovis-' + $Airframe.ToLowerInvariant() + '-' + $Configuration.ToLowerInvariant()
                 $modelName = 'Lovis' + $model.Body
                 if ($model.Cockpit -eq 'Retrofit') { $modelName += 'Retrofit' }

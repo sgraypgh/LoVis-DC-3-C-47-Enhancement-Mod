@@ -12,6 +12,290 @@ Weather Setup     : Dusk or Night (to observe 24V vs. 28V light dimming); Custom
 Fuel & Payload    : Left Main: 100 gal | Right Main: 100 gal | Center1 (Aux L): 12 gal |
                     Center2 (Aux R): 12 gal (pre-sets <15 gal for Aux unporting test).
 ﻿
+MORNING PRIORITY - OVERNIGHT BASELINE BEFORE PARKING RETURN
+  1. Load the SAME LoVis C-47 - NATS - Classic. Do not remove pans or other
+     devices, change fuel selectors, service, wash or return to parking yet.
+     Capture Ready=2/reason=0, oil/fuel, each pan/ground quantity, tank and
+     strainer water, selectors OFF and all seven saved device groups.
+     Compare the final secured baseline at 2026-12-12T03:37:26.1387666Z,
+     overnight-secured-final-baseline-20261211.jsonl, not earlier captures.
+     Reconcile engine-oil loss against pan/ground gain, real elapsed time,
+     fuel/water and owner health. Pilot inspects larger natural pool outline.
+  2. Parking was not active before that shutdown: it cannot recover those
+     coordinates. The first eligible safe, stable parked load saves a spot.
+     Review PRE-FLIGHT / LINE SERVICING > SAVED PARKING LOCATION: UTC,
+     coordinates, TRUE heading. Browse/cancel without any aircraft movement.
+  3. After the overnight observations, pilot authorizes any positioning.
+     With an existing saved point, load/spawn the same title at another
+     location: verify fresh spawn does not replace that destination.
+     At a clear ramp: brake SET, engines/starters stopped, both main gears
+     DOWN, unpaused, no slew. Press RETURN, review warning, CONFIRM within
+     15 seconds. No assistant control writes or unattended relocation.
+  4. Await placement, not merely dispatch; allow up to 120 seconds and
+     scenery settling. Verify saved latitude/longitude within 3 m, true
+     heading within 3 degrees, altitude within 10 ft and ground/CG height
+     within 2 m, then five stable seconds after the initial settling delay.
+     Pilot checks terrain, slope, obstacle clearance, gear/ground contact,
+     heading and brake. Repeat a separately approved return from another
+     airport; read-only evidence must show correct USER AIRCRAFT placement.
+  5. Capture fluids, faults/history and device states before/after. No
+     servicing or maintenance-record change may be attributed to return;
+     distinguish normal elapsed-time leakage from a relocation effect.
+     Exercise expired/cancelled confirmation and unsafe admission only
+     through normal pilot operations; do not intentionally dispatch an
+     unsafe move. On failure, stop: no automatic retry or blind repeat.
+  6. Pilot conducts normal CART start, deliberate equipment/chock removal,
+     real taxi (>=5 knots and >=50 m) or flight, then a different safe
+     non-runway shutdown. Confirm updated saved stamp/position and restore
+     it after a full same-title reload. Different titles have separate
+     stores. Retrofit and other exterior layouts remain separate acceptance.
+  Offline checks do not establish native placement, scenery loading or
+  collision safety. Never launch MSFS or relocate without pilot involvement.
+
+DECEMBER 12 - FIRST OVERNIGHT RELOAD HELD FOR FUEL REVIEW
+  Same LoVis C-47 - NATS - Classic loaded at 14:54Z. Read-only evidence is
+  files\morning-load-readonly-20261212.jsonl. All seven LoVis devices are
+  fitted; selectors OFF; engines/starters stopped; brake indication held by
+  stock restraints. No visible oil on pans. Parked store contained 99.904 gal
+  left main and 99.701 gal right main, while MSFS loaded 101 gal in each;
+  center quantities agree at 100 gal. No assistant control, service, record
+  or fuel writes. The owner correctly stopped Ready=-2/reason=26 before
+  advancing the overnight model. Pan data increased only about 0.11 mL per
+  side since the baseline, not a valid overnight observation. The pilot says
+  the loadout was unchanged. Guarded, journaled, decrease-only first-safe-load
+  fuel reconciliation is installed after the simulator closed; all 621
+  affected-suite tests passed, plus focused browser first-load-gate and native
+  journaled transaction tests. All 1,305 installed inventory entries and
+  unrelated hashes were verified. A new pilot-operated load must
+  verify owner Ready=2/reason=0, elapsed oil/pan accounting and unchanged
+  device/control baselines before parking-return tests. If any tank would need
+  fuel added, the owner must still stop without retry or service.
+
+PERSISTENCE CANDIDATE - PARKED PILOT TEST
+  CURRENT STATUS: latest NATS Classic cold reload passed all three read-only
+  samples with Ready=2/reason=0/restore_complete=1 and the saved OFF/TRAIL,
+  quantized 0%/99.993896% cowls and locked 25%/75% carb heat restored.
+  MSFS then crashed in CoherentGTJS.dll (0xc0000005); cause is not established.
+  After the pilot rebooted, MSFS loaded the same aircraft and restored the
+  tested cowl and carb settings again; Ready=2/reason=0/complete=1 held for
+  four samples over 90 seconds. Cause remains unknown: this is not a
+  long-term stability pass. No record reset or recovery was performed.
+  A second crash occurred when the pilot opened the local MSFS inspector
+  view list, before selecting a view. Do not reopen the inspector. Windows
+  reports the same CoherentGTJS.dll exception 0xc0000005 and offset 0x6f366a;
+  the cause remains unknown. After another reboot, three
+  samples confirmed the next baseline restored: pilot sliding window 44%,
+  cabin light 4 position 1, Ready=2/reason=0/complete=1. Restored values do
+  not establish stability.
+  At pilot request, a further full restart without opening the inspector
+  restored C-47 cabin heat ON and mix 50%, along with those earlier settings,
+  in three healthy samples. This remains a limited control-restoration pass.
+  A subsequent larger batch matched all 21 sampled controls in three samples
+  after a full restart, including manifold selector's raw value, AP hydraulic valve, left
+  boost, asymmetric blower, beacon/nav switches, cabin lights/dimmer and prior
+  settings. The pilot confirmed both AP valves visually match but reported
+  the manifold selector visibly shows BLEED LINES instead of selected ENG
+  NORMAL, despite raw value 3 before and after; that earlier visual check failed.
+  Candidate correction synchronizes the input-event position after an admitted
+  completed cold restore. Candidate also adds independent pilot/copilot yoke
+  visibility persistence at pilot request.
+  NATS Classic now passed: manifold tooltip Normal on two corrected loads;
+  pilot yoke visible/copilot hidden restored across a full restart, confirmed
+  visually and by three samples. Retrofit and other combinations remain.
+  Beacon/nav switch positions were verified without power, not illumination.
+  The failures below are earlier iterations; remaining control/variant and
+  partial-cowl flight/ground checks are still unproven.
+  Later both-open readbacks passed after a full NATS Classic restart, but
+  the pilot reported both cockpit selectors/tooltips showed CLOSED despite
+  raw OPEN/OPEN and 99.993896% physical opening readings. Visual check failed.
+  An offline-tested candidate synchronizes both cowl input-event positions
+  after admitted cold restoration. Following installation and reload, the
+  pilot confirmed both cockpit selectors/tooltips showed OPEN, matching
+  three healthy raw OPEN/OPEN and 99.993896% opening samples.
+  Expanded-build NATS Classic cold reload FAILED: the owner stopped with
+  invalid_cockpit_control_restore (then generic reason 99). Cowl selectors
+  showed OFF/TRAIL, but the right opening and locked 25%/75% carb heat did
+  not restore. No control-restoration pass is claimed. Preserve the saved
+  baseline and records. The diagnostic follow-up identifies this as reason
+  24 and logs outbound events/guarded values in the persistence JS console;
+  it does not relax validation or automatically retry rejected writes.
+  Diagnostic reload confirmed reason 24: the inherited right TRAIL target
+  cache was 16758.45332, above the 16383 command maximum. The correction
+  bounds new targets and accepts finite legacy cache values only with exact
+  current/previous matching. New commands and physical openings retain their
+  range checks; parked/stopped admission and no-retry behavior remain.
+  The cache-corrected live reload applied the cowl and locked carb-heat values
+  but stopped with cockpit_restore_unconfirmed (reason 99). Native cowl
+  readback for command 16383 was 99.993896%, not the expected 100%.
+  The next correction uses native 16384-unit resolution, still caps commands
+  at 16383 and keeps the existing strict readback tolerance. Its regression
+  reproduced the live failure before the correction; live retest is pending.
+  Expanded switch/valve build: all 189 owner, 93 EFB and 39 affected-system
+  checks pass offline; live checks remain pending. The installed-history
+  notes below concern the earlier selector-only candidate.
+  The scope is all maintained switches/valves, including cowl positions and
+  openings, but not throttle/propeller/mixture settings. Preserve safe startup
+  for gear/flap movement handles; never replay momentary, test, primer,
+  starter, feather, quick-start or emergency/discharge actions.
+  After the expanded build is installed and MSFS fully restarted:
+  - For the immediate corrected-build retest, reuse the existing NATS Classic
+    baseline with controls untouched: OFF/TRAIL, openings 0%/100%, carb heat
+    and holds approximately 24.993896%/74.981689%, lock ON. Do not select
+    new positions; 99.993896% is the expected quantized right-cowl readback.
+    Do not replace that baseline first. Require Ready=2/reason=0
+    and restore_complete=1 before proceeding to additional cases below.
+  - Use the same exact aircraft title for each before/after comparison.
+    Leave engines/starters stopped, brake set, CART disconnected.
+  - Pilot selects safe representative positions, then allows at least five
+    simulation seconds for settings to save before exiting. Capture read-only
+    telemetry with -CockpitDetail (and -ElectricalDetail for selectors).
+  - First use asymmetric cowl OFF/TRAIL settings and note actual openings;
+    compare the first restored readings, not a later TRAIL aerodynamic target.
+    Separately check OPEN/CLOSED: restore the saved opening, then confirm normal
+    selected motion resumes. Do not expect an OPEN/CLOSED valve to hold a
+    partial opening indefinitely.
+  - Check partial carb heat with the lock on, hydraulic isolation/AP valves,
+    C-47 blower/heat/oxygen settings, mixed cabin/exterior lights, radio power
+    and audio selections. No firing, priming, feathering or movement drills.
+  - Fully exit/restart MSFS and reload the same title without touching controls
+    until Ready=2, reason=0 and cockpit_restore_complete=1. Compare physical
+    AND native states. Newly added controls need a post-install saved baseline.
+  - Repeat across Classic/Retrofit and DC-3/C-47 fitted-control differences,
+    including a separate title to confirm isolation. Hot/scenario exclusion
+    is checked offline; do not create an unsafe live setup.
+  - The pilot operates every aircraft control. Use CART for any later startup;
+    never infer success from readiness alone or clear maintenance records.
+
+  The persistence runtime is installed; full cross-reload behavior is pending.
+  The C-47 native open fault was reproduced as a stack-guard overflow and the
+  installed build now reserves 128 KB. Two live loads hold Ready=2 / reason 0,
+  but cold reload left both selectors OFF despite previously saved mains.
+  The installed browser fix now restores the native archive's selector
+  snapshot, not a separate browser preference cache. All 180 owner and 93 EFB
+  tests pass; this is not yet a live restoration pass. That candidate also
+  failed live with Ready=2 / reason 0 and OFF/OFF selectors.
+  A further offline regression reproduces startup before simulation motion:
+  no cold-load snapshot was captured, so restoration was permanently skipped.
+  The timing candidate waits for capture on the first simulation frame;
+  unsafe/hot loads remain excluded. All 182 owner and 93 EFB tests pass.
+  Read-only electrical-detail telemetry now includes cockpit_restore_admission
+  (0=awaiting capture, 1=parked, 2=unsafe/scenario reset) and
+  fuel_restore_saved_left/right (-1=no archive snapshot; otherwise 0-4).
+  These retain startup evidence even if live checkpointing later saves OFF.
+  Pilot selected mains again and fully exited MSFS. Both closed-session archive
+  slots retained cockpit positions 2/3. With the timing candidate installed,
+  this C-47 MAAM Classic cold restart PASSED without pilot selector input:
+  three samples held cockpit 2/3, native routing 19/20, admission=1 and
+  Ready=2 / reason 0, with engines stopped. The restoration journal exists
+  and subsequent checkpoints retain 2/3. This establishes this selector case,
+  not the remaining maintained controls, other variants or hot-load behavior.
+  The existing Eastern N18124 Classic record contains an unresolved older
+  fuel-restore marker. Expect the owner to stop for review on its first load.
+  Do not clear the maintenance log or delete any records.
+  - Park, set the brake and keep both engines and starters stopped. In the EFB
+    FLIGHT / Diagnostics page, expand FUEL SELECTOR RESTORE REVIEW and select
+    REVIEW FUEL RESTORE. Inspect the displayed marker, selectors and parked
+    readings. The displayed cockpit/native code guide identifies agreement.
+  - Only after the pilot confirms the displayed selectors and safe conditions,
+    select CONFIRM FUEL RECOVERY and reload the aircraft. Recovery does not
+    send a selector event or change maintenance records. If refused or the
+    outcome is unknown, stop and retain the displayed message; do not retry.
+  - Confirm the owner becomes ready and that no stale selector setting is
+    replayed on this first reload. Allow the new matching settings to be saved,
+    then perform another cold reload and check selector positions, native
+    routing and fuel availability. If they disagree, stop testing.
+  - In separate parked cold reloads check representative maintained switches,
+    manifold selector and Classic autopilot valve, including independently set
+    lights. Confirm CART remains disconnected until selected. Hot/airborne
+    starts should retain their scenario state; do not create an unsafe setup to
+    test them. Use CART for any startup.
+  - Record owner readiness and stop reason for any failure. Do not infer full
+    restoration from an initially ready owner or from offline tests alone.
+
+WALKAROUND
+  TABLED at the pilot's request. No verified quick fix is available, and
+  additional model/attachment experiments are not a current priority.
+  Preserve the existing safety-device/EFB behavior. The historical procedure
+  below is suspended, including drain/strainer and puddle-cleanup interaction
+  testing; it is not an instruction to resume or alter maintenance records.
+  Separate SDK Legacy V1 and Compiled V2 tests each measured orange exterior
+  callback 0->1, blue interior 0, unlinked green 0. The pilot clarified blue
+  had NO hand cursor. Legacy Console reported a missing
+  PROBE_INTERIOR_LINKED component instance. Version-only conversion did not
+  resolve the fixture; no LoVis model deployment followed.
+  A test candidate is installed, but 2024 graph compatibility and placement
+  have not been verified in MSFS. The graph links legacy cockpit model
+  mouse rectangles; pins may not appear or the clicks may not resolve.
+  Live testing confirms no selectable targets, and the simulator reports
+  missing component instances. Matching graph links to PartIDs was insufficient;
+  walkaround interaction remains failed pending a binding fix.
+  Runtime MouseRects inspection confirms the pitot rectangle exists as
+  LOVIS_WALKAROUND_PITOT_COVER_UPPER with its guarded removal code. The graph
+  used mixed-case XML IDs instead of the uppercase runtime component paths.
+  A graph-only candidate corrects all 17 links in all eight aircraft configs;
+  21 model tests pass, but the installed correction still failed live:
+  Console could not find all 17 exact uppercase component paths.
+  An approved one-device exterior probe was not loaded through model.cfg's
+  additional-model entry. Its subsequent primary-exterior MergeModel hookup
+  left the exterior mesh missing; pilot also reported unavailable walkaround
+  and a left-twisted yoke. That test was stopped and fully rolled back.
+  Original model.cfg/pre-probe graph hashes and all 1,302 inventory entries
+  are restored. Four probe assets were removed; native/browser/EFB and
+  C-47 archive/journal hashes are unchanged. No maintenance records edited.
+  Pilot confirmed normal full exterior, walkaround entry and yoke after
+  reloading the restored aircraft. Walkaround targets remain FAILED, not
+  validated; do not repeat the primary MergeModel probe.
+  Follow-up read-only Components/Inspector checks confirm the upper pitot
+  component's full Path exactly matches the installed uppercase graph link,
+  without a parent prefix. Its MouseRect remains listed and interaction
+  enabled both in the cockpit and beside the covers in avatar walkaround.
+  This does not prove that the interaction manager resolves its live instance.
+  No aircraft files, controls or maintenance records changed during this check.
+  SimObject Editor required a project, blocking direct graph inspection.
+  Interior-model scope versus legacy lookup remains unresolved; neither
+  an EX1 migration nor a modular conversion is established as necessary.
+  - First complete the parked persistence review above and confirm the owner
+    is ready. Remain parked with the brake set and engines stopped.
+  - Enter the 2024 walkaround and check the pins and click targets at the
+    gust locks, pitot covers and gear pins. A click requests removal of the
+    ENTIRE indicated group, not just the individual item. Verify the EFB and
+    the visible group agree. The pilot alone operates any aircraft controls.
+  - Four small drain points are estimated beneath the wing center section:
+    main forward and auxiliary aft on each side. The two strainers are
+    estimated beneath their respective nacelles. Verify their location and
+    hover text. A short click requests an inspection and writes a maintenance
+    log entry; holding for two seconds requests draining and records service.
+    Only perform either action if the pilot authorizes that record change.
+  - The gear-pin state remains connected to the existing gear interlock, but
+    placement and interlock behavior still need a separately safe pilot test.
+    Do not retract the gear on the ground.
+  - Parked real-time oil/fuel accounting, pan capture/overflow and EFB cleanup
+    are implemented. First upgrade load establishes a baseline without
+    backdating. Do not inject a spill or fault to test them.
+  - Pilot-operated acceptance: park, stop both engines fully and set brake.
+    Record Diagnostics pan/ground/oil/fuel amounts and pan placement before
+    quitting. Reload the same aircraft title after a measured real interval.
+    Confirm unchanged safety-device positions, tapered oil loss and collection
+    in installed pans (ground oil if removed). No pan is installed automatically.
+    Closed selectors should not produce selector leakage. Do not deliberately
+    leave fuel open, change records or inject faults without separate approval.
+    Ground amounts clear on movement; do not taxi solely to clean a spill.
+    Pan removal empties pans but does not clean ground spills.
+    WASH AIRCRAFT is a separate manual cosmetic action, never automatic with
+    replenishment. For an approved wash, park with brake set, engines/starters
+    stopped and sim unpaused. Verify regular/runway/mud/leaks/dust levels clear;
+    scratches/wear, faults, quantities, pans and ground amounts must not change.
+    Unconfirmed native writes must show failure, not success or automatic retry.
+  - A changed fuel baseline or interrupted fuel transaction stops accounting.
+    Inspect REVIEW PARKED LEAKAGE BASELINE before any explicit recovery; it
+    retains current fuel/committed oil and skips uncertain time, then requires
+    aircraft reload. Never retry an unknown write or reset records to recover.
+    Native v7 checkpoints require a matching older archive backup for rollback.
+    Classic acceptance is not inherited by Retrofit. Use CART for any startup.
+  - If pins or clicks are missing, stop and record the affected targets. The
+    candidate has not established that legacy model interactions resolve in
+    the 2024 preflight graph; do not assume that they work.
+
 --------------------------------------------------------------------------------
 FOCUSED ENGINE INTEGRATION CHECKS (BEFORE THE FULL PROTOCOL)
 --------------------------------------------------------------------------------
@@ -36,6 +320,22 @@ and a reviewed recovery plan.
   heater volume is only a possible future refinement.
 - Natural icing and manifold-line moisture observations remain follow-ups
   when conditions permit, not instructions to inject faults or induce damage.
+
+2026-12-12 CLASSIC PROP FROST VISUAL FOLLOW-UP
+- LoVis C-47 - NATS - Classic, stopped engines, CART power about 29.62 V.
+  Pilot reset DevMode icing to zero before natural cold-cloud/snow exposure.
+- Nine PROP DEICE OFF samples showed native structural ice rising 5.97-12.66%.
+  Pilot confirmed light frost, switched PROP DEICE ON and reported clean
+  blades and both hubs; airframe frost remained with no obvious change.
+- Twenty-one follow-up samples had both modeled prop levels zero, both
+  controllers active, both native switches ON and circuit 12 powered.
+  Native structural ice increased 56.88-58.04% at about -19.9 C; owner healthy.
+  Capture began after clearing, so natural clearing time was not measured.
+- Qualitative stopped-prop VISUAL clearing is demonstrated, not native
+  prop-ice removal or aerodynamic recovery. Rotating-prop/flight behavior
+  of this correction remains untested. The separate forced-slider run's
+  partial fuselage clearing remains unresolved. Existing December 6 normal
+  Classic flight acceptance above is unchanged; do not repeat that campaign.
 
 MORNING COLD-WEATHER / CABIN-HEAT CANDIDATE - 2026-12-07
 Pilot-operated Classic ground check; use CART startup. No fault injection,
@@ -84,10 +384,12 @@ record changes, deliberate overheat, dilution or new emergency drills.
    it for rollback; do not use repeated or airborne cycles to force success.
 7. Moisture observation, only if natural conditions permit: running engine,
    ambient <=5 C, RH >=75%, MP <25 inHg. EFB MP line moisture should rise
-   over about 15 minutes. BLEED INSTRUMENTS should not empty engine lines;
-   BLEED LINES for at least five seconds should clear them. NORMAL restores
-   normal routing; compare sensed MP and actual engine response. Do not
-   sustain an unsuitable engine setting merely to complete this observation.
+   over about 15 minutes. With the candidate ice revision installed, 80%
+   moisture at <=0 C freezes the sensed reading until 30 continuous seconds
+   above 0 C; these are assumptions. BLEED INSTRUMENTS does not clear lines.
+   BLEED ENG LINES clears thawed moisture in up to 15 seconds on the ground
+   at 600-800 RPM. NORMAL restores routing. Compare sensed MP and actual
+   engine response; do not sustain an unsuitable setting to complete a test.
 8. A warm comparison should have full cold-fluid valve opening. Confirm the
    civilian DC-3 reports C-47 heat NOT FITTED without repeating accepted
    flight checks. Retrofit remains deferred. No maintenance service/reset is
@@ -279,6 +581,20 @@ EFB / RESTRAINT FEEDBACK CHECK - 2026-12-08 (pilot-operated)
 - Yoke bungee: hooks wrap the lower inboard rims without passing through
   the wheel handles.
 
+SAFETY DEVICE REVISION - AWAITING PILOT VALIDATION
+- On a cold parked load, verify separate gust-lock, pitot-cover and gear-pin
+  states. The pilot reports that the gear pins are completed and the ENG 1
+  fire-warning light clickspot toggles the bungee. Check fire-warning
+  indication independently.
+- Confirm each device removes independently on the stopped ground and that
+  no device can be removed in flight. Confirm both ASIs read zero with covers
+  and normally with covers removed. Native simulator IAS is not overridden.
+- In a controlled pilot-operated test with adequate altitude and a safe
+  return plan, verify installed pins prevent retraction, then land before
+  removing them. After removal, check normal gear operation. Validate Classic
+  and Retrofit separately; do not assume offline valve tests prove native
+  gear motion is blocked.
+
 CART AVAILABILITY SETTING (limited ground validation)
 - In Settings, pilot-operated ground check: verify Always Available retains normal CART
   operation; with CART disconnected, Unavailable rejects a selection and
@@ -310,20 +626,51 @@ COLD SHIP BATTERY CANDIDATE (limited ground validation)
   temperature and do not induce battery damage.
 - Temperature-based capacity and charge acceptance are not yet modeled.
 
-MANIFOLD SENSE-LINE MOISTURE CANDIDATE (limited ground validation)
+MANIFOLD SENSE-LINE MOISTURE (warm-oil thaw revision passes focused offline
+regression; not yet installed or live-validated)
 - Cold, humid, low-power operation can gradually slow the corresponding
-  manifold indication. BLEED ENG LINES clears the modeled moisture in
-  approximately five seconds; BLEED INSTRUMENTS does not. Both bleed
-  positions show ambient pressure and OPPOSITE swaps the sensed engine
-  lines. The 15-minute buildup and weather thresholds are assumptions.
+  manifold indication. The candidate freezes wet lines at 80% moisture and
+  <=0 C. Source now uses engine oil temperature >=40 C for 30 continuous
+  seconds as a warm-engine thaw proxy, including below-freezing ambient
+  conditions. This is an unvalidated LoVis assumption, not a line-temperature
+  measurement. BLEED ENG LINES clears thawed moisture in up to 15 seconds on
+  the ground at 600-800 RPM; BLEED INSTRUMENTS does not clear modeled
+  engine-line moisture. In-flight bleeding is unvalidated and is not a
+  procedure. Both bleed positions show ambient pressure and OPPOSITE swaps
+  the sensed engine lines. The 15-minute buildup and weather thresholds are
+  assumptions.
 - If suitable conditions occur naturally, observe moisture response and
   bleed recovery. The model affects indications only, not engine power or
-  maintenance.
+  maintenance. Do not extend icing exposure or use an unreliable needle to
+  set power.
 - On 2026-12-06 in C-47 Classic, both bleed positions showed approximately
   30 inHg against 29.9 inHg ambient. With the selector NORMAL, native and
   sensed engine pressures were approximately 13.8/10.4 inHg; the pilot
   confirmed the numbered needles swapped on OPPOSITE and returned NORMAL.
   Moisture remained zero, so moisture buildup and clearing were not tested.
+
+DECEMBER 13 CLASSIC COLD-WEATHER FLIGHT OBSERVATIONS (pilot-operated)
+- December 13 C-47 Classic cold-weather flight (pilot-operated): outside air
+  was about -5.5 C; with heat full, reported cabin/cockpit temperatures were
+  18.7/20.0 C while cruising above 75 kt IAS. The copilot ASI returned after
+  AFT pitot heat was selected. Native structural ice read 19.1% with boots
+  ON, then 32.1% and 43.0% with boots OFF; after the pilot selected boots ON
+  at 45.7%, readings declined slowly to 35.6% and reached zero before
+  landing. The pilot saw no visible icing. Conditions were uncontrolled, so
+  boot effectiveness and the cause of the reported slowdown/increasing
+  nose-up trim were not established. Manifold indication lagged throttle
+  changes with wet, unfrozen lines; both lines subsequently froze on approach.
+  The pilot reported the flap-speed restriction working, but exact flap
+  positions, speeds and extension/retraction boundaries were not recorded.
+  Post-flight weight/balance readback was 19,950 lb at 12.4% CG, near the
+  configured 11% forward limit; it does not establish cruise CG or explain
+  the flight.
+
+FLIGHT-SPECIFIC FOLLOW-UP (Classic ground checks remain closed)
+- Follow-up remains: independently validate natural propeller-ice removal,
+  cold-weather flight/heating, and any engine/propeller/LOW-HIGH blower
+  performance questions under pilot-controlled conditions. Retrofit acceptance
+  is separate.
 
 2026-12-06 AIRPORT SERVICES COMPARISON
 - With the historical 1944 navaids add-on disabled, the pilot found no
@@ -394,7 +741,7 @@ MANIFOLD SENSE-LINE MOISTURE CANDIDATE (limited ground validation)
 - The new 485-PSI flap relief estimate uses assumed blowback calibration
   points. It does not simulate physical line fluid return or thermal
   expansion. Flap wear uses separate structural speed limits; relief
-  alone is not a wear trigger. See readme.txt for details.
+  alone is not a wear trigger. See LoVis DC-3 - Internal Testing and Verification.txt for details.
 - Combine normal observations into the planned Classic flights. Do not
   deliberately exceed operating limits or induce wear to test relief.
 - The pilot accepted the revised fire lettering and confirmed that the
@@ -2646,6 +2993,14 @@ PHASE I: COLD & DARK, 24V BATTERY BUS, HYDRAULICS & COCKPIT GAUGES (MODS 1,4,5,6
       180 tailwheel override preserved. Near-ground indication, pressure-input
       independence and flight-scale verification remain pending; other cockpit
       models/LODs are not certified.
+      December 13: pilot reports the radar altimeter working during C-47
+      Classic flight. Individual indication accuracy, pressure-input
+      independence and warning-lamp conditions were not separately verified
+      in this observation; Retrofit remains separate.
+      The same flight's cold-weather, pitot-heat, natural-ice, manifold-line
+      and post-flight CG observations are recorded under MANIFOLD SENSE-LINE
+      MOISTURE above; they do not establish boot effectiveness, a cause of
+      flight-performance changes or in-flight manifold bleeding.
       The continuous telemetry recording retained 521 samples from 14:32:36
       to 14:41:39 UTC, then explicitly reported MSFS disconnection during
       shutdown. Begin a new recording after reload, before any startup.
@@ -3657,6 +4012,8 @@ PHASE VI: LANDING AT KNTD & EFB SIGN-OFF (MODS 12, 13, 16)
     heat soak test is requested.
 
 [ ] 6.01a — Dual Pitot Heaters, Copilot ASI and De-Icer Boot Valve
+    - After deployment, visually confirm the panel reads PITOT HEATER
+      FORWARD/AFT; no functional retest is implied by this artwork check.
     - Ground (CART, engines off): PITOT HEATER FORWARD and AFT each add about
       3.5 A; EFB Diagnostics > Icing shows each switch and circuit separately.
     - De-icer boot valve (former crossfeed lever): moves visibly to ON/OFF,
@@ -4257,9 +4614,11 @@ the pump result. Capture fresh, attributable diagnostics before drawing conclusi
       WINDSHIELD DEICE ENABLED read 0. The glass ice is therefore most likely
       native structural ice drawn on the windshield. The LoVis alcohol switch
       only drains the fluid count, and the frost service clears only the LoVis
-      advisory value. Native structural ice builds 4x faster than Duckworks
-      because LoVis keeps icing_scalar 4 from the merged Icing add-on; this
-      is retained (pilot decision 2026-12-08).
+      advisory value. LoVis retains icing_scalar 4 from the merged CCM icing
+      add-on (pilot decision 2026-12-08). The MSFS 2024 SDK describes that
+      scalar as scaling icing effects on lift and weight; it does not state
+      that accumulation is four times faster or that the visual mesh appears
+      sooner. Those effects have not been independently measured.
       Windshield toggle, 2026-12-08 live (C-47 Classic, parked, -17 C,
       snow): switch ON at 10:58 with ice visible. The glass cleared within
       10 minutes (fully clear before 11:08). WINDSHIELD DEICE ENABLED and

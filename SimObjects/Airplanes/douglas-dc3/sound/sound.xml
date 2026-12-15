@@ -561,25 +561,25 @@
         </Sound>
 
         <!-- Toe brakes -->
-        <Sound WwiseData="true" WwiseEvent="toe_brake_press_left" NodeName="Cylinder2845" SimVar="BRAKE LEFT POSITION" Units="PERCENT" Index="0" Continuous="false" ViewPoint="Inside">
+        <Sound WwiseData="true" WwiseEvent="toe_brake_press_left" NodeName="Cylinder2845" SimVar="BRAKE LEFT POSITION EX1" Units="PERCENT" Index="0" Continuous="false" ViewPoint="Inside">
             <Range LowerBound="100"/>
             <Requires LocalVar="DUCKWORKS_PARKING_BRAKE_SET" Units="BOOLEAN" Index="0">
                 <Range UpperBound="0"/>
             </Requires> 
         </Sound>
-        <Sound WwiseData="true" WwiseEvent="toe_brake_release" NodeName="Cylinder2845" SimVar="BRAKE LEFT POSITION" Units="PERCENT" Index="0" Continuous="false" ViewPoint="Inside">
+        <Sound WwiseData="true" WwiseEvent="toe_brake_release" NodeName="Cylinder2845" SimVar="BRAKE LEFT POSITION EX1" Units="PERCENT" Index="0" Continuous="false" ViewPoint="Inside">
             <Range UpperBound="0"/>
             <Requires LocalVar="DUCKWORKS_PARKING_BRAKE_SET" Units="BOOLEAN" Index="0">
                 <Range UpperBound="0"/>
             </Requires> 
         </Sound>
-        <Sound WwiseData="true" WwiseEvent="toe_brake_press_right" NodeName="Cylinder2845" SimVar="BRAKE RIGHT POSITION" Units="PERCENT" Index="0" Continuous="false" ViewPoint="Inside">
+        <Sound WwiseData="true" WwiseEvent="toe_brake_press_right" NodeName="Cylinder2845" SimVar="BRAKE RIGHT POSITION EX1" Units="PERCENT" Index="0" Continuous="false" ViewPoint="Inside">
             <Range LowerBound="100"/>
             <Requires LocalVar="DUCKWORKS_PARKING_BRAKE_SET" Units="BOOLEAN" Index="0">
                 <Range UpperBound="0"/>
             </Requires> 
         </Sound>
-        <Sound WwiseData="true" WwiseEvent="toe_brake_release" NodeName="Cylinder2845" SimVar="BRAKE RIGHT POSITION" Units="PERCENT" Index="0" Continuous="false" ViewPoint="Inside">
+        <Sound WwiseData="true" WwiseEvent="toe_brake_release" NodeName="Cylinder2845" SimVar="BRAKE RIGHT POSITION EX1" Units="PERCENT" Index="0" Continuous="false" ViewPoint="Inside">
             <Range UpperBound="0"/>
             <Requires LocalVar="DUCKWORKS_PARKING_BRAKE_SET" Units="BOOLEAN" Index="0">
                 <Range UpperBound="0"/>

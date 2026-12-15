@@ -84,7 +84,20 @@
       "L:Lovis_Item_12_Hours", "L:Lovis_Item_12_Cycles", "L:Lovis_Item_12_History_Known",
       "L:Lovis_Item_13_Hours", "L:Lovis_Item_13_Cycles", "L:Lovis_Item_13_History_Known",
       "L:Lovis_Item_14_Hours", "L:Lovis_Item_14_Cycles", "L:Lovis_Item_14_History_Known",
-      "L:Lovis_Item_15_Hours", "L:Lovis_Item_15_Cycles", "L:Lovis_Item_15_History_Known"
+      "L:Lovis_Item_15_Hours", "L:Lovis_Item_15_Cycles", "L:Lovis_Item_15_History_Known",
+      "L:Lovis_Parked_Initialized", "L:Lovis_Parked_Accounted_Ms",
+      "L:Lovis_Parked_Shutdown1_Ms", "L:Lovis_Parked_Shutdown2_Ms",
+      "L:Lovis_Parked_Pans_Installed",
+      "L:Lovis_Parked_Pan1_Oil_Gal", "L:Lovis_Parked_Pan1_Fuel_Gal",
+      "L:Lovis_Parked_Pan2_Oil_Gal", "L:Lovis_Parked_Pan2_Fuel_Gal",
+      "L:Lovis_Parked_Ground1_Oil_Gal", "L:Lovis_Parked_Ground2_Oil_Gal",
+      "L:Lovis_Parked_Ground1_Nacelle_Fuel_Gal", "L:Lovis_Parked_Ground2_Nacelle_Fuel_Gal",
+      "L:Lovis_Parked_Ground1_Selector_Fuel_Gal", "L:Lovis_Parked_Ground2_Selector_Fuel_Gal",
+      "L:Lovis_Parked_Tank1_Gal", "L:Lovis_Parked_Tank2_Gal",
+      "L:Lovis_Parked_Tank3_Gal", "L:Lovis_Parked_Tank4_Gal",
+      "L:Lovis_Parked_Temperature_K", "L:Lovis_Parked_Humidity_Pct",
+      "L:Lovis_Parked_Selector1", "L:Lovis_Parked_Selector2",
+      "L:Lovis_Parked_Nacelle1_Gph", "L:Lovis_Parked_Nacelle2_Gph"
     ],
     "maintenanceSupplies": [
       { "name": "Tire_Left_Psi", "label": "LEFT MAIN TIRE", "unit": "PSI", "initial": 57.5, "max": 120, "low": 55, "high": 60 },

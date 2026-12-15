@@ -17,10 +17,13 @@ class LovisPersistence extends BaseInstrument {
         this.takeoffPowerSeconds = [0, 0];
         this.takeoffRecoverySeconds = [0, 0];
         this.propOverspeedSeconds = [0, 0];
+        this.lowOilPressureSeconds = [0, 0];
         this.eventLog = [];
         this.preflightSigned = false;
         this.extendedAirborne = false;
         this.previousFuelQuantities = null;
+        this.fireControlOwner = null;
+        this.lastExtinguisherPull = null;
         this.failureEffectsPhase = "initialize";
         this.failureEffectsPending = false;
         this.preheatInitialized = false;
@@ -43,6 +46,11 @@ class LovisPersistence extends BaseInstrument {
         this.gustLocksTimer = 0;
         this.gustLocksReceipt = 0;
         this.gustLocksEpoch = 0;
+        this.gustLocksTitle = null;
+        this.parking = null;
+        this.parkingPending = false;
+        this.parkingFailed = false;
+        this.parkingTimer = 0;
         this.coldWeather = null;
         this.brakeThermal = null;
         this.elecFire = null;
@@ -271,8 +279,7 @@ class LovisPersistence extends BaseInstrument {
         );
     }
 
-    // Gust locks, pitot covers and yoke bungee: installed when a visit loads parked with engines stopped,
-    // removed or reinstalled from the EFB, and cleared once airborne. Separate from the Duckworks chocks.
+    // Safety devices are independent of the Duckworks chocks and remain installed until removed on the ground.
     gustLockParked(requireStopped) {
         const bit = name => {
             const value = this.preheatRead(name, "bool");
@@ -294,51 +301,137 @@ class LovisPersistence extends BaseInstrument {
     }
 
     async runGustLocks() {
+        const plugs = ["Oil_Cooler_Plug_1", "Oil_Cooler_Plug_2"];
+        const devices = ["Gust_Locks", "Pitot_Covers", "Gear_Pins", "Yoke_Bungee", "Oil_Pans"].concat(plugs);
         try {
             const ground = this.preheatRead("SIM ON GROUND", "bool");
             if (ground !== 0 && ground !== 1) throw new Error("invalid_gust_lock_ground_state");
+            const accountingOwner = this._automaticOwner && (this._automaticOwner.owner || this._automaticOwner);
+            const variable = (device, field) => "L:Lovis_" + device + "_" + field;
             if (!this.gustLocks) {
                 const ready = this.preheatRead("L:Lovis_Persistence_Ready", "number");
                 if (ready !== 1 && ready !== 2) {
                     if (!this.gustLocksCleared) {
-                        await SimVar.SetSimVarValue("L:Lovis_Gust_Locks_Installed", "number", 0);
-                        await SimVar.SetSimVarValue("L:Lovis_Gust_Locks_Status", "number", 0);
+                        await SimVar.SetSimVarValue("L:Lovis_Chocks_Status", "number", 0);
+                        for (const device of devices) {
+                            await SimVar.SetSimVarValue(variable(device, "Installed"), "number", 0);
+                            await SimVar.SetSimVarValue(variable(device, "Status"), "number", 0);
+                        }
                         this.gustLocksCleared = true;
                     }
                     return;
                 }
-                this.gustLocks = { installed: this.gustLockParked(true) ? 1 : 0 };
-                await SimVar.SetSimVarValue("L:Lovis_Gust_Locks_Request", "number", 0);
-                await SimVar.SetSimVarValue("L:Lovis_Gust_Locks_Receipt", "number", 0);
-                await SimVar.SetSimVarValue("L:Lovis_Gust_Locks_Installed", "number", this.gustLocks.installed);
-                await SimVar.SetSimVarValue("L:Lovis_Gust_Locks_Status", "number", 1);
+            }
+            const title = SimVar.GetSimVarValue("TITLE", "string");
+            if (typeof title !== "string" || !title) throw new Error("invalid_safety_device_aircraft_title");
+            if (this.gustLocksTitle !== null && this.gustLocksTitle !== title)
+                throw new Error("safety_device_aircraft_changed");
+            const key = "LOVIS_SAFETY_DEVICES_V1_" + encodeURIComponent(title);
+            const save = states => {
+                if (SimVar.GetSimVarValue("TITLE", "string") !== title)
+                    throw new Error("safety_device_aircraft_changed");
+                const value = JSON.stringify({ version: 1, devices: states });
+                this.writeStore(key, value);
+                if (this.readStore(key) !== value) throw new Error("safety_device_save_not_confirmed");
+            };
+            const gearDown = () => {
+                for (const side of ["LEFT", "RIGHT"]) {
+                    const position = this.preheatRead("GEAR " + side + " POSITION", "percent");
+                    if (!Number.isFinite(position) || position < 0 || position > 100)
+                        throw new Error("invalid_gear_position:" + side);
+                    if (position < 99) return false;
+                }
+                return true;
+            };
+            if (!this.gustLocks) {
+                const parked = this.gustLockParked(true);
+                const saved = this.readStore(key);
+                let states;
+                if (saved === null || saved === undefined || saved === "") {
+                    states = {};
+                    for (const device of devices)
+                        states[device] = device !== "Oil_Pans" && !plugs.includes(device) &&
+                            parked && (device !== "Gear_Pins" || gearDown()) ? 1 : 0;
+                    save(states);
+                } else {
+                    const record = JSON.parse(saved);
+                    const legacy = record && record.devices &&
+                        plugs.every(device => !Object.prototype.hasOwnProperty.call(record.devices, device));
+                    if (!record || record.version !== 1 || !record.devices ||
+                        !devices.every(device => (legacy && plugs.includes(device)) ||
+                            record.devices[device] === 0 || record.devices[device] === 1))
+                        throw new Error("invalid_saved_safety_devices");
+                    states = Object.assign({}, record.devices);
+                    if (legacy) {
+                        for (const device of plugs) states[device] = 0;
+                        save(states);
+                    }
+                }
+                this.gustLocksTitle = title;
+                this.gustLocks = {};
+                await SimVar.SetSimVarValue("L:Lovis_Chocks_Request", "number", 0);
+                await SimVar.SetSimVarValue("L:Lovis_Chocks_Receipt", "number", 0);
+                await SimVar.SetSimVarValue("L:Lovis_Chocks_Status", "number", 1);
+                for (const device of devices) {
+                    const installed = states[device];
+                    this.gustLocks[device] = { installed, receipt: 0 };
+                    await SimVar.SetSimVarValue(variable(device, "Request"), "number", 0);
+                    await SimVar.SetSimVarValue(variable(device, "Receipt"), "number", 0);
+                    await SimVar.SetSimVarValue(variable(device, "Installed"), "number", installed);
+                    await SimVar.SetSimVarValue(variable(device, "Status"), "number", 1);
+                }
                 return;
             }
-            const request = this.preheatRead("L:Lovis_Gust_Locks_Request", "number");
-            if (!Number.isInteger(request) || request < 0 || request > 2) throw new Error("invalid_gust_lock_request");
-            let installed = this.gustLocks.installed, status = 1;
-            if (request) {
-                await SimVar.SetSimVarValue("L:Lovis_Gust_Locks_Request", "number", 0);
-                if (request === 1 ? this.gustLockParked(true) : this.gustLockParked(false)) installed = request === 1 ? 1 : 0;
-                else status = -1;
-            }
-            if (!ground) installed = 0;
-            if (installed !== this.gustLocks.installed || request) {
-                this.gustLocks.installed = installed;
-                await SimVar.SetSimVarValue("L:Lovis_Gust_Locks_Installed", "number", installed);
-                await SimVar.SetSimVarValue("L:Lovis_Gust_Locks_Status", "number", status);
-                if (request) {
-                    this.gustLocksReceipt++;
-                    await SimVar.SetSimVarValue("L:Lovis_Gust_Locks_Receipt", "number", this.gustLocksReceipt);
+            const chockRequest = this.preheatRead("L:Lovis_Chocks_Request", "number");
+            if (!Number.isInteger(chockRequest) || chockRequest < 0 || chockRequest > 2)
+                throw new Error("invalid_chock_request");
+            if (chockRequest) {
+                const allowed = this.gustLockParked(false);
+                if (allowed) {
+                    if (chockRequest === 1) await SimVar.SetSimVarValue("K:PARKING_BRAKE_SET", "number", 1);
+                    await SimVar.SetSimVarValue("L:SWITCH_security", "bool", chockRequest === 1 ? 1 : 0);
                 }
+                await SimVar.SetSimVarValue("L:Lovis_Chocks_Request", "number", 0);
+                await SimVar.SetSimVarValue("L:Lovis_Chocks_Status", "number", allowed ? 1 : -1);
+                this.gustLocksReceipt++;
+                await SimVar.SetSimVarValue("L:Lovis_Chocks_Receipt", "number", this.gustLocksReceipt);
+            }
+            for (const device of devices) {
+                const request = this.preheatRead(variable(device, "Request"), "number");
+                if (!Number.isInteger(request) || request < 0 || request > 2)
+                    throw new Error("invalid_safety_device_request:" + device);
+                if (!request) continue;
+                if (device === "Oil_Pans" && accountingOwner && accountingOwner.pending) continue;
+                let allowed = device === "Oil_Pans" || plugs.includes(device) ? this.gustLockParked(true) : request === 1
+                    ? this.gustLockParked(true) && (device !== "Gear_Pins" || gearDown())
+                    : this.gustLockParked(false);
+                if (allowed && device === "Oil_Pans" && accountingOwner && accountingOwner.parkedCheckpoint) {
+                    // Claim the checkpoint before a SimVar write can yield to another owner frame.
+                    await accountingOwner.parkedCheckpoint();
+                    allowed = this.gustLockParked(true);
+                }
+                if (allowed) {
+                    const states = {};
+                    for (const name of devices) states[name] = this.gustLocks[name].installed;
+                    states[device] = request === 1 ? 1 : 0;
+                    save(states);
+                    this.gustLocks[device].installed = states[device];
+                }
+                await SimVar.SetSimVarValue(variable(device, "Request"), "number", 0);
+                await SimVar.SetSimVarValue(variable(device, "Installed"), "number", this.gustLocks[device].installed);
+                await SimVar.SetSimVarValue(variable(device, "Status"), "number", allowed ? 1 : -1);
+                this.gustLocks[device].receipt++;
+                await SimVar.SetSimVarValue(variable(device, "Receipt"), "number", this.gustLocks[device].receipt);
             }
         } catch (error) {
             this.gustLocksFailed = true;
-            console.error("LoVis gust lock update failed", error);
+            console.error("LoVis safety device update failed", error);
             try {
-                await SimVar.SetSimVarValue("L:Lovis_Gust_Locks_Status", "number", 5);
+                await SimVar.SetSimVarValue("L:Lovis_Chocks_Status", "number", 5);
+                for (const device of devices)
+                    await SimVar.SetSimVarValue("L:Lovis_" + device + "_Status", "number", 5);
             } catch (writeError) {
-                console.error("LoVis gust lock status could not be written", writeError);
+                console.error("LoVis safety device status could not be written", writeError);
             }
         }
     }
@@ -353,6 +446,7 @@ class LovisPersistence extends BaseInstrument {
                 this.gustLocksFailed = false;
                 this.gustLocksTimer = 0;
                 this.gustLocksReceipt = 0;
+                this.gustLocksTitle = null;
             }
             this.gustLocksEpoch = epoch;
         }
@@ -369,6 +463,194 @@ class LovisPersistence extends BaseInstrument {
                 console.error("LoVis gust lock update failed", error);
             }
         );
+    }
+
+    parkingPoint() {
+        const point = {};
+        for (const [field, variable, unit] of [
+            ["latitude", "PLANE LATITUDE", "degrees"], ["longitude", "PLANE LONGITUDE", "degrees"],
+            ["altitude", "PLANE ALTITUDE", "feet"], ["pitch", "PLANE PITCH DEGREES", "degrees"],
+            ["bank", "PLANE BANK DEGREES", "degrees"], ["heading", "PLANE HEADING DEGREES TRUE", "degrees"]])
+            point[field] = this.preheatRead(variable, unit);
+        if (Math.abs(point.latitude) > 90 || Math.abs(point.longitude) > 180 ||
+            point.altitude < -1500 || point.altitude > 30000 ||
+            Math.abs(point.pitch) > 20 || Math.abs(point.bank) > 15 ||
+            point.heading < 0 || point.heading > 360) throw new Error("invalid_parking_position");
+        return point;
+    }
+
+    parkingDistance(a, b) {
+        const radians = Math.PI / 180;
+        const h = Math.sin((b.latitude - a.latitude) * radians / 2) ** 2 +
+            Math.cos(a.latitude * radians) * Math.cos(b.latitude * radians) *
+            Math.sin((b.longitude - a.longitude) * radians / 2) ** 2;
+        return 12742000 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, h))));
+    }
+
+    parkingSafe() {
+        return this.preheatSafe() && this.preheatRead("MOTION SIMULATION", "bool") === 1 &&
+            this.preheatRead("IS SLEW ACTIVE", "bool") === 0 &&
+            this.preheatRead("GEAR LEFT POSITION", "percent") === 100 &&
+            this.preheatRead("GEAR RIGHT POSITION", "percent") === 100;
+    }
+
+    async parkingPublish(status) {
+        const saved = this.parking.saved;
+        const stampHi = saved ? Math.floor(saved.savedAt / 1000000) : 0;
+        const stampLo = saved ? saved.savedAt % 1000000 : 0;
+        if (!Number.isSafeInteger(stampHi) || stampHi < 0 || stampHi > 16777216 ||
+            !Number.isSafeInteger(stampLo) || stampLo < 0 || stampLo >= 1000000)
+            throw new Error("invalid_parking_stamp");
+        await SimVar.SetSimVarValue("L:Lovis_Parking_StampHi", "number", 0);
+        for (const [field, value] of [["Latitude", saved ? saved.latitude : 0],
+            ["Longitude", saved ? saved.longitude : 0], ["Heading", saved ? saved.heading : 0],
+            ["HasSaved", saved ? 1 : 0], ["Receipt", this.parking.receipt],
+            ["Status", status]])
+            await SimVar.SetSimVarValue("L:Lovis_Parking_" + field, "number", value);
+        await SimVar.SetSimVarValue("L:Lovis_Parking_StampLo", "number", stampLo);
+        await SimVar.SetSimVarValue("L:Lovis_Parking_StampHi", "number", stampHi);
+    }
+
+    async runParking(dt) {
+        try {
+            const driver = this._automaticOwner, owner = driver && driver.owner;
+            if (!owner || owner.phase !== "ready" || this.failureEffectsPhase !== "ready") return;
+            const title = SimVar.GetSimVarValue("TITLE", "string");
+            if (typeof title !== "string" || !title) throw new Error("invalid_parking_aircraft_title");
+            if (this.parking && this.parking.title !== title) throw new Error("parking_aircraft_changed");
+            if (!this.parking) {
+                const key = "LOVIS_PARKING_V1_" + encodeURIComponent(title), raw = this.readStore(key);
+                const saved = raw === null ? null : JSON.parse(raw);
+                if (saved !== null && (!saved || saved.version !== 1 || saved.title !== title ||
+                    !Number.isSafeInteger(saved.savedAt) || saved.savedAt <= 0 || saved.savedAt > Date.now() + 60000 ||
+                    !["latitude", "longitude", "altitude", "pitch", "bank", "heading"].every(field => Number.isFinite(saved[field])) ||
+                    Math.abs(saved.latitude) > 90 || Math.abs(saved.longitude) > 180 ||
+                    saved.altitude < -1500 || saved.altitude > 30000 || Math.abs(saved.pitch) > 20 ||
+                    Math.abs(saved.bank) > 15 || saved.heading < 0 || saved.heading > 360))
+                    throw new Error("invalid_saved_parking_position");
+                this.parking = { title, key, saved, origin: this.parkingSafe() ? this.parkingPoint() : null, departed: false,
+                    stable: 0, last: null, returning: null, receipt: 0 };
+                await SimVar.SetSimVarValue("L:Lovis_Parking_Request", "number", 0);
+                await SimVar.SetSimVarValue("L:Lovis_Parking_RequestedStampHi", "number", 0);
+                await SimVar.SetSimVarValue("L:Lovis_Parking_RequestedStampLo", "number", 0);
+                await this.parkingPublish(1);
+            }
+            const state = this.parking, elapsed = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 1) : 0;
+            const request = this.preheatRead("L:Lovis_Parking_Request", "number");
+            if (request !== 0 && request !== 1) throw new Error("invalid_parking_request");
+            if (state.returning) {
+                if (Date.now() >= state.returning.expires) throw new Error("parking_placement_not_confirmed");
+                state.returning.elapsed += elapsed;
+                let placed = false;
+                if (this.parkingSafe()) {
+                    const point = this.parkingPoint(), target = state.returning.target;
+                    const heading = Math.abs((point.heading - target.heading + 540) % 360 - 180);
+                    placed = this.parkingDistance(point, target) <= 3 && heading <= 3 &&
+                        Math.abs(point.altitude - target.altitude) <= 10 &&
+                        Math.abs(this.preheatRead("PLANE ALT ABOVE GROUND MINUS CG", "meters")) <= 2;
+                }
+                state.returning.stable = placed && state.returning.elapsed >= 5
+                    ? state.returning.stable + elapsed : 0;
+                if (state.returning.stable >= 5) {
+                    state.returning = null;
+                    state.origin = this.parkingPoint();
+                    state.departed = false;
+                    state.stable = 0;
+                    state.receipt++;
+                    owner.pending = false;
+                    await this.parkingPublish(3);
+                }
+                return;
+            }
+            if (request) {
+                if (owner.pending) return;
+                // Claim synchronously: acknowledging an EFB request must not race a maintenance frame.
+                owner.pending = true;
+                try {
+                    await SimVar.SetSimVarValue("L:Lovis_Parking_Request", "number", 0);
+                    const requestedStampHi = this.preheatRead("L:Lovis_Parking_RequestedStampHi", "number");
+                    const requestedStampLo = this.preheatRead("L:Lovis_Parking_RequestedStampLo", "number");
+                    if (!state.saved || !this.parkingSafe() ||
+                        requestedStampHi !== Math.floor(state.saved.savedAt / 1000000) ||
+                        requestedStampLo !== state.saved.savedAt % 1000000) {
+                        state.receipt++;
+                        await this.parkingPublish(-1);
+                        return;
+                    }
+                    if (SimVar.GetSimVarValue("TITLE", "string") !== title ||
+                        this.readStore(state.key) !== JSON.stringify(state.saved))
+                        throw new Error("parking_destination_changed");
+                    state.returning = { target: state.saved, expires: Date.now() + 120000, elapsed: 0, stable: 0 };
+                    await this.parkingPublish(2);
+                    if (!this.parkingSafe() || SimVar.GetSimVarValue("TITLE", "string") !== title)
+                        throw new Error("parking_conditions_changed");
+                    const position = {};
+                    for (const field of ["latitude", "longitude", "altitude", "pitch", "bank", "heading"])
+                        position[field] = state.saved[field];
+                    await driver.rpc("parking_return", { confirm: true, position });
+                } finally {
+                    if (!state.returning) owner.pending = false;
+                }
+                return;
+            }
+            const ground = this.preheatRead("SIM ON GROUND", "bool");
+            if (ground !== 0 && ground !== 1) throw new Error("invalid_parking_ground_state");
+            if (ground === 0) state.departed = true;
+            else if (this.preheatRead("GROUND VELOCITY", "knots") >= 5) {
+                const point = this.parkingPoint();
+                if (!state.origin) state.origin = point;
+                if (this.parkingDistance(state.origin, point) >= 50) state.departed = true;
+            }
+            if (!this.parkingSafe() || this.preheatRead("ON ANY RUNWAY", "bool") !== 0) {
+                state.stable = 0;
+                state.last = null;
+                return;
+            }
+            const point = this.parkingPoint();
+            state.stable = state.last && this.parkingDistance(state.last, point) <= 1
+                ? state.stable + elapsed : elapsed;
+            state.last = point;
+            if (state.stable < 5 || (state.saved && !state.departed)) return;
+            const saved = Object.assign({ version: 1, title }, point,
+                { savedAt: Math.max(Date.now(), state.saved ? state.saved.savedAt + 1 : 1) });
+            const raw = JSON.stringify(saved);
+            if (SimVar.GetSimVarValue("TITLE", "string") !== title) throw new Error("parking_aircraft_changed");
+            this.writeStore(state.key, raw);
+            if (this.readStore(state.key) !== raw) throw new Error("parking_save_not_confirmed");
+            state.saved = saved;
+            state.origin = point;
+            state.departed = false;
+            state.stable = 0;
+            await this.parkingPublish(1);
+        } catch (error) {
+            if (this.parking && this.parking.returning) {
+                this.parking.returning = null;
+                if (this._automaticOwner && this._automaticOwner.owner)
+                    this._automaticOwner.owner.pending = false;
+            }
+            this.parkingFailed = true;
+            console.error("LoVis parking return failed; no automatic retry", error);
+            try {
+                await SimVar.SetSimVarValue("L:Lovis_Parking_Request", "number", 0);
+                await SimVar.SetSimVarValue("L:Lovis_Parking_Status", "number", 5);
+            } catch (writeError) {
+                console.error("LoVis parking status could not be written", writeError);
+            }
+        }
+    }
+
+    updateParking(dt) {
+        if (this.parkingPending || this.parkingFailed || this.preheatDisconnected) return;
+        this.parkingTimer += Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.5) : 0;
+        if (this.parkingTimer < 1) return;
+        const elapsed = this.parkingTimer;
+        this.parkingTimer = 0;
+        this.parkingPending = true;
+        this.runParking(elapsed).then(() => { this.parkingPending = false; }, error => {
+            this.parkingPending = false;
+            this.parkingFailed = true;
+            console.error("LoVis parking update failed", error);
+        });
     }
 
     async preheatStop(status) {
@@ -914,6 +1196,38 @@ class LovisPersistence extends BaseInstrument {
         this._automaticOwner.set("L:Lovis_Eng" + engine + "_HighCht_Seconds", "number", this.highChtSeconds[index]);
     }
 
+    updateLowOilPressureWear(engine, running, rpm, oilPressure, dt) {
+        if (![1, 2].includes(engine) || !Number.isFinite(dt) || dt < 0 ||
+            (running && (!Number.isFinite(rpm) || !Number.isFinite(oilPressure))))
+            throw new Error("invalid_low_oil_pressure_wear_input:" + engine);
+        const index = engine - 1;
+        const previous = this.lowOilPressureSeconds[index];
+        const seconds = running && rpm > 1200 && oilPressure < 20 ? previous + dt : 0;
+        this.lowOilPressureSeconds[index] = seconds;
+        const excess = Math.max(0, seconds - 30) - Math.max(0, previous - 30);
+        if (excess > 0) {
+            this.clampVar("L:Lovis_Wear_Eng" + engine + "_Health", -0.05 * excess, 10, 100);
+            this.addFaultBit("L:Lovis_Fault_Eng" + engine, 2);
+            if (previous <= 30) this.logEvent(4, oilPressure, "ENG" + engine + "_LOW_OIL_PRESSURE");
+        }
+    }
+
+    updateHydraulicWear(running, dt) {
+        if (!Number.isFinite(dt) || dt < 0) throw new Error("invalid_hydraulic_wear_delta");
+        if (!running || !dt) return;
+        const owner = this._automaticOwner;
+        const health = this.clampVar("L:Lovis_Wear_Hyd_Health", -0.02 * dt / 3600, 10, 100);
+        if (health < 50) {
+            const flags = owner.get("L:Lovis_Fault_Sys", "number");
+            if (!Number.isInteger(flags) || flags < 0) throw new Error("invalid_hydraulic_fault_mask");
+            const severity = Math.min(1, (50 - health) / 40);
+            this.clampVar("L:Lovis_Hyd_Fluid_Pct", -0.5 * severity * dt / 3600, 10, 100);
+            this.addFaultBit("L:Lovis_Fault_Sys", 4);
+            if ((flags & 4) === 0)
+                this.recordLog("HYDRAULIC WEAR: MAINTENANCE RESERVE LOSS; CONDITION " + health.toFixed(1) + "%");
+        }
+    }
+
     updateTakeoffPowerWear(engine, running, highBlower, manifoldPressure, dt) {
         const index = engine - 1;
         if (running && !Number.isFinite(manifoldPressure))
@@ -950,6 +1264,26 @@ class LovisPersistence extends BaseInstrument {
             this.clampVar("L:Lovis_Wear_Prop" + engine + "_Health", -0.08 * excess, 10, 100);
             this.addFaultBit("L:Lovis_Fault_Eng" + engine, 1);
             if (previous <= 30) this.logEvent(3, rpm, "PROP" + engine + "_RPM");
+        }
+    }
+
+    updateEngineWearFailure(engine, running, manifoldPressure, dt) {
+        if (!Number.isFinite(dt) || dt < 0) throw new Error("invalid_engine_wear_failure_delta");
+        if (!running || dt <= 0 ||
+            this.readFailureEffectsBit("FailureEffects_Disabled") ||
+            !this.readFailureEffectsBit("FaultEffects_Engines_Enabled") ||
+            this.readFailureEffectsBit("FailureEffects_Freeze") ||
+            this._automaticOwner.get("MOTION SIMULATION", "bool") !== 1) return;
+        const owner = this._automaticOwner;
+        const health = owner.get("L:Lovis_Wear_Eng" + engine + "_Health", "number");
+        const failed = owner.get("L:Lovis_Fail_Eng" + engine, "bool");
+        if (!Number.isFinite(health) || health < 0 || health > 100 ||
+            !Number.isFinite(manifoldPressure) || ![0, 1].includes(failed))
+            throw new Error("invalid_engine_wear_failure_input:" + engine);
+        if (!failed && health <= 10) {
+            owner.set("L:Lovis_Fail_Eng" + engine, "bool", 1);
+            this.addFaultBit("L:Lovis_Fault_Eng" + engine, 2);
+            this.recordLog("ENG" + engine + " WEAR FAILURE; CONDITION " + health.toFixed(1) + "%");
         }
     }
 
@@ -1063,6 +1397,10 @@ class LovisPersistence extends BaseInstrument {
         this.updateEngineTemperatureWear(2, comb2, oilT2, carbT2, mp2, dt);
         this.updateTakeoffPowerWear(1, comb1, sc1, mp1, dt);
         this.updateTakeoffPowerWear(2, comb2, sc2, mp2, dt);
+        this.updateLowOilPressureWear(1, comb1, rpm1, oilP1, dt);
+        this.updateLowOilPressureWear(2, comb2, rpm2, oilP2, dt);
+        this.updateEngineWearFailure(1, comb1, mp1, dt);
+        this.updateEngineWearFailure(2, comb2, mp2, dt);
         if (comb1) {
             this.clampVar("L:Lovis_Wear_Eng1_Health", -0.08 * dtHrs, 10, 100);
             this.clampVar("L:Lovis_Wear_Gen1_Health", -0.10 * dtHrs, 10, 100);
@@ -1118,36 +1456,12 @@ class LovisPersistence extends BaseInstrument {
         if (comb1 || comb2) {
             for (const name of ["Hours_Since_Insp", "Hours_Since_50Hr_Insp", "Hours_Since_100Hr_Insp"])
                 this.clampVar("L:Lovis_" + name, dtHrs, 0, 999999);
-            // Inspection sign-offs do not repair components or change their failure probability.
-            let hourlyProb = 0.015;
-            let tickProb = 1.0 - Math.pow(1.0 - Math.min(0.85, hourlyProb), dtHrs);
-            if (Math.random() < tickProb) {
-                let roll = Math.random() * 100;
-                if (roll < 30) {
-                    this.clampVar("L:Lovis_Hyd_Fluid_Pct", -25.0, 20, 100);
-                    this.clampVar("L:Lovis_Wear_Hyd_Health", -10.0, 10, 100);
-                    this.addFaultBit("L:Lovis_Fault_Sys", 4);
-                } else if (roll < 40) {
-                    this.triggerExtendedFault(Math.floor(Math.random() * 5), Math.random() < 0.5 ? 1 : 2,
-                        Math.random() < 0.5 ? 256 : 512);
-                } else if (roll < 50) {
-                    // Generator faults are suspended until native power can be reconciled safely.
-                } else if (roll < 65) {
-                    let p = Math.random() < 0.5 ? 1 : 2;
-                    this._automaticOwner.set("L:Lovis_Fail_EngFPump" + p, "bool", 1);
-                    this.addFaultBit("L:Lovis_Fault_Eng" + p, 32);
-                } else if (roll < 80) {
-                    this._automaticOwner.set("L:Lovis_Fail_Vac", "bool", 1);
-                    this.addFaultBit("L:Lovis_Fault_Sys", 8);
-                } else if (onGround) {
-                    let side = Math.random() < 0.5 ? "L" : "R";
-                    this._automaticOwner.set("L:Lovis_Fail_Brake" + side, "bool", 1);
-                    this.addFaultBit("L:Lovis_Fault_Sys", 16);
-                } else {
-                    let e = Math.random() < 0.5 ? 1 : 2;
-                    this._automaticOwner.set("L:Lovis_Fail_Eng" + e, "bool", 1);
-                    this.addFaultBit("L:Lovis_Fault_Eng" + e, 2);
-                }
+            this.updateHydraulicWear(true, dt);
+            if (comb1 && readHealth("L:Lovis_Wear_Vac_Health") <= 10 &&
+                !this._automaticOwner.get("L:Lovis_Fail_Vac", "bool")) {
+                this._automaticOwner.set("L:Lovis_Fail_Vac", "bool", 1);
+                this.addFaultBit("L:Lovis_Fault_Sys", 8);
+                this.recordLog("VACUUM PUMP WEAR FAILURE; CONDITION 10%");
             }
         }
         this.updateColdWeather(dt, {
@@ -1523,7 +1837,9 @@ class LovisPersistence extends BaseInstrument {
             const capacity = read("FUEL TANK " + name + " CAPACITY", "gallons");
             const added = this.previousFuelQuantities ? Math.max(0, quantities[index] - this.previousFuelQuantities[index]) : 0;
             const headspace = capacity > 0 ? Math.max(0, 1 - quantities[index] / capacity) : 0;
-            add("Fuel_" + key + "_Water_Ml", 0.5 * hours * humidity * headspace + added * 0.1);
+            const parkedAccounting = owner.meta.parkedLeakEnabled &&
+                owner.get("L:Lovis_Parked_Initialized", "number") === 1;
+            add("Fuel_" + key + "_Water_Ml", (parkedAccounting ? 0 : 0.5 * hours * humidity * headspace) + added * 0.1);
             add("Fuel_" + key + "_Sediment_Ml", added * 0.02);
         });
         this.previousFuelQuantities = quantities;
@@ -1725,6 +2041,40 @@ class LovisPersistence extends BaseInstrument {
 
  checkCockpitActions(dt) {
      this.checkInspectionActions();
+     const owner = this._automaticOwner;
+     const groundSpeed = owner.get("GROUND VELOCITY", "knots");
+     if (!Number.isFinite(groundSpeed) || groundSpeed < 0) throw new Error("invalid_fuel_puddle_ground_speed");
+     if (owner.meta.parkedLeakEnabled) for (const id of [1, 2]) {
+         const stored = suffix => owner.get("L:Lovis_Parked_Ground" + id + suffix, "number");
+         if (groundSpeed > 0.1) for (const suffix of ["_Oil_Gal", "_Nacelle_Fuel_Gal", "_Selector_Fuel_Gal"])
+             owner.set("L:Lovis_Parked_Ground" + id + suffix, "number", 0);
+         owner.set("L:Lovis_Fuel_Puddle_" + id, "number", Math.min(100, stored("_Selector_Fuel_Gal") / 2));
+         owner.set("L:Lovis_Oil_Puddle_" + id, "number", stored("_Oil_Gal") + stored("_Nacelle_Fuel_Gal"));
+         owner.set("L:Lovis_Oil_Pan_Content_" + id, "number",
+             owner.get("L:Lovis_Parked_Pan" + id + "_Oil_Gal", "number") +
+             owner.get("L:Lovis_Parked_Pan" + id + "_Fuel_Gal", "number"));
+     }
+     for (const id of [1, 2]) {
+         const puddle = "L:Lovis_Fuel_Puddle_" + id;
+         const request = puddle + "_Clean_Request";
+         const value = owner.get(puddle, "number");
+         const action = owner.get(request, "number");
+         if (!Number.isFinite(value) || value < 0 || value > 100 || (action !== 0 && action !== 1))
+             throw new Error("invalid_fuel_puddle_state:" + id);
+         if (groundSpeed > 0.1 && value !== 0) owner.set(puddle, "number", 0);
+         if (action === 1) {
+             owner.set(request, "number", 0);
+             const allowed = groundSpeed <= 0.1 && this.parkedServiceReady();
+             if (allowed && value !== 0) owner.set(puddle, "number", 0);
+             if (allowed && owner.meta.parkedLeakEnabled) {
+                 for (const suffix of ["_Oil_Gal", "_Nacelle_Fuel_Gal", "_Selector_Fuel_Gal"])
+                     owner.set("L:Lovis_Parked_Ground" + id + suffix, "number", 0);
+                 owner.set("L:Lovis_Oil_Puddle_" + id, "number", 0);
+                 this.recordLog("GROUND SPILL CLEANED ENGINE " + id);
+             }
+             owner.set(puddle + "_Clean_Status", "number", allowed ? 1 : -1);
+         }
+     }
      if (this._automaticOwner.get("L:Lovis_Cmd_Refill_Oxygen", "bool")) {
          this._automaticOwner.set("L:Lovis_Cmd_Refill_Oxygen", "bool", 0);
          const receipt = this._automaticOwner.get("L:Lovis_Oxygen_Service_Receipt", "number");
@@ -1743,7 +2093,12 @@ class LovisPersistence extends BaseInstrument {
      let fireDoor = this._automaticOwner.get("L:Fire_door", "bool");
      let extPull = this._automaticOwner.get("L:ExtinguisherPULL", "bool");
      let co2Used = this._automaticOwner.get("L:Lovis_CO2_Bottle_Used", "bool");
-     if (fireDoor && extPull && !co2Used) {
+     const freshPull = this.fireControlOwner === this._automaticOwner && this.lastExtinguisherPull === 0 && extPull === 1;
+     if (this.fireControlOwner !== this._automaticOwner && extPull && !co2Used)
+         console.warn("LoVis ignored an extinguisher handle already pulled at owner activation");
+     this.fireControlOwner = this._automaticOwner;
+     this.lastExtinguisherPull = extPull;
+     if (fireDoor && freshPull && !co2Used) {
          let sel = Math.round(this._automaticOwner.get("L:ExtinguisherSelector", "number"));
          if (sel === 0) this._automaticOwner.set("L:Lovis_Fire_Eng1", "bool", 0);
          else this._automaticOwner.set("L:Lovis_Fire_Eng2", "bool", 0);
@@ -1812,6 +2167,7 @@ class LovisPersistence extends BaseInstrument {
         this.updateCartAvailability(preheatDt);
         this.updateGustLocks(preheatDt);
         this.updatePreheat(preheatDt);
+        this.updateParking(preheatDt);
         if (this.failureEffectsPhase !== "ready") return;
         var dt = (this.deltaTime && !isNaN(this.deltaTime)) ? this.deltaTime / 1000 : 0.05;
         this._automaticOwner.pump(dt);

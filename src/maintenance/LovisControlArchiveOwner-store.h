@@ -6,7 +6,7 @@
 #include <vector>
 
 namespace lovis {
-constexpr size_t StateFieldCount = 114;
+constexpr size_t StateFieldCount = 139;
 extern const char* const StateFieldNames[StateFieldCount];
 
 constexpr size_t ControlFieldCount = 11;
@@ -43,10 +43,17 @@ enum class StoreResult {
 };
 using CurrentCheck = bool (*)(void*);
 
+struct StoreReadDiagnostic {
+    const char* file = "";
+    const char* operation = "";
+    int error = 0;
+};
+
 class StateStore {
 public:
-    explicit StateStore(std::string root);
-    StoreResult load(const std::string& title, StoredState& state) const;
+    explicit StateStore(std::string root, std::string absenceProofRoot = "");
+    StoreResult load(const std::string& title, StoredState& state,
+                     StoreReadDiagnostic* diagnostic = nullptr) const;
     StoreResult save(const std::string& title, const AircraftState& state,
                      bool confirmNew, StoredState& saved) const;
     StoreResult create(const std::string& title, const AircraftState& state, bool confirmed,
@@ -54,5 +61,6 @@ public:
 
 private:
     std::string root_;
+    std::string absenceProofRoot_;
 };
 }

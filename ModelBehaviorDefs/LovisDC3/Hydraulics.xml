@@ -266,7 +266,9 @@
                             }
                         }
                     }
-                    (L:Lovis_GearSelector, number) 1 == if{
+                    (L:Lovis_GearSelector, number) 1 ==
+                    (L:Lovis_Gear_Pins_Installed, number) 1 ==
+                    (A:GEAR HANDLE POSITION, bool) 0 == (L:Lovis_GearSelector, number) 0 == or and or if{
                         (A:HYDRAULIC VALVE TARGET POS:'GearSelectorValve'_n, percent over 100) 0 &gt; if{
                             'GearSelectorValve'_n (&gt;K:HYDRAULIC_VALVE_CLOSE)
                         }
@@ -393,7 +395,7 @@
                     } els{ 0 } sp3
                     (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Hyd_CowlClock, seconds)
                     1 (&gt;L:Lovis_Hyd_CowlClock_Initialized, bool)
-                    (L:Lovis_Persistence_Ready, number) 2 == l3 0 &gt; and if{
+                    (L:Lovis_Persistence_Ready, number) 2 == (L:Lovis_Cockpit_Restore_Complete, bool) and l3 0 &gt; and if{
                         (L:DC3_lever_cowl_flaps0, number) 0 ==
                         (L:DC3_lever_cowl_flaps0, number) 3 == or
                         (L:Lovis_Hyd_Cowl1Available, bool) and if{

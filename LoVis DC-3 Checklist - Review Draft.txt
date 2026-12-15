@@ -90,9 +90,12 @@ BATTERY AND SOURCE VOLTAGE CHECKS - BEFORE START
 
 HAND-PUMP AND START SETUP
 [RETAINED] Chocks, doors, propeller area ........................ CHECK
-[CURRENT] Gust locks (5), pitot covers, yoke bungee ........... REMOVED
+[CURRENT] Gust locks (5), pitot covers, gear pins, yoke bungee  REMOVED
           EFB Pre-Flight > Line Servicing: REMOVE GUST LOCKS, PITOT COVERS & BUNGEE.
           Controls free and correct. Chocks stay in for start.
+[CANDIDATE] Left and right oil cooler inlet plugs .............. REMOVED
+          Use EFB Line Servicing. Stop both engines/starters and set brake.
+          Plug placement and operational behavior await simulator validation.
 [CURRENT] Star hydraulic shutoff valve ........................ OPEN TO PUMP
 [CURRENT] Hand pump ........................................... BUILD PRESSURE
           Original 500+ PSI is retained as the practical preparation target.
@@ -397,6 +400,10 @@ PARKING / SHUTDOWN
           No automatic REPLENISH, SHOP OVERHAUL or inspection SIGN OFF.
           Maintenance actions require the pilot's separate approval.
 [RETAINED] SHIP / CART ......................................... OFF / STOWED
+[CURRENT] Chocks, gust locks, pitot covers, gear pins,
+          yoke bungee and oil drip pans ......................... INSTALL / CHECK
+[CANDIDATE] Oil cooler inlet plugs ............................ AS REQUIRED
+          EFB only; recorded independently per side. Remove before next start.
 
 === PAGE BREAK ===
 PERFORMANCE AND EMERGENCY ITEMS - NOT CERTIFIED BY THIS REVIEW
@@ -499,9 +506,9 @@ REVIEW EVIDENCE
 Original:
   DC-3 Checklist - Duckworks Mod - Lovis Simulation.pdf, pages 1-6.
 Repository:
-  readme.txt:53-63 radio-altimeter fix; :667-680 electrical settings.
-  readme.txt:1788-1813 Sperry ground observations.
-  readme.txt:2451-2501 hydraulic baseline and hand-pump approximations.
+  LoVis DC-3 - Internal Testing and Verification.txt:53-63 radio-altimeter fix; :667-680 electrical settings.
+  LoVis DC-3 - Internal Testing and Verification.txt:1788-1813 Sperry ground observations.
+  LoVis DC-3 - Internal Testing and Verification.txt:2451-2501 hydraulic baseline and hand-pump approximations.
   ModelBehaviorDefs\LovisDC3\Engines.xml:323-324 generator thresholds.
   ModelBehaviorDefs\LovisDC3\Hydraulics.xml:19-21,73-86 flap extension gate.
   SimObjects\Airplanes\douglas-dc3\model.common\dc3_interior.xml:

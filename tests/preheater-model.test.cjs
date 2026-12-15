@@ -1,12 +1,85 @@
 "use strict";
 const test=require("node:test"), assert=require("node:assert/strict"), fs=require("node:fs"), path=require("node:path");
-const {build,attach,detach,integrate,integrateBehaviors,visibility,exhaustCode,
+const {build,attach,detach,integrate,integrateBehaviors,registerGraph,visibility,exhaustCode,
     restraintVisibility,controlLockCode}=require("../tools/Build-PreheaterModel.cjs");
 const {buildWave,buildCockpitWave,integrateSound}=require("../tools/Build-PreheaterSound.cjs");
 const aircraft=path.join(__dirname,"..","SimObjects","Airplanes","lovis-dc3");
 function fixture() {
     return build(fs.readFileSync(path.join(aircraft,"engines.cfg"),"utf8"),fs.readFileSync(path.join(aircraft,"flight_model.cfg"),"utf8"));
 }
+test("security and cart equipment use aircraft velocity rather than avatar GPS speed without changing other exterior rules",()=>{
+    const {patchGroundEquipmentVisibility}=require("../tools/Build-GroundEquipmentVisibility.cjs");
+    const {parse,Machine}=require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
+    const unrelated='<UseTemplate Name="Duckworks_Visibility_Code_Template"><NODE_ID>unrelated</NODE_ID>'+
+        '<VISIBILITY_CODE>(A:GPS GROUND SPEED,knots) 0.1 &lt;</VISIBILITY_CODE></UseTemplate>\n';
+    const controlled=["security","powercord","batterydoorOPEN","batterydoorCLOSED"].map(name=>
+        '<UseTemplate Name="Duckworks_'+(name==="batterydoorCLOSED"?"EXTERNAL_BATCART":"Visibility_Code")+
+        '_Template"><NODE_ID>'+name+'</NODE_ID><VISIBILITY_CODE>(A:GPS GROUND SPEED,knots) 0.1 &lt;</VISIBILITY_CODE></UseTemplate>').join("\n");
+    const source=unrelated+controlled,result=patchGroundEquipmentVisibility(source);
+    assert.equal(result,unrelated+controlled.replaceAll("A:GPS GROUND SPEED","A:GROUND VELOCITY"));
+    assert.equal(patchGroundEquipmentVisibility(result),result);
+    assert.throws(()=>patchGroundEquipmentVisibility(source+controlled),/exactly one/);
+    assert.throws(()=>patchGroundEquipmentVisibility(source.replace("security","unrelated")),/exactly one/);
+    assert.throws(()=>patchGroundEquipmentVisibility(source.replace("security</NODE_ID><VISIBILITY_CODE>(A:GPS GROUND SPEED,knots) 0.1",
+        "security</NODE_ID><VISIBILITY_CODE>(A:GPS GROUND SPEED,knots) 9")),/Unexpected ground-equipment/);
+    const override=fs.readFileSync(path.join(__dirname,"..","SimObjects","Airplanes","douglas-dc3",
+        "model.PaxCargo","dc3_PaxCargo.xml"),"utf8");
+    assert.equal(patchGroundEquipmentVisibility(override),override,"Committed exterior override must contain the fix");
+    const block=override.match(/<NODE_ID>security<\/NODE_ID>\s*<VISIBILITY_CODE>([\s\S]*?)<\/VISIBILITY_CODE>/)[1];
+    const code=parse(block.replace(/&lt;/g,"<"));
+    for(const [restraints,aircraftSpeed,avatarSpeed,visible] of [
+        [1,0,0,1],[1,0,4.77,1],[1,0,9,1],[1,0.099,0,1],[1,0.1,0,0],[1,5,0,0],[0,0,4.77,0]
+    ]) {
+        const machine=new Machine({"L:SWITCH_security":restraints,"A:GROUND VELOCITY":aircraftSpeed,
+            "A:GPS GROUND SPEED":avatarSpeed});
+        assert.deepEqual(machine.execute(code).stack,[visible]);
+        assert.equal(machine.writes.length,0);
+    }
+    for(const name of ["powercord","batterydoorOPEN","batterydoorCLOSED"]) {
+        const expression=override.match(new RegExp("<NODE_ID>"+name+"</NODE_ID>\\s*<VISIBILITY_CODE>([\\s\\S]*?)</VISIBILITY_CODE>"))[1];
+        for(const [position,speed,gps,shown] of [[0,0,0,1],[0,0,4.77,1],[0,0,9,1],[0,0.1,0,0],[0,5,0,0],[1,0,0,0]]) {
+            const machine=new Machine({"L:DUCKWORKS_SWITCH_BATCART_Position":position,
+                "A:GROUND VELOCITY":speed,"A:GPS GROUND SPEED":gps});
+            assert.deepEqual(machine.execute(parse(expression)).stack,[name==="batterydoorCLOSED"?1-shown:shown]);
+            assert.equal(machine.writes.length,0);
+        }
+    }
+});
+test("engine starts retain chocks and the brake interlock while manual removal and brake control remain independent",()=>{
+    const {parse,Machine}=require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
+    const xml=fs.readFileSync(path.join(__dirname,"..","ModelBehaviorDefs","LovisDC3","GroundEquipment.xml"),"utf8");
+    const code=parse(/<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/.exec(xml)[1]);
+    const baseline={"L:SWITCH_security":1,"L:DUCKWORKS_PARKING_BRAKE_SET":1,
+        "A:BRAKE PARKING POSITION":1,"A:GROUND VELOCITY":0,"A:GPS GROUND SPEED":9,
+        "A:MASTER IGNITION SWITCH":1,"A:ENG CYLINDER HEAD TEMPERATURE:1":180,
+        "L:DUCKWORKS_INIT_CHECK_SAFTEY":0};
+    for(const [left,right] of [[0,0],[1,0],[0,1],[1,1]]) {
+        const machine=new Machine({...baseline,"A:GENERAL ENG COMBUSTION:1":left,"A:GENERAL ENG COMBUSTION:2":right});
+        machine.execute(code);
+        assert.equal(machine.get("L:SWITCH_security"),1,"Starting either/both engines must not stow restraints");
+        assert.deepEqual(machine.writes,[]);
+    }
+    const run=changes=>new Machine({...baseline,...changes}).execute(code);
+    assert.deepEqual(run({"A:BRAKE PARKING POSITION":0,"L:DUCKWORKS_PARKING_BRAKE_SET":0}).events,
+        [["K:PARKING_BRAKE_SET",1]],"Chocks hold the brake even while the avatar moves");
+    assert.deepEqual(run({"L:SWITCH_security":0}).writes,[],"Removing chocks must not release a set parking-brake handle");
+    assert.deepEqual(run({"L:SWITCH_security":0,"L:DUCKWORKS_PARKING_BRAKE_SET":0}).events,
+        [["K:PARKING_BRAKE_SET",0]],"With chocks out, the pilot can release the brake");
+    assert.deepEqual(run({"L:SWITCH_security":0,"A:BRAKE PARKING POSITION":0}).events,
+        [["K:PARKING_BRAKE_SET",1]],"Normal parking-brake application is retained");
+    for (const temperature of [20, 140, 180]) {
+        const shutdown=run({"L:SWITCH_security":0,"A:MASTER IGNITION SWITCH":0,
+            "A:ENG CYLINDER HEAD TEMPERATURE:1":temperature});
+        assert.equal(shutdown.get("L:SWITCH_security"),0,"Shutdown must not deploy restraints");
+        assert.deepEqual(shutdown.writes,[]);
+    }
+    for(const name of ["dc3_interior.xml","dc3_interior_retrofit.xml"]) {
+        const cockpit=fs.readFileSync(path.join(aircraft,"model.common",name),"utf8");
+        assert.ok(cockpit.includes('ModelBehaviorFile="LovisDC3\\GroundEquipment.xml"'));
+        assert.equal((cockpit.match(/UseTemplate Name="Lovis_Parking_Brake_Template"/g)||[]).length,1);
+        assert.ok(!cockpit.includes('UseTemplate Name="Duckworks_PARKING_BRAKE_Template"'));
+    }
+});
 test("oxygen and boot valve control animation builder is bounded, targets only listed controls and is idempotent",()=>{
     const oxygen=require("../tools/Build-OxygenAnimations.cjs");
     const model=JSON.parse(fs.readFileSync(path.join(aircraft,"model.PaxLeftDoor","dc3PAXL_interior_LOD00.gltf"),"utf8"));
@@ -138,6 +211,227 @@ test("exterior attachment preserves existing model references and is idempotent"
     assert.doesNotMatch(attached,/LovisPreheater\.xml/);
     assert.equal(attach(attached),attached);
 });
+test("paired drip pans follow wheel compression and use the airframe finish",()=>{
+    const {model,binary,components,engines,metadata}=fixture();
+    const {parse,Machine}=require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
+    for(let i=1;i<=2;i++) {
+        const node=model.nodes.find(item=>item.name==="Lovis_Oil_Pan_"+i);
+        assert.equal(node.translation[0],engines[2-i][0]);
+        const floor=metadata.find(item=>item.name==="Oil_Pan_Inside_"+i);
+        assert.ok(Math.abs(floor.max[0]-floor.min[0]-42*0.0254)<1e-10);
+        assert.ok(Math.abs(floor.max[2]-floor.min[2]-54*0.0254)<1e-10);
+        const animation=model.animations.find(item=>item.name==="Lovis_Oil_Pan_"+i+"_Height");
+        assert.equal(model.nodes[animation.channels[0].target.node],node);
+        const output=model.accessors[animation.samplers[0].output], view=model.bufferViews[output.bufferView];
+        const lift=binary.readFloatLE(view.byteOffset+16)-binary.readFloatLE(view.byteOffset+4);
+        assert.ok(Math.abs(lift-0.704*2.5*0.3048)<1e-6);
+        const xml=components.find(item=>item.includes('ID="Lovis_Oil_Pan_'+i+'"'));
+        const expression=tag=>new RegExp("<"+tag+">(.*?)</"+tag+">").exec(xml)[1]
+            .replace(/&gt;/g,">").replace(/&lt;/g,"<");
+        const state={"L:Lovis_Oil_Pans_Installed":1,"A:SIM ON GROUND":1,
+            ["A:CONTACT POINT COMPRESSION:"+i]:0.3355,"A:PLANE PITCH DEGREES":-11.8765};
+        assert.equal(new Machine({...state}).execute(parse(expression("VISIBILITY_CODE"))).stack[0],1);
+        const height=new Machine({...state}).execute(parse(expression("ANIM_CODE"))).stack[0];
+        assert.ok(height>30 && height<34);
+        state["L:Lovis_Oil_Pans_Installed"]=0;
+        assert.equal(new Machine({...state}).execute(parse(expression("VISIBILITY_CODE"))).stack[0],0);
+        for(const [style,civil] of [["Military",0],["Civil",1]]) {
+            const component=components.find(item=>item.includes('ID="Lovis_Oil_Pan_'+style+'_'+i+'"'));
+            const code=/<VISIBILITY_CODE>(.*?)<\/VISIBILITY_CODE>/.exec(component)[1];
+            const visible={"L:Lovis_Oil_Pans_Installed":1,"A:SIM ON GROUND":1,"L:Lovis_Airframe_Civil":civil};
+            assert.equal(new Machine({...visible}).execute(parse(code)).stack[0],1);
+            assert.equal(new Machine({...visible,"L:Lovis_Airframe_Civil":1-civil}).execute(parse(code)).stack[0],0);
+            assert.equal(new Machine({...visible,"L:Lovis_Oil_Pans_Installed":0}).execute(parse(code)).stack[0],0);
+            assert.equal(new Machine({...visible,"A:SIM ON GROUND":0}).execute(parse(code)).stack[0],0);
+        }
+        const fluid=model.nodes.find(item=>item.name==="Oil_Pan_Fluid_"+i);
+        const fluidAnimation=model.animations.find(item=>item.name==="Lovis_Oil_Pan_Fluid_"+i+"_Anim");
+        assert.ok(fluidAnimation.channels.every(channel=>model.nodes[channel.target.node]===fluid));
+        const size=model.accessors[fluidAnimation.samplers[0].output],sizeView=model.bufferViews[size.bufferView];
+        assert.ok(Math.abs(binary.readFloatLE(sizeView.byteOffset+4*12)-0.5)<1e-6);
+        const heights=model.accessors[fluidAnimation.samplers[1].output],heightView=model.bufferViews[heights.bufferView];
+        assert.ok(Math.abs(binary.readFloatLE(heightView.byteOffset+(heights.count-1)*12+4)-0.0488)<1e-6);
+        const component=components.find(item=>item.includes('ID="Lovis_Oil_Pan_Fluid_'+i+'"'));
+        const visibleCode=/<VISIBILITY_CODE>(.*?)<\/VISIBILITY_CODE>/.exec(component)[1].replace(/&gt;/g,">");
+        assert.equal(new Machine({["L:Lovis_Oil_Pan_Content_"+i]:0}).execute(parse(visibleCode)).stack[0],0);
+        assert.equal(new Machine({["L:Lovis_Oil_Pan_Content_"+i]:8/128}).execute(parse(visibleCode)).stack[0],1);
+    }
+});
+test("empty pan floors have no permanent dark marks and collected oil has an irregular bounded footprint",()=>{
+    const {model,binary}=fixture();
+    assert.ok(!model.meshes.some(mesh=>/^Oil_Pan_(Stains|Wear)_/.test(mesh.name)),
+        "Fixed floor artwork must not look like fresh oil in an empty pan");
+    for(let i=1;i<=2;i++) {
+        const mesh=model.meshes.find(item=>item.name==="Oil_Pan_Fluid_"+i);
+        const positions=model.accessors[mesh.primitives[0].attributes.POSITION];
+        const view=model.bufferViews[positions.bufferView],radii=[];
+        for(let vertex=0;vertex<positions.count;vertex++) {
+            const offset=(view.byteOffset||0)+(positions.byteOffset||0)+vertex*view.byteStride;
+            const x=binary.readFloatLE(offset)/(42*0.0254/2-0.008);
+            const z=binary.readFloatLE(offset+8)/(54*0.0254/2-0.008);
+            assert.ok(Math.abs(x)<1 && Math.abs(z)<1,"Oil must stay inside the pan rim");
+            const radius=Math.hypot(x,z);
+            if(radius>1e-6) radii.push(radius);
+            assert.ok(binary.readInt8(offset+17)>0,"Pool normals must face upward");
+        }
+        assert.ok(radii.length>=32,"Pool edge must not be a four-corner rectangle");
+        assert.ok(Math.max(...radii)<1,"A rounded pool must not retain rectangular corners");
+        assert.ok(Math.max(...radii)-Math.min(...radii)>0.15,"Pool must be irregular, not a perfect ellipse");
+    }
+});
+test("pan and spill pitch compensate the live parked attitude",()=>{
+    const {model,binary,components}=fixture();
+    const {parse,Machine}=require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
+    const actual=11.87675*Math.PI/180,base=11.5*Math.PI/180;
+    for(const prefix of ["Lovis_Fuel_Puddle_","Lovis_Oil_Pan_","Lovis_Oil_Puddle_"]) for(const i of [1,2]) {
+        const group=model.nodes.find(item=>item.name===prefix+i);
+        const node=model.nodes[group.children[0]];
+        assert.equal(node.name,prefix+i+"_Pitch");
+        const animation=model.animations.find(item=>item.name===node.name);
+        assert.equal(model.nodes[animation.channels[0].target.node],node);
+        const output=model.accessors[animation.samplers[0].output];
+        assert.equal(output.type,"VEC4");
+        assert.equal(output.count,2);
+        const view=model.bufferViews[output.bufferView];
+        const component=components.find(item=>item.includes('ID="'+node.name+'"'));
+        const code=/<ANIM_CODE>(.*?)<\/ANIM_CODE>/.exec(component)[1];
+        const position=new Machine({"A:PLANE PITCH DEGREES":-11.87675}).execute(parse(code)).stack[0]/100;
+        const x0=binary.readFloatLE(view.byteOffset),w0=binary.readFloatLE(view.byteOffset+12);
+        const x1=binary.readFloatLE(view.byteOffset+16),w1=binary.readFloatLE(view.byteOffset+28);
+        const rotation=2*Math.atan2(x0*(1-position)+x1*position,w0*(1-position)+w1*position);
+        const y=-Math.tan(base)*Math.cos(rotation)-Math.sin(rotation);
+        const z=-Math.tan(base)*Math.sin(rotation)+Math.cos(rotation);
+        assert.ok(Math.abs((y*Math.cos(actual)+z*Math.sin(actual))*10)<0.001);
+    }
+});
+test("oil puddles are independently sized under each nacelle",()=>{
+    const {model,binary,components,engines,metadata}=fixture();
+    const {parse,Machine}=require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
+    for(const i of [1,2]) {
+        const name="Lovis_Oil_Puddle_"+i;
+        const node=model.nodes.find(entry=>entry.name===name);
+        assert.equal(node.translation[0],engines[2-i][0]);
+        const mesh=model.meshes.find(entry=>entry.name==="Oil_spill_"+i);
+        assert.equal(model.materials[mesh.primitives[0].material].alphaMode,"BLEND");
+        const animation=model.animations.find(entry=>entry.name===name+"_Anim");
+        assert.equal(model.nodes[animation.channels[0].target.node].name,name+"_Growth");
+        const times=model.accessors[animation.samplers[0].input],timeView=model.bufferViews[times.bufferView];
+        const key=Array.from({length:times.count},(_,j)=>binary.readFloatLE(timeView.byteOffset+j*4))
+            .findIndex(value=>value===8/128);
+        assert.ok(key>=0);
+        const output=model.accessors[animation.samplers[0].output],view=model.bufferViews[output.bufferView];
+        const scale=binary.readFloatLE(view.byteOffset+key*12);
+        const geometry=metadata.find(entry=>entry.name==="Oil_spill_"+i);
+        const diameter=(geometry.max[0]-geometry.min[0])*scale/0.3048;
+        assert.ok(diameter>=2 && diameter<=3,"Eight ounces should span approximately 2-3 feet");
+        const xml=components.find(entry=>entry.includes('ID="'+name+'"'));
+        const code=/<VISIBILITY_CODE>(.*?)<\/VISIBILITY_CODE>/.exec(xml)[1]
+            .replace(/&gt;/g,">").replace(/&lt;/g,"<");
+        const state={["L:"+name]:8/128,"A:SIM ON GROUND":1,"A:GROUND VELOCITY":0,
+            "L:Lovis_Oil_Pans_Installed":1};
+        assert.equal(new Machine(state).execute(parse(code)).stack[0],1);
+        assert.equal(new Machine({...state,["L:"+name]:0}).execute(parse(code)).stack[0],0);
+        assert.equal(new Machine({...state,"A:GROUND VELOCITY":1}).execute(parse(code)).stack[0],0);
+        const growth=components.find(entry=>entry.includes('ID="'+name+'_Growth"'));
+        const growthCode=/<ANIM_CODE>(.*?)<\/ANIM_CODE>/.exec(growth)[1];
+        assert.equal(new Machine(state).execute(parse(growthCode)).stack[0],3.125);
+    }
+});
+test("fuel puddles have independent ground visibility and remapped growth animations",()=>{
+    const {model,binary,components,engines,metadata}=fixture();
+    const {parse,Machine}=require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
+    const original={asset:{},scenes:[{nodes:[0]}],nodes:[{name:"Original"}],meshes:[],materials:[],
+        buffers:[],bufferViews:[],accessors:[],animations:[]};
+    const integrated=integrate(structuredClone(original),model);
+    for(let i=1;i<=2;i++) {
+        const name="Lovis_Fuel_Puddle_"+i;
+        const node=model.nodes.find(entry=>entry.name===name);
+        assert.equal(node.translation[0],engines[2-i][0]);
+        const bounds=model.asset.extensions.ASOBO_asset_optimized;
+        const min=bounds.BoundingBoxMin.split(" ").map(Number),max=bounds.BoundingBoxMax.split(" ").map(Number);
+        const geometry=metadata.find(entry=>entry.name==="Fuel_spill_"+i);
+        for(let axis=0;axis<3;axis++) {
+            assert.ok(geometry.min[axis]+node.translation[axis]>=min[axis]);
+            assert.ok(geometry.max[axis]+node.translation[axis]<=max[axis]);
+        }
+        const mesh=model.meshes.find(entry=>entry.name==="Fuel_spill_"+i);
+        assert.equal(model.materials[mesh.primitives[0].material].alphaMode,"BLEND");
+        const colors=model.accessors[mesh.primitives[0].attributes.COLOR_0];
+        const colorView=model.bufferViews[colors.bufferView];
+        const alpha=vertex=>binary.readUInt16LE(colorView.byteOffset+colors.byteOffset+
+            vertex*colorView.byteStride+6);
+        assert.equal(alpha(0),0x3c00);
+        assert.equal(alpha(64),0);
+        const anim=model.animations.find(entry=>entry.name===name+"_Anim");
+        const growth=model.nodes[anim.channels[0].target.node];
+        assert.equal(growth.name,name+"_Growth");
+        assert.equal(anim.channels[0].target.path,"scale");
+        const output=model.accessors[anim.samplers[0].output],view=model.bufferViews[output.bufferView];
+        const times=model.accessors[anim.samplers[0].input],timeView=model.bufferViews[times.bufferView];
+        const shiftAnimation=model.animations.find(entry=>entry.name===name+"_Growth");
+        assert.equal(model.nodes[shiftAnimation.channels[0].target.node],growth);
+        const shiftOutput=model.accessors[shiftAnimation.samplers[0].output],shiftView=model.bufferViews[shiftOutput.bufferView];
+        let referenceFront;
+        for(const [gallons,diameterFeet] of [[1,70/Math.sqrt(200)],[10,70/Math.sqrt(20)],[200,70]]) {
+            const key=Array.from({length:times.count},(_,j)=>binary.readFloatLE(timeView.byteOffset+j*4))
+                .findIndex(value=>Math.abs(value-gallons/100)<1e-6);
+            assert.ok(key>=0,"Missing gallon calibration key");
+            const sx=binary.readFloatLE(view.byteOffset+key*12);
+            const sz=binary.readFloatLE(view.byteOffset+key*12+8);
+            const shift=binary.readFloatLE(shiftView.byteOffset+key*12+8);
+            const width=(geometry.max[0]-geometry.min[0])*sx/0.3048;
+            const length=(geometry.max[2]-geometry.min[2])*sz/0.3048;
+            assert.ok(Math.abs(width-diameterFeet)<diameterFeet*0.2,"Unexpected spill width");
+            assert.ok(Math.abs(length-diameterFeet)<diameterFeet*0.2,"Unexpected spill length");
+            const positions=model.accessors[mesh.primitives[0].attributes.POSITION];
+            const positionView=model.bufferViews[positions.bufferView];
+            const front=Math.max(...Array.from({length:32},(_,j)=>
+                binary.readFloatLE(positionView.byteOffset+positions.byteOffset+(32+j)*positionView.byteStride+8)));
+            if(gallons===10) { referenceFront=front*sz+shift; assert.equal(shift,0); }
+            if(gallons===10) {
+                const originalOuter=Math.max(...Array.from({length:32},(_,j)=>{
+                    const angle=j/32*Math.PI*2;
+                    const irregular=1+0.12*Math.sin(3*angle+i-1)+0.06*Math.cos(5*angle);
+                    return 0.75*Math.min(2/35,-1+2/35+irregular*Math.sin(angle));
+                }))*sz;
+                assert.ok((originalOuter-geometry.max[2]*sz)/0.3048<0.2,
+                    "Medium spill's transparent fringe changed by more than 0.2 feet");
+            }
+            if(gallons===200) {
+                assert.ok(Math.abs(front*sz+shift-referenceFront)<1e-5,"Large spill moved the visible leading edge");
+                assert.ok((geometry.max[2]*sz+shift)/0.3048<=8.001,"Spill extends too far ahead of the pan");
+                assert.ok((geometry.min[2]*sz+shift)/0.3048 < -60,"Spill does not reach aft");
+                const near=i===1 ? node.translation[0]+geometry.min[0]*sx
+                    : -(node.translation[0]+geometry.max[0]*sx);
+                assert.ok(near/0.3048>=-8.01 && near/0.3048<=-5,"Unexpected centerline reach");
+            }
+        }
+        const bound=integrated.animations.find(entry=>entry.name===name+"_Anim");
+        assert.equal(integrated.nodes[bound.channels[0].target.node].name,name+"_Growth");
+        const xml=components.find(entry=>entry.includes('ID="'+name+'"'));
+        const code=/<VISIBILITY_CODE>(.*?)<\/VISIBILITY_CODE>/.exec(xml)[1]
+            .replace(/&gt;/g,">").replace(/&lt;/g,"<");
+        const state={["L:"+name]:1,"A:SIM ON GROUND":1,"A:GROUND VELOCITY":0};
+        const evaluate=()=>new Machine(state).execute(parse(code)).stack[0];
+        assert.equal(evaluate(),1);
+        state["A:GROUND VELOCITY"]=0.11;assert.equal(evaluate(),0);
+        state["A:GROUND VELOCITY"]=0;state["L:"+name]=0;assert.equal(evaluate(),0);
+        const click=components.find(entry=>entry.includes('ID="Lovis_Fuel_Puddle_Click_'+i+'"'));
+        assert.match(click,new RegExp('Node="Fuel_spill_'+i+'"'));
+        const clickCode=/<LEFT_SINGLE_CODE>(.*?)<\/LEFT_SINGLE_CODE>/.exec(click)[1]
+            .replace(/&gt;/g,">").replace(/&lt;/g,"<");
+        const request="L:"+name+"_Clean_Request";
+        const machine=new Machine({[request]:0,"L:Lovis_Persistence_Ready":2}).execute(parse(clickCode));
+        assert.equal(machine.get(request),1);
+        assert.deepEqual(new Machine({[request]:0,"L:Lovis_Persistence_Ready":0}).execute(parse(clickCode)).writes,[]);
+    }
+    const once=structuredClone(integrated);
+    integrate(integrated,model);
+    assert.deepEqual(integrated,once);
+    const behaviors="<ModelInfo><Behaviors></Behaviors></ModelInfo>";
+    const withInteractions=integrateBehaviors(behaviors,components);
+    assert.equal(integrateBehaviors(withInteractions,components),withInteractions);
+});
 test("both hoses retain continuous cross sections through the ground-to-cowling bend",()=>{
     const {model,binary}=fixture(), segments=12;
     for(const name of ["Hose_0","Hose_1"]){
@@ -166,7 +460,8 @@ test("direct integration preserves existing geometry and remaps shared buffer re
     assert.equal(model.nodes[1].name,"Lovis_Ground_Equipment");
     const heaterGroup=model.nodes.find(node=>node.name==="Lovis_Preheater_Equipment");
     const restraintGroup=model.nodes.find(node=>node.name==="Lovis_Restraint_Equipment");
-    assert.deepEqual(model.nodes[1].children,[model.nodes.indexOf(heaterGroup),model.nodes.indexOf(restraintGroup)]);
+    assert.ok(model.nodes[1].children.includes(model.nodes.indexOf(heaterGroup)));
+    assert.ok(model.nodes[1].children.includes(model.nodes.indexOf(restraintGroup)));
     for(const name of ["Lovis_Preheater_Exhaust_0","Lovis_Preheater_Exhaust_1"]){
         const node=model.nodes.find(entry=>entry.name===name);
         assert.ok(heaterGroup.children.includes(model.nodes.indexOf(node)),"Exhaust helper detached from equipment");
@@ -328,15 +623,24 @@ test("heater sound uses ground-level sources and lower cockpit volume",()=>{
     assert.throws(()=>integrateSound(original.replace('WwiseEvent="Existing"','WwiseEvent="custom_ground_sound_01"'),soundPositions),
         /slots already in use/);
 });
-test("restraints install five external gust locks, a yoke bungee and two pitot covers in their own group",()=>{
+test("safety devices have independent visibility groups and streamers",()=>{
     const {model,metadata,restraints}=fixture();
     const group=model.nodes.find(node=>node.name==="Lovis_Restraint_Equipment");
     const names=group.children.map(index=>model.nodes[index].name);
     for(const name of ["Gust_lock_aileron_left","Gust_lock_aileron_right","Gust_lock_elevator_left",
-        "Gust_lock_elevator_right","Gust_lock_rudder","Yoke_bungee","Pitot_cover_upper","Pitot_cover_lower"])
+        "Gust_lock_elevator_right","Gust_lock_rudder"])
         assert.ok(names.includes(name),name);
     assert.equal(names.filter(name=>/^Gust_lock_[a-z]+(_left|_right)?$/.test(name)).length,5);
-    assert.equal(names.filter(name=>/streamer/.test(name)).length,7,"Every external lock and cover carries a streamer");
+    const nodeNames=model.nodes.map(node=>node.name);
+    for (const [groupName,expected] of [
+        ["Lovis_Pitot_Covers",["Pitot_cover_upper","Pitot_cover_lower"]],
+        ["Lovis_Yoke_Bungee",["Yoke_bungee","Yoke_bungee_hooks"]],
+        ["Lovis_Gear_Pins",["Gear_pin_left","Gear_pin_right"]]
+    ]) {
+        const children=model.nodes.find(node=>node.name===groupName).children.map(index=>model.nodes[index].name);
+        for (const name of expected) assert.ok(children.includes(name),name);
+    }
+    assert.equal(nodeNames.filter(name=>/streamer/.test(name)).length,11,"Every external device carries a streamer");
     const heater=model.nodes.find(node=>node.name==="Lovis_Preheater_Equipment");
     assert.ok(!heater.children.some(index=>/Gust|Pitot|Yoke/.test(model.nodes[index].name)),
         "Restraints must not inherit preheater visibility");
@@ -350,9 +654,23 @@ test("restraints install five external gust locks, a yoke bungee and two pitot c
     const pitot=name=>restraints.find(item=>item.name===name).point;
     assert.ok(pitot("Pitot_cover_upper")[1]>pitot("Pitot_cover_lower")[1]+0.05,"Pitot heads are stacked on one mast");
     assert.equal(pitot("Pitot_cover_upper")[0],pitot("Pitot_cover_lower")[0]);
+    const flight=fs.readFileSync(path.join(aircraft,"flight_model.cfg"),"utf8");
+    const datum=Number(/reference_datum_position\s*=\s*([-\d.]+)/i.exec(flight)[1]);
+    const gearLon=Number(/^point\.1\s*=\s*1,\s*([-\d.]+)/mi.exec(flight)[1]);
+    for (const side of ["left","right"]) {
+        const pin=metadata.find(entry=>entry.name==="Gear_pin_"+side);
+        const anchor=restraints.find(item=>item.name==="Gear_pin_"+side).point;
+        const flag=metadata.find(entry=>entry.name==="Gear_pin_"+side+"_streamer");
+        assert.ok(Math.abs(anchor[2]-((datum+gearLon-1+0.25)*0.3048-2*0.18))<1e-6,
+            "Pin should be three inches forward of the previous position");
+        assert.ok(Math.abs(Math.abs(anchor[0])-(9.761698*0.3048-0.18))<1e-6,
+            "Each pin should be one length inboard of the original center");
+        assert.ok(pin.max[2]-pin.min[2]>5*(pin.max[0]-pin.min[0]),"Pin should run fore-and-aft");
+        assert.ok(Math.abs(flag.max[2]-pin.max[2])<0.005,"Streamer attaches to the forward pin end");
+    }
     const cord=metadata.find(entry=>entry.name==="Yoke_bungee"), anchor=restraints.find(item=>item.name==="Yoke_bungee").point;
     assert.ok(cord.min[1]<anchor[1]-0.05,"Bungee cord should sag between the wheels");
-    assert.ok(names.includes("Yoke_bungee_hooks"),"Bungee cord hooks onto the wheel rims");
+    assert.ok(nodeNames.includes("Yoke_bungee_hooks"),"Bungee cord hooks onto the wheel rims");
     const streamerMaterial=model.materials.find(material=>material.name==="Remove before flight streamer");
     const image=model.images[model.textures[streamerMaterial.pbrMetallicRoughness.baseColorTexture.index]
         .extensions.MSFT_texture_dds.source];
@@ -377,17 +695,163 @@ test("every committed cockpit model embeds the shared preheater and restraint me
             assert.ok(nodes.has(required),directory+" is missing "+required);
     }
 });
-test("restraint visibility and control locks act only while restrained on the ground",()=>{
+test("restraints stay visible and hold the appropriate controls when airborne",()=>{
     const {parse,Machine}=require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
     const show=parse(restraintVisibility.replace(/&lt;/g,"<")), hold=parse(controlLockCode.replace(/&gt;/g,">"));
     const values={"L:Lovis_Gust_Locks_Installed":1,"A:SIM ON GROUND":1,"A:GROUND VELOCITY":0};
     assert.deepEqual(new Machine(values).execute(show).stack,[1]);
     const held=new Machine(values).execute(hold);
     assert.deepEqual(held.writes.map(write=>write[0]||write.name||write).map(String).sort().length,3);
-    for(const [name,value] of [["L:Lovis_Gust_Locks_Installed",0],["A:SIM ON GROUND",0]]){
-        assert.deepEqual(new Machine({...values,[name]:value}).execute(show).stack,[0],name);
-        assert.deepEqual(new Machine({...values,[name]:value}).execute(hold).writes,[],name);
-    }
-    assert.deepEqual(new Machine({...values,"A:GROUND VELOCITY":2}).execute(show).stack,[0]);
+    assert.deepEqual(new Machine({...values,"A:SIM ON GROUND":0}).execute(show).stack,[1]);
+    assert.equal(new Machine({...values,"A:SIM ON GROUND":0}).execute(hold).writes.length,3);
+    assert.deepEqual(new Machine({...values,"L:Lovis_Gust_Locks_Installed":0}).execute(show).stack,[0]);
+    assert.deepEqual(new Machine({...values,"L:Lovis_Gust_Locks_Installed":0}).execute(hold).writes,[]);
+    assert.equal(new Machine({...values,"L:Lovis_Gust_Locks_Installed":0,"L:Lovis_Yoke_Bungee_Installed":1}).execute(hold).writes.length,2);
     assert.ok(!/SWITCH_security/.test(restraintVisibility+controlLockCode),"Duckworks chocks must stay independent");
+});
+test("walkaround restraint clicks request grouped removal without bypassing the device guard",()=>{
+    const {parse,Machine}=require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
+    const {model,components}=fixture();
+    for(const [node,device] of [
+        ["Gust_lock_aileron_left","Gust_Locks"],["Gust_lock_aileron_right","Gust_Locks"],
+        ["Gust_lock_elevator_left","Gust_Locks"],["Gust_lock_elevator_right","Gust_Locks"],
+        ["Gust_lock_rudder","Gust_Locks"],["Pitot_cover_upper","Pitot_Covers"],
+        ["Pitot_cover_lower","Pitot_Covers"],["Gear_pin_left","Gear_Pins"],["Gear_pin_right","Gear_Pins"]
+    ]) {
+        assert.ok(model.nodes.some(entry=>entry.name===node));
+        const component=components.find(entry=>entry.includes('ID="Lovis_Walkaround_'+node+'"'));
+        assert.ok(component,node);
+        const code=component.match(/<LEFT_SINGLE_CODE>([\s\S]*?)<\/LEFT_SINGLE_CODE>/)[1]
+            .replace(/&gt;/g,">");
+        const program=parse(code),installed="L:Lovis_"+device+"_Installed",request="L:Lovis_"+device+"_Request";
+        const status="L:Lovis_"+device+"_Status";
+        assert.match(component,/<TOOLTIPID>Remove (all|both|left|right) /);
+        assert.deepEqual(new Machine({[installed]:1,[request]:0,[status]:1,"A:SIM ON GROUND":1}).execute(program).writes,
+            [[request,2]]);
+        assert.deepEqual(new Machine({[installed]:1,[request]:0,[status]:-1,"A:SIM ON GROUND":1}).execute(program).writes,[[request,2]]);
+        assert.deepEqual(new Machine({[installed]:1,[request]:0,[status]:1,"A:SIM ON GROUND":0}).execute(program).writes,[]);
+        assert.deepEqual(new Machine({[installed]:0,[request]:0,[status]:1}).execute(program).writes,[]);
+        assert.deepEqual(new Machine({[installed]:1,[request]:1,[status]:1}).execute(program).writes,[]);
+        assert.deepEqual(new Machine({[installed]:1,[request]:0,[status]:5}).execute(program).writes,[]);
+    }
+});
+test("cooler plugs are solid independently visible pads with retained airborne visibility",()=>{
+    const {parse,Machine}=require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
+    const {model,components,metadata,engines}=fixture();
+    assert.ok(!components.some(component=>component.includes('ID="Lovis_Walkaround_Oil_cooler_plug_')),
+        "walkaround interactions remain deferred; plugs are EFB-only");
+    for(const id of [1,2]) {
+        const group=model.nodes.find(node=>node.name==="Lovis_Oil_Cooler_Plug_"+id);
+        const children=group.children.map(index=>model.nodes[index].name);
+        for(const suffix of ["","_handle","_streamer"])
+            assert.ok(children.includes("Oil_cooler_plug_"+id+suffix));
+        const pad=metadata.find(entry=>entry.name==="Oil_cooler_plug_"+id);
+        assert.ok(pad.max[2]-pad.min[2]>0.07,"plug must be solid, not a floating decal");
+        assert.ok(pad.max[1]<engines[2-id][1],"plug belongs below the engine");
+        assert.equal(Math.sign(pad.min[0]),id===1?1:-1,"plug must affect the engine on its actual side");
+        const component=components.find(entry=>entry.includes('ID="Lovis_Restraint_Oil_Cooler_Plug_'+id+'"'));
+        const program=parse(component.match(/<VISIBILITY_CODE>([\s\S]*?)<\/VISIBILITY_CODE>/)[1]);
+        const variable="L:Lovis_Oil_Cooler_Plug_"+id+"_Installed";
+        assert.equal(new Machine({[variable]:1,"A:SIM ON GROUND":0}).execute(program).stack[0],1);
+        assert.equal(new Machine({[variable]:0,"A:SIM ON GROUND":1}).execute(program).stack[0],0);
+    }
+});
+test("cooler plugs tilt about their centres with round inserts, attached handles and hanging streamers",()=>{
+    const {model,binary,restraints,metadata}=fixture(), coreDiameter=11*0.0254, faceDiameter=coreDiameter+0.036;
+    const pointsFor=name=>{
+        const node=model.nodes.find(entry=>entry.name===name);
+        const accessor=model.accessors[model.meshes[node.mesh].primitives[0].attributes.POSITION];
+        const view=model.bufferViews[accessor.bufferView];
+        return Array.from({length:accessor.count},(_unused,vertex)=>
+            [0,1,2].map(axis=>binary.readFloatLE(view.byteOffset+(accessor.byteOffset||0)+vertex*view.byteStride+axis*4)));
+    };
+    for(const id of [1,2]) {
+        const name="Oil_cooler_plug_"+id, points=pointsFor(name);
+        const center=restraints.find(entry=>entry.name===name).point;
+        const relative=point=>point.map((value,axis)=>value-center[axis]);
+        const poles=points.filter(point=>Math.hypot(...relative(point))<coreDiameter/4)
+            .sort((a,b)=>a[2]-b[2]);
+        const normal=poles.at(-1).map((value,axis)=>value-poles[0][axis]);
+        const length=Math.hypot(...normal), direction=normal.map(value=>value/length);
+        assert.ok(direction[1]<-0.01 && direction[2]>0.9,"top must tilt forward while bottom tilts aft");
+        const local=point=>{
+            const [x,y,z]=relative(point);
+            return [x,y*direction[2]-z*direction[1],y*direction[1]+z*direction[2]];
+        };
+        const localPoints=points.map(local);
+        for(const axis of [0,1]) {
+            const values=localPoints.map(point=>point[axis]);
+            assert.ok(Math.abs(Math.max(...values)-Math.min(...values)-faceDiameter)<1e-5,
+                "rotation about the centre must preserve the sealing face diameter");
+        }
+        const angles={front:new Set(),back:new Set()};
+        for(const [x,y,z] of localPoints) {
+            const radius=Math.hypot(x,y);
+            if(radius<1e-5)continue;
+            const back=z<0;
+            const diameter=back?coreDiameter:faceDiameter;
+            assert.ok(Math.abs(z-(back?-0.04:0.04))<1e-5,"rim planes must stay centred on the pivot");
+            assert.ok(Math.abs(radius-diameter/2)<1e-5,"insert and face must retain their circular profiles");
+            angles[back?"back":"front"].add(Math.atan2(y,x).toFixed(4));
+        }
+        for(const circle of Object.values(angles))
+            assert.ok(circle.size>=32,"a smooth circular perimeter, not four sides or a beveled rectangle");
+        assert.ok(pointsFor(name+"_handle").map(local).every(point=>Math.abs(point[1])<0.0081),
+            "handle must rotate with the plug face");
+        const flag=metadata.find(entry=>entry.name===name+"_streamer");
+        assert.ok(Math.abs(flag.max[1]-flag.min[1]-0.75)<0.005,"streamer must hang rather than rotate rigidly");
+    }
+});
+test("fuel walkaround drain markers and targets are absent while servicing remains available",()=>{
+    const {model,components,graph}=fixture();
+    const services=require("../src/maintenance/programs-template.json").metadata.serviceItems;
+    assert.ok(!model.nodes.some(node=>node.name.startsWith("Lovis_Fuel_Drain")));
+    assert.ok(!components.some(component=>component.includes('ID="Lovis_Walkaround_Fuel_')));
+    assert.doesNotMatch(graph,/LOVIS_WALKAROUND_FUEL_/);
+    assert.equal(services.filter(item=>/TANK SUMP|CARBURETOR STRAINER/.test(item.label)).length,6);
+});
+test("preflight graph covers each generated interaction without replacing existing manager configuration",()=>{
+    const {graph,components}=fixture();
+    const names=[...graph.matchAll(/^name = (.+)$/gm)].map(match=>match[1]);
+    const links=[...graph.matchAll(/^mouserectLinked = (.+)$/gm)].map(match=>match[1]);
+    const listed=/^nodes = (.+)$/m.exec(graph)[1].split(", ");
+    assert.equal(names.length,11);
+    assert.equal(new Set(names).size,names.length);
+    assert.deepEqual(listed,names);
+    assert.equal(links.length,names.length);
+    for(const link of links) {
+        assert.equal(link,link.toUpperCase(),"Graph links must match the runtime MouseRects component paths");
+        const component=components.find(component=>/<Component ID="([^"]+)"/.exec(component)[1].toUpperCase()===link);
+        assert.ok(component,link);
+        const id=/<Component ID="([^"]+)"/.exec(component)[1];
+        assert.ok(component.includes("<PART_ID>"+id+"</PART_ID>"),id+" must publish its highlight PartID");
+    }
+    assert.equal((graph.match(/^interactiveVolume = /gm)||[]).length,names.length);
+    assert.equal((graph.match(/^interactionFile\.0 = /gm)||[]).length,names.length);
+    const config=registerGraph("[VERSION]\nmajor = 1\n");
+    assert.equal(registerGraph(config),config);
+    assert.throws(()=>registerGraph("[interactionmgr.0]\ngraph = another.cfg\n"),/manual integration/);
+});
+test("the ENG 1 fire light toggles the bungee through the guarded owner in both variants",()=>{
+    const {parse,Machine}=require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
+    const xml=fs.readFileSync(path.join(__dirname,"..","ModelBehaviorDefs","LovisDC3","FireWarning.xml"),"utf8");
+    const component=xml.match(/<Template Name="Lovis_Yoke_Bungee_Click">([\s\S]*?)<\/Template>/)[1];
+    const code=component.match(/<LEFT_SINGLE_CODE>([\s\S]*?)<\/LEFT_SINGLE_CODE>/)[1].replace(/&gt;/g,">");
+    for(const [installed,request] of [[1,2],[0,1]]){
+        const values={"L:Lovis_Yoke_Bungee_Installed":installed,"L:Lovis_Yoke_Bungee_Status":1,"A:SIM ON GROUND":1};
+        assert.deepEqual(new Machine(values).execute(parse(code)).writes,[["L:Lovis_Yoke_Bungee_Request",request]]);
+        assert.deepEqual(new Machine({...values,"A:SIM ON GROUND":0}).execute(parse(code)).writes,[]);
+        assert.deepEqual(new Machine({...values,"L:Lovis_Yoke_Bungee_Status":0}).execute(parse(code)).writes,[]);
+        assert.deepEqual(new Machine({...values,"L:Lovis_Yoke_Bungee_Request":1}).execute(parse(code)).writes,[]);
+    }
+    for(const node of ["Lovis_Fire_Eng1","Lovis_Fire_Eng1_Bezel"])
+        assert.ok(xml.includes("<NODE_ID>"+node+"</NODE_ID>"),node+" missing bungee interaction");
+    for(const file of ["dc3_interior.xml","dc3_interior_retrofit.xml"])
+        assert.match(fs.readFileSync(path.join(aircraft,"model.common",file),"utf8"),/Lovis_Fire_Warning_Panel/);
+    for(const [directory,name] of [["PaxLeftDoor","dc3PAXL"],["Cargo","dc3_Cargo"],["PaxCargo","dc3_PaxCargo"],
+        ["PaxRightDoor","dc3PAXR"],["PaxLeftDoorMOD","dc3PAXL"],["cargoMOD","dc3_Cargo"],["PaxCargoMOD","dc3_PaxCargo"]]){
+        const model=JSON.parse(fs.readFileSync(path.join(aircraft,"model."+directory,name+"_interior_LOD00.gltf"),"utf8"));
+        for(const node of ["Lovis_Fire_Eng1","Lovis_Fire_Eng1_Bezel"])
+            assert.equal(model.nodes.filter(entry=>entry.name===node && entry.mesh!==undefined).length,1,directory+" "+node);
+    }
 });

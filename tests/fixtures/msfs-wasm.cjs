@@ -3,7 +3,8 @@ const fs = require("node:fs"), path = require("node:path");
 const test = require("node:test"), assert = require("node:assert/strict");
 const vm = require("node:vm");
 const { WASI } = require("node:wasi");
-const moduleBytes = fs.readFileSync(path.join(path.resolve(__dirname,"..",".."),"modules","LovisAutomaticOwner20261122-9dae01ad.wasm"));
+const moduleBytes = fs.readFileSync(process.env.LOVIS_TEST_WASM ||
+    path.join(path.resolve(__dirname,"..",".."),"modules","LovisAutomaticOwner20261122-9dae01ad.wasm"));
 const wasm = new WebAssembly.Module(moduleBytes);
 const source = fs.readFileSync(path.join(path.resolve(__dirname,"..",".."),"src","maintenance","LovisControlArchiveOwner-store.cpp"), "utf8");
 const fields = [...source.match(/StateFieldNames\[StateFieldCount\] = \{([\s\S]*?)\};/)[1].matchAll(/"([^"]+)"/g)].map(x => x[1]);
@@ -25,13 +26,14 @@ function fixture(t, options = {}) {
         let instance, receivePtr = 0, efbPtr = 0, statusPtr = 0, currentTitle = classic, running = false;
         const layout = { sdkParameterStride: 28, sdkIntegerOffset: 4 }; // MSFS SDK FsVarParamVariant, pack(4).
         let sid = hex(++sessionSerial), epoch = 0;
-        const replies = [], writes = [], paths = [], reads = [], traffic = [], keyEvents = [];
+        const replies = [], writes = [], paths = [], reads = [], traffic = [], keyEvents = [], bvarCalls = [], parkingWrites = [];
         const efbSid = hex(++sessionSerial);
         const vars = new Map(fields.map((name, i) => [name.substring(2), { id: 100 + i, value: 1000 + i }]));
         vars.set("Lovis_Log_Count", { id: 1900, value: 8 });
         const generated = fs.readFileSync(path.join(path.resolve(__dirname,"..",".."),".build","maintenance","LovisAutomaticOwner20261122-programs.json"), "utf8");
         const extra = new Set([...generated.matchAll(/"L:([^"]+)"/g)].map(m => m[1]));
-        for (const name of ["Fire_door", "ExtinguisherPULL", "ExtinguisherSelector", "eng1failcount", "eng2failcount",
+        for (const name of ["Fire_door", "fuel_oil_cutoffs", "ExtinguisherPULL", "ExtinguisherSelector",
+            "FuelCut_emerg", "OilCut_emerg", "Left_engine_oilcut", "right_engine_oilcut", "eng1failcount", "eng2failcount",
             "Lovis_Service_Aircraft", "Lovis_Cmd_Overhaul_Eng", "Lovis_Cmd_Overhaul_Sys", "Lovis_Cmd_Reset_Insp",
             "Lovis_Log_Code", "Lovis_Log_Val", "DUCKWORKS_MIXTURE1_SET", "DUCKWORKS_MIXTURE2_SET",
             "DC3_lever_cowl_flaps0", "DC3_lever_cowl_flaps1", "C47_supercharger_eng1", "C47_supercharger_eng2",
@@ -41,8 +43,8 @@ function fixture(t, options = {}) {
         let variableSerial = 2000;
         for (const name of extra) if (!vars.has(name)) vars.set(name, { id: variableSerial++, value: 0 });
         const avars = new Map([["SIM ON GROUND", 1], ["BRAKE PARKING INDICATOR", 1]]);
-        const avarIds = new Map(), avarReads = [], avarWrites = [], unitIds = new Map(["number", "bool", "rpm", "psi", "inHg", "mph",
-            "feet per minute", "percent", "Celsius", "feet", "mask", "enum", "seconds", "volts", "amps"].map((name, i) => [name, i + 1]));
+        const avarIds = new Map(), bvarIds = new Map(), avarReads = [], avarWrites = [], unitIds = new Map(["number", "bool", "rpm", "psi", "inHg", "mph",
+            "feet per minute", "percent", "Celsius", "feet", "mask", "enum", "seconds", "volts", "amps", "gallons", "knots"].map((name, i) => [name, i + 1]));
         const byId = id => [...vars.entries()].find(([, v]) => v.id === id);
         const memory = () => new Uint8Array(instance.exports.memory.buffer);
         const str = ptr => {
@@ -55,7 +57,7 @@ function fixture(t, options = {}) {
             if (options[name]) { const callback = options[name]; delete options[name]; callback(api, ...args); }
         }
         const wasi = new WASI({ version: "preview1", args: [], env: {}, preopens: { "/": root } });
-        const native = wasi.wasiImport, opened = new Map();
+        const native = wasi.wasiImport, opened = new Map(), directoryFds = new Set();
         const wrapped = { ...native, commit_pages: () => 0,
             clock_time_get(clock, precision, out) {
                 if (clock === 0 && options.clockFail) return 29;
@@ -68,11 +70,30 @@ function fixture(t, options = {}) {
             },
             path_open(...args) {
                 const raw = decoder.decode(memory().subarray(args[2], args[2] + args[3]));
+                if (raw === "work" || raw === "\\work" || raw === "/work") {
+                    if (options.directoryOpenEio) return 29;
+                    const saved = memory().slice(args[2], args[2] + args[3]);
+                    memory().set(encoder.encode("."), args[2]); args[3] = 1;
+                    try {
+                        const result=native.path_open(...args);
+                        if(!result) directoryFds.add(new DataView(memory().buffer).getUint32(args[8], true));
+                        return result;
+                    }
+                    finally { memory().set(saved, args[2]); }
+                }
                 const filename = raw.replaceAll("\\", "/").split("/").at(-1);
-                assert.ok(filename.startsWith("LovisAutomaticOwner20261122"), raw);
+                assert.ok(filename.startsWith("LovisAutomaticOwner20261122") ||
+                    filename.startsWith("LovisFuelRestoreJournalV1_") ||
+                    filename.startsWith("LovisFuelLegacyReviewV1_") ||
+                    filename.startsWith("LovisParkedLeakJournalV1_"), raw);
                 const flags = args[4], exists = fs.existsSync(path.join(root, filename));
                 const writing = (args[5] & 64n) !== 0n;
                 paths.push({ raw, filename, flags, writing });
+                if (!writing && !exists && filename.startsWith("LovisFuelRestoreJournalV1_") &&
+                    options.fuelMissingError && (!options.fuelMissingFile ||
+                    filename.includes(options.fuelMissingFile))) return options.fuelMissingError;
+                if (!writing && options.fuelReadError && filename.startsWith("LovisFuelRestoreJournalV1_"))
+                    return options.fuelReadError;
                 if (!(flags & 1) && options.missingEio && !exists) return 29;
                 if (!writing && options.diskReadEio) return 29;
                 if ((flags & 1) && options.createEio) return 29;
@@ -88,6 +109,25 @@ function fixture(t, options = {}) {
                 }
                 return result;
             },
+            fd_readdir(fd, buffer, length, cookie, used) {
+                if (options.directoryReadEio) return 29;
+                if (!directoryFds.has(fd)) return native.fd_readdir(fd, buffer, length, cookie, used);
+                const names=fs.readdirSync(root).sort();
+                let offset=0;
+                for(let i=Number(cookie);i<names.length && offset<length;++i) {
+                    const name=encoder.encode(names[i]), entry=new Uint8Array(24+name.length);
+                    const view=new DataView(entry.buffer);
+                    view.setBigUint64(0,BigInt(i+1),true);
+                    view.setBigUint64(8,BigInt(i+1),true);
+                    view.setUint32(16,name.length,true);
+                    entry[20]=4; entry.set(name,24);
+                    const count=Math.min(entry.length,length-offset);
+                    memory().set(entry.subarray(0,count),buffer+offset);offset+=count;
+                    if(count<entry.length)break;
+                }
+                new DataView(memory().buffer).setUint32(used,offset,true);
+                return 0;
+            },
             fd_write(fd, iov, count, out) {
                 const entry = opened.get(fd);
                 if (entry && options.diskWriteEio) return 29;
@@ -99,20 +139,44 @@ function fixture(t, options = {}) {
                 return result;
             },
             fd_close(fd) {
+                directoryFds.delete(fd);
                 const entry = opened.get(fd); opened.delete(fd);
                 const result = native.fd_close(fd);
                 if (entry) hook("onDiskClose", entry.filename, entry.created);
                 return result;
             }
         };
-        const env = { execute_calculator_code:()=>1,fsEventsTriggerKeyEvent(id,params) {
+        const env = { execute_calculator_code:ptr=>options.onCalculatorCode?options.onCalculatorCode(str(ptr)):1,
+            fsEventsTriggerKeyEvent(id,params) {
             const view=new DataView(memory().buffer),count=view.getUint32(params,true),ptr=view.getUint32(params+4,true);
-            assert.equal(count,1);
+            assert.ok(count===1||count===2);
             assert.equal(view.getUint8(ptr),0);
             const value=view.getUint32(ptr+layout.sdkIntegerOffset,true);
-            keyEvents.push({id,value});
-            if(options.onKeyEvent)options.onKeyEvent(id,value);
+            let index;
+            if(count===2) {
+                assert.equal(view.getUint8(ptr+layout.sdkParameterStride),0);
+                index=view.getUint32(ptr+layout.sdkParameterStride+layout.sdkIntegerOffset,true);
+                keyEvents.push({id,value,index});
+            } else keyEvents.push({id,value});
+            if(options.onKeyEvent)options.onKeyEvent(id,value,index);
         },fsVarsRegisterLVar(ptr) { const name=str(ptr);if(!vars.has(name))vars.set(name,{id:variableSerial++,value:0});return vars.get(name).id; },
+            fsVarsGetBVarId(ptr,callable,object) {
+                const name=str(ptr);assert.equal(callable,1);assert.equal(object,0);
+                if(options.bvarMissing===name)return -1;
+                if(!bvarIds.has(name))bvarIds.set(name,variableSerial++);
+                return bvarIds.get(name);
+            },
+            fsVarsBVarCall(id,params,object) {
+                assert.equal(object,0);
+                const name=[...bvarIds.entries()].find(([,value])=>value===id)?.[0];assert.ok(name);
+                const view=new DataView(memory().buffer),count=view.getUint32(params,true),ptr=view.getUint32(params+4,true);
+                assert.equal(count,1);assert.equal(view.getUint8(ptr),0);
+                const value=view.getUint32(ptr+layout.sdkIntegerOffset,true);
+                bvarCalls.push({name,value});
+                if(options.bvarFail===name)return 1;
+                if(options.onBVarCall)options.onBVarCall(name,value);
+                return 0;
+            },
             fsVarsGetAVarId(ptr) {
                 const name = str(ptr);
                 if (name === "TITLE") return options.titleIdMissing ? -1 : 10;
@@ -138,19 +202,51 @@ function fixture(t, options = {}) {
                 assert.equal(object, 0);
                 const view=new DataView(memory().buffer),count=view.getUint32(params,true),ptr=view.getUint32(params+4,true);
                 let name=[...avarIds.entries()].find(([, entry])=>entry===id)?.[0];
-                assert.equal(name,"ELECTRICAL BATTERY LEVEL");
-                assert.equal([...unitIds].find(([, entry])=>entry===unit)[0],"percent");
+                if(/^FUEL TANK (?:CENTER2?|LEFT MAIN|RIGHT MAIN) QUANTITY$/.test(name)) {
+                    assert.equal([...unitIds].find(([, entry])=>entry===unit)[0],"gallons");
+                    assert.equal(count,0);
+                    if(options.failWrite===name)return 1;
+                    avarWrites.push({name,value});
+                    if(!options.ignoreFuelWrite)avars.set(name,value);
+                    hook("onAvarWrite",name);return 0;
+                }
+                assert.ok(name==="ELECTRICAL BATTERY LEVEL"||name==="TRANSPONDER STATE");
+                const battery=name==="ELECTRICAL BATTERY LEVEL";
+                assert.equal([...unitIds].find(([, entry])=>entry===unit)[0],battery?"percent":"enum");
                 assert.equal(count,1);assert.equal(view.getUint8(ptr),0);
                 const index=view.getUint32(ptr+layout.sdkIntegerOffset,true);assert.equal(index,1);
                 name+=":"+index;
                 if(options.failWrite===name)return 1;
                 avarWrites.push({name,value});
-                if(!options.ignoreBatteryWrite) {
+                if(!battery||!options.ignoreBatteryWrite) {
                     avars.set(name,value);
-                    avars.set("ELECTRICAL BATTERY ESTIMATED CAPACITY PCT:"+index,value);
+                    if(battery)avars.set("ELECTRICAL BATTERY ESTIMATED CAPACITY PCT:"+index,value);
                 }
                 hook("onAvarWrite",name);return 0;
             },
+            SimConnect_Open(out, name, window, event, handle, index) {
+                assert.equal(str(name),"LoVis ground return");
+                assert.equal(window,0);assert.equal(event,0);assert.equal(handle,0n);assert.equal(index,0);
+                if(options.failParkingOpen)return -1;
+                new DataView(memory().buffer).setBigUint64(out,1n,true);return 0;
+            },
+            SimConnect_AddToDataDefinition(handle,id,name,unit,type,epsilon,datum) {
+                assert.equal(handle,1n);assert.equal(id,1);assert.equal(str(name),"Initial Position");
+                assert.equal(unit,0);assert.equal(type,12);assert.equal(epsilon,0);assert.equal(datum,-1);
+                return options.failParkingDefinition ? -1 : 0;
+            },
+            SimConnect_SetDataOnSimObject(handle,id,object,flags,count,size,ptr) {
+                assert.equal(handle,1n);assert.equal(id,1);assert.equal(object,0);
+                assert.equal(flags,0);assert.equal(count,1);assert.equal(size,56);
+                const view=new DataView(memory().buffer),position={};
+                ["latitude","longitude","altitude","pitch","bank","heading"].forEach((name,i)=>
+                    position[name]=view.getFloat64(ptr+i*8,true));
+                position.onGround=view.getUint32(ptr+48,true);
+                position.airspeed=view.getUint32(ptr+52,true);
+                parkingWrites.push(position);
+                return options.failParkingDispatch ? -1 : 0;
+            },
+            SimConnect_Close(handle) { assert.equal(handle,1n);return 0; },
             fsVarsGetEVarId: () => 19,
             fsVarsEVarGet: (_id, _unit, out) => { new DataView(memory().buffer).setFloat64(out, options.time ?? 0, true); return 0; },
             fsVarsAVarBufferGet(id, unit, params, out, size, object) {
@@ -222,15 +318,25 @@ function fixture(t, options = {}) {
             assert.ok(item.module === "wasi_snapshot_preview1" ? item.name in wrapped : item.module === "env" && item.name in env,
                 `unexpected import ${item.module}.${item.name}`);
         instance = new WebAssembly.Instance(wasm, { wasi_snapshot_preview1: wrapped, env });
+        // Node WASI does not enforce the linker guard page that MSFS protects.
+        const pageSize = 65536;
+        const guardStart = Math.ceil(instance.exports.__data_end.value / pageSize) * pageSize;
+        const stackGuard = Buffer.alloc(pageSize, 0xa5);
+        memory().set(stackGuard, guardStart);
+        function checkStackGuard() {
+            assert.ok(Buffer.from(instance.exports.memory.buffer, guardStart, pageSize).equals(stackGuard),
+                "native owner wrote into its protected stack guard page");
+        }
         wasi.initialize(instance);
         instance.exports.__wasm_call_ctors();
+        checkStackGuard();
         function sendRaw(request, ptr = receivePtr) {
             assert.ok(ptr, "request handler registered");
             const encoded = encoder.encode(typeof request === "string" ? request : JSON.stringify(request));
             const address = instance.exports.malloc(encoded.length + 1);
             memory().set(encoded, address);
             try { invoke(ptr, address, encoded.length, 0); }
-            finally { instance.exports.free(address); }
+            finally { instance.exports.free(address); checkStackGuard(); }
             return replies.at(-1);
         }
         function request(operation, body = {}, extra = {}) {
@@ -250,9 +356,10 @@ function fixture(t, options = {}) {
             return response;
         }
         const api = {
-            request, efbRequest, efbRaw: r => sendRaw(r, efbPtr), sendRaw, replies, writes, paths, reads, vars, avars, avarReads, avarWrites, instance, traffic, keyEvents,
+            request, efbRequest, efbRaw: r => sendRaw(r, efbPtr), sendRaw, replies, writes, paths, reads, vars, avars, avarReads, avarWrites, instance, traffic, keyEvents, bvarCalls,
             title: value => { currentTitle = value; },
             reset: (op = 2, object = 0) => { assert.ok(statusPtr); invoke(statusPtr, 0xffffffff, op, object, 0); },
+            parkingWrites,
             init: () => { instance.exports.module_init(); running = true; },
             close: () => { if (running) { instance.exports.module_deinit(); running = false; } },
             handler: () => receivePtr,

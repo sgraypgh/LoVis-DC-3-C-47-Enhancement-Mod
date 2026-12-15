@@ -49,7 +49,8 @@
             if(receipt.sequence!==0)fail("unexpected_initial_sequence");
             var state=clone(receipt.state);
             if(this.meta.fuelSelectorRestoreEnabled!==false&&
-                state.log.some(function(entry){return entry.indexOf("LOVIS_FUEL_RESTORE:")===0;}))
+                state.log.some(function(entry){return entry.indexOf("LOVIS_FUEL_RESTORE:")===0;})&&
+                receipt.legacyFuelAcknowledged!==true)
                 fail("fuel_selector_restore_previous_unknown");
             await this.env.project(state,this.title,this.incarnation);
             this.check();
@@ -92,6 +93,16 @@
             this.check();
             if(this.env.beginFrame)await this.env.beginFrame(dt);
             var time=this.check();
+            if(this.env.parked) {
+                var parked=await this.env.parked(this.state,this.sequence);
+                this.check();
+                if(parked) {
+                    this.validate(parked.state);
+                    if(parked.sequence!==this.sequence+1||parked.checkpoint!==true)
+                        fail("invalid_parked_commit_receipt");
+                    this.state=clone(parked.state);this.sequence=parked.sequence;
+                }
+            }
             this.batch=clone(this.state);this.outputs=[];
             var clear=this.env.clearRequested?this.env.clearRequested():false;
             if(typeof clear!=="boolean")fail("invalid_clear_request_status");
@@ -109,6 +120,10 @@
                     this.gauge.updateNativeBattery();
                 else fail("maintenance_aircraft_variant_unavailable");
                 controlsReady=this.env.controls?this.env.controls(this,dt):true;
+                if(this.env.fuelJournal) {
+                    await this.env.fuelJournal();
+                    this.check();
+                }
                 if(controlsReady)this.gauge.updateExtendedMaintenance(dt);
             }
             if(typeof controlsReady!=="boolean")fail("invalid_control_readiness");
@@ -159,6 +174,23 @@
             this.check();
             if(receipt.sequence!==this.sequence+1||receipt.checkpoint!==true)fail("invalid_commit_receipt");
             this.sequence=receipt.sequence;return receipt;
+        }catch(error){this.fence(error);throw error;}
+        finally{this.pending=false;}
+    };
+    Owner.prototype.parkedCheckpoint=async function() {
+        if(!this.env.parked)return;
+        if(this.phase!=="ready"||this.pending)fail("parked_owner_busy");
+        this.pending=true;
+        try {
+            this.check();
+            var receipt=await this.env.parked(this.state,this.sequence,true);
+            this.check();
+            if(receipt) {
+                this.validate(receipt.state);
+                if(receipt.sequence!==this.sequence+1||receipt.checkpoint!==true)
+                    fail("invalid_parked_commit_receipt");
+                this.state=clone(receipt.state);this.sequence=receipt.sequence;
+            }
         }catch(error){this.fence(error);throw error;}
         finally{this.pending=false;}
     };

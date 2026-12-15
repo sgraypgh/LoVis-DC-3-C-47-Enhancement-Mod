@@ -99,7 +99,6 @@
                 </Update>
 <Update Id="internal" Frequency="18">
                     (L:funcinit,bool) 0 == if{
-                    0 (&gt;L:DC3_manifold_gauge_select, enum)
                     0 (&gt;L:Duckworks_Switch_AP_Emergency_Position, bool)
                     100 (&gt;L:oxyamount, number)  
                     1 (&gt;L:ExtinguisherSelector, number)
@@ -132,10 +131,11 @@
             (A:GEAR LEFT POSITION,percent) 100 != (A:GEAR RIGHT POSITION,percent) 100 != or (A:GENERAL ENG THROTTLE LEVER POSITION:1,percent) 20 &lt; (A:GENERAL ENG THROTTLE LEVER POSITION:2,percent) 20 &lt; or and (A:GEAR LEFT POSITION,percent) 100 == (A:GEAR RIGHT POSITION,percent) 100 == and (L:Lovis_GearSelector, number) 1 != and or (L:Duckworks_Switch_Landing_Gear_Horn, bool) 0 == and if{ 1 (&gt;L:throttlewarn,bool) } els{ 0 (&gt;L:throttlewarn,bool) }
 
 
-            (L:DC3_lever_cowl_flaps0, number) 2 == (L:DC3_lever_cowl_flaps1, number) 2 == || if{ 
+            (L:DC3_lever_cowl_flaps0, number) 2 == (L:DC3_lever_cowl_flaps1, number) 2 == ||
+            (L:Lovis_Cockpit_Restore_Complete, bool) and (L:Lovis_Persistence_Ready, number) 2 == and if{
             (L:cowlflapcount,number) ++ 55 % (&gt;L:cowlflapcount,number) 
             (L:cowlflapcount,number) 50 &gt; if{ 
-                16383 (A:RELATIVE WIND VELOCITY BODY Z, mph) 58.22 * /-/ + (&gt;L:cowltest,number)
+                16383 (A:RELATIVE WIND VELOCITY BODY Z, mph) 58.22 * /-/ + 0 max 16383 min (&gt;L:cowltest,number)
                 (L:DC3_lever_cowl_flaps0, number) 2 == if{
                     (L:cowltest,number) (&gt;K:COWLFLAP1_SET)
                     (L:cowltest,number) (&gt;L:Duckworks_Cowl_Position_1)
@@ -147,11 +147,6 @@
             }
             }
 
-            (L:ExtinguisherSelector, number) 0 == (L:ExtinguisherPULL, bool) &amp;&amp; if{ 1 (&gt;L:Left_engine_extinguish) }
-            (L:ExtinguisherSelector, number) 2 == (L:ExtinguisherPULL, bool) &amp;&amp; if{ 1 (&gt;L:Right_engine_extinguish) }
-
-            (L:ExtinguisherSelector, number) 0 == (L:OilCut_emerg, bool) &amp;&amp; if{ 1 (&gt;L:Left_engine_oilcut) }
-            (L:ExtinguisherSelector, number) 2 == (L:OilCut_emerg, bool) &amp;&amp; if{ 1 (&gt;L:Right_engine_oilcut) }
             (L:APhydroValve, bool) 0 == (L:HydPumpSelectorHandle, bool) &amp;&amp; if{ 1 (&gt;L:suctionenabled,bool) } els{ 0 (&gt;L:suctionenabled,bool) }
                     (L:SWITCH_PrimerLock, bool) 100 * (&gt;L:primerlock, number)
                     (A:ELECTRICAL MASTER BATTERY:'Main_Battery'_n, bool) (A:ELECTRICAL MASTER BATTERY:'Battery_Cart'_n, bool) or
