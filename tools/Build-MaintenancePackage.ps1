@@ -83,6 +83,14 @@ if($DuckworksAircraftRoot) {
 if(-not (Test-Path -LiteralPath (Join-Path $c47 'aircraft.cfg') -PathType Leaf)){
     throw 'Build the standalone C-47 with -DuckworksAircraftRoot pointing to the Duckworks douglas-dc3 folder.'
 }
+foreach($target in @($dc3,$c47)){
+    $apronPath=Join-Path $target 'apron.flt'
+    $apron=[IO.File]::ReadAllText($apronPath)
+    $pattern='(?im)^(PropellerLeverPct\s*=\s*)[^\r\n]*'
+    if([regex]::Matches($apron,$pattern).Count -ne 2){throw "Expected two propeller lever entries in $apronPath"}
+    $updated=[regex]::Replace($apron,$pattern,'${1}0')
+    if($updated -cne $apron){[IO.File]::WriteAllText($apronPath,$updated,(New-Object Text.UTF8Encoding($false)))}
+}
 foreach($name in @('engines.cfg','systems.cfg')){
     Copy-Item -LiteralPath (Join-Path $root "SimObjects\Airplanes\lovis-dc3\$name") `
         -Destination (Join-Path $c47 $name) -Force
@@ -129,8 +137,8 @@ foreach($variant in $dc3Variants){
     [IO.File]::WriteAllText((Join-Path $target 'texture.Lovis\texture.cfg'),$textureConfig,(New-Object Text.UTF8Encoding($false)))
     $variations=$dc3Variation.Replace('LoVis DC-3 Classic',('LoVis DC-3 - '+$variant.Label+' Configuration - Classic')).
         Replace('LoVis DC-3 Retrofit',('LoVis DC-3 - '+$variant.Label+' Configuration - Retrofit')).
-        Replace('Standard - Classic',($variant.Label+' Configuration - Classic')).
-        Replace('Standard - Retrofit',($variant.Label+' Configuration - Retrofit')).
+        Replace('VIP - Classic',($variant.Label+' Configuration - Classic')).
+        Replace('VIP - Retrofit',($variant.Label+' Configuration - Retrofit')).
         Replace('model.LovisPax',('model.Lovis'+$variant.Model))
     [IO.File]::WriteAllText((Join-Path $target 'aircraft.cfg'),($dc3Base.TrimEnd()+"`r`n`r`n"+$variations),
         (New-Object Text.UTF8Encoding($false)))
@@ -152,12 +160,15 @@ if(-not $SkipWasm) {
             '/clang:-fno-stack-protector' '/clang:-fno-exceptions' '/clang:-fms-extensions' `
             '/D_MSFS_WASM' '/DNOMINMAX' '/D_LIBCPP_NO_EXCEPTIONS' '/D_LIBCPP_HAS_NO_THREADS' `
             "/I$SdkRoot\WASM\include" "/I$SdkRoot\WASM\wasi-sysroot\include" `
+            "/I$SdkRoot\SimConnect SDK\include" `
             "/I$SdkRoot\WASM\wasi-sysroot\include\c++\v1" '/c' (Join-Path $source "$name.cpp") "/Fo$object"
         if($LASTEXITCODE -ne 0){throw "Compilation failed: $name"}
         $objects+=$object
     }
     $lib=Join-Path $SdkRoot 'WASM\wasi-sysroot\lib\wasm32-wasi'
-    & $linker '--no-entry' '--stack-guard-page' '--allow-undefined' '--export-dynamic' '--export-table' `
+    # Archive parsing beneath the request dispatcher exceeds the default 64 KB stack.
+    & $linker '--no-entry' '--stack-guard-page' '-z' 'stack-size=131072' `
+        '--allow-undefined' '--export-dynamic' '--export-table' '--export=__data_end' `
         '--export=malloc' '--export=free' '--export=__wasm_call_ctors' '--export=mallinfo' `
         '--export=mchunkit_begin' '--export=mchunkit_next' '--export=get_pages_state' `
         '--export=mark_decommit_pages' '-L' $lib $objects '-lc++' '-lc++abi' '-lc' `
@@ -234,7 +245,8 @@ $retired=@(
 $layout.content=@($layout.content | Where-Object { $_.path -notin $retired })
 foreach($entry in $layout.content){
     if($entry.path.StartsWith('SimObjects/Airplanes/douglas-dc3/',[StringComparison]::OrdinalIgnoreCase) -and
-       -not $entry.path.StartsWith('SimObjects/Airplanes/douglas-dc3/sound/',[StringComparison]::OrdinalIgnoreCase)){
+       -not $entry.path.StartsWith('SimObjects/Airplanes/douglas-dc3/sound/',[StringComparison]::OrdinalIgnoreCase) -and
+       $entry.path -ine 'SimObjects/Airplanes/douglas-dc3/model.PaxCargo/dc3_PaxCargo.xml'){
         $entry.path='SimObjects/Airplanes/lovis-dc3/'+$entry.path.Substring('SimObjects/Airplanes/douglas-dc3/'.Length)
     }
 }
@@ -242,6 +254,8 @@ foreach($relative in @(
     'LoVis DC-3 Electrical System Test Protocol.txt',
     'LoVis DC-3 Master Flight Test Protocol.txt',
     'readme.txt',
+    'LoVis DC-3 - Internal Testing and Verification.txt',
+    'LoVis DC-3 Classic - Outstanding Work Summary.txt',
     'Import-LovisLivery.ps1',
     'Import-LovisLivery.cmd',
     'Consolidate-LovisLiveries.ps1',
@@ -252,12 +266,15 @@ foreach($relative in @(
     'ModelBehaviorDefs\LovisDC3\Oxygen.xml',
     'ModelBehaviorDefs\LovisDC3\Deice.xml',
     'ModelBehaviorDefs\LovisDC3\FireWarning.xml',
+    'ModelBehaviorDefs\LovisDC3\GroundEquipment.xml',
     'ModelBehaviorDefs\LovisDC3\Hydraulics.xml',
     'html_ui\Pages\VCockpit\Instruments\LovisDC3\LovisPersistence.js',
+    'html_ui\Pages\VCockpit\Instruments\LovisDC3\LovisMaintenance2.js',
     'html_ui\Pages\VCockpit\Instruments\LovisDC3\LovisPersistence.html',
     'html_ui\Pages\VCockpit\Instruments\LovisDC3\LovisSperry.js',
     'html_ui\efb_ui\efb_apps\LovisDC3Logbook\LovisDC3Logbook.js',
     'html_ui\efb_ui\efb_apps\LovisDC3Logbook\LovisDC3Logbook.css',
+    'html_ui\efb_ui\efb_apps\LovisDC3Logbook\Assets\dc3-planform.svg',
     'SimObjects\Airplanes\lovis-dc3\model.common\dc3_interior.xml',
     'SimObjects\Airplanes\lovis-dc3\model.common\dc3_interior_retrofit.xml',
     'SimObjects\Airplanes\lovis-dc3\model.LovisPax\model.cfg',
@@ -267,6 +284,10 @@ foreach($relative in @(
     'SimObjects\Airplanes\lovis-dc3\model.LovisPaxCargo\model.cfg',
     'SimObjects\Airplanes\lovis-dc3\model.LovisPaxCargoRetrofit\model.cfg',
     'SimObjects\Airplanes\lovis-dc3\model.LovisPaxRight\model.cfg',
+    'SimObjects\Airplanes\lovis-dc3\model.LovisPropPax\LovisPropExterior.xml',
+    'SimObjects\Airplanes\lovis-dc3\model.LovisPropCargo\LovisPropExterior.xml',
+    'SimObjects\Airplanes\lovis-dc3\model.LovisPropPaxCargo\LovisPropExterior.xml',
+    'SimObjects\Airplanes\lovis-dc3\model.LovisPropPaxRight\LovisPropExterior.xml',
     'SimObjects\Airplanes\lovis-dc3\model.PaxCargo\dc3_PaxCargo_interior.xml',
     'SimObjects\Airplanes\lovis-dc3\model.PaxCargoMOD\dc3_PaxCargo_interior.xml',
     'SimObjects\Airplanes\lovis-dc3\model.PaxCargo\dc3_PaxCargo_interior_LOD00.gltf',
@@ -314,10 +335,27 @@ foreach($relative in @(
     'SimObjects\Airplanes\lovis-c47\runway.FLT',
     'SimObjects\Airplanes\lovis-c47\texture.Lovis\texture.cfg',
     'SimObjects\Airplanes\douglas-dc3\sound\sound.xml',
+    'SimObjects\Airplanes\douglas-dc3\model.PaxCargo\dc3_PaxCargo.xml',
+    'SimObjects\Airplanes\lovis-dc3\texture\PROP_BLUR.PNG.KTX2',
+    'SimObjects\Airplanes\lovis-dc3\texture\PROP_BLUR.PNG.KTX2.json',
+    'SimObjects\Airplanes\lovis-dc3\texture\PROBODY.PNG.KTX2',
+    'SimObjects\Airplanes\lovis-dc3\texture\PROBODY.PNG.KTX2.json',
     'SimObjects\Airplanes\douglas-dc3\sound\LovisPreheaterEngine_0.wav',
     'SimObjects\Airplanes\douglas-dc3\sound\LovisPreheaterEngine_1.wav',
     'SimObjects\Airplanes\douglas-dc3\sound\LovisPreheaterEngineInside_0.wav',
     'SimObjects\Airplanes\douglas-dc3\sound\LovisPreheaterEngineInside_1.wav',
+    'SimObjects\Airplanes\douglas-dc3\sound\LovisEngineBackfire.wav',
+    'SimObjects\Airplanes\douglas-dc3\sound\LovisEngineBackfireInside.wav',
+    'SimObjects\Airplanes\douglas-dc3\sound\LovisEngineSputter.wav',
+    'SimObjects\Airplanes\douglas-dc3\sound\LovisEngineSputterInside.wav',
+    'SimObjects\Airplanes\douglas-dc3\sound\LovisEngineKnock.wav',
+    'SimObjects\Airplanes\douglas-dc3\sound\LovisEngineKnockInside.wav',
+    'MaterialLibs\lovis-preheater\Library.xml',
+    'MaterialLibs\lovis-preheater\Textures\LOVISHEATERSMOKE.PNG.KTX2',
+    'MaterialLibs\lovis-preheater\Textures\LOVISHEATERSMOKE.PNG.KTX2.json',
+    'MaterialLibs\lovis-preheater\Textures\LoVisHeaterSmoke.png.ktx2.FLAGS',
+    'VisualEffectLibs\lovis-preheater\effects\LoVisHeaterSmoke.spb',
+    'VisualEffectLibs\lovis-preheater\effects\VisualEffectLibrary.xml',
     'modules\LovisAutomaticOwner20261122-9dae01ad.wasm'
 )) {
     $item=Get-Item -LiteralPath (Join-Path $root $relative)
@@ -331,7 +369,7 @@ foreach($relative in @(
         $entry[0].date=$item.LastWriteTimeUtc.ToFileTimeUtc()
     }
 }
-foreach($item in Get-ChildItem -LiteralPath (@($dc3,$cargo,$troop)+$dc3Targets) -Recurse -File){
+foreach($item in Get-ChildItem -LiteralPath (@($dc3,$c47,$cargo,$troop)+$dc3Targets) -Recurse -File){
     $relative=$item.FullName.Substring($root.Length+1).Replace('\','/')
     $entry=@($layout.content | Where-Object {$_.path -ceq $relative})
     if($entry.Count -gt 1){throw "Duplicate package layout entry: $relative"}

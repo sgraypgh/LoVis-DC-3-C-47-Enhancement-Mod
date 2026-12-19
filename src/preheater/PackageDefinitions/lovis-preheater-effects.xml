@@ -1,0 +1,27 @@
+<AssetPackage Name="lovis-preheater-effects" Version="1.0.0">
+  <PackageOrderHint>CUSTOM_VFX</PackageOrderHint>
+  <ItemSettings>
+    <ContentType>MISC</ContentType>
+    <Title>LoVis Preheater Effects</Title>
+    <Manufacturer>LoVis</Manufacturer>
+    <Creator>LoVis</Creator>
+  </ItemSettings>
+  <Flags>
+    <VisibleInStore>false</VisibleInStore>
+    <CanBeReferenced>false</CanBeReferenced>
+  </Flags>
+  <AssetGroups>
+    <AssetGroup Name="LoVisPreheaterMaterial">
+      <Type>MaterialLib</Type>
+      <Flags><FSXCompatibility>false</FSXCompatibility></Flags>
+      <AssetDir>PackageSources\MaterialLibs\lovis-preheater\</AssetDir>
+      <OutputDir>MaterialLibs\lovis-preheater\</OutputDir>
+    </AssetGroup>
+    <AssetGroup Name="LoVisPreheaterVfx">
+      <Type>VisualEffectLib</Type>
+      <Flags><FSXCompatibility>false</FSXCompatibility></Flags>
+      <AssetDir>PackageSources\VisualEffectLibs\lovis-preheater\</AssetDir>
+      <OutputDir>VisualEffectLibs\lovis-preheater\effects\</OutputDir>
+    </AssetGroup>
+  </AssetGroups>
+</AssetPackage>

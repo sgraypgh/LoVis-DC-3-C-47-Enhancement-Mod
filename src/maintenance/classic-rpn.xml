@@ -176,6 +176,7 @@
 <Update Id="hydraulic" Frequency="10">
                     (E:SIMULATION TIME, seconds) (L:Lovis_Hyd_LastTime, number) - 0 max 0.5 min sp10
                     (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Hyd_LastTime, number)
+                    (A:MOTION SIMULATION, bool) ! if{ 0 sp10 }
 
                     <!-- Approximate bypass wear when the selected flap valve is held out of neutral with actuators stationary -->
                     (A:GENERAL ENG RPM:1, rpm) 600 &gt; (A:GENERAL ENG RPM:2, rpm) 600 &gt; or
@@ -189,9 +190,10 @@
                     (A:GEAR LEFT POSITION, percent) 1 &lt; (A:GEAR LEFT POSITION, percent) 99 &gt; or and
                     (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) (A:FLAPS HANDLE PERCENT, percent) - abs 1 &lt;= and if{
                         (L:Lovis_Hyd_BypassTimer, number) l10 + (&gt;L:Lovis_Hyd_BypassTimer, number)
-                        (L:Lovis_Hyd_BypassTimer, number) 15.0 &gt; if{
-                            (L:Lovis_Wear_Hyd_Health, number) 0.03 l10 * - (L:Lovis_Wear_Hyd_Health, number) 10.0 min 0 max max (&gt;L:Lovis_Wear_Hyd_Health, number)
-                            (L:Lovis_Hyd_Fluid_Pct, number) 0.02 l10 * - 10.0 max (&gt;L:Lovis_Hyd_Fluid_Pct, number)
+                        (L:Lovis_Hyd_BypassTimer, number) 15.0 &gt; l10 0 &gt; and if{
+                            (L:Lovis_WearRate_Hydraulics, number) 0 &gt; if{ (L:Lovis_WearRate_Hydraulics, number) 1 - } els{ (L:Lovis_WearRate_Global, number) } sp9
+                            (L:Lovis_Wear_Hyd_Health, number) 0.03 l10 * l9 0 == l9 1 == 2 * + l9 2 == 5 * + l9 3 == 10 * + * - (L:Lovis_Wear_Hyd_Health, number) 10.0 min 0 max max (&gt;L:Lovis_Wear_Hyd_Health, number)
+                            (L:Lovis_Hyd_Fluid_Pct, number) 0.02 l10 * - (L:Lovis_Hyd_Fluid_Pct, number) 10.0 min 0 max max (&gt;L:Lovis_Hyd_Fluid_Pct, number)
                             (L:Lovis_Fault_Sys, number) 4 | (&gt;L:Lovis_Fault_Sys, number)
                         }
                     } els{

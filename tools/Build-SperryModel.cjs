@@ -4,9 +4,9 @@ const definitions = [
     ["Lovis_Sperry_Rudder_Knob", "SPERRY_Switch_hdghold", 2, [0, 90, 180, 270, 360]],
     ["Lovis_Sperry_Aileron_Knob", "SPERRY_Switch_althold", 2, [-90, 0, 90]],
     ["Lovis_Sperry_Aileron_Followup", "Sperry_aileron_alignment_anim", 2, [-60, 0, 60]],
-    ["Lovis_Sperry_Rudder_Speed", "SperrySpeedDialInop", 2, [-150,-100,-50,0,50,100,150]],
-    ["Lovis_Sperry_Aileron_Speed", "SpeedDialB", 2, [-150,-100,-50,0,50,100,150]],
-    ["Lovis_Sperry_Elevator_Speed", "SpeedDialC", 2, [-150,-100,-50,0,50,100,150]]
+    ["Lovis_Sperry_Rudder_Speed", "SperrySpeedDialInop", 2, [150,100,50,0,-50,-100,-150]],
+    ["Lovis_Sperry_Aileron_Speed", "SpeedDialB", 2, [150,100,50,0,-50,-100,-150]],
+    ["Lovis_Sperry_Elevator_Speed", "SpeedDialC", 2, [150,100,50,0,-50,-100,-150]]
 ];
 function half(value) {
     assert.ok(value >= 0 && value <= 1);

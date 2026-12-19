@@ -258,6 +258,90 @@
                 }
             </UPDATE_CODE>
         </UseTemplate>
+        <UseTemplate Name="Lovis_Engine_Audio_V1"/>
+    </Template>
+
+    <Template Name="Lovis_Engine_Audio_V1">
+        <UseTemplate Name="ASOBO_GT_Update">
+            <FREQUENCY>10</FREQUENCY>
+            <UPDATE_CODE>
+                (E:SIMULATION TIME, seconds) (L:1:Lovis_Eng#ID#_Audio_Clock, seconds) - sp0
+                (L:Lovis_Persistence_Ready, number) 2 ==
+                (A:MOTION SIMULATION, bool) and (A:IS SLEW ACTIVE, bool) ! and
+                (L:1:Lovis_Eng#ID#_Audio_Clock, seconds) 0 &gt; and
+                l0 0 &gt; and l0 0.5 &lt;= and sp1
+                l1 if{
+                    (L:1:Lovis_Eng#ID#_Audio_Cooldown, seconds) l0 - 0 max (&gt;L:1:Lovis_Eng#ID#_Audio_Cooldown, seconds)
+                    (L:1:Lovis_Eng#ID#_Audio_Pulse, seconds) l0 - 0 max (&gt;L:1:Lovis_Eng#ID#_Audio_Pulse, seconds)
+                    (L:1:Lovis_Eng#ID#_Audio_Knock_Phase, seconds) l0 - 0 max (&gt;L:1:Lovis_Eng#ID#_Audio_Knock_Phase, seconds)
+                    (A:GENERAL ENG STARTER ACTIVE:#ID#, bool) if{
+                        2 (&gt;L:1:Lovis_Eng#ID#_Audio_Startup_Tail, seconds)
+                    } els{
+                        (L:1:Lovis_Eng#ID#_Audio_Startup_Tail, seconds) l0 - 0 max (&gt;L:1:Lovis_Eng#ID#_Audio_Startup_Tail, seconds)
+                    }
+                    (L:1:Lovis_Eng#ID#_Audio_Knock_Phase, seconds) 0 &lt;= if{
+                        8 (&gt;L:1:Lovis_Eng#ID#_Audio_Knock_Phase, seconds)
+                    }
+                    (A:GENERAL ENG STARTER ACTIVE:#ID#, bool)
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool) ! and
+                    (A:GENERAL ENG RPM:#ID#, rpm) 80 &gt; and
+                    (A:RECIP ENG LEFT MAGNETO:#ID#, bool)
+                    (A:RECIP ENG RIGHT MAGNETO:#ID#, bool) or and
+                    (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#, number) 1.2 &gt;= and
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool)
+                    (A:GENERAL ENG RPM:#ID#, rpm) 700 &gt; and
+                    (L:1:Lovis_Eng#ID#_Audio_Throttle, number) 0.5 &gt; and
+                    (L:1:Lovis_Eng#ID#_Audio_Throttle, number) (L:DUCKWORKS_THROTTLE#ID#_SET, number) - 0.2 &gt; and or
+                    (L:1:Lovis_Eng#ID#_Audio_Cooldown, seconds) 0 &lt;= and if{
+                        25 (&gt;L:1:Lovis_Eng#ID#_Audio_Cooldown, seconds)
+                        0.5 (&gt;L:1:Lovis_Eng#ID#_Audio_Pulse, seconds)
+                    }
+                    (L:1:Lovis_Eng#ID#_Audio_Pulse, seconds) 0 &gt; (&gt;L:Lovis_Eng#ID#_Backfire_Sound, bool)
+                    (A:GENERAL ENG STARTER ACTIVE:#ID#, bool)
+                    (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#, number) 0 &gt; and
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool)
+                    (L:1:Lovis_Eng#ID#_Audio_Startup_Tail, seconds) 0 &gt; and or
+                    (A:GENERAL ENG RPM:#ID#, rpm) 80 &gt; and
+                    (A:GENERAL ENG RPM:#ID#, rpm) 800 &lt;
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool) ! or and
+                    (A:RECIP ENG LEFT MAGNETO:#ID#, bool)
+                    (A:RECIP ENG RIGHT MAGNETO:#ID#, bool) or and
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool)
+                    (A:GENERAL ENG STARTER ACTIVE:#ID#, bool) and
+                    (A:GENERAL ENG RPM:#ID#, rpm) 800 &lt; and
+                    (L:DUCKWORKS_RUFF_ENGINE#ID#_START, bool) and or
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool)
+                    (L:Lovis_FailureEffects_Disabled, bool) ! and
+                    (L:Lovis_FailureEffects_Freeze, bool) ! and
+                    (L:Lovis_FaultEffects_Engines_Enabled, bool) and
+                    (L:Lovis_Plug_Foul_#ID#, number) 35 &gt;
+                    (L:Lovis_Test_Carb_Ice_Enabled_#ID#, bool) if{
+                        (L:Lovis_Test_Carb_Ice_#ID#, number) 25 &gt;
+                    } els{
+                        (L:Lovis_Carb_Ice_#ID#, number) 25 &gt;
+                    } or and or (&gt;L:Lovis_Eng#ID#_Sputter_Sound, bool)
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool)
+                    (A:GENERAL ENG RPM:#ID#, rpm) 80 &gt; and
+                    (L:Lovis_FailureEffects_Disabled, bool) ! and
+                    (L:Lovis_FailureEffects_Freeze, bool) ! and
+                    (L:Lovis_FaultEffects_Engines_Enabled, bool) and
+                    (L:Lovis_Wear_Eng#ID#_Health, number) 0 &gt; and
+                    (L:Lovis_Wear_Eng#ID#_Health, number) 25 &lt;= and
+                    (L:Lovis_Wear_Eng#ID#_Health, number) 20 &lt;=
+                    (L:1:Lovis_Eng#ID#_Audio_Knock_Phase, seconds) 4 &gt; or and
+                    (&gt;L:Lovis_Eng#ID#_Knock_Sound, bool)
+                } els{
+                    0 (&gt;L:Lovis_Eng#ID#_Backfire_Sound, bool)
+                    0 (&gt;L:Lovis_Eng#ID#_Sputter_Sound, bool)
+                    0 (&gt;L:Lovis_Eng#ID#_Knock_Sound, bool)
+                    0 (&gt;L:1:Lovis_Eng#ID#_Audio_Knock_Phase, seconds)
+                    0 (&gt;L:1:Lovis_Eng#ID#_Audio_Pulse, seconds)
+                    0 (&gt;L:1:Lovis_Eng#ID#_Audio_Startup_Tail, seconds)
+                }
+                (L:DUCKWORKS_THROTTLE#ID#_SET, number) (&gt;L:1:Lovis_Eng#ID#_Audio_Throttle, number)
+                (E:SIMULATION TIME, seconds) (&gt;L:1:Lovis_Eng#ID#_Audio_Clock, seconds)
+            </UPDATE_CODE>
+        </UseTemplate>
     </Template>
 
     <!-- Duckworks pressure updates retained without its duplicate needle animation. -->
@@ -373,8 +457,14 @@
                 <UPDATE_CODE>
                     (L:DUCKWORKS_THROTTLE#ID#_SET)
                     (L:C47_supercharger_eng#ID#, bool) ! (L:Lovis_Airframe_Civil, bool) or if{ 0.6798 * }
-                    (L:Lovis_Carb_Ice_#ID#, number) 15 &gt; (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
-                        1 (L:Lovis_Carb_Ice_#ID#, number) 15 - 0.004 * - 0.65 max *
+                    (L:Lovis_Test_Carb_Ice_Enabled_#ID#, bool) if{
+                        (L:Lovis_Test_Carb_Ice_#ID#, number) 0 max 100 min 15 &gt; if{
+                            1 (L:Lovis_Test_Carb_Ice_#ID#, number) 0 max 100 min 15 - 0.004 * - 0.65 max *
+                        }
+                    } els{
+                        (L:Lovis_Carb_Ice_#ID#, number) 15 &gt; (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and if{
+                            1 (L:Lovis_Carb_Ice_#ID#, number) 15 - 0.004 * - 0.65 max *
+                        }
                     }
                     (L:Lovis_Plug_Foul_#ID#, number) 25 &gt; (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! and
                     (A:RECIP ENG LEFT MAGNETO:#ID#, bool) (A:RECIP ENG RIGHT MAGNETO:#ID#, bool) != and if{
@@ -612,6 +702,7 @@
                         (L:Lovis_Fail_Gen#ID#, bool) (L:Lovis_Fail_GenReg#ID#, bool) or
                         (L:Lovis_Gen#ID#_Relay_Tripped, bool) or
                         (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Electrical_Enabled, bool) ! or ! and
+                        (L:Lovis_Test_Fail_Gen#ID#, bool) (L:Lovis_Test_Fail_GenReg#ID#, bool) or or
                         (A:GENERAL ENG MASTER ALTERNATOR:#ID#, bool)
                         (L:1:Lovis_Gen#ID#_CutIn_Latched, bool) ! and or sp0
                         (L:1:Lovis_Gen#ID#_Isolation_State, number) 0 == if{

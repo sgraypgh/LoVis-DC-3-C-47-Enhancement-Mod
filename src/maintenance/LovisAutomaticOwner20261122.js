@@ -20,9 +20,17 @@
             fail("simulation_time_invalidated");
         return time;
     };
-    Owner.prototype.fence=function(error) {
+    Owner.prototype.fence=async function(error) {
         this.phase="fenced";this.reason=String(error&&error.message||error);
         this.env.report(this.reason);
+        if(this.gauge&&this.gauge.tireDamage&&this.gauge.tireDamage.pullRequested&&this.env.releaseTires) {
+            try {await this.env.releaseTires();this.gauge.tireDamage.pullRequested=false;}
+            catch(releaseError) {this.env.report("tire_release_failed: "+String(releaseError&&releaseError.message||releaseError));}
+        }
+        if(this.gauge&&this.gauge.tailwheelShimmy&&this.gauge.tailwheelShimmy.physicalRequested&&this.env.releaseShimmy) {
+            try {await this.env.releaseShimmy();this.gauge.tailwheelShimmy.physicalRequested=false;}
+            catch(releaseError) {this.env.report("shimmy_release_failed: "+String(releaseError&&releaseError.message||releaseError));}
+        }
     };
     Owner.prototype.validate=function(state) {
         if(!state||!Array.isArray(state.values)||state.values.length!==this.meta.fields.length||
@@ -56,7 +64,7 @@
             this.check();
             this.state=state;this.gauge=gauge;gauge.eventLog=state.log.slice();
             this.lastTime=this.env.simulationTime();this.phase="ready";
-        } catch(error) {this.fence(error);throw error;}
+        } catch(error) {await this.fence(error);throw error;}
         finally {this.pending=false;}
     };
     Owner.prototype.get=function(name,unit) {
@@ -104,6 +112,8 @@
                 }
             }
             this.batch=clone(this.state);this.outputs=[];
+            var pilotSquawk=this.env.pilotSquawkRequested?this.env.pilotSquawkRequested():null;
+            if(pilotSquawk)this.gauge.applyPilotSquawk(pilotSquawk);
             var clear=this.env.clearRequested?this.env.clearRequested():false;
             if(typeof clear!=="boolean")fail("invalid_clear_request_status");
             if(clear) {
@@ -127,8 +137,14 @@
                 if(controlsReady)this.gauge.updateExtendedMaintenance(dt);
             }
             if(typeof controlsReady!=="boolean")fail("invalid_control_readiness");
+            this.gauge.updateTireFailures(advancing?dt:0,
+                advancing?controlsReady:this.gauge.cockpitRestored===true);
+            this.gauge.updateTailwheelShimmy(advancing?dt:0,
+                advancing?controlsReady:this.gauge.cockpitRestored===true);
             if(controlsReady)this.gauge.checkCockpitActions(dt);
-            var elapsed=this.elapsed+(controlsReady?dt:0),wearDue=elapsed>=3;
+            var motion=controlsReady?this.get("MOTION SIMULATION","bool"):0;
+            if(motion!==0&&motion!==1)fail("invalid_wear_motion");
+            var elapsed=this.elapsed+(controlsReady&&motion?dt:0),wearDue=elapsed>=3;
             if(wearDue)this.gauge.evaluateWearAndBathtub(elapsed);
             var logChanged=this.gauge.eventLog.length!==priorLog.length||
                 this.gauge.eventLog.some(function(entry,index){return entry!==priorLog[index];});
@@ -149,6 +165,10 @@
             this.batch.log=this.gauge.eventLog.slice();
             this.validate(this.batch);this.check();
             await this.env.publish(this.outputs.slice(),this.title,this.incarnation);
+            if(this.gauge.tireDamage) {
+                var tireRequest=this.outputs.find(function(output){return output.name==="L:Lovis_Tire_Pull_Request";});
+                if(tireRequest)this.gauge.tireDamage.pullRequested=tireRequest.value!==0;
+            }
             this.check();
             var next=clone(this.batch);
             // Send owner memory, never reread the native persistent LVars for a save.
@@ -161,7 +181,7 @@
             this.elapsed=wearDue?0:elapsed;this.lastTime=time;
             return {sequence:this.sequence,checkpoint:checkpoint,wearDue:wearDue};
         } catch(error) {
-            this.gauge.eventLog=priorLog;this.fence(error);throw error;
+            this.gauge.eventLog=priorLog;await this.fence(error);throw error;
         } finally {this.batch=null;this.outputs=[];this.pending=false;}
     };
     Owner.prototype.checkpoint=async function() {
@@ -174,7 +194,7 @@
             this.check();
             if(receipt.sequence!==this.sequence+1||receipt.checkpoint!==true)fail("invalid_commit_receipt");
             this.sequence=receipt.sequence;return receipt;
-        }catch(error){this.fence(error);throw error;}
+        }catch(error){await this.fence(error);throw error;}
         finally{this.pending=false;}
     };
     Owner.prototype.parkedCheckpoint=async function() {
@@ -191,7 +211,7 @@
                     fail("invalid_parked_commit_receipt");
                 this.state=clone(receipt.state);this.sequence=receipt.sequence;
             }
-        }catch(error){this.fence(error);throw error;}
+        }catch(error){await this.fence(error);throw error;}
         finally{this.pending=false;}
     };
     Owner.prototype.generatorIsolationTest=async function(options,checkAuthorization,confirmedAt) {
@@ -372,7 +392,7 @@
                     demand===1?"test_demand_cleared":"test_demand_already_clear"};
         } catch(error) {
             this.gauge.eventLog=priorLog;
-            if(!refused)this.fence(error);
+            if(!refused)await this.fence(error);
             throw error;
         } finally {this.batch=null;this.outputs=[];this.pending=false;}
     };
@@ -380,7 +400,7 @@
         await this.checkpoint();
         try {
             await this.env.close(this.title,this.incarnation);this.phase="stopped";
-        }catch(error){this.fence(error);throw error;}
+        }catch(error){await this.fence(error);throw error;}
     };
     if(typeof module!=="undefined"&&module.exports)module.exports={Owner:Owner};
     else root.LovisAutomaticOwner20261122={Owner:Owner};

@@ -54,7 +54,6 @@ function integrateSound(xml, positions){
     ];
     const sounds=[];
     for(const [viewpoint,volume,distance] of [["Outside",75,6],["Inside",12,2.5]]){
-        const cameraRange=viewpoint==="Inside"?'LowerBound="2" UpperBound="2"':'LowerBound="3"';
         for(const index of [0,1]){
             const slot=sounds.length+1;
             const [x,y,z]=positions[index];
@@ -63,7 +62,6 @@ function integrateSound(xml, positions){
                 'LocalVar="Lovis_Preheat_Connected" Continuous="true" ContinuousStopDelay="0" '+
                 'FadeOutType="2" FadeOutTime="0.25" ViewPoint="'+viewpoint+'" FullScaleDistance="'+distance+'" MuteOnVPChange="false">\n'+
                 '            <Range LowerBound="1" UpperBound="1"/>\n'+
-                '            <Requires SimVar="CAMERA STATE" Units="ENUM"><Range '+cameraRange+'/></Requires>\n'+
                 requires.map(line=>'            '+line).join("\n")+'\n'+
                 '            <VolumeCurve SimVar="SIM ON GROUND" Units="BOOLEAN">\n'+
                 '                <Point SimValue="0" Output="0"/><Point SimValue="1" Output="'+volume+'"/>\n'+
@@ -80,4 +78,28 @@ function write(positions){
         fs.writeFileSync(path.join(directory,"LovisPreheaterEngineInside_"+index+".wav"),buildCockpitWave(index));
     }
 }
-module.exports={buildWave,buildCockpitWave,integrateSound,write};
+function integrateShimmySound(xml){
+    xml=xml.replace(/\s*<Sound\b(?=[^>]*\bLocalVar="Lovis_Tailwheel_Shimmy_Pulse")[^>]*>[\s\S]*?<\/Sound>/g,"");
+    const pattern=/<Sound\b(?=[^>]*\bWwiseEvent="landing_gear_structural_rattle")[^>]*>[\s\S]*?<\/Sound>/g;
+    const original=xml.match(pattern);
+    assert.ok(original && original.length===1,"Expected one stock structural-rattle sound");
+    const guard='<Requires LocalVar="Lovis_Tailwheel_Shimmy_Active"><Range UpperBound="0"/></Requires>';
+    const stock=original[0].includes(guard)?original[0]:original[0].replace("</Sound>","    "+guard+"\n        </Sound>");
+    const shimmy='        <Sound WwiseData="true" WwiseEvent="landing_gear_structural_rattle" '+
+        'LocalVar="Lovis_Tailwheel_Shimmy_Pulse" Continuous="true" ContinuousStopDelay="0" '+
+        'FadeOutType="2" FadeOutTime="0.02" ViewPoint="Inside">\n'+
+        '            <Range LowerBound="1" UpperBound="1"/>\n'+
+        '            <Requires LocalVar="Lovis_Tailwheel_Shimmy_Active"><Range LowerBound="1" UpperBound="1"/></Requires>\n'+
+        '            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="1" UpperBound="2"/></Requires>\n'+
+        '            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>\n'+
+        '            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>\n'+
+        '            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>\n'+
+        '            <Requires SimVar="TAILWHEEL LOCK ON" Units="BOOLEAN"><Range UpperBound="0"/></Requires>\n'+
+        '            <Requires SimVar="CONTACT POINT COMPRESSION" Units="PERCENT OVER 100" Index="0"><Range LowerBound="0.051"/></Requires>\n'+
+        '            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="5.001"/></Requires>\n'+
+        '            <WwiseRTPC SimVar="GROUND VELOCITY" Units="KNOTS" Index="0" RTPCName="SIMVAR_GROUND_VELOCITY"/>\n'+
+        '            <WwiseRTPC SimVar="SURFACE TYPE" Units="ENUM" Index="0" RTPCName="SIMVAR_SURFACE_TYPE"/>\n'+
+        '        </Sound>';
+    return xml.replace(original[0],stock+"\n"+shimmy);
+}
+module.exports={buildWave,buildCockpitWave,integrateSound,integrateShimmySound,write};

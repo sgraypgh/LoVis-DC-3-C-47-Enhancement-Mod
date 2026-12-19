@@ -2068,17 +2068,17 @@
 	<Component ID="#NODE_ID#" Node="#NODE_ID#">
 		<UseTemplate Name="ASOBO_GT_Anim_Code">
 			<ANIM_NAME>Lovis_Sperry_#AXIS#_Speed</ANIM_NAME>
-			<ANIM_CODE>(L:Lovis_Sperry_#AXIS#_Speed, number) 0 max 6 min</ANIM_CODE>
+			<ANIM_CODE>6 (L:Lovis_Sperry_#AXIS#_Speed, number) 0 max 6 min -</ANIM_CODE>
 			<ANIM_LENGTH>6</ANIM_LENGTH>
 		</UseTemplate>
 		<UseTemplate Name="ASOBO_GT_MouseRect">
 			<MOUSEFLAGS>WheelUp+WheelDown+LeftSingle+RightSingle</MOUSEFLAGS>
 			<CURSOR>Hand</CURSOR>
-			<CALLBACKCODE_DEFAULT_IM>(M:Event) 'WheelUp' scmp 0 == (M:Event) 'LeftSingle' scmp 0 == or if{ #ANTICLOCKWISE_CODE# } (M:Event) 'WheelDown' scmp 0 == (M:Event) 'RightSingle' scmp 0 == or if{ #CLOCKWISE_CODE# }</CALLBACKCODE_DEFAULT_IM>
+			<CALLBACKCODE_DEFAULT_IM>(M:Event) 'WheelUp' scmp 0 == (M:Event) 'LeftSingle' scmp 0 == or if{ #CLOCKWISE_CODE# } (M:Event) 'WheelDown' scmp 0 == (M:Event) 'RightSingle' scmp 0 == or if{ #ANTICLOCKWISE_CODE# }</CALLBACKCODE_DEFAULT_IM>
 			<TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
 			<TOOLTIP_TITLE>'Sperry #AXIS# Servo Speed'</TOOLTIP_TITLE>
 			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-			<TT_DESCRIPTION>'Wheel up / left click: faster; wheel down / right click: slower; zero locks this servo'</TT_DESCRIPTION>
+			<TT_DESCRIPTION>'Wheel up / left click: slower; wheel down / right click: faster; zero locks this servo'</TT_DESCRIPTION>
 			<TT_DESCRIPTION_ID/>
 			<TT_VALUE_IS_DYNAMIC>True</TT_VALUE_IS_DYNAMIC>
 			<TT_VALUE>(L:Lovis_Sperry_#AXIS#_Speed, number) '%.2f / 6' @sprintf</TT_VALUE>

@@ -553,9 +553,11 @@
                 if(typeof receipt.simulationTime!=="number"||!Number.isFinite(receipt.simulationTime)||
                     typeof receipt.clearRequested!=="boolean")error("invalid_frame_inputs");
                 self.time=receipt.simulationTime;self.clear=receipt.clearRequested;
+                self.pilotSquawk=receipt.pilotSquawk||null;
             },
             readCheckpoint:async function(){return self.rpc("checkpoint_read",{});},
             clearRequested:function(){return self.clear;},
+            pilotSquawkRequested:function(){return self.pilotSquawk;},
             parked:async function(state,sequence,force){return self.parkedLeak(state,sequence,force);},
             xml:function(owner,dt){self.scheduler.tick(owner,dt);},
             controls:function(owner,dt){return self.controls(owner,dt);},
@@ -593,6 +595,8 @@
                     checkpoint:true,clearApplied:false,savedRevision:packet.savedRevision,
                     savedChecksum:packet.savedChecksum,generator:packet.generator,testId:packet.testId});
             },
+            releaseShimmy:async function(){await self.rpc("shimmy_release",{});},
+            releaseTires:async function(){await self.rpc("tire_release",{});},
             close:async function(){await self.rpc("close",{});}
         },this.programs.metadata);
         this.publishRestoreDiagnostics();
@@ -653,8 +657,8 @@
             fuelBefore:before,fuelAfter:after,parked:parked,selectors:selectors});
         if(receipt.status==="parked_conditions_changed") {
             // Native admission rejected this plan before any journal or fuel write.
-            if(parked&&!force&&!this.parkedForControlRestore(read)) {
-                console.warn("LoVis skipped parked accounting after departure from stopped conditions");
+            if(parked&&!force) {
+                console.warn("LoVis deferred parked accounting after conditions or fuel changed");
                 return null;
             }
             error("parked_conditions_changed");
@@ -1013,6 +1017,13 @@
                             self.owner.phase&&self.owner.phase!=="stopped") {
                             self.restart=true;return;
                         }
+                        if(self instanceof Driver&&receipt&&receipt.version===1&&
+                            receipt.operation==="parked_recover"&&receipt.status==="parked_recovered_resume"&&
+                            receipt.title===self.owner.title&&receipt.epoch===self.epoch&&
+                            receipt.savedOwner===self.token&&self.owner.phase==="fenced"&&
+                            self.firstFailure==="parked_fuel_baseline_changed") {
+                            self.restart=true;self.mode="open";self.initial=null;
+                        }
                         var pending=receipt&&self.pending[receipt.id];
                         if(!pending) {
                             if(receipt&&receipt.version===1&&receipt.operation==="initialize_record"&&
@@ -1064,6 +1075,8 @@
         var expected={hello:"hello",open:"opened",create:"opened",project:"projected",begin:"frame_ready",
             publish:"published",generator_test_publish:"published",generator_recovery_publish:"published",
             commit:"committed",generator_test_journal_prepare:"committed",close:"closed",log_read:"log_read",
+            shimmy_release:"shimmy_released",
+            tire_release:"tires_released",
             driver_probe:"driver_probe",driver_probe_answer:"driver_probe_answered",
             generator_prepare:"generator_prepare",generator_prepare_answer:"generator_prepare_answered",
             generator_recovery_prepare:"generator_recovery_prepare",generator_execute:"generator_execute",
@@ -1078,11 +1091,13 @@
             fuel_restore_rearm:"fuel_restore_rearmed",
             fuel_restore_complete:"fuel_restore_completed",
             parking_return:"parking_dispatched",
-            clear_request:"clear_requested",initialize_record:"record_initialized"}[operation];
+            clear_request:"clear_requested",pilot_squawk_request:"pilot_squawk_queued",
+            initialize_record:"record_initialized"}[operation];
         if(operation==="log_read"&&receipt.status==="log_unavailable")return receipt;
         if(operation==="fuel_journal_review"&&receipt.status==="fuel_journal_absent")return receipt;
         if(operation==="fuel_restore_check"&&receipt.status==="fuel_restore_recovery_pending")return receipt;
         if(operation==="parked_commit"&&receipt.status==="parked_conditions_changed")return receipt;
+        if(operation==="parked_recover"&&receipt.status==="parked_recovered_resume")return receipt;
         if(operation==="checkpoint_read"&&receipt.status==="checkpoint_read_busy"&&this instanceof LogClient)
             return receipt;
         if(receipt.status!==expected) {
@@ -1381,6 +1396,12 @@
         if(receipt.status!=="log_read")error("log_unavailable");
         return this.rpc("clear_request",{expectedLog:receipt.state.log});
     };
+    LogClient.prototype.requestPilotSquawk=async function(action,report,system,symptom,remarks) {
+        var receipt=await this.read();
+        if(receipt.status!=="log_read")error("log_unavailable");
+        return this.rpc("pilot_squawk_request",{action:action,report:report,system:system,symptom:symptom,remarks:remarks});
+    };
+    LogClient.prototype.newPilotReportId=secureId;
     LogClient.prototype.initialize=async function() {
         var receipt=await this.read();
         if(receipt.status!=="log_unavailable")error("existing_owner_initialization_refused");

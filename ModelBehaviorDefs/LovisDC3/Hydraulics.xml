@@ -372,7 +372,8 @@
                             'HandPumpSystemValve'_n (&gt;K:HYDRAULIC_VALVE_CLOSE)
                         }
                     }
-                    (L:Lovis_Hyd_Pump1_Failed, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) ! or ! and if{
+                    (L:Lovis_Test_Hyd_Pump1_Failed, bool)
+                    (L:Lovis_Hyd_Pump1_Failed, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) ! or ! and or if{
                         (A:HYDRAULIC VALVE TARGET POS:'EnginePump1DeliveryValve'_n, percent over 100) 0 &gt; if{
                             'EnginePump1DeliveryValve'_n (&gt;K:HYDRAULIC_VALVE_CLOSE)
                         }
@@ -381,7 +382,8 @@
                             'EnginePump1DeliveryValve'_n (&gt;K:HYDRAULIC_VALVE_OPEN)
                         }
                     }
-                    (L:Lovis_Hyd_Pump2_Failed, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) ! or ! and if{
+                    (L:Lovis_Test_Hyd_Pump2_Failed, bool)
+                    (L:Lovis_Hyd_Pump2_Failed, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) ! or ! and or if{
                         (A:HYDRAULIC VALVE TARGET POS:'EnginePump2DeliveryValve'_n, percent over 100) 0 &gt; if{
                             'EnginePump2DeliveryValve'_n (&gt;K:HYDRAULIC_VALVE_CLOSE)
                         }

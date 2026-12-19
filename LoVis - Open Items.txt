@@ -2,6 +2,38 @@ LOVIS OPEN ITEMS
 
 Work through these one at a time; update this list as items are completed.
 
+PENDING ENHANCEMENT - DISCORD-CONNECTED SHARED FLEET - DECEMBER 18
+Concept only; no implementation or MSFS/Discord feasibility is established.
+This is future work and does not change current aircraft or testing priorities.
+- Allow pilots to opt into a virtual airline or other group and take turns
+  flying the same uniquely identified, persistent LoVis aircraft.
+- Share aircraft location, fuel, hours, cycles, wear, failures, squawks,
+  maintenance and inspection history, and other required aircraft state.
+  Preserve the history and existing individual-aircraft operation.
+- Provide a shared fleet service as the authoritative record and a Discord
+  bot that maintains readable aircraft status in the group's channel.
+  Discord is the fleet display, not the sole locking mechanism. Pilots
+  authenticate and receive only the access granted by the fleet owner.
+- Add an opt-in LoVis fleet view to browse and reserve an available aircraft,
+  load its latest state, and return it after parking. Update the service and
+  Discord with the resulting state, location and availability.
+- Grant reservations atomically so two pilots cannot overwrite one another.
+  Design lease expiry, disconnect recovery, offline flights and conflicting
+  handoffs to preserve data and require review rather than silently overwrite.
+- Investigate local parked AI representations of eligible shared aircraft at
+  their saved positions. Remove the representation when an aircraft is in
+  use; normal MSFS multiplayer may then show the live aircraft, subject to
+  its visibility settings. Verify simulator SDK support, installed models,
+  spawn/despawn behavior and duplicate prevention before promising this.
+- Determine whether the in-simulator app can communicate securely with the
+  service or requires a companion program. Protect bot credentials; define
+  authorization, privacy, version compatibility, backups and hosting costs.
+- Sequence: feasibility and state-transfer design; fleet service and Discord
+  integration; opt-in LoVis selection and handoff; two-pilot tests including
+  conflicts and disconnections; parked-AI investigation; small airline beta.
+  State loading and aircraft controls must remain appropriately guarded and
+  pilot-authorized.
+
 REMAINING WORK BY TEST CONDITIONS - DECEMBER 12
 This grouping separates current follow-ups from historical pending notes.
 Completed Classic normal-flight and ground checks are not reopened.
@@ -419,6 +451,166 @@ NEW REQUESTS - DECEMBER 12
   VTX v2 packed vertex format, ASOBO_primitive metadata and matching winding.
   Eight Python tests now cover format, scene placement and v1/v2 migration
   plus detach/reapply. Corrected installed visibility still requires reload.
+- Cargo tire-visual regression corrected December 16: Skytrain Classic's
+  exterior remained absent after a full simulator relaunch; its aircraft.cfg
+  selects the Cargo model family. Removed only the seven generated Cargo
+  overlay files and rebuilt installed layout/size metadata from remaining
+  files, preserving all other package and livery entries. Visual
+  confirmation awaits the pilot's next simulator launch; the assistant did not
+  operate the aircraft.
+- All flat-tire visual overlays withdrawn December 16 at pilot request.
+  Removed the remaining 14 PAXL/PAXR XML/glTF additions; all four families now
+  use their pre-overlay models. Visual staging and CLI generation are blocked.
+  Tire wear, sound, handling and maintenance records are unchanged. A supported
+  SDK-authored replacement remains open; aircraft/gear animation and healthy/
+  flat visibility must pass simulator acceptance before any deployment.
+- Isolated NATS Classic left-wheel probe installed after pilot approval.
+  Original cyan flattened ring uses a separate model.cfg attachment and
+  dedicated NATS VIP model selection. Native models and normal tire are
+  untouched; other variants are unchanged. Visible only parked with engines
+  stopped. Fifteen focused tests pass; 1,326 unrelated installed files have
+  unchanged hashes. Pilot must confirm full aircraft rendering and the cyan
+  ring's appearance/placement. This is not a working replacement tire.
+  Pilot's first screenshot showed no cyan ring. Read-only telemetry confirmed
+  NATS Classic, on ground and both engines stopped. Replaced the configuration-
+  only attachment with SDK-documented exterior XML ModelAttachments/AttachModel.
+  Installed after pilot confirmed MSFS closed and native process check passed.
+  Fifteen tests pass; 1,327 other installed files are unchanged.
+  December 16 at 19:43: two pilot screenshots CONFIRM the cyan attachment
+  renders beside the main wheel with surrounding gear/aircraft geometry
+  present. The outboard offset is intentional for this probe. Only attachment
+  rendering is accepted; tire alignment/shape, full-aircraft/LOD behavior,
+  gear movement and healthy/flat switching remain unvalidated. Next work is
+  fitting a rounded, full-width original tire to the native hub, followed by
+  separately validating native-tire hiding and visual-only switching.
+  Rounded alignment revision installed after pilot confirmed MSFS closed:
+  original smooth carcass is 0.448 m wide, centered using the native tire-node
+  translation, with a flattened lower contour and a hub-centered bead.
+  Fifteen focused tests pass; 1,330 other installed files are unchanged.
+  The bead dimensions/deformation remain assumptions. Native tire is retained
+  for this fit check; hiding and visual switching are not implemented yet.
+  Next pilot screenshots must confirm fit from side and front views.
+  Pilot's 19:54 screenshots show the rounded cyan carcass surrounding the hub;
+  the retained native black tire still intersects it, so final fit is not yet
+  accepted. Installed the next visual-only hiding test after pilot approval/
+  MSFS closure. Only native lefttyre005 is hidden while the parked cyan
+  attachment renews a temporary presence marker; hub/gear remain unchanged.
+  Sixteen tests pass, including guard/expiry restoration; 1,330 other installed
+  files are unchanged. Pilot must check the cyan-only tire, preserved hub and
+  gear, and zoom-out/in restoration before any normal-color or fault coupling.
+  At 20:02/20:03 the pilot screenshots show the cyan-only replacement and
+  preserved hub, but an angular lower shoulder. The prototype displaced the
+  upper tread too and used an abrupt lower clamp. Corrected to lower-only
+  smooth deformation; upper contour/bead remain round with one bottom patch.
+  Installed after pilot confirmed MSFS closed. Sixteen tests pass, including
+  upper-contour preservation; 1,330 other installed files are unchanged.
+  Revised silhouette and ground-plane alignment still require pilot checks.
+  At 20:10 the pilot views still showed angular lower shoulders and daylight
+  around the rim. Replaced lower clipping with cubic shoulders tangent to the
+  side and bottom patch; increased sampling to 128 by 32 and reduced the
+  opening from the assumed 0.31 m to 0.255 m, overlapping the inspected native
+  hub's ~0.267 m radius. Sixteen tests pass, including a <0.15-radian maximum
+  adjacent tread turn and rim overlap. Installed only two probe geometry files
+  with MSFS closed; 1,330 other installed files remain hash-identical.
+  New shape/rim fit still requires pilot acceptance; visibility is unchanged.
+  At 20:21 the pilot's oblique views still showed daylight at the rim.
+  Radius-only overlap missed the torus's narrowing at its axial center.
+  Replaced it with a rounded carcass and cylindrical bore spanning both bead
+  seats (+/-0.212 m at 0.255 m radius). Seventeen tests pass, including bore
+  coverage across both seats. With MSFS closed, installed only two geometry
+  files; 1,330 other installed files remain hash-identical. Fit check pending.
+  Verified the pilot's Goodyear rim dimensions against June 2018 specifications,
+  PDF page 5. The same source gives flat radii main 11.00 in / tail 5.10 in;
+  tail static loaded radius is 8.50 in, not 8.70. These are geometry references,
+  not authorization to change aircraft height, contact points or pressures.
+  Goodyear defines flat radius at bottoming load, not at normal parked load
+  with zero pressure. Do not prescribe a 6.70 in main-axle drop from the table
+  alone. Proposed operating loads, 50/35 PSI and parked squat ranges remain
+  unverified; do not add tire squat to native gear compression without checking
+  the existing contact/animation convention for double counting.
+  At the pilot's request to load a change, replaced cyan with non-emissive
+  dark rubber and four recessed tread grooves. Used Goodyear upper inflated
+  dimensions (45.05 in OD / 17.40 in width); broadened the flat patch to
+  0.54 m total length and smoothed its shoulders. Eighteen tests pass.
+  Installed only glTF/binary with MSFS closed; 1,330 other installed files
+  hash-identical, 1,332 layout entries preserved, total bytes verified.
+  Recovery: nats-left-tire-rubber-backup. NATS VIP Classic left main only.
+  Hub height remains native; the proposed axle drop is NOT implemented.
+  Latest rubber appearance/rim fit and LOD behavior still need pilot checking.
+  At 20:43 pilot correctly noted the visible lower-left shoulder read as the
+  flat spot. The earlier 0.57 m contact radius differed from 0.572 m inflated
+  radius by only ~2 mm. Set contact radius equal to the full 45.05 in OD radius,
+  broadened half-length to 0.34 m and increased circumference sampling to 192.
+  Eighteen focused tests verify the bottom patch at six o'clock and smoother
+  shoulders. With MSFS closed, installed only two geometry files; 1,330 other
+  assets remain hash-identical and 1,332 layout entries validate. Recovery:
+  nats-left-tire-bottompatch-backup. Pilot visual confirmation still required.
+  At 20:54 the pilot reported the wider patch appeared even more offset. Native
+  glTF shows LeftStillWheel has a +30-degree axle-axis rotation, which was not
+  compensated in the attachment. Added an inverse 30-degree mesh rotation,
+  kept the broad bottom patch, and installed after MSFS was closed. All 18
+  focused tests pass. Only the two geometry files changed; 1,330 other installed
+  assets remain hash-identical, layout still 1,332 entries. Recovery:
+  nats-left-tire-align-backup. Pilot's 20:59 screenshot confirms patch now
+  reads at the bottom. Full deflated stance/axle drop remains unimplemented.
+  At 21:02 the pilot supplied a reference photograph showing a low hub and
+  collapsed carcass. The native hub is a child of LeftStillWheel, itself under
+  the animated LeftGearC_anim assembly. Archived glTF also shows the
+  GEAR_Left_Tire animation drives LeftStillWheel rotation. The fixed correction
+  has only been checked in the photographed parked pose; do not assume it
+  remains vertically aligned in every gear/aircraft pose. Investigate an
+  integrated hub/gear and tire solution before changing native wheel geometry.
+  New isolated visual prototype built and installed with MSFS closed: an
+  original simplified hub and tire bore are lowered 6.7 in while keeping the
+  previous top/contact position; guarded visibility hides native hub and tire.
+  Native gear and physics remain unchanged, so strut-to-proxy-hub fit and
+  appearance are unproven. The resulting ~15.83 in hub-to-contact distance is
+  not the catalog 11 in radius. Twenty focused tests pass. Installed three
+  probe files, 1,329 other assets hash-identical, 1,332 layout entries kept.
+  Recovery: nats-left-tire-lowered-backup. Parked simulator review needed.
+  21:13 parked screenshot: FAILED. Native hub/gear remained visible over the
+  lower proxy hub; the result did not resemble the reference. The offline
+  visibility tests did not predict the actual rendered behavior. Stop this
+  lowered-proxy approach; the failed preview remains installed pending the
+  pilot's choice of restoration and closure of MSFS.
+  Parked stance investigation: the archived NATS LOD00 has 214 scene roots,
+  including 167 root meshes, rather than one animatable airframe parent. The
+  native hub is inside LeftStillWheel, which is already driven by the wheel
+  rotation animation. The independent tire attachment cannot move its parent.
+  The available archive has LOD00-05 glTF metadata but not LOD06 or the
+  corresponding native binary assets. Reparenting the exterior would require
+  model reauthoring and separate cockpit/ground-contact validation; a simple
+  XML attachment cannot establish a working lowered hub or aircraft lean.
+  No stance change has been implemented or deployed. Retain the proven
+  centered-patch visual and do not infer a parked drop from the catalog's
+  bottoming-load flat radius.
+  Pilot chose the previous centered-patch tire and requested a functional
+  parked-only visual. Restored that geometry in source (binary hash matches
+  the earlier aligned stage) and gated both preview and native-tire hiding on
+  the existing left flat active signal as well as parked/engine-stop guards.
+  The signal requires owner readiness and TIRES/MASTER effects enabled.
+  Nineteen visual tests and three focused failure/repair tests pass offline.
+  Staged only: nats-left-tire-failure-stage. The currently installed failed
+  proxy is NOT restored yet; close MSFS before installation. Visual switching,
+  low-LOD restoration and actual tire repair still require simulator checks.
+  Pilot closed MSFS; installed the staged four probe files. The failed proxy
+  was removed, 1,328 other files remain hash-identical, and all 1,332 layout
+  entries and manifest total validate. Recovery: nats-left-tire-failure-backup.
+  At 21:31 pilot reported a healthy left tire and provided a parked screenshot:
+  the native tire and hub render normally and the failed proxy is absent.
+  A genuinely flat-to-healthy switch remains unverified in MSFS.
+  At 21:37 the pilot applied MASTER and TIRES effects; the EFB screenshot shows
+  MASTER ON, TIRES selected, and all other fault groups selected as well.
+  A new offline integration test drives the actual owner from healthy through
+  hard-landing rupture, parked flat, effects disable/enable and replacement,
+  feeding its left-flat bit into generated visibility RPN; it passes. This does
+  not demonstrate in-simulator scheduling, rendering or a real-world landing.
+  The pilot explicitly authorized temporarily setting left tire pressure
+  to zero and restoring it. SimConnect write was not retained: subsequent
+  readbacks remained approximately 56.95 PSI, health 98.57%, flat signal 0.
+  The maintenance owner reads authoritative batch values for managed fields,
+  not external LVar writes. A direct external pressure write is therefore not
+  a valid test path. No flat visual was demonstrated; no further writes made.
 
 COLD WEATHER TESTS
 - [x] Natural manifold-line moisture/icing, thaw, bleed and restored indication.

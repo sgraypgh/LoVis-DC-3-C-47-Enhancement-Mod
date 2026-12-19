@@ -1,5 +1,5 @@
 LOVIS DC-3 CLASSIC - ENHANCEMENTS AND OPEN WORK
-Status: December 7, 2026
+Status: December 16, 2026
 
 Scope: Classic cockpit and its supporting systems. This is a project status
 summary, not an operating checklist or an assertion of real-world aircraft
@@ -13,15 +13,25 @@ condition has passed. Retrofit is deferred until Classic is complete.
 CURRENT HANDOFF
 - Extended tracking adds separate tire pressure/tread, accumulator air,
   fuel sumps/strainers, anti-icing alcohol and battery electrolyte, with
-  inspection/sample and confirmed item-only service. All remain tracking-only.
+  inspection/sample and confirmed item-only service. Supplies remain tracking-
+  only; the new tire-failure effects have a separate opt-in described below.
   The 15 repairable components now track hours/landing cycles; unsourced
   overhaul intervals/due and legacy prior history are explicitly UNKNOWN.
   Archive v6 retains v2-v5 records. New live EFB acceptance remains pending.
-- Maintenance candidate now includes default tracking-only master/five-system
+- Maintenance candidate now includes default tracking-only master/six-system
   effect settings, session preflight and saved 25/50/100-hour inspections,
   plus individual-item inspection and confirmed repair. Sign-offs do not
   repair faults; item repair does not reset unrelated state. New live EFB
   checks remain pending; no fault-injection approval is implied.
+- Tire candidate implements hard-touchdown/tread rupture, persistent flat
+  condition, the supplied blowout/rolling sounds and bounded left/right pull.
+  TIRES starts OFF and also requires MASTER ON and parked confirmation.
+  Blown tires require replacement rather than inflation. Visible flattening
+  is staged from exact mounted metadata for all four exterior model families,
+  covering LOD00-05 without reading/copying native binary buffers. Distant
+  LOD06 remains unchanged. Protected deployment installed 38 assets and verified
+  1,316 untouched files, including 947 livery files, with a fresh tire backup.
+  Actual appearance, sound balance and handling require pilot-run acceptance.
 - The pilot reported the revised fire lettering is much better. The prior
   texture and layout remain backed up in session files under
   fire-lettering-backup-20261204-205536688.
@@ -184,6 +194,16 @@ ENGINE / MIXTURE
   startup; if sustained pressure appears, do not start and report it for rollback.
   Compare cold and warm pressure at matched RPM using CART for startup.
 
+EXTERNAL ENGINE PREHEATER - IMPLEMENTED; WORK CLOSED
+- Separate EFB-controlled engine covers and oil-cooler plugs, cover-gated
+  heater requests, and the redesigned wheeled heaters and hoses are installed.
+  Disconnecting the heaters leaves the covers and plugs in place.
+- The pilot confirmed light smoke, rounded wheels and hubs, cart height,
+  hose alignment, disconnected visibility and walkaround sound.
+- Later cart orientation and hose-root corrections were installed and passed
+  35 checks. The final flush hose-mouth appearance was not subsequently
+  confirmed in MSFS. The pilot closed this item; do not reopen it as active work.
+
 PROPELLERS
 - Modest in-flight RPM reduction/recovery and blade response were observed
   on both engines, including the C-47 Classic flight. Broader governing
@@ -191,13 +211,163 @@ PROPELLERS
   is unresolved.
 - Feathering behavior and pump loads are not independently validated; no
   further full-decrease or feathering test is currently authorized.
+- Proposed: adapt the propeller animation from
+  zzz-msfs24-p51-improvement-mod_V1.5.2_SU7. The pilot reports that its
+  developer would like it implemented in LoVis. Confirm permitted reuse,
+  attribution and available source assets before integration.
+- Review compatibility with the DC-3/C-47 twin-engine propeller models,
+  animation bindings and RPM transitions. Preserve existing propeller
+  controls and governing behavior; this proposal does not authorize changes
+  to engine or propeller physics.
+- Reported prerequisite: working native SimAttachment support. Verify the
+  donor's exact attachment mechanism on LoVis before adapting its animation.
+  Earlier preheater additional-model.cfg attachments were not visible and
+  were replaced by direct model integration; this does not establish that
+  every attachment mechanism, including native SimAttachment, is unsupported.
+- Additional pilot-supplied adaptation guidance: keep independent left/right
+  visual rotation and transition state, with Engine 1/2 SimVars and separate
+  LoVis-prefixed LVars. These animate appearance, not compression torque.
+- Prefer reusing the existing DC-3/C-47 prop meshes through an exterior XML
+  animation override where compatible. Require SimAttachment only if the
+  chosen donor implementation needs attached meshes; verify that route first.
+  Do not assume the supplied example node, animation or template names.
+- Preserve three-blade geometry, native still/slow/blurred states, blade-pitch
+  and full-feathering animation, windmilling and AI/multiplayer fallback.
+  Do not import the P-51 cuff/paddle selection or its LIGHT LOGO:2 switch.
+- Replace fixed degrees-per-update with elapsed-time rotation:
+  the current prototype instead derives its visual angle from native prop
+  angle and uses elapsed simulation time for the effect fade. Restrict bounded
+  uneven motion to genuine starter cranking, without competing animation writers.
+- Verify the actual donor XML, SDK SimVar names, current reduction ratio,
+  observed radial startup speed and existing mesh thresholds. The suggested
+  60/300-RPM gates, 2.5-degree increment and 350/700-RPM mesh thresholds are
+  unverified examples, not adopted LoVis tuning.
+- Reference installation:
+  E:\Microsoft Flight Simulator\MSFS Addons\Aircraft\zzz-msfs24-p51-improvement-mod_V1.5.2_SU7
+  The donor XML was inspected; no donor files have been copied or implemented.
+- PaxCargo feasibility check: the native exterior binds prop_anim/prop2_anim
+  to Prop1/Prop2. The SDK propeller template already drives those channels
+  from the indexed native prop rotation angles and controls mesh visibility.
+  Adding another driver to the same channels would conflict. A custom rotation
+  binding must replace, not duplicate, the native rotation binding while
+  preserving visibility and other behavior.
+- Archived PaxCargo LOD00-05 also contain Custom_prop_0/1 animations on
+  parents of the respective prop nodes. Duckworks_Startup_Code_Template,
+  active in both LoVis cockpits, already writes their LVars while starting
+  and resets them on combustion or starter selection changes. The LoVis
+  starter bridge and cold-soak logic also depend on Duckworks' prop counters.
+  Do not overwrite or reset those LVars/counters for a visual prototype.
+  Adding a separate offset to the existing animation expression is a
+  possibility, but the parent animation axes and phase alignment are not
+  established: the archived glTF metadata does not include animation keys.
+  LOD06 and other exterior families were not established by this check.
+  The installed NATS tire-probe exterior has its own XML copy, so changing
+  only the shared PaxCargo exterior would not update that configuration.
+  An isolated left-engine NATS prototype is installed for pilot testing. Its XML
+  replaces only the left native rotation driver and retains the SDK's default
+  still/slow/blur/side-blur visibility bindings and Duckworks parent animation.
+  An eight-degree, three-cycle sinusoidal offset follows the native angle while
+  cranking; a 0.25-second simulation-time fade removes it after cranking.
+  These visual settings are trial assumptions, not validated radial timing.
+  Four source-RPN tests and seven tire-attachment regressions pass; staged XML
+  parses and retains the tire attachment and both prop channels. This does not
+  establish simulator rendering or resolve any existing Duckworks parent reset
+  jump. Right engine, other variants and LOD06 remain unverified.
+  Installed with MSFS closed after pilot approval; 1,331 other installed files
+  hash-identical and all 1,332 layout entries validated. Recovery:
+  nats-prop-cranking-install-backup in this session's files. No controls or
+  aircraft state changed; use CART for the pilot-operated startup check.
+  Pilot compared left and right starts and saw no noticeable difference.
+  Read-only telemetry confirmed the visual update heartbeat is running, but
+  did not capture its activation during cranking.   An eight-degree revision was installed after pilot approval and MSFS closure;
+  1,331 unrelated files were hash-identical and all 1,332 layout entries
+  validated. Recovery: nats-prop-cranking-8deg-backup in this session's files.
+  Twelve focused checks pass, including the bounded offset and monotonic phase
+  at full effect. Its appearance and starter activation remain unverified.
+  Pilot subsequently reported no noticeable change with eight degrees either.
+  Read-only startup capture observed the starter and peak visual weight 1.0,
+  proving the update activated, not that the intended chug was rendered.
+  The capture ended with combustion 0; it does not establish ignition or a
+  smooth catch. Duckworks also animates the prop parent before the native
+  starter becomes active, whereas this prototype only applies its child
+  offset after native starter activation and nonzero prop RPM. The timing and
+  separate parent animation may limit what the pilot can see; this is a
+  hypothesis, not a confirmed rendering cause. Do not mark the visual accepted.
+  Pilot wants uneven motion from the first turns. Installed an alternate NATS
+  prototype that restores both native prop rotation/visibility templates and
+  modifies only the left Duckworks parent animation expression. Its bounded
+  four-frame-unit offset fades in when both left energizer and mesh are selected,
+  even before native starter activation or prop RPM; it does not write
+  Duckworks counters or aircraft controls. The parent keyframe axis and
+  rendered appearance remain unverified, as does Duckworks' existing parent
+  reset at ignition. Sixteen focused tests pass across both prototypes and the
+  tire attachment; the alternate has not been seen in MSFS. Installed after
+  pilot approval and MSFS closure; 1,331 unrelated files hash-identical and
+  all 1,332 layout entries validated. Recovery: nats-prop-early-install-backup
+  in this session's files.
+  Pilot reported the early left-prop motion was "much better". Read-only
+  capture recorded full effect weight before native starter activation.
+  Final sampled combustion was 0, so a smooth ignition transition is still
+  unverified. A twin-engine extension is installed: the left binding and tire
+  attachment match the accepted prototype; the right uses separate state and
+  engine-2 starter selection. Seventeen focused checks pass. Installed after
+  pilot approval and MSFS closure; 1,331 unrelated files hash-identical and
+  all 1,332 layout entries validated. Recovery: nats-prop-twin-install-backup
+  in this session's files. Pilot subsequently reported that the right prop
+  worked too. Four isolated exteriors now extend the twin effect to the
+  passenger, cargo, PaxCargo and right-door LoVis model families, including
+  Classic and Retrofit aliases and their installed liveries. The NATS probe
+  exterior remains unchanged. The PaxCargo source was the installed
+  nonexperimental baseline, not the repository's baggage experiment.
+  Installation preserved 1,325 unrelated files and rebuilt 1,336 layout
+  entries. Backup: prop-all-models-backup in this session's files.
+  Twenty focused tests and one dependent integration test passed. Ignition
+  handoff and the additional model families remain unverified in MSFS.
 
 GROUND HANDLING / TAILWHEEL
+- Condition-based shimmy sound and a separate default-off physical-shimmy
+  prototype are installed. In NATS Classic with the tail tire set to 35 PSI,
+  the cue activated and the pilot heard cockpit rattling. Sampled physical
+  status remained armed without yaw because the update cadence was not ready.
+  A native visual-frame oscillator now bypasses slow maintenance updates,
+  retaining the 80 ms frame guard and adding a stale-owner watchdog. Focused
+  offline tests pass. Installed with MSFS closed; 1,339 unrelated files and
+  1,343 layout entries verified. The following taxi verified frame cadence but
+  stopped the owner with "stale_owner"; physical enable cleared. The pilot
+  reported right pull. A later instrumented taxi reported native yaw readback
+  mismatch (error 17), disabled physical shimmy and subsequently stopped the
+  maintenance owner; the pilot again reported a right pull. Leave physical
+  shimmy off. Investigate cleanup and the owner stop before any further test;
+  neither the cause of the pull nor physical handling is established.
+- New tire effects passed 34 focused core checks; related regression suites
+  passed 686 checks with four documented baseline cases excluded. The visual
+  builder and untouched installed preheater passed 46 checks. All 28 staged
+  exterior metadata files passed hash/size and native-reference validation.
+  Pilot-run visual/sound/pull checks remain after protected deployment.
 - The pilot reported satisfactory C-47 Classic unlocked turns without
   continued braking, normal braking, and locked-wheel tracking. A subsequent
   normal flight was completed.
 - Tail lift under heavy braking and crosswind handling remain separate
   observations; earlier trials are retained in the master flight protocol.
+
+NATIVE MSFS 2024 CHARACTER WALKING / CABIN ACCESS - PROPOSED
+- Investigate native on-foot access from the ground, through the entry door
+  and airstairs, into the cabin and up to the flight deck without clipping.
+- Assess navigation_graph.cfg and the SDK Navigation Graph Editor for
+  supported entry/exit transitions and cabin routes.
+- Review exterior/interior collision geometry for a sealed doorway or
+  bulkhead. Investigate proper floor/wall collision surfaces and an open
+  doorway cutout; verify the proposed Asobo_Collision naming and supported
+  model configuration against the current SDK before implementation.
+- Verify stationary-ground restrictions for native Character/Walkaround
+  mode. Retain cockpit-camera translation or cameras.cfg presets as the
+  proposed in-flight alternative; do not promise native in-flight walking.
+- Preserve existing aircraft geometry, animations and mod compatibility.
+  This is a backlog idea, not an implemented feature or verified SDK design.
+- Starting references supplied by the pilot:
+  https://docs.flightsimulator.com/msfs2024/retail/
+  https://devsupport.flightsimulator.com/t/cabin-walk-about-collision-issues/14398
+  https://flyawaysimulation.com/ask/answers/move-around-cabin-walk-inside-aircraft-microsoft-flight-simulator/
 
 HYDRAULICS, GEAR AND FLAPS
 - Validate normal hydraulic, gear, flap and cowl operation in flight, including
@@ -209,6 +379,22 @@ HYDRAULICS, GEAR AND FLAPS
 
 FUEL
 - Complete normal in-flight fuel-system and selector validation.
+- Proposed: investigate optional cabin-mounted auxiliary fuel tanks, using
+  the pilot's December 15 cabin photograph as a visual reference. Verify
+  aircraft/installation applicability, capacity, mounting and transfer plumbing;
+  the photograph alone does not establish these specifications.
+- Consider an explicitly selected ferry/extended-range configuration, not a
+  default cabin replacement. Account for tank empty weight, fuel weight and
+  changing center of gravity, cargo/seat displacement and cabin access.
+- Start fit assessment in the cargo cabin, then consider other cabin models
+  where space and configuration permit. Model tanks, straps, supports and
+  plumbing without restoring experimental baggage or replacing normal cabins.
+  Evaluate direct cabin-model integration before relying on SimAttachment.
+- Evaluate tank models, restraints, fuel transfer/indications and EFB loading
+  controls together. Preserve the existing main/auxiliary fuel system unless
+  a separately selected, validated installation requires changes.
+- This is a backlog investigation only; no cabin tanks, fuel capacity or
+  aircraft loading have been changed.
 
 ELECTRICAL / LIGHTING
 - Verify the current hybrid ammeter behavior and dial calibration in normal
@@ -218,6 +404,11 @@ ELECTRICAL / LIGHTING
   transitions and load realism. Approximate values are not certified ratings.
 
 SPERRY / VACUUM / INSTRUMENTS
+- Sperry rudder, aileron and elevator servo-speed dials: the pilot reported
+  that clockwise rotation should decrease the indicated value. A correction
+  now makes clockwise (wheel up / left click) reduce servo speed, with
+  matching scale artwork; counterclockwise increases it. Six focused tests
+  pass. Installed with MSFS closed; live confirmation remains pending.
 - Pilot-approved removal of the unverified heading-error/reduced-authority
   rudder cap restores normal feedback and hydraulic authority. Course and
   bank remain independent; the pilot uses both knobs for larger turns.
@@ -234,6 +425,56 @@ DE-ICING / CARBURETOR HEAT
 - Independently assess propeller-ice removal and the gauge-only de-ice pulse.
 - Validate natural carb-icing recovery, native/custom icing overlap, and
   carb-temperature calibration and power dependence in flight.
+
+EFB NAVIGATION REORGANIZATION - IMPLEMENTED; LIVE ACCEPTANCE PENDING
+- Reorganized into DISPATCH (Saved Parking Location), PRE-FLIGHT
+  (Line Servicing, Safety Gear, Cold Weather, Weight & Balance), FLIGHT LOG
+  (Active Flight, Squawks & Remarks), MAINTENANCE (Inspections, Servicing,
+  Shop Overhaul, Continuous Log), and SETTINGS (Sim Options, Failures).
+- Grouped wear and starting-condition controls under Settings > Sim Options;
+  moved crew oxygen servicing to Maintenance > Servicing. Supply/tire items
+  are directly selectable, with an explicit confirmation panel below the list.
+- Squawks & Remarks refreshes its recorded-discrepancy empty state when opened
+  and links to the Continuous Log. Pilot-entered persistent remarks remain a
+  separate feature; no new aircraft write path was added.
+- Improved responsive subtab spacing and wrapped labels for the actual narrow
+  EFB viewport; live layout acceptance remains pending.
+- Shortened repeated explanatory copy while retaining safety gates, limits,
+  confirmation prompts and explicit status/reason messages. Expanded
+  explanations remain in the chapters.
+- Added a first-pass visual refresh with clearer hierarchy, tighter
+  navigation, restrained LoVis/navy/brass styling, card grouping and focus
+  states. Dense pages and the Continuous Log may still scroll; validate the
+  complete layout at the in-simulator EFB size before release.
+
+EFB SYSTEM DISPLAY GRAPHICS - PROPOSED
+- Use the pilot's two FlyingIron Spitfire screenshots as interface references:
+  a readable engine schematic with live values, and grouped maintenance
+  condition bars with clear tabs and status messages.
+- Create original LoVis artwork and layout; do not copy FlyingIron graphics,
+  code or branded assets. Depict the DC-3/C-47's twin R-1830 radial engines,
+  not the Spitfire's single liquid-cooled inline engine.
+- Consider separate LEFT / RIGHT engine views or a side-by-side comparison,
+  with clearly labeled CHT, oil temperature/pressure, carburetor temperature,
+  manifold pressure, fuel pressure and propeller RPM where already available.
+  Show correct units and distinguish unavailable/unpowered indications.
+- Add power, torque or fuel-flow readouts only if their exposed data is
+  reliable for this installation. Do not invent telemetry or use coolant
+  temperature/boost-PSI labels that do not match the aircraft.
+- Present existing maintenance condition as labeled percentage bars, grouped
+  by system, with text warnings as well as color. Keep saved hours/cycles and
+  inspection history distinct from condition; do not imply calibrated hours
+  remaining to failure or overhaul where intervals are UNKNOWN.
+- Keep a concise warning summary and clearer service availability/reason
+  messages. Preserve existing item-only, ground-safe confirmation and
+  maintenance-record semantics.
+- Preserve tracking-only/default-off fault effects and all existing controls;
+  the screenshots' accelerated-wear and REPAIR ALL controls are not proposed
+  replacements for LoVis safeguards.
+- Assess readability, touch targets and layout within the actual LoVis EFB,
+  then validate both engine views and unavailable-data states before release.
+  These engine schematic and maintenance-bar graphics remain proposed, not
+  implemented.
 
 MAINTENANCE AND FAULT MODEL
 - De-icing boots now have saved estimated condition and selected/powered

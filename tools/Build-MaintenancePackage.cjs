@@ -2,6 +2,7 @@
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,".."),source=path.join(root,"src","maintenance");
 const generated=path.join(root,".build","maintenance"),prefix="LovisAutomaticOwner20261122";
+const maintenanceOnly=process.argv.includes("--maintenance-only");
 const {parse}=require(path.join(source,"LovisXmlMaintenanceBarrier20261121-rpn.cjs"));
 const template=JSON.parse(fs.readFileSync(path.join(source,"programs-template.json"),"utf8"));
 assert.deepEqual(template.metadata.mappings.map(mapping=>mapping.title),template.metadata.titles,
@@ -90,6 +91,7 @@ const fuelTanks=[["LeftMain","LEFT MAIN"],["RightMain","RIGHT MAIN"],["Center1",
 let c47FlightModel=flightModel;
 for(const [name,value] of [
     ["max_gross_weight","31100 ; provisional C-47 takeoff limit, pounds"],
+    ["CG_aft_limit","0.28 ; AN 01-40NC-60 C-47 aft balance limit, 28% MAC"],
     ["max_indicated_speed","173.7953 ; provisional 200 mph UI reference at or below 29,000 lb"],
     ["approach_speed","76.0355 ; provisional C-47 87.5 mph powered approach at 27,000 lb"]
 ]) {
@@ -97,7 +99,7 @@ for(const [name,value] of [
     assert.equal([...c47FlightModel.matchAll(pattern)].length,1,"Expected one flight-model setting: "+name);
     c47FlightModel=c47FlightModel.replace(pattern,name+" = "+value);
 }
-fs.writeFileSync(path.join(root,"SimObjects","Airplanes","lovis-c47","flight_model.cfg"),c47FlightModel);
+if(!maintenanceOnly)fs.writeFileSync(path.join(root,"SimObjects","Airplanes","lovis-c47","flight_model.cfg"),c47FlightModel);
 const cargoStationLines=[
     "station_load.0 = 170, -5.83, -1.41831, -0.186864, Pilot, 1",
     "station_load.1 = 170, -5.83, 1.41831, -0.186864, Copilot, 2",
@@ -118,7 +120,7 @@ const cargoModel=c47FlightModel.replace(cargoPattern,()=>cargoStationLines[cargo
     .replace("; seat pitch 39\", 18 seat configuration, avg pax weight 154 lbs",
         "; Cargo arms use AN 01-40NC-60 centroids; simulator datum mapping is provisional.");
 const cargoStations=payloadStations(cargoModel);
-fs.writeFileSync(path.join(root,"SimObjects","Airplanes","lovis-c47-cargo","flight_model.cfg"),cargoModel);
+if(!maintenanceOnly)fs.writeFileSync(path.join(root,"SimObjects","Airplanes","lovis-c47-cargo","flight_model.cfg"),cargoModel);
 const troopModel=cargoModel
     .replace("Cargo D 1, 6","Troops D 10 positions, 3")
     .replace("Cargo E 1, 6","Troops E 10 positions, 3")
@@ -127,14 +129,14 @@ const troopModel=cargoModel
     .replace("Cargo E 2, 6","Cargo E, 6");
 assert.notEqual(troopModel,cargoModel,"Troop payload stations were not generated");
 const troopStations=payloadStations(troopModel);
-fs.writeFileSync(path.join(root,"SimObjects","Airplanes","lovis-c47-troop","flight_model.cfg"),troopModel);
+if(!maintenanceOnly)fs.writeFileSync(path.join(root,"SimObjects","Airplanes","lovis-c47-troop","flight_model.cfg"),troopModel);
 let dc3CargoIndex=0;
 const dc3Cargo=flightModel.replace(cargoPattern,()=>cargoStationLines[dc3CargoIndex++]+"\n")
     .replace('; seat pitch 39", 18 seat configuration, avg pax weight 154 lbs',
         "; C-47 cargo centroids are a provisional proxy; simulator datum mapping is unverified.");
 assert.equal(dc3CargoIndex,cargoStationLines.length,"Expected eleven DC-3 cargo stations");
 const dc3Configurations={cargo:payloadStations(dc3Cargo)};
-fs.writeFileSync(path.join(root,"SimObjects","Airplanes","lovis-dc3-cargo","flight_model.cfg"),dc3Cargo);
+if(!maintenanceOnly)fs.writeFileSync(path.join(root,"SimObjects","Airplanes","lovis-dc3-cargo","flight_model.cfg"),dc3Cargo);
 const firstRowArm=stations[2].arm;
 for(const [key,label,positions,pitch,forwardShift] of [
     ["21-seat","21-seat",3,38,0],["28-seat","28-seat",4,37,18],["sleeper","sleeper",2,39,0]
@@ -150,7 +152,7 @@ for(const [key,label,positions,pitch,forwardShift] of [
             "; "+label+" row positions use an unverified simulator-datum anchor and "+pitch+"-inch pitch.");
     assert.equal(rows,7,"Expected seven DC-3 passenger rows for "+label);
     dc3Configurations[key]=payloadStations(model);
-    fs.writeFileSync(path.join(root,"SimObjects","Airplanes","lovis-dc3-"+key,"flight_model.cfg"),model);
+    if(!maintenanceOnly)fs.writeFileSync(path.join(root,"SimObjects","Airplanes","lovis-dc3-"+key,"flight_model.cfg"),model);
 }
 const planning={stations,fuelTanks,emptyArm:Number(emptyArmMatch[1]),cargoCompartments,
     cargoTitles:["LoVis C-47 - Cargo Configuration - Classic","LoVis C-47 - Cargo Configuration - Retrofit"],cargoStations,
@@ -172,7 +174,7 @@ const identityXml="<ModelBehaviors>\n    <Template Name=\"Lovis_Airframe_Identit
     "            <UseTemplate Name=\"ASOBO_GT_Update\">\n                <FREQUENCY>10</FREQUENCY>\n"+
     "                <UPDATE_CODE>\n                    "+identityCode+"\n                </UPDATE_CODE>\n"+
     "            </UseTemplate>\n        </Component>\n    </Template>\n</ModelBehaviors>\n";
-fs.writeFileSync(path.join(root,"ModelBehaviorDefs","LovisDC3","Airframe.xml"),identityXml);
+if(!maintenanceOnly)fs.writeFileSync(path.join(root,"ModelBehaviorDefs","LovisDC3","Airframe.xml"),identityXml);
 const aircraftIdentity=fs.readFileSync(path.join(source,"LovisAircraftIdentity20261204.js"),"utf8");
 const runtime=aircraftIdentity+"\n"+fs.readFileSync(path.join(source,"LovisParkedLeak.js"),"utf8")+"\n"+
     [".js","-rpn.js"].map(suffix=>fs.readFileSync(path.join(source,prefix+suffix),"utf8")).join("\n")+
@@ -227,7 +229,7 @@ for(const [variant,filename]of [["classic","dc3_interior.xml"],["retrofit","dc3_
         control=control.replace(pattern,"<"+tag+">"+code+"</"+tag+">");
     }
     xml=require("./Build-GroundEquipmentVisibility.cjs").patchHotBrakeSmoke(xml.replace(oil[0],control));
-    if(xml!==fs.readFileSync(modelPath,"utf8"))fs.writeFileSync(modelPath,xml);
+    if(!maintenanceOnly&&xml!==fs.readFileSync(modelPath,"utf8"))fs.writeFileSync(modelPath,xml);
     assertNoOwnerWrites(xml,"Native "+variant+" XML");
     fs.writeFileSync(path.join(generated,prefix+"-"+variant+".xml"),xml);
 }
@@ -235,6 +237,15 @@ const gaugeTarget=path.join(root,"html_ui","Pages","VCockpit","Instruments","Lov
 const efbTarget=path.join(root,"html_ui","efb_ui","efb_apps","LovisDC3Logbook","LovisDC3Logbook.js");
 fs.writeFileSync(gaugeTarget,Buffer.concat([Buffer.from(runtime+"\n"),gauge]));
 fs.writeFileSync(efbTarget,efb);
+const soundTarget=path.join(root,"SimObjects","Airplanes","douglas-dc3","sound","sound.xml");
+for(const filename of ["LovisTireBlow.wav","LovisTireBlowInside.wav","LovisTireFlat.wav","LovisTireFlatInside.wav"])
+    assert.ok(fs.statSync(path.join(path.dirname(soundTarget),filename)).size>44,"Missing packaged tire audio: "+filename);
+fs.writeFileSync(soundTarget,require("./Build-TireSounds.cjs").integrateTireSounds(
+    require("./Build-PreheaterSound.cjs").integrateShimmySound(fs.readFileSync(soundTarget,"utf8"))));
+if(maintenanceOnly) {
+    console.log("Generated maintenance runtime and EFB only; native WASM must be built separately.");
+    return;
+}
 for(const [directory,filename] of [
     ["model.PaxLeftDoor","dc3PAXL_interior_LOD00.gltf"],
     ["model.Cargo","dc3_Cargo_interior_LOD00.gltf"]

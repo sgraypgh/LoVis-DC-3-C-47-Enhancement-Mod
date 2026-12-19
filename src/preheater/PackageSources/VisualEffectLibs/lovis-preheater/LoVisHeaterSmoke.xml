@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SimBase.Document Type="AceXML" version="1,0">
+  <Descr>LoVis heater exhaust</Descr>
+  <WorldBase.Flight>
+    <VisualEffect.VisualEffect InstanceId="{CE420D0A-0446-4B53-A053-16600419C383}">
+      <Name>LoVis heater exhaust</Name>
+      <EmitterList>
+        <ObjectReference InstanceId="{F25857E1-89AE-4AB9-BD0F-64D3C3DB0A1B}" id="Emitter"/>
+      </EmitterList>
+    </VisualEffect.VisualEffect>
+    <VisualEffect.Emitter InstanceId="{F25857E1-89AE-4AB9-BD0F-64D3C3DB0A1B}">
+      <Capacity>24</Capacity>
+      <ParticleRate>{00000000-0000-0000-0000-000000000000}, 4.0</ParticleRate>
+      <ParticleRateType>Time</ParticleRateType>
+      <EmitInLocalSpace>True</EmitInLocalSpace>
+      <ParticleInit>
+        <ObjectReference InstanceId="{98206B9B-6C98-4039-948B-7B932276D8D2}" id="BlockParticleInit"/>
+      </ParticleInit>
+    </VisualEffect.Emitter>
+    <VisualEffect.BlockParticleInit InstanceId="{98206B9B-6C98-4039-948B-7B932276D8D2}">
+      <ParticleUpdate>
+        <ObjectReference InstanceId="{83F5CA34-1764-48BA-91BD-B8DFE2E6D2E4}" id="BlockParticleUpdate"/>
+      </ParticleUpdate>
+      <ParticleLifetime><FloatIn>{00000000-0000-0000-0000-000000000000}, 3.0</FloatIn></ParticleLifetime>
+      <ParticleSize><FloatIn>{00000000-0000-0000-0000-000000000000}, 0.45</FloatIn></ParticleSize>
+      <ParticleVelocity><Float3In>{00000000-0000-0000-0000-000000000000}, 0.0, 0.7, 0.0</Float3In></ParticleVelocity>
+    </VisualEffect.BlockParticleInit>
+    <VisualEffect.BlockParticleUpdate InstanceId="{83F5CA34-1764-48BA-91BD-B8DFE2E6D2E4}">
+      <ParticleOutput>
+        <ObjectReference InstanceId="{FE736C1B-FAC0-4D97-B39A-509D983EE2C6}" id="Output"/>
+      </ParticleOutput>
+    </VisualEffect.BlockParticleUpdate>
+    <VisualEffect.Output InstanceId="{FE736C1B-FAC0-4D97-B39A-509D983EE2C6}">
+      <Material>{8860E801-2C9F-4F85-9F1A-EEFB43FC34D7}</Material>
+      <PrimitiveType>Quad</PrimitiveType>
+      <QuadBillboardType>Spherical</QuadBillboardType>
+      <UVMode>Default</UVMode>
+      <ParticleColor>
+        <ColorIn>{F60A60B6-98ED-4F86-813B-24889446B177}, 0, 0, 0, 0</ColorIn>
+      </ParticleColor>
+    </VisualEffect.Output>
+    <VisualEffect.Vector4 InstanceId="{DDDE7083-50C4-42A0-B2F6-766E9A387F96}">
+      <OutputValue>{F60A60B6-98ED-4F86-813B-24889446B177}</OutputValue>
+      <x>{00000000-0000-0000-0000-000000000000}, 0.45</x>
+      <y>{00000000-0000-0000-0000-000000000000}, 0.45</y>
+      <z>{00000000-0000-0000-0000-000000000000}, 0.45</z>
+      <w>{00000000-0000-0000-0000-000000000000}, 0.18</w>
+    </VisualEffect.Vector4>
+  </WorldBase.Flight>
+</SimBase.Document>

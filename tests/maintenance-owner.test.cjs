@@ -33,7 +33,7 @@ function setup(t,options={},shared) {
     initial.values[0]=10;initial.values[1]=10;initial.values[2]=40;initial.values[3]=40;
     for(const [i,n]of meta.fields.entries())native.set(n,initial.values[i]);
     const failures=[],published=[];
-    let owner,Instrument;
+    let owner,Instrument,pilotSquawk=null;
     const adapter={
         GetSimVarValue:(n,u)=>owner.get(n,u),
         SetSimVarValue:(n,u,v)=>owner.set(n,u,v)
@@ -47,11 +47,11 @@ function setup(t,options={},shared) {
     function request(op,body={}) {
         const reply=a.sendRaw({version:1,id:id(),title,incarnation,epoch,operation:op,body});
         epoch=reply.epoch;
-        if(!["hello","opened","committed","closed","projected","published","frame_ready","clear_requested","log_read",
+        if(!["hello","opened","committed","closed","projected","published","frame_ready","clear_requested","log_read","pilot_squawk_queued",
             "checkpoint_read","checkpoint_read_unavailable","checkpoint_read_busy","journal_review","journal_review_unavailable",
-            "parked_clear","parked_committed","parked_review","parked_recovered",
+            "parked_clear","parked_committed","parked_review","parked_recovered","parked_recovered_resume",
             "parking_dispatched","parking_return_refused","parking_dispatch_unknown",
-            "parking_connection_failed","parking_definition_failed","invalid_parking_position"].includes(reply.status))
+            "parking_connection_failed","parking_definition_failed","invalid_parking_position","shimmy_released","tires_released"].includes(reply.status))
             throw Error(reply.status);
         return reply;
     }
@@ -75,8 +75,9 @@ function setup(t,options={},shared) {
         },
         async beginFrame(dt) {
             if(!options.freezeClock)options.time=(options.time??0)+dt;
-            request("begin");
+            pilotSquawk=request("begin").pilotSquawk||null;
         },
+        pilotSquawkRequested:()=>pilotSquawk,
         async readCheckpoint() { return request("checkpoint_read"); },
         report:reason=>failures.push(reason),
         async open({mode,initial}) {
@@ -119,6 +120,8 @@ function setup(t,options={},shared) {
                 checkpoint:true,clearApplied:false,savedRevision:packet.savedRevision,
                 savedChecksum:packet.savedChecksum,generator:packet.generator,testId:packet.testId});
         },
+        releaseShimmy:async()=>request("shimmy_release"),
+        releaseTires:async()=>request("tire_release"),
         close:async()=>request("close")
     };
     owner=new Owner(env,{...meta,classicShipBatteryCapacityAh:
@@ -168,6 +171,504 @@ function generatorTestRequest(e,generator=1) {
     return {title:e.owner.title,incarnation:e.owner.incarnation,generator,
         testId:"a".repeat(32),action:"apply",confirm:true};
 }
+test("native pilot report queue is committed once and blocks clear while open",async t=>{
+    const e=setup(t);
+    await e.start("create");
+    const report="a".repeat(32);
+    const payload={action:"open",report,system:"ENGINE_1",symptom:"Rough",remarks:"In%20climb"};
+    const queued=e.request("pilot_squawk_request",payload);
+    assert.throws(()=>e.request("pilot_squawk_request",payload),/pilot_squawk_refused/);
+    await e.owner.frame(0);
+    const log=e.request("log_read").state.log;
+    assert.ok(log.some(line=>line.includes("PILOT_SQK_REQUEST:"+queued.id+":OPEN:"+report)));
+    assert.throws(()=>e.request("clear_request",{expectedLog:log}),/clear_pilot_squawk_open/);
+    await e.owner.frame(0.1);
+    assert.equal(e.owner.state.log.filter(line=>line.includes(":OPEN:"+report)).length,1);
+    const saved=e.request("checkpoint_read");
+    assert.ok(saved.state.log.some(line=>line.includes(":OPEN:"+report)));
+});
+test("native acknowledgment is checkpointed and unread mechanic reports block log clearing",async t=>{
+    const e=setup(t);
+    await e.start("create");
+    const report="a".repeat(32);
+    e.env.xml=()=>{
+        e.gauge.recordLog("PILOT_SQK_REQUEST:"+report+":OPEN:"+report+":GEAR:INDICATION:",true);
+        e.gauge.recordLog("MECHANIC_REPORT:"+report+":NO_FINDINGS:CLEAR",true);
+        e.gauge.recordLog("PILOT_SQK_REQUEST:"+report+":CLOSE:"+report,true);
+    };
+    await e.owner.frame(0.2);
+    e.env.xml=()=>{};
+    const log=e.request("log_read").state.log;
+    assert.throws(()=>e.request("clear_request",{expectedLog:log}),/clear_pilot_squawk_open/);
+    const queued=e.request("pilot_squawk_request",{action:"ack",report,system:"",symptom:"",remarks:""});
+    await e.owner.frame(0.1);
+    const saved=e.request("checkpoint_read");
+    assert.ok(saved.state.log.some(line=>line.includes("PILOT_SQK_REQUEST:"+queued.id+":ACK:"+report)));
+    e.request("clear_request",{expectedLog:saved.state.log});
+});
+test("parked mechanic follow-up and acknowledgment survive native owner reload",async t=>{
+    const e=setup(t);
+    await e.start("create");
+    e.gauge.cockpitRestored=true;
+    const report="a".repeat(32);
+    e.request("pilot_squawk_request",{action:"open",report,system:"GEAR",symptom:"INDICATION",remarks:""});
+    await e.owner.frame(0.2);
+    assert.ok(e.owner.state.log.some(line=>line.includes("MECHANIC_REPORT:"+report+":NO_FINDINGS:")));
+    assert.ok(e.owner.state.log.some(line=>line.includes(":CLOSE:"+report)));
+    e.a.reset();
+    const reopened=setup(t,{},e.f);
+    await reopened.start("open");
+    assert.ok(reopened.owner.state.log.some(line=>line.includes("MECHANIC_REPORT:"+report+":NO_FINDINGS:")));
+    reopened.request("pilot_squawk_request",{action:"ack",report,system:"",symptom:"",remarks:""});
+    await reopened.owner.frame(0.2);
+    assert.ok(reopened.request("checkpoint_read").state.log.some(line=>line.includes(":ACK:"+report)));
+});
+test("native recheck requests persist after acknowledgment of an unresolved report",async t=>{
+    const e=setup(t);
+    await e.start("create");
+    const report="a".repeat(32);
+    e.env.xml=()=>{
+        e.gauge.recordLog("PILOT_SQK_REQUEST:"+report+":OPEN:"+report+":GEAR:INDICATION:",true);
+        e.gauge.recordLog("MECHANIC_REPORT:"+report+":OPEN:REVIEW",true);
+    };
+    await e.owner.frame(0.2);
+    e.env.xml=()=>{};
+    e.request("pilot_squawk_request",{action:"ack",report,system:"",symptom:"",remarks:""});
+    await e.owner.frame(0.1);
+    const queued=e.request("pilot_squawk_request",{action:"recheck",report,system:"",symptom:"",remarks:""});
+    await e.owner.frame(0.1);
+    assert.ok(e.request("checkpoint_read").state.log.some(line=>line.includes(
+        "PILOT_SQK_REQUEST:"+queued.id+":RECHECK:"+report)));
+});
+test("automatic inspection cycle persists across a native owner reload",async t=>{
+    const e=setup(t);
+    e.initial.values[meta.fields.indexOf("L:Lovis_Hours_Since_Insp")]=27;
+    await e.start("create");
+    e.gauge.cockpitRestored=true;
+    e.native.set("GENERAL ENG COMBUSTION:1",1);
+    await e.owner.frame(0.2);
+    assert.ok(e.owner.state.log.some(line=>line.endsWith("AUTO_INSP_CYCLE:ARMED")));
+    assert.throws(()=>e.request("clear_request",{expectedLog:e.owner.state.log}),/clear_inspection_cycle_active/);
+    e.a.reset();
+    const fresh=setup(t,{},e.f);
+    await fresh.start("open");
+    fresh.gauge.cockpitRestored=true;
+    await fresh.owner.frame(0.2);
+    assert.equal(fresh.owner.state.values[meta.fields.indexOf("L:Lovis_Hours_Since_Insp")],0);
+    assert.ok(fresh.owner.state.log.some(line=>line.includes("AUTOMATIC 25-HR INSP SIGNED")));
+});
+test("native owner publishes shimmy audio diagnostics and clears them on a frozen simulation clock",async t=>{
+    const e=setup(t);
+    e.initial.values[meta.fields.indexOf("L:Lovis_Tire_Tail_Health")]=25;
+    e.initial.values[meta.fields.indexOf("L:Lovis_Tire_Tail_Psi")]=47.5;
+    e.native.set("CONTACT POINT COMPRESSION:0",0.3);
+    e.native.set("GROUND VELOCITY",15);
+    await e.start("create");
+    e.gauge.cockpitRestored=true;
+    await e.owner.frame(0.2);
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Active").value,1);
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Status").value,6);
+    e.options.freezeClock=true;
+    await e.owner.frame(0.2);
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Active").value,0);
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Pulse").value,0);
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Status").value,1);
+    assert.deepEqual(e.failures,[]);
+});
+
+async function physicalShimmyFixture(t,options={}) {
+    const e=setup(t,options);
+    e.initial.values[meta.fields.indexOf("L:Lovis_Tire_Tail_Health")]=25;
+    e.initial.values[meta.fields.indexOf("L:Lovis_Tire_Tail_Psi")]=47.5;
+    for(const [name,value] of [["CONTACT POINT COMPRESSION:0",0.3],["GROUND VELOCITY",15],
+        ["SIM ON GROUND",1],["MOTION SIMULATION",1],["BRAKE PARKING INDICATOR",0],
+        ["ROTATION VELOCITY BODY Y",0.02]]) {
+        e.native.set(name,value);e.a.avars.set(name,value);
+    }
+    await e.start("create");e.gauge.cockpitRestored=true;
+    await e.owner.frame(0.05);
+    assert.equal(e.a.avarWrites.filter(w=>w.name==="ROTATION VELOCITY BODY Y").length,0);
+    e.native.set("L:Lovis_Tailwheel_Shimmy_Physical_Enabled",1);
+    e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Enabled").value=1;
+    await e.owner.frame(0.2);
+    e.a.frame();
+    return e;
+}
+
+test("native physical shimmy replaces a bounded contribution without accumulating or erasing pilot yaw",async t=>{
+    const e=await physicalShimmyFixture(t);
+    const rates=[];
+    for(let i=0;i<20;i++) {
+        if(i%3===0)await e.owner.frame(0.001);
+        e.a.vars.get("Lovis_Tailwheel_Shimmy_Intensity").value=100;
+        e.a.frame();
+        const applied=e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value;
+        rates.push(applied);
+        assert.ok(Math.abs(applied)<=4*Math.PI/180);
+        assert.ok(Math.abs(e.a.avars.get("ROTATION VELOCITY BODY Y")-(0.02+applied))<1e-9);
+    }
+    assert.ok(rates.some(rate=>rate>0)&&rates.some(rate=>rate<0),
+        "Frame updates must oscillate even when maintenance updates are slower than 80 ms");
+    assert.ok(rates.some(rate=>Math.abs(rate)>2*Math.PI/180),
+        "Severe modeled shimmy should exceed the previous physical limit");
+    e.a.avars.set("ROTATION VELOCITY BODY Y",e.a.avars.get("ROTATION VELOCITY BODY Y")+0.03);
+    e.a.frame();
+    const applied=e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value;
+    assert.ok(Math.abs(e.a.avars.get("ROTATION VELOCITY BODY Y")-(0.05+applied))<1e-9);
+    e.native.set("L:Lovis_Tailwheel_Shimmy_Physical_Enabled",0);
+    e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Enabled").value=0;
+    e.a.frame();
+    assert.ok(Math.abs(e.a.avars.get("ROTATION VELOCITY BODY Y")-0.05)<1e-9);
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0);
+    assert.deepEqual(e.failures,[]);
+});
+
+test("physical shimmy reverses its yaw contribution after half a 3 Hz cycle",async t=>{
+    const e=await physicalShimmyFixture(t);
+    e.a.frame();
+    const start=e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value;
+    assert.ok(Math.abs(start)>0.001);
+    for(let i=0;i<4;i++)e.a.frame(40,1/24);
+    const halfCycle=e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value;
+    assert.ok(Math.abs(halfCycle+start)<1e-9);
+    assert.deepEqual(e.failures,[]);
+});
+
+test("physical shimmy accounts for the observed simulator yaw-write scale",async t=>{
+    const e=await physicalShimmyFixture(t,{yawWriteScale:1/0.3048});
+    e.a.frame();
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Failure").value,0);
+    const applied=e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value;
+    assert.notEqual(applied,0);
+    assert.ok(Math.abs(e.a.avars.get("ROTATION VELOCITY BODY Y")-(0.02+applied))<1e-9);
+    e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Enabled").value=0;
+    e.a.frame();
+    assert.ok(Math.abs(e.a.avars.get("ROTATION VELOCITY BODY Y")-0.02)<1e-9);
+});
+
+test("unexpected simulator yaw-write scaling disables shimmy and fences the owner",async t=>{
+    const e=await physicalShimmyFixture(t,{yawWriteScale:1});
+    e.a.frame();
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Failure").value,17);
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Enabled").value,0);
+    await assert.rejects(e.owner.frame(0.05));
+    assert.equal(e.a.avarWrites.filter(w=>w.name==="ROTATION VELOCITY BODY Y").length,1);
+});
+
+test("native frame shimmy disables cleanly even before the first yaw request",async t=>{
+    const e=await physicalShimmyFixture(t);
+    e.native.set("L:Lovis_Tailwheel_Shimmy_Physical_Enabled",0);
+    e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Enabled").value=0;
+    e.a.frame();
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Status").value,0);
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0);
+});
+
+test("native physical shimmy releases on brakes, turns, lock, unloading, pause, slew and speed limits",async t=>{
+    for(const [name,value] of [["BRAKE LEFT POSITION",0.1],["BRAKE RIGHT POSITION",0.1],
+        ["BRAKE PARKING INDICATOR",1],["RUDDER POSITION",0.15],["GEAR CENTER STEER ANGLE",0.35],
+        ["TAILWHEEL LOCK ON",1],["SIM ON GROUND",0],["CONTACT POINT COMPRESSION:0",0.2],
+        ["MOTION SIMULATION",0],["IS SLEW ACTIVE",1],["GROUND VELOCITY",5],["GROUND VELOCITY",25]]) {
+        const e=await physicalShimmyFixture(t);
+        e.a.frame();
+        assert.notEqual(e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0);
+        e.a.avars.set(name,value);
+        e.a.frame();
+        assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0,name);
+        assert.ok(Math.abs(e.a.avars.get("ROTATION VELOCITY BODY Y")-0.02)<1e-9,name);
+        assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Status").value,3,name);
+    }
+    const e=await physicalShimmyFixture(t);
+    e.a.frame();e.options.freezeClock=true;
+    await e.owner.frame(0.05);e.a.frame(50,0);
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0);
+});
+
+test("physical shimmy releases on owner failure and close and never writes to a changed aircraft",async t=>{
+    const failed=await physicalShimmyFixture(t);
+    failed.a.frame();
+    failed.options.invalid="MOTION SIMULATION";
+    await assert.rejects(failed.owner.frame(0.05),/invalid_native_input/);
+    assert.equal(failed.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0);
+    assert.ok(Math.abs(failed.a.avars.get("ROTATION VELOCITY BODY Y")-0.02)<1e-9);
+    const closed=await physicalShimmyFixture(t);
+    closed.a.frame();
+    await closed.env.close();
+    assert.equal(closed.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0);
+    assert.equal(closed.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Status").value,0);
+    const staged=await physicalShimmyFixture(t);
+    staged.a.frame();
+    staged.native.set("TAILWHEEL LOCK ON",1);
+    staged.gauge.checkCockpitActions=()=>{throw new Error("shimmy_staged_clear_failed");};
+    await assert.rejects(staged.owner.frame(0.05),/shimmy_staged_clear_failed/);
+    assert.equal(staged.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0);
+    const unloaded=await physicalShimmyFixture(t);
+    unloaded.a.frame();unloaded.a.close();
+    assert.equal(unloaded.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0);
+    const changed=await physicalShimmyFixture(t);
+    changed.a.frame();
+    const count=changed.a.avarWrites.length;
+    changed.title("LoVis DC-3 Retrofit");
+    await assert.rejects(changed.owner.frame(0.05),/aircraft_or_lifecycle_changed/);
+    assert.equal(changed.a.avarWrites.length,count);
+    assert.ok(changed.failures.some(reason=>reason.includes("shimmy_release_failed")));
+});
+
+test("native physical shimmy isolates confirmed failures and fences an unknown write",async t=>{
+    for(const [options,reason,shouldFence] of [[{avarMissing:"ROTATION VELOCITY BODY Y"},13,false],
+        [{failWrite:"ROTATION VELOCITY BODY Y"},15,true],[{ignoreShimmyWrite:true},17,true]]) {
+        const e=await physicalShimmyFixture(t,options);
+        e.a.frame();
+        assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Failure").value,reason);
+        assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Available").value,0);
+        assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Enabled").value,0);
+        if(shouldFence) {
+            await assert.rejects(e.owner.frame(0.05));
+            assert.equal(e.owner.phase,"fenced");
+            assert.ok(e.failures.length>0);
+        } else {
+            await e.owner.frame(0.05);
+            assert.equal(e.owner.phase,"ready");
+        }
+        assert.ok(Math.abs(e.a.avars.get("ROTATION VELOCITY BODY Y")-0.02)<1e-9);
+    }
+});
+
+test("yaw readback mismatch never subtracts an unknown aircraft motion as shimmy",async t=>{
+    const e=await physicalShimmyFixture(t);
+    e.options.onAvarWrite=(api,name)=>{
+        if(name==="ROTATION VELOCITY BODY Y")
+            api.avars.set(name,api.avars.get(name)+0.01);
+    };
+    e.a.frame();
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Failure").value,17);
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Enabled").value,0);
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Readback_Valid").value,1);
+    assert.ok(Math.abs(e.a.vars.get("Lovis_Tailwheel_Shimmy_Readback_Before").value-0.02)<1e-9);
+    assert.ok(Math.abs(e.a.vars.get("Lovis_Tailwheel_Shimmy_Readback_Previous").value)<1e-9);
+    assert.ok(Math.abs(e.a.vars.get("Lovis_Tailwheel_Shimmy_Readback_Actual").value-
+        e.a.vars.get("Lovis_Tailwheel_Shimmy_Readback_Target").value-0.01)<1e-9);
+    assert.equal(e.a.avarWrites.filter(w=>w.name==="ROTATION VELOCITY BODY Y").length,1,
+        "unknown readback must not generate a compensating yaw write");
+    await assert.rejects(e.owner.frame(0.05));
+    assert.equal(e.owner.phase,"fenced");
+    assert.equal(e.a.avarWrites.filter(w=>w.name==="ROTATION VELOCITY BODY Y").length,1,
+        "owner fencing must not retry an uncertain yaw correction");
+});
+
+test("physical shimmy fences the owner if an active contribution cannot be cleared",async t=>{
+    const e=await physicalShimmyFixture(t);
+    e.a.frame();
+    assert.notEqual(e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0);
+    e.options.failWrite="ROTATION VELOCITY BODY Y";
+    e.a.avars.set("TAILWHEEL LOCK ON",1);
+    e.a.frame();
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Failure").value,15);
+    await assert.rejects(e.owner.frame(0.05));
+    assert.equal(e.owner.phase,"fenced");
+});
+
+test("native frame shimmy stops on stale owner, long frames and a frozen simulator clock",async t=>{
+    for(const [milliseconds,simSeconds] of [[100,0.1],[50,0]]) {
+        const e=await physicalShimmyFixture(t);
+        e.a.frame();
+        assert.notEqual(e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0);
+        e.a.frame(milliseconds,simSeconds);
+        assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0);
+        assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Timing_Ready").value,0);
+    }
+    const stale=await physicalShimmyFixture(t);
+    for(let i=0;i<19;i++)stale.a.frame();
+    assert.equal(stale.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Timing_Ready").value,1);
+    stale.a.frame();
+    assert.equal(stale.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Timing_Ready").value,0);
+    assert.equal(stale.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0);
+    await stale.owner.frame(0.2);
+    stale.a.frame();stale.a.frame();
+    assert.equal(stale.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Timing_Ready").value,1);
+    assert.notEqual(stale.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0);
+});
+
+test("failed frame callback registration leaves physical shimmy unavailable",async t=>{
+    for(const options of [{failShimmyOpen:true},{failShimmySubscribe:true},{failShimmyDispatch:true}]) {
+        const e=setup(t,options);
+        await e.start("create");e.gauge.cockpitRestored=true;
+        await e.owner.frame(0.2);
+        assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Available").value,0);
+        assert.equal(e.a.avarWrites.filter(w=>w.name==="ROTATION VELOCITY BODY Y").length,0);
+    }
+});
+
+test("physical shimmy requires an actual frame and clears on a frame connection exception",async t=>{
+    const waiting=setup(t,{deferShimmyFrame:true});
+    await waiting.start("create");waiting.gauge.cockpitRestored=true;
+    await waiting.owner.frame(0.2);
+    assert.equal(waiting.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Available").value,0);
+    waiting.a.frame();
+    assert.equal(waiting.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Available").value,1);
+    const e=await physicalShimmyFixture(t);
+    e.a.frame();
+    assert.notEqual(e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0);
+    e.a.frameError();
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Available").value,0);
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Enabled").value,0);
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0);
+    e.a.frame();
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Available").value,0);
+});
+
+async function tireEffectsFixture(t,side="Left",options={}) {
+    const e=setup(t,options);
+    for(const name of ["Left","Right","Tail"]) {
+        e.initial.values[meta.fields.indexOf("L:Lovis_Tire_"+name+"_Health")]=100;
+        e.initial.values[meta.fields.indexOf("L:Lovis_Tire_"+name+"_Psi")]=name===side?0:name==="Tail"?47.5:57.5;
+    }
+    for(const [name,value] of [["CONTACT POINT COMPRESSION:1",0.6],["CONTACT POINT COMPRESSION:2",0.6],
+        ["CONTACT POINT COMPRESSION:0",0.3],["GROUND VELOCITY",20],["SIM ON GROUND",1],
+        ["MOTION SIMULATION",1],["ROTATION VELOCITY BODY Y",0.005]]) {
+        e.native.set(name,value);e.a.avars.set(name,value);
+    }
+    await e.start("create");e.gauge.cockpitRestored=true;
+    await e.owner.frame(0.05);
+    assert.equal(e.a.avarWrites.filter(w=>w.name==="ROTATION VELOCITY BODY Y").length,0);
+    let id=6100;
+    for(const [name,value] of [["Lovis_FaultEffects_Tires_Enabled",1],["Lovis_FailureEffects_Disabled",0],
+        ["Lovis_FailureEffects_Freeze",0]]) {
+        e.native.set("L:"+name,value);
+        if(e.a.vars.has(name))e.a.vars.get(name).value=value;
+        else e.a.vars.set(name,{id:id++,value});
+    }
+    return e;
+}
+
+test("native tire pull preserves pilot yaw and steers left/right correctly without unbounded accumulation",async t=>{
+    for(const side of ["Left","Right","Tail"]) {
+        const e=await tireEffectsFixture(t,side);
+        await e.owner.frame(0.05);
+        const delta=e.a.avars.get("ROTATION VELOCITY BODY Y")-0.005;
+        assert.equal(Math.sign(delta),side==="Left"?-1:side==="Right"?1:0);
+        if(side!=="Tail") {
+            assert.equal(e.a.vars.get("Lovis_Tire_Pull_Status").value,2);
+            for(let i=0;i<90;i++)await e.owner.frame(0.05);
+            assert.ok(Math.abs(e.a.avars.get("ROTATION VELOCITY BODY Y"))<=1.2*Math.PI/180+1e-9);
+            assert.equal(e.a.vars.get("Lovis_Tire_Pull_Status").value,3);
+        }
+        assert.deepEqual(e.failures,[]);
+    }
+});
+
+test("native tire pull independently blocks disabled effects, turns, airborne, pause, slew and unloaded wheels",async t=>{
+    for(const [name,value] of [["MOTION SIMULATION",0],["SIM ON GROUND",0],["IS SLEW ACTIVE",1],
+        ["GROUND VELOCITY",1],["GROUND VELOCITY",80],["CONTACT POINT COMPRESSION:1",0.05],
+        ["RUDDER POSITION",0.35],["ROTATION VELOCITY BODY Y",0.04]]) {
+        const e=await tireEffectsFixture(t);
+        e.a.avars.set(name,value);
+        const count=e.a.avarWrites.length;
+        await e.owner.frame(0.05);
+        assert.equal(e.a.avarWrites.length,count,name);
+        assert.equal(e.a.vars.get("Lovis_Tire_Pull_Active").value,0,name);
+    }
+    for(const name of ["Lovis_FaultEffects_Tires_Enabled","Lovis_FailureEffects_Disabled","Lovis_FailureEffects_Freeze"]) {
+        const e=await tireEffectsFixture(t);
+        e.a.vars.get(name).value=name==="Lovis_FaultEffects_Tires_Enabled"?0:1;
+        await e.owner.frame(0.05);
+        assert.equal(e.a.vars.get("Lovis_Tire_Pull_Active").value,0,name);
+        assert.equal(e.a.avarWrites.filter(w=>w.name==="ROTATION VELOCITY BODY Y").length,0,name);
+    }
+});
+
+test("native equal main flats cancel pull and tire impulses coexist with removable shimmy contributions",async t=>{
+    const equal=await tireEffectsFixture(t);
+    equal.owner.state.values[meta.fields.indexOf("L:Lovis_Tire_Right_Psi")]=0;
+    await equal.owner.frame(0.05);
+    assert.equal(equal.a.avarWrites.filter(w=>w.name==="ROTATION VELOCITY BODY Y").length,0);
+    const e=await tireEffectsFixture(t);
+    e.owner.state.values[meta.fields.indexOf("L:Lovis_Tire_Tail_Health")]=25;
+    e.native.set("L:Lovis_Tailwheel_Shimmy_Physical_Enabled",1);
+    e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Enabled").value=1;
+    let impulses=0;
+    for(let i=0;i<8;i++) {
+        await e.owner.frame(0.05);
+        impulses+=e.a.vars.get("Lovis_Tire_Pull_Applied").value;
+        const shimmy=e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value;
+        assert.ok(Math.abs(e.a.avars.get("ROTATION VELOCITY BODY Y")-(0.005+impulses+shimmy))<1e-9);
+    }
+    e.native.set("L:Lovis_FaultEffects_Tires_Enabled",0);
+    e.a.vars.get("Lovis_FaultEffects_Tires_Enabled").value=0;
+    e.native.set("L:Lovis_Tailwheel_Shimmy_Physical_Enabled",0);
+    e.a.vars.get("Lovis_Tailwheel_Shimmy_Physical_Enabled").value=0;
+    await e.owner.frame(0.05);
+    assert.ok(Math.abs(e.a.avars.get("ROTATION VELOCITY BODY Y")-(0.005+impulses))<1e-9);
+    assert.equal(e.a.vars.get("Lovis_Tire_Pull_Active").value,0);
+    assert.equal(e.a.vars.get("Lovis_Tailwheel_Shimmy_Applied_Rate").value,0);
+});
+
+test("native tire pull stops on freeze, owner failure and aircraft changes and reports unsupported writes",async t=>{
+    const e=await tireEffectsFixture(t);
+    await e.owner.frame(0.05);
+    const count=e.a.avarWrites.length;
+    e.options.freezeClock=true;await e.owner.frame(0.05);
+    assert.equal(e.a.avarWrites.length,count);
+    assert.equal(e.a.vars.get("Lovis_Tire_Pull_Active").value,0);
+    e.options.freezeClock=false;await e.owner.frame(0.05);
+    e.options.invalid="MOTION SIMULATION";
+    await assert.rejects(e.owner.frame(0.05),/invalid_native_input/);
+    assert.equal(e.a.vars.get("Lovis_Tire_Pull_Active").value,0);
+    for(const options of [{avarMissing:"ROTATION VELOCITY BODY Y"},
+        {failWrite:"ROTATION VELOCITY BODY Y"},{ignoreShimmyWrite:true}]) {
+        const failed=await tireEffectsFixture(t,"Left",options);
+        await assert.rejects(failed.owner.frame(0.05),/projection_unknown/);
+        assert.equal(failed.owner.phase,"fenced");
+        assert.equal(failed.a.vars.get("Lovis_Tire_Pull_Active").value,0);
+    }
+    const changed=await tireEffectsFixture(t);
+    await changed.owner.frame(0.05);
+    const writes=changed.a.avarWrites.length;
+    changed.title("LoVis DC-3 Retrofit");
+    await assert.rejects(changed.owner.frame(0.05),/aircraft_or_lifecycle_changed/);
+    assert.equal(changed.a.avarWrites.length,writes);
+});
+
+test("ground tire command commits a real blowout through the native owner",async t=>{
+    const e=await tireEffectsFixture(t,null);
+    e.native.set("GROUND VELOCITY",0);e.a.avars.set("GROUND VELOCITY",0);
+    e.native.set("L:Lovis_Cmd_Test_Left_Tire_Blow",1);
+    const receipt=await e.owner.frame(0.1);
+    assert.equal(receipt.checkpoint,true);
+    assert.equal(e.a.vars.get("Lovis_Test_Left_Tire_Blow_Status").value,1);
+    assert.equal(e.a.vars.get("Lovis_Tire_Left_Blow_Pulse").value,1);
+    assert.equal(e.owner.state.values[meta.fields.indexOf("L:Lovis_Tire_Left_Psi")],0);
+    assert.equal(e.owner.state.values[meta.fields.indexOf("L:Lovis_Tire_Left_Health")],0);
+    await e.owner.stop();
+    const reopened=setup(t,{},e.f);
+    await reopened.start("open");
+    assert.equal(reopened.owner.state.values[meta.fields.indexOf("L:Lovis_Tire_Left_Psi")],0);
+    assert.equal(reopened.owner.state.values[meta.fields.indexOf("L:Lovis_Tire_Left_Health")],0);
+});
+
+test("new tire ruptures persist through native archive reopening without replaying the blowout",async t=>{
+    const e=await tireEffectsFixture(t);
+    e.owner.state.values[meta.fields.indexOf("L:Lovis_Tire_Left_Health")]=25;
+    e.owner.state.values[meta.fields.indexOf("L:Lovis_Tire_Left_Psi")]=20;
+    e.native.set("SIM ON GROUND",0);e.a.avars.set("SIM ON GROUND",0);
+    e.native.set("VERTICAL SPEED",-900);
+    for(let i=0;i<6;i++)await e.owner.frame(0.1);
+    e.native.set("SIM ON GROUND",1);e.a.avars.set("SIM ON GROUND",1);
+    const receipt=await e.owner.frame(0.1);
+    assert.equal(receipt.checkpoint,true);
+    assert.equal(e.a.vars.get("Lovis_Tire_Left_Blow_Pulse").value,1);
+    assert.equal(e.owner.state.values[meta.fields.indexOf("L:Lovis_Tire_Left_Psi")],0);
+    assert.equal(e.owner.state.values[meta.fields.indexOf("L:Lovis_Tire_Left_Health")],0);
+    await e.owner.stop();
+    const reopened=setup(t,{},e.f);
+    await reopened.start("open");reopened.gauge.cockpitRestored=true;
+    await reopened.owner.frame(0.05);
+    assert.equal(reopened.owner.state.values[meta.fields.indexOf("L:Lovis_Tire_Left_Psi")],0);
+    assert.equal(reopened.owner.state.values[meta.fields.indexOf("L:Lovis_Tire_Left_Health")],0);
+    assert.equal(reopened.a.vars.get("Lovis_Tire_Left_Blow_Pulse").value,0);
+    assert.equal(reopened.a.vars.get("Lovis_Tire_Left_Status").value,2);
+});
+
 test("native parking dispatch uses one complete ground position without changing maintenance or supplies", async t => {
     const e=setup(t);await e.start("create");
     for(const side of ["LEFT","RIGHT"])e.a.avars.set("GEAR "+side+" POSITION",100);
@@ -226,7 +727,7 @@ test("oxygen quantities persist in the native archive without saving regulator c
     assert.equal(next.owner.state.values[meta.fields.indexOf("L:Lovis_Oxy2_Usable_L")],456.25);
     assert.equal(meta.controls.some(name=>name.includes("Lovis_Oxy")),false);
 });
-for (const version of [2,3,4,5,6]) test("legacy v"+version+" archives gain maintenance tracking without losing prior state", async t => {
+for (const version of [2,3,4,5,6,7,8]) test("legacy v"+version+" archives gain maintenance tracking without losing prior state", async t => {
     const e=setup(t);
     e.initial.log=["existing maintenance history"];
     e.initial.values[41]=123.5;
@@ -245,10 +746,10 @@ for (const version of [2,3,4,5,6]) test("legacy v"+version+" archives gain maint
     };
     let parent="";
     for(const [name,bytes] of slots) {
-        let raw=bytes.toString().replace('"version":7','"version":'+version)
+        let raw=bytes.toString().replace('"version":9','"version":'+version)
             .replace(/"parent":"[^"]*"/,'"parent":"'+parent+'"')
             .replace(/,"checksum":"[^"]*"}$/,"}");
-        for(const field of meta.fields.slice(version===6?114:47))raw=raw.replace(new RegExp(',"'+field+'":[^,}]+'),"");
+        for(const field of meta.fields.slice(version===8?156:version===7?139:version===6?114:47))raw=raw.replace(new RegExp(',"'+field+'":[^,}]+'),"");
         if(version<5)raw=raw.replace(/,"L:Lovis_Hours_Since_(?:50|100)Hr_Insp":[^,}]+/g,"");
         if(version===2)raw=raw.replace(/,"L:Lovis_Oxy[12]_Usable_L":[^,}]+/g,"");
         if(version<4)raw=raw.replace(/,"L:Lovis_(?:Wear_Boots_Health|Boots_Operating_Hours)":[^,}]+/g,"");
@@ -273,7 +774,12 @@ for (const version of [2,3,4,5,6]) test("legacy v"+version+" archives gain maint
             assert.equal(next.owner.state.values[meta.fields.indexOf("L:Lovis_"+supply.name)],supply.initial,supply.name);
         for(let i=69;i<114;i++)assert.equal(next.owner.state.values[i],0,"No invented component overhaul history");
     }
-    for(let i=114;i<meta.fields.length;i++)assert.equal(next.owner.state.values[i],0,"No invented parked history");
+    if(version<8) {
+        for(let i=114;i<149;i++)assert.equal(next.owner.state.values[i],0,"No invented parked history or wear settings");
+        for(let i=149;i<155;i++)assert.equal(next.owner.state.values[i],100,"New accessory condition starts serviceable");
+        assert.equal(next.owner.state.values[155],0,"Airframe history is unknown");
+    }
+    for(let i=156;i<meta.fields.length;i++)assert.equal(next.owner.state.values[i],-1,"No invented inspection findings");
     assert.deepEqual(e.f.files(),before,"Opening old records must not rewrite them");
     next.owner.state.values[41]=0;
     next.owner.state.values[43]=61.25;
@@ -389,6 +895,54 @@ async function parkedTransaction(t,options={},baseline=[100,100,100,100],selecto
     e.request("parked_check");commit(plan(start));
     return {...e,plan,commit,start,names};
 }
+function downgradeJournalToV7(f,prefix) {
+    const slots=f.files().filter(([name])=>name.startsWith(prefix)&&name.endsWith(".json"))
+        .sort((a,b)=>JSON.parse(a[1]).revision-JSON.parse(b[1]).revision);
+    assert.equal(slots.length,2);
+    let parent=JSON.parse(slots[0][1]).parent;
+    for(const [name,bytes] of slots) {
+        let raw=bytes.toString().trimEnd().replace('"version":8','"version":7')
+            .replace(/"parent":"[^"]*"/,'"parent":"'+parent+'"')
+            .replace(/,"checksum":"[^"]*"}$/,"}");
+        for(const field of meta.fields.slice(139))raw=raw.replace(new RegExp(',"'+field+'":[^,}]+'),"");
+        let hash=14695981039346656037n;
+        for(const byte of Buffer.from(raw))hash=BigInt.asUintN(64,(hash^BigInt(byte))*1099511628211n);
+        parent=hash.toString(16).padStart(16,"0");
+        fs.writeFileSync(path.join(f.root,name),raw.slice(0,-1)+',"checksum":"'+parent+'"}');
+    }
+}
+for(const interrupted of [false,true]) test("v7 parked journal "+(interrupted?"pending remains fenced":"empty stays clear")+" after upgrade",async t=>{
+    const e=await parkedTransaction(t);
+    if(interrupted)e.options.ignoreFuelWrite=true;
+    if(interrupted)assert.throws(()=>e.commit(e.plan(e.start+3600000)),/parked_transaction_review_required/);
+    else e.commit(e.plan(e.start+3600000));
+    if(interrupted)e.a.close();
+    else await e.env.close();
+    downgradeJournalToV7(e.f,"LovisParkedLeakJournalV1_");
+    const before=e.f.files(),next=setup(t,{},e.f);
+    await next.start("open");
+    assert.equal(next.request("parked_review").code,interrupted?1:0);
+    if(interrupted)assert.throws(()=>next.request("parked_check"),/parked_transaction_review_required/);
+    else assert.equal(next.request("parked_check").status,"parked_clear");
+    assert.deepEqual(e.f.files(),before);
+    assert.equal(next.a.avarWrites.filter(item=>item.name.startsWith("FUEL TANK ")).length,0);
+});
+test("parked transactions cannot modify appended wear settings, age, or accessory condition",async t=>{
+    const e=await parkedTransaction(t);
+    for(const [name,value] of [
+        ["L:Lovis_WearRate_Global",1],
+        ["L:Lovis_Airframe_Operating_Hours",1],
+        ["L:Lovis_Wear_FuelPump1_Health",99],
+        ["L:Lovis_Airframe_History_Known",1]
+    ]) {
+        const plan=e.plan(e.start+1000);
+        plan.values[meta.fields.indexOf(name)]=value;
+        e.request("parked_check");
+        assert.throws(()=>e.commit(plan),/invalid_parked_commit/,name);
+    }
+    e.request("parked_check");
+    assert.equal(e.commit(e.plan(e.start+1000)).status,"parked_committed");
+});
 test("fresh parked load reconciles reset fuel downward from the saved baseline in one journaled transaction",async t=>{
     const baseline=[100,99.9037094116211,99.7010726928711,100];
     const e=await parkedTransaction(t,{},baseline,[0,0]);
@@ -408,12 +962,77 @@ test("fresh parked load reconciles reset fuel downward from the saved baseline i
     assert.ok(Math.abs((29-e.owner.state.values[0])*128-12)<1e-10);
     assert.ok(Math.abs(e.owner.state.values[meta.fields.indexOf("L:Lovis_Parked_Pan1_Oil_Gal")]*128-12)<1e-10);
 });
-test("fuel reconciliation is load-only and refuses any result that would increase native fuel",async t=>{
+test("startup restores saved fuel while live fuel changes are accepted",async t=>{
     const e=await parkedTransaction(t,{},[100,99,100,100],[0,0]);
     e.a.avars.set("FUEL TANK LEFT MAIN QUANTITY",98);
-    assert.throws(()=>e.plan(e.start+12*3600000,true),/parked_fuel_reconciliation_would_increase/);
-    e.a.avars.set("FUEL TANK LEFT MAIN QUANTITY",101);
-    assert.throws(()=>e.plan(e.start+12*3600000),/parked_fuel_baseline_changed/);
+    assert.equal(e.plan(e.start+12*3600000,true).fuelAfter[1],99);
+    e.a.avars.set("FUEL TANK LEFT MAIN QUANTITY",100);
+    assert.equal(e.plan(e.start+12*3600000).fuelAfter[1],100);
+});
+test("accepted refuel and defuel survive reopening and continue leaking",async t=>{
+    for (const load of [25,75]) await t.test(String(load),async t=>{
+        const e=await parkedTransaction(t,{},[50,50,50,50],[1,0]);
+        e.a.avars.set("FUEL TANK CENTER QUANTITY",load);
+        const changed=e.plan(e.start+3600000);
+        assert.equal(changed.fuelAfter[0],load-0.75);
+        e.commit(changed);
+        await e.env.close();
+        const reopened=setup(t,{},e.f);await reopened.start("open");
+        const leak=require(path.join(sourceDirectory,"LovisParkedLeak.js"));
+        const plan=leak.planOwner(meta.fields,reopened.owner.state.values,e.start+7200000,{
+            pansInstalled:true,selectors:[1,0],tanks:[10,100,100,100],
+            capacities:[100,100,100,100],temperature:10,humidity:50,nacelleRates:[0,0],
+            allowFuelReconcile:true
+        });
+        test("native fuel restoration is limited to the first parked checkpoint and saved quantity",async t=>{
+            const e=await parkedTransaction(t,{},[50,50,50,50],[0,0]);
+            await e.env.close();
+            const reopened=setup(t,{},e.f);await reopened.start("open");
+            const names=["CENTER","LEFT MAIN","RIGHT MAIN","CENTER2"];
+            names.forEach(name=>{
+                reopened.a.avars.set("FUEL TANK "+name+" QUANTITY",10);
+                reopened.a.avars.set("FUEL TANK "+name+" CAPACITY",100);
+            });
+            const leak=require(path.join(sourceDirectory,"LovisParkedLeak.js"));
+            const plan=leak.planOwner(meta.fields,reopened.owner.state.values,e.start+1000,{
+                pansInstalled:true,selectors:[0,0],tanks:[10,10,10,10],
+                capacities:[100,100,100,100],temperature:10,humidity:50,nacelleRates:[0,0],
+                allowFuelReconcile:true
+            });
+            const packet={sequence:reopened.owner.sequence+1,
+                state:{...reopened.owner.state,values:plan.values},fuelBefore:plan.fuelBefore,
+                fuelAfter:plan.fuelAfter,parked:true,selectors:[0,0]};
+            const excessive={...packet,fuelAfter:[51,50,50,50],
+                state:{...packet.state,values:packet.state.values.slice()}};
+            excessive.state.values[129]=51;
+            assert.throws(()=>reopened.request("parked_commit",excessive),/invalid_parked_fuel/);
+            const receipt=reopened.request("parked_commit",packet);
+            reopened.owner.state=receipt.state;reopened.owner.sequence=receipt.sequence;
+            reopened.a.avars.set("FUEL TANK CENTER QUANTITY",10);
+            const again=leak.planOwner(meta.fields,reopened.owner.state.values,e.start+2000,{
+                pansInstalled:true,selectors:[0,0],tanks:[10,50,50,50],
+                capacities:[100,100,100,100],temperature:10,humidity:50,nacelleRates:[0,0],
+                allowFuelReconcile:true
+            });
+            assert.throws(()=>reopened.request("parked_commit",{sequence:reopened.owner.sequence+1,
+                state:{...reopened.owner.state,values:again.values},fuelBefore:again.fuelBefore,
+                fuelAfter:again.fuelAfter,parked:true,selectors:[0,0]}),/invalid_parked_fuel/);
+        });
+        assert.equal(plan.fuelAfter[0],load-1.5);
+        assert.equal(plan.fuelAfter[1],50);
+        const names=["CENTER","LEFT MAIN","RIGHT MAIN","CENTER2"];
+        names.forEach((name,index)=>{
+            reopened.a.avars.set("FUEL TANK "+name+" QUANTITY",plan.fuelBefore[index]);
+            reopened.a.avars.set("FUEL TANK "+name+" CAPACITY",100);
+        });
+        reopened.a.vars.get("LeftFuelSelector").value=1;
+        reopened.a.avars.set("FUEL TANK SELECTOR:1",6);
+        const receipt=reopened.request("parked_commit",{sequence:reopened.owner.sequence+1,
+            state:{...reopened.owner.state,values:plan.values},fuelBefore:plan.fuelBefore,
+            fuelAfter:plan.fuelAfter,parked:true,selectors:[1,0]});
+        assert.equal(receipt.status,"parked_committed");
+        assert.equal(reopened.a.avars.get("FUEL TANK CENTER QUANTITY"),load-1.5);
+    });
 });
 test("parked native transaction journals before fuel writes and survives reopen without double charge",async t=>{
     const e=await parkedTransaction(t);
@@ -455,6 +1074,35 @@ test("interrupted parked fuel write fences reload until explicit no-replay recov
     assert.equal(next.a.avarWrites.filter(item=>item.name.startsWith("FUEL TANK ")).length,0);
     const reloaded=setup(t,{},e.f);await reloaded.start("open");reloaded.request("parked_check");
     assert.equal(reloaded.owner.state.values[meta.fields.indexOf("L:Lovis_Parked_Initialized")],2);
+});
+test("confirmed parked refueling can reopen the same owner without fuel writes",async t=>{
+    const e=await parkedTransaction(t,{},[100,25,0,100],[0,0]);
+    e.a.avars.set("FUEL TANK LEFT MAIN QUANTITY",101);
+    e.a.avars.set("FUEL TANK RIGHT MAIN QUANTITY",101);
+    e.a.vars.get("Lovis_Persistence_Ready").value=-2;
+    e.a.vars.set("Lovis_Persistence_Stop_Reason",{id:2001000,value:26});
+    const review=e.request("parked_review");
+    const body={confirm:true,revision:review.savedRevision,checksum:review.savedChecksum,
+        fuel:[100,101,101,100]};
+    assert.throws(()=>e.request("parked_recover",{...body,fuel:[100,100,101,100]}),/parked_recovery_refused/);
+    const receipt=e.request("parked_recover",body);
+    assert.equal(receipt.status,"parked_recovered_resume");
+    assert.equal(receipt.savedOwner,e.owner.incarnation);
+    assert.equal(e.a.avarWrites.filter(item=>item.name.startsWith("FUEL TANK ")).length,0);
+    const reopened=setup(t,{},e.f);await reopened.start("open");
+    assert.equal(reopened.owner.state.values[meta.fields.indexOf("L:Lovis_Parked_Initialized")],2);
+    assert.deepEqual(reopened.owner.state.values.slice(129,133),body.fuel);
+    assert.equal(reopened.owner.state.values[0],e.owner.state.values[0]);
+});
+test("other stopped-owner failures do not auto-resume after parked recovery",async t=>{
+    const e=await parkedTransaction(t,{},[100,25,0,100],[0,0]);
+    e.a.vars.get("Lovis_Persistence_Ready").value=-2;
+    e.a.vars.set("Lovis_Persistence_Stop_Reason",{id:2001000,value:27});
+    const review=e.request("parked_review");
+    const receipt=e.request("parked_recover",{confirm:true,revision:review.savedRevision,
+        checksum:review.savedChecksum,fuel:[100,25,0,100]});
+    assert.equal(receipt.status,"parked_recovered");
+    assert.throws(()=>e.request("hello"),/hello_refused/);
 });
 test("parked native transaction refuses refueling and unsafe conditions before any fuel write",async t=>{
     for(const kind of ["refuel","starter"])await t.test(kind,async t=>{
@@ -572,6 +1220,67 @@ test("native owner checkpoints inspection and individual repair without touching
     await next.start("open");
     assert.deepEqual(next.owner.state.values,saved.values);
     assert.equal(next.gauge.preflightSigned,false);
+});
+test("individual hydraulic pump and boot repairs persist without adding component history fields", async t => {
+    const e=setup(t);
+    const index=name=>meta.fields.indexOf("L:Lovis_"+name);
+    for (const health of ["HydPump1","HydPump2","Boots"])
+        e.initial.values[index("Wear_"+health+"_Health")]=45;
+    e.initial.values[index("Boots_Operating_Hours")]=80;
+    await e.start("create");
+    for (const health of ["HydPump1","HydPump2","Boots"]) {
+        const item=meta.maintenanceItems.findIndex(entry=>entry.health===health);
+        e.native.set("L:Lovis_Cmd_Item_Work",101+item);
+        await e.owner.frame(0.2);
+        assert.deepEqual(e.failures,[]);
+        assert.equal(e.owner.state.values[index("Wear_"+health+"_Health")],100);
+    }
+    const saved=e.request("checkpoint_read").state;
+    assert.equal(saved.values[index("Boots_Operating_Hours")],0);
+    assert.ok(saved.log.some(line=>line.includes("ITEM OVERHAUL HYDRAULIC PUMP 1")));
+    assert.ok(saved.log.some(line=>line.includes("ITEM OVERHAUL DE-ICE BOOTS")));
+    await e.env.close();
+    const next=setup(t,{},e.f);
+    await next.start("open");
+    assert.deepEqual(next.owner.state.values,saved.values);
+});
+test("inspection snapshots follow the scheduled scopes, remain stale and survive reload", async t => {
+    const e=setup(t);
+    const index=name=>meta.fields.indexOf("L:Lovis_"+name);
+    for (let i=156;i<meta.fields.length;i++) e.initial.values[i]=-1;
+    for (const [name,value] of [["Wear_FuelPump1_Health",61],["Wear_Gear_Health",72],
+        ["Wear_Eng1_Health",83],["Wear_Boots_Health",55],["Plug_Foul_1",22]])
+        e.initial.values[index(name)]=value;
+    await e.start("create");
+    e.native.set("L:Lovis_Cmd_Inspection",25);
+    await e.owner.frame(0.2);
+    assert.deepEqual(e.failures,[]);
+    assert.equal(e.owner.state.values[index("Inspected_FuelPump1")],61);
+    assert.equal(e.owner.state.values[index("Inspected_Plug_Foul_1")],22);
+    assert.equal(e.owner.state.values[index("Inspected_Gear")],-1);
+    assert.equal(e.owner.state.values[index("Inspected_Eng1")],-1);
+    e.env.xml=owner=>owner.set("L:Lovis_Wear_FuelPump1_Health","number",50);
+    await e.owner.frame(0.2);
+    assert.equal(e.owner.state.values[index("Inspected_FuelPump1")],61);
+    e.env.xml=()=>{};
+    e.native.set("L:Lovis_Cmd_Inspection",50);
+    await e.owner.frame(0.2);
+    assert.equal(e.owner.state.values[index("Inspected_FuelPump1")],50);
+    assert.equal(e.owner.state.values[index("Inspected_Gear")],72);
+    assert.equal(e.owner.state.values[index("Inspected_Eng1")],-1);
+    e.native.set("L:Lovis_Cmd_Inspection",100);
+    await e.owner.frame(0.2);
+    assert.equal(e.owner.state.values[index("Inspected_Eng1")],83);
+    assert.equal(e.owner.state.values[index("Inspected_Boots")],55);
+    e.native.set("L:Lovis_Cmd_Item_Work",101);
+    await e.owner.frame(0.2);
+    assert.equal(e.owner.state.values[index("Inspected_Eng1")],100);
+    const saved=e.request("checkpoint_read").state;
+    assert.ok(saved.log.some(line=>line.includes(" INSPECTION_SNAPSHOT:Boots:55")));
+    await e.env.close();
+    const next=setup(t,{},e.f);
+    await next.start("open");
+    assert.deepEqual(next.owner.state.values,saved.values);
 });
 test("airframe overhaul boot renewal is checkpointed by the native owner", async t => {
     const e=setup(t);
@@ -1191,6 +1900,19 @@ test("actual maintenance algorithms automatically checkpoint service and reopen 
     const fresh=setup(t,{},e.f);await fresh.start("open");
     assert.deepEqual(JSON.parse(JSON.stringify(fresh.owner.state)),state);await fresh.owner.stop();
 });
+test("active pause does not accumulate scheduled wear or catch it up on resume",async t=>{
+    const e=setup(t);await e.start("create");
+    const elapsed=[];
+    e.owner.gauge.evaluateWearAndBathtub=dt=>elapsed.push(dt);
+    await e.owner.frame(1);
+    e.native.set("MOTION SIMULATION",0);
+    for(let i=0;i<5;i++)await e.owner.frame(1);
+    assert.deepEqual(elapsed,[]);
+    e.native.set("MOTION SIMULATION",1);
+    await e.owner.frame(2);
+    assert.deepEqual(elapsed,[3]);
+    await e.owner.stop();
+});
 test("Classic projection restores each livery's native SHIP charge, including zero, without touching CART",async t=>{
     for(const [index,mapping]of meta.mappings.filter(item=>item.variant.toLowerCase()==="classic").entries()) {
         const e=setup(t),charge=[0,51.88,100][index];
@@ -1729,6 +2451,35 @@ test("browser only enables parked fuel reconciliation on the first parked transa
     assert.deepEqual(allowed,[true,false]);
     assert.equal(driver.owner.phase,"ready");
 });
+test("browser accepts parked fuel changes without stopping or restoring cockpit controls",async t=>{
+    const options={parkedLeakEnabled:true,now:Date.parse("2026-12-01T10:00:00Z")};
+    const e=browserSetup(t,options);await e.tick();
+    const driver=e.driver();driver.makeOwner();
+    const initial={values:meta.fields.map(name=>name.includes("Wear_")?75:0),
+        controls:meta.controls.map(()=>0),log:[]};
+    initial.values[0]=29;initial.values[1]=29;
+    await driver.start("create",initial);
+    e.a.vars.set("Lovis_Persistence_Stop_Reason",{id:2001000,value:0});
+    driver.controlReady=true;e.gauge.gustLocks={Oil_Pans:{installed:0}};
+    for(const name of ["CENTER","LEFT MAIN","RIGHT MAIN","CENTER2"]) {
+        e.a.avars.set("FUEL TANK "+name+" QUANTITY",50);
+        e.native.set("FUEL TANK "+name+" CAPACITY",100);
+    }
+    await driver.owner.parkedCheckpoint();
+    e.a.avars.set("FUEL TANK LEFT MAIN QUANTITY",75);
+    options.now+=3000;
+    const writes=e.a.avarWrites.length;
+    await driver.owner.parkedCheckpoint();
+    assert.equal(driver.owner.phase,"ready");
+    assert.equal(e.a.avarWrites.length,writes);
+    assert.deepEqual(Array.from(driver.owner.state.values.slice(129,133)),[50,75,50,50]);
+    e.a.avars.set("FUEL TANK LEFT MAIN QUANTITY",25);
+    options.now+=3000;
+    await driver.owner.parkedCheckpoint();
+    assert.deepEqual(Array.from(driver.owner.state.values.slice(129,133)),[50,25,50,50]);
+    assert.equal(driver.owner.phase,"ready");
+    assert.equal(e.a.avarWrites.length,writes);
+});
 test("startup between parked planning and native admission skips accounting without stopping the owner",async t=>{
     for(const mode of ["normal","forced","refuel"])await t.test(mode,async t=>{
         const force=mode==="forced";
@@ -1758,14 +2509,14 @@ test("startup between parked planning and native admission skips accounting with
             }
         };
         const attempt=()=>driver.parkedLeak(driver.owner.state,sequence,force);
-        if(mode!=="normal")await assert.rejects(attempt,/parked_conditions_changed/);
+        if(mode==="forced")await assert.rejects(attempt,/parked_conditions_changed/);
         else assert.equal(await attempt(),null);
         assert.deepEqual(e.f.files(),before,"Rejected admission must not change disk records");
         assert.equal(e.a.avarWrites.length,writes,"Rejected admission must not write native fuel");
         assert.equal(JSON.stringify(driver.owner.state),state);
         assert.equal(driver.owner.sequence,sequence);
         if(mode==="normal") {
-            assert.ok(e.diagnostics.some(args=>String(args[0]).includes("skipped parked accounting")));
+            assert.ok(e.diagnostics.some(args=>String(args[0]).includes("deferred parked accounting")));
             const receipt=await driver.parkedLeak(driver.owner.state,sequence,false);
             assert.equal(receipt.status,"parked_committed");
             assert.equal(receipt.state.values[meta.fields.indexOf("L:Lovis_Parked_Initialized")],2);
@@ -3764,6 +4515,27 @@ test("reviewed legacy fuel marker is acknowledged separately without replay or a
     assert.equal(reopened.a.keyEvents.filter(event=>event.id===65536+426).length,0);
     assert.equal(JSON.parse(reopened.stores.get(next.fuelSelectorKey())).left,0);
 });
+test("v7 fuel recovery and legacy acknowledgement journals reopen without replay",async t=>{
+    const options={},e=browserSetup(t,options);setFuelPreference(e,"left",2);
+    await e.tick();const driver=e.driver();driver.makeOwner();
+    const marker="LOVIS_FUEL_RESTORE:old-attempt:ACTIVE";
+    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        controls:meta.controls.map(()=>0),log:[marker,"maintenance unchanged"]};
+    initial.values.splice(0,4,28,28,99,99);
+    await driver.start("create",initial);
+    const client=e.view().window.LovisAutomaticOwnerBrowser20261122.createLogClient();
+    await client.recoverLegacyFuel(await client.reviewSavedJournal(),0,0);
+    downgradeJournalToV7(e.f,"LovisFuelRestoreJournalV1_");
+    downgradeJournalToV7(e.f,"LovisFuelLegacyReviewV1_");
+    e.a.reset();
+    const reopened=browserSetup(t,options,e.f);setFuelPreference(reopened,"left",2);
+    await reopened.tick();const next=reopened.driver();
+    for(let i=0;i<40;++i)await reopened.tick(0.2);
+    assert.equal(next.owner.phase,"ready",next.owner.reason);
+    assert.ok(next.owner.state.log.includes(marker));
+    assert.ok(next.owner.state.log.includes("maintenance unchanged"));
+    assert.equal(reopened.a.keyEvents.filter(event=>event.id===65536+426).length,0);
+});
 test("lost legacy recovery receipt cannot cause stale fuel replay",async t=>{
     const options={rpcTimeoutMs:30},e=browserSetup(t,options);setFuelPreference(e,"left",2);
     await e.tick();const driver=e.driver();driver.makeOwner();
@@ -4811,4 +5583,20 @@ test("a stopped browser owner makes logs unavailable and refuses new clear reque
     driver.owner.fence(new Error("intentional_test_stop"));
     assert.equal((await client.read()).status,"log_unavailable");
     await assert.rejects(client.clear(),/log_unavailable/);
+});
+test("browser pilot report crosses native queue and survives checkpoint reopening",async t=>{
+    const e=browserSetup(t);await e.tick();const driver=e.driver();driver.makeOwner();
+    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        controls:meta.controls.map(()=>0),log:[]};
+    initial.values.splice(0,4,20,20,100,100);await driver.start("create",initial);
+    assert.equal(driver.owner.phase,"ready",driver.failure);
+    const client=e.view().LovisAutomaticOwnerBrowser20261122.createLogClient();
+    const report=client.newPilotReportId();
+    const queued=await client.requestPilotSquawk("open",report,"ENGINE_1","Rough","Climb");
+    await driver.owner.frame(0);
+    const log=(await client.read()).state.log;
+    assert.ok(log.some(line=>line.includes("PILOT_SQK_REQUEST:"+queued.id+":OPEN:"+report)));
+    await assert.rejects(client.clear(),/clear_pilot_squawk_open/);
+    const saved=await client.readCheckpoint({title:driver.owner.title,incarnation:driver.token,epoch:driver.epoch});
+    assert.ok(saved.state.log.some(line=>line.includes(":OPEN:"+report)));
 });

@@ -5,6 +5,234 @@ This mod was developed using VS Code Studio with GitHub and AI.
 Version x.x.x - 11/24/2026
 ================================================================================
 
+DECEMBER 18 - RUNNING PROPELLER TRANSPARENCY CORRECTION
+The pilot confirmed the requested appearance is a mostly transparent blurred
+disc with faint blade traces and supplied the original PROP_BLUR and PROBODY
+PNG/KTX2 textures. The correction scales alpha by 0.2 in every native mip,
+preserving RGB, the original KTX2 metadata and native animations byte-for-byte.
+All 87,381 PROP_BLUR pixels and 87,383 PROBODY pixels were checked across
+the full mip chains. Maximum opacity is 13.96% and 10.05%, respectively;
+existing transparent pixels remain transparent. Fourteen transparency and
+prop-cranking tests pass. Decoded PROP_BLUR maximum alpha is 36/255 compared
+with the original 178/255. No cranking, engine, blade-pitch or control code
+was changed. The native slow mesh shares the blurred texture, so its opacity
+also changes. Stopped blades retain their separate native texture.
+The active NATS livery searches the shared lovis-dc3 texture directory first;
+its installed livery configuration is not modified. The correction is built
+and installed with MSFS closed: all four shared texture files and the readme
+were hash-verified, 1,345 unrelated installed files were unchanged, and all
+1,350 installed layout entries were checked. The pilot subsequently reported
+that the running prop appearance looks correct in MSFS.
+
+DECEMBER 18 - WEAR SETTINGS MENU AND TAILWHEEL OBSERVATION
+The pilot could see tailwheel shimmy with the experimental physical option
+enabled, but could not feel it. The option remains experimental and off;
+the observation does not establish a satisfactory physical effect.
+With pilot approval, a candidate reduces physical yaw oscillation from 6 to
+3 Hz, retaining the 4-degree-per-second limit and existing safety gates. The
+separate rattle cue is unchanged. Fifteen focused native shimmy tests pass;
+the candidate was installed with MSFS closed and 1,344 unrelated installed
+files verified unchanged. Pilot-run MSFS validation is still required.
+Acceptance requires noticeable cockpit lateral motion with the rattle and
+no new sustained pull or sampled fault. If imperceptible, reject this approach
+rather than continue frequency or amplitude adjustments.
+The single pilot-run 3 Hz test failed acceptance: cockpit movement remained
+imperceptible and the rattle was not audible. The read-only trace captured
+1,682 snapshots, 49 physical-active samples, 67 cue-active samples and 35
+pulse-on samples; peak speed was 12.14 knots and peak intensity 23.39%.
+Applied rates ranged from -0.01480 to +0.01583 radians/second in active samples;
+no fault was sampled. This proves activation, not a convincing physical or
+audible effect. Reject the yaw-based candidate; do not continue parameter
+tuning passes. The pilot confirmed experimental shimmy disabled afterward.
+The native wear-setting dropdowns did not open in MSFS. Their replacement
+button menus pass offline interaction and EFB regression checks, without
+writing wear settings on selection. After installation, the pilot confirmed
+that all three menus open and allow selection in MSFS.
+
+DECEMBER 18 - C-47 NATS CLASSIC PARKED MAINTENANCE AND OXYGEN CHECK
+The pilot's inspection-page image shows INSPECTED / NOT INSPECTED and TIME
+UNKNOWN for older snapshots; no inspection or repair was requested. The
+testing view showed live and inspected values, but component labels broke
+across letters; a layout correction is installed, awaiting live confirmation.
+The pilot's Sperry check found clockwise rotation increased the visible
+number; the pilot specified that clockwise must reduce both the number and
+servo speed. A matching control and scale correction passes six focused
+offline checks and is installed, but not yet live validated.
+With both oxygen valves open, AUTO-MIX on and emergencies closed, the pilot
+connected the masks separately. Read-only telemetry showed only the selected
+mask and regulator available each time; modeled flow was zero at this
+altitude and both bank quantities were unchanged. Closing the pilot valve
+reduced its line pressure to zero while the copilot line remained at 400 PSI.
+The pilot returned both masks to disconnected and both valves to open; line
+pressure was 400 PSI on each and quantities matched the initial readings.
+This does not validate high-altitude flow, refill, persistence or all controls.
+
+DECEMBER 18 - RIGHT-ENGINE START AUDIO OBSERVATION
+Pilot reported an apparent sputtering/running sound during starting before
+magnetos, then silence until mixture was advanced. A subsequent read-only
+right-engine trace captured both magnetos ON before the starter became active.
+The LoVis sputter signal remained OFF throughout the trace; the separate
+backfire signal pulsed for about half a second during cranking. Combustion
+became true after the mixture lever was advanced, not while it was at cutoff.
+This does not identify every sound heard or reproduce the reported magneto-off
+sequence. The native engine/propeller sound configuration and retained
+Duckworks start logic are separate possible contributors and remain unproven.
+The existing LoVis cranking-backfire rule could trigger with both magnetos off;
+a correction requiring at least one magneto is installed and passes focused
+tests. It is not live validated, and does not change mixture,
+starter operation or the native engine sounds.
+The next normal left-engine start confirmed the issue: the backfire signal
+became active at about 181 RPM while both magnetos and combustion were off;
+both magnetos came on about 0.37 seconds later. The sputter signal activated
+only after combustion. The native mixture reading was nonzero when combustion
+first appeared, but the pilot was unsure when the physical lever moved, so
+this does not establish a separate defect in the retained starting logic.
+After MSFS closed, seven targeted EFB, icon, Sperry and audio files were
+installed and hash-verified. Another 1,336 installed files were verified
+unchanged, with all 1,343 installed layout entries preserved and checked.
+The pilot subsequently authorized a tailwheel shimmy test condition. With
+MSFS closed, the NATS Classic authoritative record's tail tire pressure was
+reduced from 46.858376811130998 to 35 PSI; tail tread remained 99.31169243533245%.
+Both original state slots were backed up, and the new revision and checksum
+chain verified. This is a test condition, not a live shimmy validation.
+In the subsequent pilot-run NATS Classic taxi, the shimmy cue became active
+and reached 33.3% modeled intensity in sampled telemetry; the pilot reported
+hearing cockpit rattling. The cue cleared when speed fell below 5 knots.
+Physical shimmy remained armed without a sampled yaw contribution: cadence
+was reported not ready during the sampled run. A subsequent native-frame
+oscillator preserves the frame timing guard and stops for stale maintenance
+updates; focused safety and tire tests passed offline. The native module,
+maintenance runtime, EFB and readme were installed with MSFS closed; 1,339
+other installed files and 1,343 layout entries were verified. Physical
+acceptance remains open until the updated build is tested in MSFS.
+The next NATS taxi confirmed the visual-frame callback and ready cadence, but
+the maintenance owner stopped with first failure "stale_owner" during the run.
+Physical enable cleared and the last sampled applied yaw was zero. Samples
+mostly showed the native steering/braking guards blocking the physical cue;
+the pilot reported right pull and less rattling. Neither the pull nor the
+specific native stop cause is established. Do not treat this build as accepted.
+An instrumented candidate was installed after focused offline tests. In the
+next pilot-operated taxi, the native frame callback was ready and the sound
+cue activated. At about 10.6 knots it reported physical error 17: yaw
+readback differed from the requested value. The experiment disabled itself;
+the owner was still ready in that sample but subsequently stopped with
+ready -2 / reason 99. The pilot again reported a right pull. The last logged
+applied contribution was zero, but that does not prove no brief contribution
+or establish the cause of the pull. Physical shimmy remains unaccepted and
+must remain off; cleanup and the subsequent owner stop require investigation.
+The pilot also reported a gap between sputtering and normal running sound on
+both engines. The startup audio signals were not captured in this run, so
+the source and transition timing are not yet established.
+The installed sputter WAV is approximately 7.14 seconds long, and its sound
+entries request Continuous="true", which the SDK describes as looping. This
+does not prove the simulator repeated it: a later listening trace must compare
+the cue signal and elapsed time with the audible gap.
+A starting-audio candidate now requests the firing cue while cranking with
+priming and at least one magneto, and briefly bridges starter release while
+combustion is present. It stops before normal operation can retain the cue
+indefinitely at low idle. Four focused audio and primer tests passed; the
+engine behavior XML was installed with MSFS closed, preserving 1,343 other
+files and all 1,344 layout entries. Listening validation remains open.
+A separate native candidate avoids a compensating yaw write when readback
+cannot identify the shimmy contribution and captures before/target/readback
+values. Twelve focused native checks passed, but this candidate is not yet a
+physical-shimmy fix and is not installed.
+That diagnostic was subsequently installed and tested with pilot approval.
+The pilot described mostly fast taxiing and perhaps a pull. The sound cue
+activated, while sampled physical status frequently showed blocked and the
+displayed applied rate was zero. At approximately 12.6 knots the owner stopped
+with native readback error 17. The recorded yaw rates were 0.012562 before
+the write, zero previous contribution, 0.019879 requested and 0.065220
+read back (radians/second). The mismatch is established, but its cause and
+the pilot's pull are not. The candidate must not be presented as a fixed or
+accepted physical shimmy; leave it off.
+The requested/readback ratio is 3.280839895013, matching 1/0.3048. A candidate
+compensates the shared native yaw write by 0.3048 while retaining the readback
+guard and unknown-contribution fence. Fourteen focused native shimmy and tire
+checks passed with the observed scale simulated; an unexpected scale still
+fences. The module and readme were installed with MSFS closed, preserving
+1,342 other files and 1,344 layout entries. The compensation and tire-pull
+behavior remain unvalidated in MSFS.
+In the next pilot-operated taxi, 20 telemetry samples showed nonzero physical
+yaw contributions in both directions, with the owner ready and no sampled
+native fault. Peak sampled speed was 33.09 knots; no physical contribution
+was sampled above 25 knots. The cue was active in 152 samples, reaching
+33.39% modeled intensity. The pilot reported possible pull, no perceptible
+shimmy and no identifiable rattle. The result does not establish a safe or
+effective shimmy, explain the possible pull, or prove audible playback.
+The pilot subsequently switched experimental physical shimmy off.
+In a later sound-only taxi, the pilot heard a rattle. The tail tire read
+35 PSI, the cue was active in 222 samples, and the sampled pulse was both on
+and off. Physical shimmy remained off and the owner stayed ready throughout
+the recorded samples. This confirms an audible rattle in that run, not the
+physical shimmy or the cause of the earlier possible pull.
+The pilot reported the same pull with physical shimmy off. A subsequent parked
+snapshot showed both main tires near 57 PSI, neither flat, and the tire-pull
+output zero. This does not establish whether tire pull was active earlier in
+the taxi, identify the pull's cause or exclude an additional shimmy effect.
+A further straight taxi with physical shimmy off again produced a reported
+right pull. In 118 samples between 3 and 20 knots, physical shimmy and tire
+pull remained off. Wind was about 5.5 knots from 340 degrees while heading
+averaged 305 degrees true; engine 1 torque averaged 578 Nm and engine 2 524
+Nm. Left rudder and braking were also sampled during the run. Wind and
+asymmetric engine output are possible contributors, not an established cause.
+At the start of that taxi, with sampled rudder centered and brakes released,
+heading increased from 306.1 to 307.2 degrees over about 2.6 seconds. This
+confirms a rightward heading drift in that interval, not its underlying cause.
+On the opposite heading the pilot reported a left pull. In 191 comparison
+samples physical shimmy and tire pull were off; wind remained 5.5 knots from
+340 degrees, and average heading was 124 degrees true. Uncorrected samples
+included a leftward heading change from 121.75 to 121.61 degrees. The reversal
+with heading is consistent with wind affecting ground handling, but does not
+isolate all other influences or validate physical shimmy.
+At the pilot's request, a stronger candidate doubles the maximum alternating
+yaw rate from 2 to 4 degrees per second. It remains default-off and retains
+the existing intensity scaling, timing, operating gates and readback fence.
+Eleven focused native safety checks passed. The candidate and a wear-settings
+layout correction were installed with MSFS closed; 1,343 other installed files
+and all 1,346 layout entries were verified. The layout was checked in a
+browser at several widths. During the next taxi, 65 samples showed physical
+shimmy active and 132 showed it blocked; no fault was sampled. The pilot could
+see the tailwheel shimmy but could not feel it. The pilot switched the
+experiment off. Physical shimmy remains unaccepted. The pilot also reported
+the wear settings boxes did not open, despite their corrected layout.
+An experimental cockpit-volume candidate duplicated the existing interior
+combustion preset for each engine. It and the larger-logo stylesheet were
+installed with MSFS closed; 1,344 unrelated files and all 1,346 layout entries
+were verified. The pilot reported the logo was better and engine volume about
+the same. The next candidate removes the duplicate presets, reduces closed-exit
+insulation from -12 dB to -6 dB and lengthens the sputter fade from 0.2 to 1
+second. These changes were installed with MSFS closed, preserving 1,345 other
+files and all 1,346 layout entries. The pilot reported better cockpit engine
+volume and a smooth sputter transition after restarting. The prior startup
+trace remained at zero RPM despite the pilot reporting both starts, so it does
+not verify that earlier sound transition.
+The pilot reported that the revised startup sound seemed OK. Both sound traces
+were started after the engines were already running, so they do not establish
+the start signal timing or prove that the sample looped.
+On the next right-engine start, the audio trace captured sputter active while
+primed and cranking, but it turned off at 881 RPM before combustion and
+resumed when RPM fell below 800. The pilot said the sounds might be OK.
+A workspace correction keeps the cue active above 800 RPM while the starter
+and primed no-combustion conditions persist; four focused start-audio/primer
+tests pass. This correction was subsequently installed; listening validation
+remains open.
+The left engine did not start during the recorded window.
+At the pilot's request, a logo-only icon replaced the clipboard icon, with
+compensation for the non-square scaling observed in the EFB screenshot.
+The rebuilt EFB passed 148 tests and was installed with one new PNG; 1,343
+other files and 1,345 layout entries were verified. Visual confirmation is open.
+The installed SVG icon contained the logo as a nested image, but the pilot
+reported that it did not appear in the EFB. A flattened transparent PNG and
+its updated EFB reference were installed after 148 EFB tests passed. The
+installation verified 1,342 unrelated files and 1,344 layout entries;
+appearance in MSFS remains to be confirmed.
+The pilot reported the proportional logo remained too small. A scoped EFB
+launcher stylesheet enlarges only the LoVis image by 30%, without changing
+its proportions or dock icon. A browser check verified the targeted image
+scaling and an unchanged neighboring icon. The candidate has been deployed
+but still needs visual confirmation in MSFS.
+
 DECEMBER 12 - IMMEDIATE CLASSIC GROUND CLOSEOUT
 The three active checks pass for the tested NATS Classic configuration:
 1. Reload retains brake knob ON without pilot intervention, tailwheel lock ON,
@@ -1179,14 +1407,14 @@ uses native flap actuator supply pressure to represent a stop against pressure.
 The estimated down-line PSI is capped at 485 when relief opens; it does not
 simulate actual line pressure, fluid flow, thermal expansion or reservoir return.
 The main hydraulic gauge is unchanged. Normal relief and end stops do not
-trigger hydraulic bypass wear. Separate structural flap wear uses 155 mph
-through quarter flap, 114 through half, and 112 beyond half, with five
-percentage points of modeled positioning tolerance at those boundaries.
-This is a wear-classification approximation, not an increase to operating
-limits. During a Classic approach, quarter flap settled at 28.1%; the previous
-0.1-point tolerance appears to have recorded a flap fault during normal
-extension. The revised runtime takes effect after a simulator restart;
-it does not clear or repair existing maintenance records.
+trigger hydraulic bypass wear. Flap wear uses the same assumed deflection/load
+curve, with five percentage points of position tolerance and five sampled
+seconds of excess load before damage. Excess beyond the tolerance degrades
+condition at 0.01 percentage point per mph per second after that delay,
+regardless of the valve-open indication. These tolerances, delay and wear rate
+are unvalidated approximations, not operating limits. They allow normal relief
+equilibrium and brief blowback travel without exempting sustained overload.
+The revised runtime does not clear or repair existing maintenance records.
 
 The shared oil-temperature RPM factor is unchanged through 2350 RPM and is
 0.945 at 2550 / 0.975 at 2700, instead of 0.97 / 1.0. Both aircraft use
@@ -1451,13 +1679,431 @@ requires the related de-ice commands OFF. Electrolyte top-up requires SHIP OFF
 and main bus below 1 V (disconnect CART/other power). Requests acknowledge
 completion, refusal or timeout; there is no automatic retry.
 
-All additions are TRACKING ONLY, even with fault effects enabled: no tire or
-braking physics, hydraulic capacity, engine/fuel operation or native de-icing
-effectiveness changes. Drains represent sampling/cleaning until clear, without
+Supplies remain TRACKING ONLY: no native tire/braking physics, hydraulic
+capacity, engine/fuel operation or native de-icing effectiveness changes.
+The separate new TIRES group approximates blowout/flat sound, visible flattening
+and bounded asymmetric yaw impulses; native traction itself is unchanged.
+Drains represent sampling/cleaning until clear, without
 changing native fuel quantity. Alcohol is a bookkeeping proxy tied to existing
 powered de-ice switches; it does not convert the installed electric system to a
 physical alcohol system. Displayed precharge is an estimated isolated-service
 air charge, not the live hydraulic pressure or a native pressure measurement.
+
+TIRE-FAILURE CANDIDATE (DECEMBER 15)
+TIRES starts OFF, requires MASTER ON and safely parked confirmation, and uses
+a six-group V2 preference without overwriting legacy five-group preferences.
+Hard-touchdown damage uses an observed airborne approach and loaded wheels,
+with pressure/tread-dependent assumed severity; exhausted loaded tread can
+rupture while rolling. Rupture saves pressure/tread zero in existing fields.
+Blown flats reject inflation-only service; REPLACE & INFLATE restores the tire.
+New ruptures play the supplied pop once; loaded rolling flats play a spatial
+loop, loudest outside and filtered/attenuated inside. Old saved flats do not
+replay a pop. Unequal main flats apply small native-guarded yaw impulses toward
+the flat side. Equal main flats/tail flats have no unilateral pull. No rudder
+or brake commands are issued; stopping impulses does not reverse momentum.
+34 focused core checks and 686 related regressions passed (four documented
+baseline cases excluded). Visual-builder/installed-preheater checks: 46 passed.
+Initial staging covered exact mounted PAXL/PAXR/Cargo/PaxCargo metadata: four
+exterior XMLs and 24 glTFs covering LOD00-05. All staged hashes/byte counts and
+unchanged native buffer/material/mesh/accessor references passed validation. No native
+binary buffers were read or copied; four distant LOD06s remain unchanged.
+Flat tire nodes reuse native meshes with 72% vertical scaling about their
+local lower contact plane, preserving animated hubs/caster. Native aircraft
+height, suspension and traction are not modified by the visual approximation.
+The protected installer validated the deployment sources without copying.
+Protected deployment installed 38 assets and verified 1,316 untouched files,
+including 947 livery files, with a fresh tire backup. TIRES remains off by
+default. Actual appearance, sound balance and handling require pilot-run
+acceptance; no controls or aircraft state were changed by the assistant.
+
+December 16 rendering correction: after a full simulator relaunch, the pilot
+reported the Skytrain Classic exterior still missing. Its aircraft.cfg selects
+the Cargo model family. The seven generated Cargo overlay files were removed
+from the installed package and its layout/size metadata rebuilt from remaining
+files; the other installed liveries and package assets were preserved. The
+PaxCargo overlays had already been withdrawn; simulator appearance remains
+for pilot confirmation.
+
+Subsequent pilot instruction: remove flat-tire visuals from ALL aircraft.
+The remaining 14 PAXL/PAXR XML/glTF additions were removed with a recovery
+backup. All other installed files were hash-verified unchanged except rebuilt
+layout/size metadata. All visual staging and CLI generation modes are blocked;
+offline transform helpers remain experimental, not deployable. Tire wear,
+sound, handling and records are unchanged. A new supported visual workflow
+requires simulator acceptance; no working flat-tire rendering is claimed.
+Withdrawal verification: all 1,327 surviving installed files have unchanged
+SHA-256 hashes; layout sizes/dates and total package size match disk. No
+flat-tire nodes/visibility components remain in installed XML/glTF assets.
+All 12 focused tire-visual tests pass using VS Code's existing Node-compatible
+runtime, including rejection of every CLI generation mode and direct staging.
+
+Pilot then approved an isolated one-wheel prototype. Installed four original
+probe assets in model.NatsTireProbe and changed ONLY the NATS VIP Classic
+livery's model selection. It inherits unchanged exterior/interior references,
+and adds a cyan flattened annulus via the existing model.cfg attachment pattern
+at LeftStillWheel. Native tire remains visible; the ring is offset outboard
+for attachment/alignment testing, not a replacement or failure demonstration.
+Ground speed below 0.5 knots, on ground and both engines stopped gate visibility.
+No LVar/SimVar/control writes occur. The standalone VTX v2 mesh follows the
+repository equipment format; an SDK exporter was not run. Fifteen focused
+tests pass; all 1,326 unrelated installed files and four installed probe copies
+were hash-verified. Layout has 1,331 entries with matching sizes/dates and total.
+Recovery files are in this session's nats-left-tire-probe-backup. Pilot-run
+rendering/placement acceptance remains pending; no aircraft was operated.
+
+First pilot screenshot: no cyan ring was apparent. Read-only telemetry at
+02:30 UTC confirmed LoVis C-47 - NATS - Classic, on ground, parking brake set
+and both engines at 0 RPM; these do not prove attachment loading or placement.
+Corrected the unverified configuration-only attachment to the SDK-documented
+ModelAttachments/AttachModel XML method. The dedicated exterior XML preserves
+existing Behaviors and rebases all seven native glTF references to their
+original model.PaxCargo locations. Five eligible LODs declare the attachment;
+the two below 5% do not. The ring offset and its bounds are in its own glTF.
+No native glTF, native XML or livery was modified by this correction.
+After the pilot confirmed MSFS fully closed, the native Windows PowerShell
+process check passed and five probe assets were installed. Fifteen focused
+tests pass. All 1,327 other installed files were hash-verified unchanged;
+layout has 1,332 matching entries and package size is correct. Recovery files
+are in nats-left-tire-probe-xml-backup. Next pilot rendering check is pending;
+the screenshot does not establish the cause of the first probe's absence.
+
+December 16, 19:43 pilot rendering acceptance: two exterior screenshots clearly
+show the cyan flattened annulus beside the main tire. The native tire, wheel
+hub, gear struts and nearby aircraft geometry remain visible. This confirms
+the independent XML attachment renders on the selected NATS Classic, not
+correct final fit, full-aircraft/LOD integrity or gear-following animation.
+The intentional outboard offset and thin annular test shape are not a finished
+flat tire. No native-tire hiding, healthy/flat switching, tire-condition change
+or flight test was demonstrated. Next work: fit original rounded full-width
+tire geometry to the hub, then verify visual-only replacement separately.
+
+Next rounded alignment revision implemented and installed after pilot approval/
+MSFS closure. Updated only the independent probe glTF and binary. The original
+carcass uses a smooth 64-by-24 closed section, 0.448 m width matching the native
+tire's inspected X bounds, and the native tire-node translation relative to
+LeftStillWheel. The 0.31 m bead radius and flattened contour are assumptions;
+bead vertices remain centered while the outer sidewall deforms. Area-weighted
+normals and tangents replace the first probe's flat face normals.
+Fifteen tests pass, including width, bead contour, flat contact plane, normalized
+normals, index bounds and unchanged native references. All 1,330 other installed
+files are hash-identical; layout still has 1,332 entries with correct metadata/
+package size. Recovery files are in nats-left-tire-rounded-backup.
+Native tire remains visible for alignment acceptance. Hiding it before the
+attachment's close/distant-LOD behavior is proven risks an absent tire at a
+distant LOD, so native-tire hiding and healthy/flat switching remain separate
+work. No tire condition, failure, controls or handling was changed. Pilot front/
+side fit screenshots are pending; the revised tire is not render-validated.
+
+Pilot's 19:54 front/side screenshots show the rounded cyan carcass surrounding
+the native hub. The native black tire intersects it, particularly at the upper
+tread/sidewall, so these do not establish the final replacement's fit.
+Implemented and installed the separately approved visual-only hiding test:
+the dedicated exterior XML adds visibility only to native lefttyre005; hub/
+gear/right/tail nodes and all existing behaviors are preserved. The attachment
+renews its visual-only Lovis_Tire_Probe_Seen timestamp at 10 Hz while the preview
+guards hold. Native hiding requires the same guards and age in [0, 0.5) seconds.
+No native tire-condition field, failure or control is written. The timestamp
+is not maintenance persistence or a natural tire failure.
+Sixteen focused tests pass using the repository's strict RPN evaluator for
+initial absence, active presence, all guard boundaries, expiry and backwards
+time. These do NOT prove MSFS attachment scheduling or LOD restoration.
+After the pilot confirmed MSFS closed and native process checks passed, only
+the two probe XMLs were updated. All 1,330 other installed files are hash-
+identical, including native model assets, sound, liveries and aircraft.cfg.
+Layout remains 1,332 entries with correct sizes/dates and total package size.
+Recovery files are in nats-left-tire-visibility-backup. Pilot cyan-only shape,
+hub/gear preservation and zoom-out/in restoration checks remain pending.
+
+20:02/20:03 pilot screenshots show the native black tire is no longer apparent,
+with native hub and gear preserved. The cyan contour has an angular shoulder
+in addition to its flat lower section. The old geometry applied a weighted
+0.16 m downward shift to the entire circumference and a hard lower clamp;
+this is not a validated flat-tire profile.
+Replaced it with a lower-only smoothstep displacement and a 0.025 m smooth
+support transition into one bottom plane. All vertices above -0.15 m retain
+their original circular height; the bead stays centered. No node orientation,
+visibility, native geometry or tire-condition logic changed. Actual ground
+alignment remains unproven and must not be inferred from local-space tests.
+Sixteen tests pass, with upper-contour/circular-height regression checks added.
+Installed after pilot approval and native MSFS-closed checks. Only the probe
+glTF/binary changed; all 1,330 other installed files are hash-identical.
+Layout remains 1,332 entries with correct sizes/dates/total. Recovery files:
+nats-left-tire-smooth-backup. Revised rendering and LOD restoration are pending.
+
+20:10 pilot views: cyan replacement renders but lower shoulders remain angular
+and daylight is visible around the hub. Metadata inspection of the original
+NEWMAINWHEEL003 mesh shows radial extents approximately 0.267 m, versus the
+prototype's assumed 0.31 m bead. No native geometry was copied. The next mesh
+uses a 0.255 m opening to overlap the hub lip, retains 0.448 m width/0.57 m outer
+radius, and uses cubic lower shoulders instead of support clipping. Tangents
+are vertical at the lateral outline and horizontal at a 0.40 m long bottom
+patch; upper tread and bead remain circular. Cross-section deformation blends
+with smoothstep, and sampling increases to 128 by 32. These are modeling
+assumptions, not a measured deflated-tire construction.
+Sixteen focused tests pass. New regression checks require bead radius below
+0.263 m and adjacent tread direction changes below 0.15 radians, in addition
+to existing circular-upper/bead, unit-normal, flat-bottom and index checks.
+Native MSFS-closed checks passed before copying only the two independent mesh
+files. All 1,330 other installed files, including both visibility XMLs, are
+hash-identical. Layout remains 1,332 entries with correct sizes/dates/total.
+Recovery files: nats-left-tire-bead-backup. Shape/rim fit and LOD restoration
+remain for pilot acceptance; no aircraft controls/state/maintenance changed.
+
+20:21 oblique screenshots still show a rim gap despite smoother shoulders.
+The torus profile's minimum bore radius existed only at the axial center;
+toward either rim face its opening radius increased. Replaced that section
+with six original cubic profile pieces: rounded outer carcass and a 0.255 m
+radius bore extending between axial +/-0.212 m bead seats. Width remains
+0.448 m, native translation unchanged. Sampling is now 128 by 72.
+Seventeen tests pass, including bore coverage at both seats around the full
+circumference; this fixes the previous radius-only proxy test. With MSFS
+closed, installed only the independent glTF/binary. All 1,330 other files are
+hash-identical; layout still has 1,332 matching entries and correct total size.
+Recovery: nats-left-tire-rimseat-backup. Actual oblique fit still needs the pilot.
+
+Pilot supplied Goodyear tire/rim specifications during this work. Primary
+manufacturer PDF checked using extracted text AND rendered table headings:
+https://www.goodyearaviation.com/resources/pdf/tire-specifications-6-2018.pdf
+PDF page 5, Type III:
+- Main 176C26B1, 17.00-16, 12-ply TT: inflated OD 43.70-45.05 in,
+  section width 16.35-17.40 in, static loaded radius 17.70 in, flat radius
+  11.00 in; rim diameter 16.00 in, width between flanges 13.25 in,
+  flange height 1.38 in. Product rated load/inflation 16,000 lb/60 PSI.
+- Tail 906T06-1, 9.00-6, 10-ply TL: inflated OD 21.40-22.40 in,
+  section width 8.55-9.25 in, static loaded radius 8.50 in (not the supplied
+  8.70 in), flat radius 5.10 in; rim diameter 6.00 in, width between
+  flanges 6.75 in, flange height 0.88 in. Rated load/inflation 4,500 lb/58 PSI.
+The stated rim dimensions are confirmed. Product rated inflation is NOT an
+aircraft servicing instruction; existing LoVis working pressures are unchanged.
+Pilot-supplied grown OD/width limits were not verified in this source.
+Application chart PDF pages 5/6 confirms DC-3/C-47 nominal sizes, but its
+10-ply main TT/TL and tail 10-ply TT callouts differ from the product rows:
+https://www.goodyearaviation.com/resources/pdf/application-charts-6-2018.pdf
+Do not treat these rows as approval for every historical variant. Native hub
+mesh envelope is not rim seat diameter. The fixed-height probe is not a
+validated reproduction of the tabulated loaded or flat radii; no gear height,
+suspension, contact points, pressure or aircraft state was changed.
+
+Definition clarification after the pilot's load/deflection reference:
+https://www.csobeech.com/files/GoodyearTireData.pdf
+PDF page 3 defines static loaded radius at normal load/inflation and flat tire
+radius when subjected to BOTTOMING LOAD. The 2018 product rows list bottoming
+loads of 43,200 lb main / 12,100 lb tail, distinct from their rated service
+loads of 16,000 / 4,500 lb. Consequently, 17.70 - 11.00 = 6.70 in is a
+catalog-radius difference, not a measured zero-pressure axle drop for a DC-3
+at its actual parked load. Prior wording "documented loaded height" must not
+be read as establishing the normal-load flat stance.
+The supplied operating-load ranges, 50/35 PSI pressures and 3.5-4.2 / 1.5-2.0
+in parked tire deflections remain unverified. Lower load AND lower pressure
+do not alone establish less deflection without the applicable load/deflection
+data. No changes were made to working pressure targets.
+The SDK describes static compression as loaded landing-gear compression:
+https://docs.flightsimulator.com/msfs2024/flighting/samples-tutorials/tutorials/tuning-the-flight-model/wheels-and-contact-points/
+It does not establish a separate tire-squat allocation for this native model.
+Reconcile tire geometry, contact-point convention and oleo animation before
+altering compression; do not double-count squat or assume changing the wheel
+radius alone will produce the required visual axle height. No such change
+was made or deployed.
+
+Next installed revision, requested explicitly by the pilot:
+- Replaced emissive cyan with dark non-emissive rough rubber.
+- Added four original recessed circumferential tread grooves. Groove centers
+  +/-0.045 and +/-0.10 m, half-width 0.012 m, maximum depth 0.0085 m are
+  modeling assumptions, not claimed Goodyear tread-construction dimensions.
+- Upper inflated OD 45.05 in / section width 17.40 in now drive the mesh;
+  native tire translation and 0.255 m rim bore remain unchanged.
+- Broadened the flattened contact patch from 0.40 to 0.54 m total length.
+  Adjusted cubic shoulder handles to retain the existing <0.15-radian maximum
+  adjacent tread turn; the initial wider patch failed that test and was fixed.
+- Profile sampling is 128 circumference by 144 cross-section points. Focused
+  tests verify four actual groove recesses, measured mesh dimensions, broader
+  contact patch, smooth shoulders, normals/indices, full-width rim seating and
+  unchanged presence/visibility safety. All 18 focused tire tests pass.
+- Electron test invocation must await the GUI executable's actual process;
+  Start-Process -Wait with redirected TAP output verified 18 pass / 0 fail.
+- With native process checks confirming MSFS closed, installed only two
+  geometry files. All 1,330 other installed files hash-identical. All 1,332
+  layout paths retained with matching sizes/file times and no UTF-8 BOM.
+  Manifest package total 807561941 bytes verified.
+- Recovery: nats-left-tire-rubber-backup, including both previous geometry
+  files, layout/manifest and complete pre-deployment SHA-256 inventory.
+- Native hub height, pressure, controls and aircraft state remain unchanged.
+  Contact height stays 0.57 m below the native tire center. This is a more
+  finished fixed-height visual preview, NOT the proposed 6.70 in axle drop.
+  Rubber appearance, current rim fit and LOD restoration await pilot checks.
+
+Follow-up after pilot screenshot at 20:43:
+- Pilot observed the visible apparent flat at the lower-left (about 7-8
+  o'clock), not clearly at the ground-contact point. My prior assessment that
+  the image showed an obvious bottom flat was incorrect.
+- Root cause in the mesh was the 0.570 m contact radius versus a 0.572 m
+  inflated radius: only about 2 mm depth, making the patch visually ambiguous.
+- Set contact radius to the full 45.05 in outer radius and contact half-length
+  to 0.34 m. Increased circumference sampling from 128 to 192 to retain
+  less-than-0.15-radian adjacent tread direction change at the broader patch.
+- All 18 focused tire tests pass; generated contour explicitly checks a bottom
+  patch at six o'clock, at least 0.60 m across, smoother shoulders, groove and
+  bore integrity, normals, indices and unchanged visibility safeguards.
+- MSFS closed before deployment. Installed only the glTF/bin pair. All 1,330
+  other assets hash-identical, all 1,332 layout entries retained/validated,
+  manifest total 808004345 bytes. Recovery: nats-left-tire-bottompatch-backup.
+- This confirms geometry in the model's local radial frame, not final world-view
+  perception. Pilot must confirm that the bottom now reads correctly. Native
+  hub/axle remains at its original height; the 6.70 in drop is still not
+  modeled. Pressure, controls, faults and aircraft state remain untouched.
+
+20:54: Pilot reported the wider patch looked worse and still read at 7-8
+o'clock. Inspected archived native PaxCargo LOD00 glTF: LeftStillWheel has
+rotation quaternion [0.258819073, -2.9e-8, 5.18e-9, 0.9659259], i.e. +30 degrees
+around the axle. Its child native hub/tire meshes add only small rotations.
+The attachment was placed at LeftStillWheel but its independent mesh lacked
+the inverse orientation. Added mesh quaternion [-0.2588190451,0,0,0.9659258263]
+to cancel that attachment frame's 30-degree turn and leave tire-axis alignment
+unchanged. All 18 tests pass, including the exact quaternion, bottom patch and
+visibility checks. With MSFS closed, installed only glTF/bin; 1,330 other
+installed assets hash-identical, all 1,332 layout paths retained and metadata
+validated, manifest total 808004440 bytes. Recovery:
+nats-left-tire-align-backup. Pilot's 20:59 screenshot confirms the flattened
+patch now reads at six o'clock rather than lower-left. The photographed tire
+still has the original hub height and is not a full deflated axle-drop
+simulation. No aircraft controls, state, pressure or maintenance changes.
+
+21:02: Pilot supplied a reference photograph of a collapsed main tire, with
+the hub substantially closer to the pavement and the tire bulging around it.
+The current fixed-height probe does not reproduce this stance. Archived native
+LOD00 hierarchy places NEWMAINWHEEL003 under LeftStillWheel, itself under
+LeftGearC_anim; GEAR_Left animates LeftGearC_anim and GEAR_Left_Tire animates
+LeftStillWheel rotation. The -30-degree probe correction is visually supported
+for the photographed parked pose only, not proven in other poses. An integrated
+hub/gear plus deformed-tire approach is needed for the reference stance; do not
+lower only the carcass or change contact physics as a substitute. No additional
+geometry, installation, controls or aircraft state was changed.
+
+Next parked-only visual test, installed with MSFS closed:
+- Original independent replacement hub: 96 radial segments and concentric
+  metal rings, centered 6.7 in lower than the native hub. It is intentionally
+  a simplified proxy, not the native hub mesh.
+- Tire bead/bore follows the lowered hub, with carcass deformation smoothly
+  blended outward to retain the previously positioned crown and contact patch.
+  The prior fixed center-to-ground distance is 22.525 in, so this gives an
+  approximately 15.825 in proxy axle-to-contact distance, not 11 in.
+- Existing guarded/native-presence visibility now targets both the native
+  left tire and native hub, leaving the independent attachment as their
+  replacement. Both visibility expressions restore on guard failure or
+  presence expiry in the RPN test. Runtime restoration remains unverified.
+- Native gear geometry, aircraft stance and contact physics are unchanged.
+  In particular, the original strut may not visually meet the lowered proxy
+  hub; judge this from the parked pilot view before further work.
+- Rotated optimized bounds now include the entire deformed mesh and hub.
+  All 20 focused tests pass, including the 6.7 in proxy offset, retained
+  contact plane, rotated bounds, both restoration expressions and original
+  tire regressions. Offline tests do not prove simulator rendering or fit.
+- Installed probe glTF/bin and dedicated exterior XML only; 1,329 other
+  installed assets hash-identical, 1,332 layout entries retained/validated,
+  manifest total 808036963 bytes. Recovery: nats-left-tire-lowered-backup.
+  No flight or aircraft-state operation by assistant; pilot review pending.
+
+21:13: Pilot's parked screenshot rejects the lowered-proxy prototype. The
+native hub/gear is visibly present above and overlapping the simplified
+lowered proxy, and the resulting wheel does not resemble the reference photo.
+The RPN tests did not establish actual native-hub hiding in MSFS; the reason
+it remains visible has not been established. This approach is stopped rather
+than iterated further. The failed preview remains installed until the pilot
+chooses a restoration and closes MSFS; no state or control changes were made.
+
+Pilot chose the earlier centered-patch tire and requested real parked failure
+switching. Reverted the lowered hub proxy in generator and tests: the new stage
+binary is SHA-256 identical to nats-left-tire-align-stage. Only native tire
+visibility is controlled; the normal native hub remains untouched.
+Preview and native-tire hiding now require L:Lovis_Tire_Left_Flat_Active == 1
+in addition to on-ground, <0.5 knots and both engines below 1 RPM. The existing
+owner publishes that bit for a left flat only when ready and TIRES/MASTER
+effects are enabled; disabling effects or repair clears it. Attachment presence
+is still required before hiding native tire and expires after 0.5 seconds.
+Moving, running engines, healthy tire, invalid flat signal, no presence and
+expired/backwards timestamp restore native visibility in strict RPN tests.
+Nineteen visual/legacy tests plus three focused owner failure/repair tests pass.
+Stage: nats-left-tire-failure-stage. No installed files changed for this
+revision yet: MSFS remains open and the failed proxy is still installed.
+Natural blowout, repair, parked rendered switching and zoom/LOD restoration
+are not simulator-verified. Other aircraft and wheels are not included.
+Pilot subsequently closed MSFS and authorized installation. Installed four
+probe files from the tested stage; failed lowered proxy removed. The other
+1,328 installed files remain SHA-256 identical; all 1,332 layout entries
+retain their paths and validated metadata, manifest total 808004593 bytes.
+Recovery: nats-left-tire-failure-backup. Real switching still needs a pilot-run
+simulator check; no controls, faults or aircraft state were modified.
+At 21:31 the pilot reported a healthy left tire and supplied a parked view.
+The native tire and hub are visible, with no lowered proxy; healthy visual
+appearance passes this check. It does not prove a real flat will switch or
+that repair and LOD restoration work. The existing EFB tire test plays sound
+only; it does not set the tire-flat signal or damage a tire.
+Afterward, added a focused offline integration test linking the real maintenance
+owner's simulated hard-landing failure output directly to both generated visual
+RPN expressions. It verifies healthy, moving after rupture, parked flat,
+TIRES effects disabled/re-enabled and replacement; it passes with three
+related owner tests. This is not a simulator rendering or persistence test.
+At 21:37 the pilot applied the fault settings; the EFB screenshot shows MASTER
+ON and all six groups including TIRES selected. No controls or state were
+changed by the assistant.
+The pilot authorized temporarily setting tracked left tire pressure
+to zero and restoring it. Preconditions were checked read-only: correct NATS
+Classic title, parked, brake set, engines stopped, owner ready, effects on,
+left tire approximately 56.95 PSI / 98.57% health. An external SimConnect
+pressure write to zero did not persist: subsequent readbacks still showed
+approximately 56.95 PSI, 98.57% health, flat active 0 and probe presence 0.
+There was no observable flat-pressure state to restore or screenshot to judge.
+Code inspection explains the ownership boundary: Owner.get reads managed
+fields from its authoritative batch rather than external LVars. Therefore
+external LVar mutation does not constitute a reliable owner-state test;
+do not repeat or bypass the owner. Slight pressure drift is consistent with
+the normal modeled leak, but exact cause of the failed write was not proven.
+Live flat switching remains unverified. The assistant made no further writes
+and did not operate controls.
+After the pilot authorized real test damage and closed MSFS, added an independent
+ground left-tire blowout command to SETTINGS > FAILURES. It passes through the
+maintenance owner, makes the same saved pressure/health change and blowout
+pulse as a rupture, and requires parked, engines stopped, brake, simulation
+running, no slew, and MASTER/TIRES effects. UI requires confirmation. A native
+owner/archive test verified checkpointing and reopening the blown tire; 16
+tire-selected tests and all 128 EFB tests passed. Installed only the owner
+runtime, EFB script and CSS. Verified 1,329 other installed files unchanged,
+all 1,332 layout entries retained and metadata checked. Backup:
+ground-tire-test-install-backup in the session files. Live sound and appearance
+are not yet verified. Other native failure test triggers are not implemented.
+At 22:08 the pilot loaded NATS Classic, enabled MASTER and TIRES and authorized
+the parked ground trigger. Owner acknowledged status 1; left pressure and
+health became zero, flat active became 1, and attachment presence was current.
+The pilot heard the blowout and reported the tire looked flat; their screenshot
+shows the flattened lower edge and centered native hub. This verifies the
+parked left visual and audible ground-triggered blowout in this view, not
+moving behavior, lowered hub/stance, or repair. The tire remains blown.
+The pilot then authorized replacement. The selected left-tire REPLACE & INFLATE
+owner command acknowledged status 2; left pressure returned to approximately
+57.5 PSI, health to 100%, and flat active to 0. No aircraft controls were
+operated. The repaired visual still needs pilot confirmation.
+The pilot confirmed the repaired tire returned to its normal round appearance.
+They noted the flat prototype looked much darker and less shiny than the other
+tire. The prototype uses an untextured, very dark, high-roughness material;
+the native Goodyear tire uses separate color, metallic/roughness and normal
+textures. Matching its appearance requires compatible UVs and material assets;
+the parked flat's current surface is not a match.
+The pilot requested a second blowout while in the cockpit. The owner again
+acknowledged the actual failure, with left pressure/health zero and flat active;
+the pilot confirmed the sound was audible in the cockpit.
+A brighter, less-rough untextured rubber material has been staged for evaluation.
+The staged mesh binary, visibility XML and all non-material glTF data match the
+installed probe; seven visual regression tests pass. It has not been installed
+or visually validated. After the second test, the pilot authorized replacement:
+the owner acknowledged it, left pressure returned to approximately 57.5 PSI,
+health to 100%, and flat active to 0.
+The pilot chose the material-only improvement rather than invasive stance
+changes. With MSFS closed, installed the brighter, less-rough glTF material
+only; the tire mesh, visibility logic and native aircraft models are unchanged.
+All 1,331 other installed files were hash-verified unchanged, all 1,332 layout
+entries validated, and the package total remained 808015516 bytes. Backup:
+nats-tire-finish-install-backup in this session's files. The finish is still
+untextured and has not been visually checked in MSFS.
 
 Working inflation targets are mains 57.5 PSI (55-60 band) and tail 47.5 PSI
 (45-50 band), and accumulator air 250 PSI. The following are explicitly
@@ -1466,7 +2112,8 @@ provisional simulator assumptions, not maintenance limits or documented lives:
   per either-engine-running hour. Accumulator CHECK band is 225-275 PSI.
 - Main/tail tread loses 0.2/0.12 percentage point per ground nautical mile,
   multiplied by (1 + applicable brake percent / 50), plus 0.25/0.1 point per
-  observed landing. Tread below 25% displays CHECK; no blowout is applied.
+  observed landing. Tread below 25% displays CHECK; exhausted tread can rupture
+  a loaded rolling tire as described above.
 - Water estimate gains 0.5 mL/hour times estimated humidity fraction times
   tank headspace fraction. Observed positive fuel additions add 0.1 mL water
   and 0.02 mL sediment per gallon; initial/restored fuel is not a refuel.
@@ -1476,9 +2123,11 @@ provisional simulator assumptions, not maintenance limits or documented lives:
   (2 to <15 mL), LAYER (15 to <120 mL), and ALL (120 mL or more). These bands
   assume a 4 oz (approximately 120 mL) draw into a 12 oz tester; ALL does not
   mean the tank contains only water. This is a display-only estimate, not a
-  measured sample. Sediment
-  remains numeric; water above 0.1 mL still displays CHECK. No offline
-  accumulation or engine fault is introduced by this display change.
+  measured sample. The EFB distinguishes estimates by color while retaining
+  their text labels: NONE green, TRACE blue, GLOBULES yellow, LAYER orange,
+  and ALL red. Sediment remains numeric; water above 0.1 mL still displays
+  CHECK. No offline accumulation or engine fault is introduced by this display
+  change.
 - Powered prop/windshield selections consume 20/10 percentage points/hour.
   Electrolyte loses 0.02 point/hour with SHIP selected. Alcohol below 20% and
   electrolyte below 75% display CHECK. Values stop at empty; no native effect.
@@ -5258,7 +5907,7 @@ Files Modified : dc3_interior.xml, dc3_interior_retrofit.xml, panel.cfg,
     More than five continuous seconds above 2,750 RPM degrades propeller
     governor/hub health and logs 'PROP'; the delay and wear rate are assumptions.
   - Flap & Landing Gear Overspeed ('Lovis_Wear_Flap_Health', '_Gear_Health'): 
-    The separate structural speed schedule defines flap-wear thresholds;
+    The assumed relief load curve and exposure delay define flap-wear thresholds;
     gear wear starts above 160 mph IAS. All
     speed limits are evaluated in MPH to match the cockpit airspeed indicator.
     Flap health below 40% jams
@@ -5848,8 +6497,8 @@ new fault or squawk. The EFB shows boot condition only (no use-hours line).
 
 [Displayed on Manifold Selector Pos 1: OPPOSITE INST & ENG — Systems Page]
 * L:Lovis_Wear_Flap_Health (10.0 - 100.0)
-  - Wing flap structural and linkage integrity. Degrades above the separate
-    structural speed schedule described at the start of this readme.
+  - Wing flap structural and linkage integrity. Degrades after sustained
+    excess load as described in the flap relief section above.
     Below 40%, flaps jam retracted (0%).
 
 * L:Lovis_Wear_Gear_Health (10.0 - 100.0)

@@ -36,6 +36,46 @@ Features, cockpit controls and validation status differ by configuration.
 Some behavior remains a simulator approximation or awaits further testing.
 Aircraft selections can have separate persistent records; inspect the
 selected aircraft's record before requesting servicing or changes.
+The EFB is organized into DISPATCH, PRE-FLIGHT, FLIGHT LOG, MAINTENANCE and
+SETTINGS, with focused subpages for saved parking, ground services,
+active-flight information, crew oxygen servicing, inspections, the continuous
+log, simulation options and failures.
+
+The DISPATCH weight-and-balance planner shows individual live and planned
+fuel tanks and payload stations for the loaded aircraft, alongside a DC-3
+planform and live/approximate planned CG readouts. Passenger rows, troop
+stations or cargo sections follow the selected configuration. The drawing
+plots live and planned CG and the shipped forward/aft CG limits approximately
+using C-47 station and MAC data;
+the side-by-side separation is for clarity, not lateral balance. The drawing
+and simulator datum mapping are unverified, and this is not an approved
+loading envelope. Blank fields follow live values; pressing APPLY attempts
+the changes immediately when ground safeguards pass and checks readback.
+The C-47 configurations use the AN 01-40NC-60 forward and aft CG limits of
+11% and 28% MAC in their flight-model configuration; simulator mapping and
+the behavior of those settings still require validation. The shipped civil
+DC-3 limits displayed are 11% and 27% MAC. Custom flight-model edits are not
+read by the graphic.
+
+On Classic, LINE SERVICING controls the engine covers independently of the
+heater. Install the covers before requesting heat; disconnecting the heater
+leaves the covers installed. Remove the covers and both independently
+controlled oil-cooler plugs before starting. There is no starter interlock.
+Install or remove covers only parked, brake set, engines stopped; disconnect
+the heater before removal. Cover state is saved per aircraft title.
+The two hose destinations and wheeled cart geometry are approximations.
+Pilot-run simulator checks confirmed rounded rubber tyres and solid hubs,
+ground placement and hose alignment, light custom exhaust, and audible heater
+sound in walkaround. Cockpit and spot-view sound were confirmed previously.
+Disconnecting the heater removes the carts, hoses and exhaust.
+Cart orientation and hose routing are revised: the cart turns 180 degrees,
+both Classic outlets share its end face side by side, and the aft engine-end
+hose connection moves forward 10 inches. The cart connections are swapped so
+the forward hose is right and the aft hose left in the pilot's reference view.
+Both hose mouths seat flush on the end panel with a 30 cm straight section
+perpendicular to the panel before bending toward the engines.
+These adjustments await visual checks.
+Use CART for the normal startup procedure.
 Cockpit settings are saved per aircraft title and restored only on eligible
 cold, parked loads. Fuel selector routing is checked against the cockpit
 indications; interrupted restores stop for review instead of retrying.
@@ -90,10 +130,10 @@ and other internal avionics pages are outside cockpit switch persistence.
 Read-only cockpit validation snapshots are available with:
   powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Read-MsfsTelemetry.ps1 -CockpitDetail
 
-EFB FLIGHT > CHECKLIST presents the LoVis C-47 Chapter 19 abbreviated normal,
-cold-weather and emergency procedures. PREVIOUS / NEXT SECTIONS reaches all
-18 section buttons in small groups without a hidden scrolling selector.
-Select a section using its button;
+EFB FLIGHT LOG > ACTIVE FLIGHT > CHECKLIST presents the LoVis C-47 Chapter 19
+abbreviated normal, cold-weather and emergency procedures. PREVIOUS / NEXT
+SECTIONS reaches all 18 section buttons in small groups without a hidden
+scrolling selector. Select a section using its button;
 the selected procedure scrolls independently and remains selected across
 page refreshes and Flight-tab changes. This is a read-only simulator aid,
 not an approved real-aircraft checklist. Use the expanded manual and the
@@ -189,12 +229,12 @@ seconds. Damage accumulates at 0.05 condition points per excess second and
 resets its exposure timer when the condition clears. These values are
 provisional simulation assumptions, not operating limits; this rule has not
 been validated in MSFS.
-With effects enabled, a running engine at or below 10% health records a
+While running, an engine at or below 10% health records a
 deterministic wear failure. The threshold is a simulator assumption, not a
 real reliability statistic or operating limit. A wear failure records ENG, latches the existing engine
 failure flag, and uses the existing native failure integration; targeted
 engine item work resets the associated health and flag. TRACK ONLY or
-disabled ENGINES effects suppress the new throttle and wear-failure effects;
+disabled ENGINES effects suppress the throttle and native failure effects;
 they do not stop wear/oil tracking, erase faults, or suppress unrelated
 existing failure models. The new behavior needs pilot-run MSFS validation;
 no fault injection or live engine-failure testing has been performed.
@@ -202,7 +242,69 @@ no fault injection or live engine-failure testing has been performed.
 The former random maintenance-fault draw is removed in this in-progress
 repository build. The tracked vacuum-pump condition records a vacuum failure
 at 10% while engine 1 runs; the VACUUM effects switch controls its native
-effect. Other former random faults do not yet have causal replacements.
+effect. Each generator records a failure at 10% condition while its engine
+runs; ELECTRICAL effects control its native effect. A propeller at 10%
+condition records governor runaway when overspeed continues beyond 30 seconds;
+ENGINES effects control its action. These thresholds and their causal
+associations are provisional assumptions, not validated reliability data.
+At 10% brake condition, an applied brake that has entered thermal fade can
+record a failure on that side. The BRAKES effects switch controls its native
+effect; brake-pair overhaul clears the failure. This is also an assumed model.
+Engine-driven fuel pumps and paired magnetos have separate condition: assumed
+normal running wear is 0.075 and 0.06 points/hour respectively. At 25% the
+affected pump records an assumed seal leak; at 10% it records failure.
+ENGINES effects gate the modeled fuel loss and failure, and a working boost
+pump can supply the engine. Pump overhaul clears both pump faults.
+The first magneto faults below 25%, the second at 10%; ignition item overhaul
+restores their shared condition and clears ignition/plug faults. Hydraulic
+pumps each lose 0.04 points/hour while their engine runs, plus an assumed
+18 points/hour when the maintenance reserve is below 25%; at 10% the affected
+pump records failure. Hydraulic item overhaul restores both pumps but does
+not refill fluid. These are assumptions, not measured life limits.
+Prolonged ground idle below 1,200 RPM with mixture above 85% adds plug fouling
+after two minutes; the existing higher-power/lean cleanup remains available.
+Strainer water above 10 ml or sediment above 5 ml progressively reduces a
+modeled engine throttle factor to a minimum of 50% when ENGINES effects are
+enabled. Cleaning the strainer removes that modeled restriction. The amounts
+and response are assumed, not calibration or an operating procedure.
+
+EFB SETTINGS > SIM OPTIONS > WEAR & STARTING CONDITION controls persist per
+aircraft: global REAL-TIME 1x,
+LOW 2x, MEDIUM 5x or HIGH 10x, with independent system overrides. Acceleration
+applies to modeled condition loss and damage, including hydraulic bypass and
+rich-idle fouling, not time counters, weather, fluid consumption or physical
+brake temperatures. Assumed LIGHT, MODERATE and HEAVY condition presets require
+parked, stopped, unpaused conditions and an explicit second confirmation.
+They replace component conditions and assumed airframe operating age, retain
+fluids and recorded faults, and restart component counters with prior history
+unknown. Overhauling a
+component does not reset airframe age. Preset ages and rates are simulation
+assumptions, not verified historical values. Optional EFB test diagnostics
+are off by default and do not replace cockpit instruments or warnings.
+This remains an unvalidated development build, not ready for deployment.
+An assumed frozen-SHIP-battery damage model records wiring damage after
+30 equivalent seconds above 100 A with SHIP connected; electrical wear
+acceleration applies to this damage exposure. If ELECTRICAL effects are on
+when the threshold is crossed, it also records a transient fire/smoke cue;
+this is not a simulated fire or source of fumes. Isolating the main DC bus
+clears the cue after ten seconds. These thresholds are assumptions. Wiring
+repair and battery replacement are separate guarded services.
+The pump seal leak is not a general fuel-line or tank damage model. Fabric, hinges,
+trim, structural corrosion and damage,
+oleo damage, heater/CO hazards, oxygen regulator faults, boot tears
+and diminished boot ice removal are not newly simulated. Tire condition and
+pressure track wear. Native tire traction is unchanged; the new tire-failure
+effects below approximate sound, appearance and asymmetric ground handling.
+Existing gear/flap, hydraulic, vacuum, carburetor ice and cold-weather models
+remain separate approximations, not a complete implementation of the guide.
+Tailwheel shimmy is experimental and described below, not a validated model.
+Flap wear uses the assumed relief load curve, a five-percentage-point position
+tolerance and five seconds of sampled excess load before damage. Sustained
+excess still causes wear even when the relief valve is open; the tolerance,
+delay and damage rate are unvalidated assumptions, not operating limits.
+Optional EFB diagnostics can flag low oil pressure, strainer restriction,
+oxygen unavailability, brake fade and worn boots; a boot warning does not
+mean native ice removal has been modified. These cues are not flight warnings.
 Existing recorded faults are not cleared. External simulator failures remain
 independent. The vacuum threshold is an unvalidated simulator assumption.
 Hydraulic maintenance health now decreases by 0.02 points per operating hour.
@@ -261,6 +363,327 @@ cockpits use the LoVis brake template.
 Other exterior layouts require separate validation. The override is generated
 with tools\Build-GroundEquipmentVisibility.cjs from the installed Duckworks
 PaxCargo exterior; upstream files are not changed.
+
+TAILWHEEL SHIMMY AUDIO CANDIDATE
+
+Classic has a sound-only shimmy cue and read-only HYDRAULICS diagnostics.
+It does not oscillate the wheel or change steering, brakes, forces, tire wear
+or maintenance records. Tire tread/pressure are risk proxies, not measurements
+of caster bearings or a shimmy damper. Retrofit is unchanged.
+Assumptions: cue risk begins below 75% tail tread or 45 PSI; speed scales it
+from zero at 5 knots to full modeled risk at 15 knots. Intensity eases in/out;
+the existing inside structural-rattle event is gated at 6 Hz while active.
+Normal structural rattle is suppressed during the cue to avoid doubling it.
+The cue clears when locked, airborne, tail compression is at most 5%, slewing,
+paused, or the owner is not ready. Healthy tires do not request the cue.
+This audio-only cue also works in TRACK ONLY; it introduces no failure effect.
+Stock Wwise response and audibility require pilot-run simulator acceptance.
+No new exterior sound or custom soundbank is claimed.
+
+EXPERIMENTAL PHYSICAL SHIMMY (OFF BY DEFAULT)
+
+SETTINGS > EXPERIMENTAL TAILWHEEL SHIMMY offers a separate, nonpersistent
+Classic-only opt-in. Click ENABLE, then CONFIRM within 15 seconds while
+parked below 0.5 knots, brake set, both engines stopped and owner ready.
+Changing aircraft, losing parking safety or expiry cancels confirmation.
+DISABLE remains available while moving. This is not enabled by deployment.
+The sound cue remains independent; TRACK ONLY does not prevent this explicitly
+authorized handling experiment.
+
+The native owner uses a SimConnect visual-frame callback to request an
+unindexed ROTATION VELOCITY BODY Y write in radians per second: a 3 Hz sine
+using sound-cue severity, at most 4 degrees per second. One observed MSFS yaw
+write read back 3.28084 times the requested value, so writes use a 0.3048
+compensation; the existing readback guard still stops on mismatch. The same
+native yaw writer serves tire pull. This compensation requires live validation.
+It replaces its
+previous nominal additive contribution rather than repeatedly adding the sine
+to itself. Existing/native pilot yaw is
+retained in this arithmetic, but actual physics between samples cannot be
+separated perfectly. No steering, rudder, brake or wheel-animation commands,
+condition changes or aircraft-record additions are made.
+
+Conservative, assumed native gates: ground contact, advancing motion, no slew,
+unlocked tailwheel, tail compression above 20%, speed strictly 5-25 knots,
+parking brake released, each brake below 10%, rudder below 15%, caster angle
+below 0.35 radians and baseline yaw below 0.175 radians/second. Visual frames
+over 80 ms, paused simulation time, or a maintenance-owner heartbeat older
+than one second do not request vibration. If the callback is unavailable,
+the EFB cannot enable the experiment. Disable, pause, loss of a gate or owner close
+removes the last contribution on the next native publication. Owner failures
+attempt an identity-checked release even after fencing. Lifecycle invalidation
+discards old-aircraft contribution state and resets the opt-in on the next
+publication; it never writes a cleanup rate into a different aircraft.
+SDK failures/readback mismatches fence the owner and report release failures
+explicitly when cleanup or a yaw write cannot be verified. Other confirmed
+physical-shimmy faults disable the experiment without stopping maintenance and
+display a native error code. An unknown yaw contribution is not subtracted from
+aircraft motion. If cleanup cannot be verified, stop and reload.
+For error 17, valid readback diagnostics retain the measured yaw before the
+write, previous synthetic contribution, requested total and actual readback.
+
+FLIGHT > DIAGNOSTICS > HYDRAULICS shows native blocked/armed/active status,
+applied synthetic yaw rate and whether the visual-frame cadence and owner
+heartbeat permit vibration.
+This approximates airframe vibration, not genuine
+tailwheel resonance or guaranteed caster oscillation. Sample timing, Wwise
+response, stability and taxi feel require pilot-run MSFS acceptance. Leave off
+for normal operation and disable before takeoff; do not treat this as validated
+flight dynamics.
+
+TIRE BLOWOUT / FLAT-TIRE EFFECTS
+
+SETTINGS adds TIRES, initially TRACK ONLY, alongside the five original fault
+groups. Enable TIRES and MASTER and confirm while safely parked with engines
+stopped. The new six-group preference uses LOVIS_FAULT_EFFECTS_V2 when needed;
+legacy five-group preferences and aircraft maintenance records are preserved.
+Tire pressure/condition and damage continue to be tracked with effects off,
+but sound, flattened-wheel visuals and pulling require TIRES and MASTER ON.
+Deployment does not enable them or inject a failure.
+
+Hard-touchdown damage uses the last airborne sink-rate sample, only after at
+least 0.5 seconds airborne and actual main-wheel compression. Loading parked,
+pause, slew and lost readiness do not become hard landings. Each loaded
+tire's pressure, tread and compression influence damage. Assumed severity is
+max(0,(sink FPM-450)/600), with risk scaled by loading, worn tread and low
+pressure. Risk at least 1 ruptures that tire; lesser impacts reduce tread.
+The healthy fully-loaded main-tire rupture threshold is approximately 1,373
+FPM, lower for worn/soft tires. Tail impact severity is reduced. These are
+simulator assumptions, not certified DC-3 tire limits. Exhausted tread may
+also rupture a loaded tire while rolling at 3 knots or more.
+
+A flat is pressure at or below 10% of nominal. A rupture sets that tire's
+tracked pressure and tread to zero; these existing fields persist across
+reloads without adding or resetting record fields. A deflated serviceable
+tire can be inflated. A blown/zero-tread flat requires REPLACE & INFLATE;
+ordinary inflation is rejected by both the EFB and maintenance owner.
+Replacement restores normal appearance and ends flat-tire effects.
+
+On LINE SERVICING, double-click a displayed supply value to service it
+immediately, subject to the existing parked, stopped-engine and item-specific
+interlocks. Tire pressure inflates; tread replaces and inflates the tire.
+Water or sediment drains both from the selected sump or strainer; fuel
+quantity is unchanged. Battery replacement and wiring repair are under
+MAINTENANCE > SERVICING.
+
+On MAINTENANCE > INSPECTIONS, components show NOT INSPECTED until inspected,
+then INSPECTED and the simulator UTC record time when available. Older or
+trimmed records show TIME UNKNOWN. The continuous log records simulated
+return-to-service or unresolved findings for the inspected components only;
+it is not an aircraft-wide release. The assumed 25-hour check
+reveals fuel pumps, ignition and plugs; the 50-hour adds gear and hydraulics;
+the 100-hour adds engines, propellers, generators, flaps, vacuum, brakes and
+boots. These are simulator approximations, not a verified historical checklist.
+Double-click an inspected component to repair it, or an
+inspection-due value to sign the inspection. Repairs update their findings.
+Plug fouling is shown separately; repairing it overhauls that engine's ignition and plugs.
+For testing only, open SETTINGS > SIM OPTIONS > TESTING: LIVE WEAR AND FAULTS
+to reveal read-only live values, inspection snapshots and fault masks.
+Hydraulic-pump and boot repairs are individual; their component hours are not
+tracked. No inspection repairs or renews components; boots are repaired
+separately. Due inspections run after a running-engine cycle ends and the
+aircraft is parked, stopped and braked. Loading an already parked aircraft
+does not itself trigger an inspection.
+
+On FLIGHT > SQUAWKS & REMARKS, pilots select the affected system and an
+observed symptom in flight or on the ground. Remarks are optional except
+when selecting OTHER. When parked, stopped and braked, mechanics inspect
+the reported modeled system and automatically repair identified modeled
+component faults; severe engine or boot wear at 25% or below is treated as
+a fault. Only affected components are renewed, not ordinary wear elsewhere.
+No Findings Found closes a supported report with no modeled findings.
+Unsupported symptoms, abnormal supplies, unowned native failures and work
+blocked by safety interlocks remain open. Mechanics do not change cockpit
+controls or replenish unrelated fluids. Electrical wiring and battery work
+requires the existing dead-bus interlock.
+
+Unread mechanic reports appear first when the app opens, or as a banner if
+the pilot is already using it. Acknowledge each report; it remains in the
+continuous log. For an unresolved modeled finding, address the issue and
+request RECHECK. OTHER requires manual inspection and closure. Up to 50 open
+or unread reports can be retained; log clearing is blocked while any remain
+or an automatic inspection cycle is active. Internal fault flags are not
+pilot reports and are not displayed on
+the squawk page. The logbook view shows pilot and maintenance records rather
+than undiscovered simulator events. COPY RAW DEBUG LOG and the optional
+technical diagnostics can expose simulator-internal information; they are
+intended for troubleshooting. All work remains subject to the maintenance
+readiness and parking interlocks.
+
+Experimental engine audio: each engine can play the supplied backfire sample
+when cranking with excess primer and at least one magneto on, or after a rapid large throttle reduction
+from higher power. These are sound-only approximations, limited to one
+backfire per engine per 25 seconds. The supplied sputtering sample plays
+as an approximate primed firing cue while cranking with a magneto on, for up
+to two seconds after starter release while the engine is catching, during a
+rough catching start, or with significant modeled carb ice or plug
+fouling. Fault-related sputter follows the engine-failure switches and the
+carb-ice test override. Sputter requests a one-second fade when it stops.
+Cabin and exterior emitters are separate; locations,
+levels, sample character and thresholds still require pilot listening tests.
+Cockpit samples are boosted after low-pass filtering, without changing exterior
+samples; the revised mix still requires simulator listening confirmation.
+Cockpit insulation for closed exits is set to -6 dB instead of -12 dB to let
+more exterior engine sound into the cockpit. Other exterior sounds may also be
+louder inside; exterior volume is unchanged. A pilot reported improved volume
+and a smooth sputter transition after the change.
+The supplied knocking sample warns of severe engine wear: with the engine
+running and engine failure effects enabled, it plays intermittently at 25% or
+less condition and continuously at 20% or less. These thresholds and cadence
+are simulator approximations; they do not disclose the condition to the pilot
+and require listening tests. Knocking stops with the engine or when the
+condition improves above the threshold. Sputter and knock sources are downmixed
+to mono, attenuated for headroom and faded at both ends for looping.
+Build-EngineAudio.cjs takes the backfire, sputtering and knock WAV source paths,
+in that order.
+No mixture, throttle, primer, wear or failure state is changed by this audio.
+
+The supplied tire-blow.wav is a one-shot at the affected wheel on a new
+rupture, not replayed just because an old flat is loaded. flat-tire.wav
+loops only while the flat wheel is loaded and rolling above 0.5 knots.
+Each wheel has separate spatial Outside/Inside events. Interior copies
+are downmixed, low-pass filtered and attenuated to 25%, with lower sound
+volume; exterior audio is primary. Loop edges are briefly faded to avoid
+clicks. Existing heater, engine and structural-rattle events remain separate.
+A flat tail tire suppresses the separate tailwheel-shimmy cue while tire
+effects are enabled, avoiding two competing modeled rattle cues.
+
+Unequal main flats request small body-yaw impulses toward the flat side;
+two equally flat mains and a flat tail tire do not create unilateral pull.
+Native guards require owner ready, TIRES/MASTER ON, no freeze/pause/slew,
+ground contact, loaded affected main wheel, speed strictly 1-80 knots and
+rudder deflection below 35%. Impulses model up to 0.6 degrees/second-squared,
+scale with speed below 10 knots and require updates no longer than 200 ms.
+The straight-line yaw baseline is bounded to 1.2 degrees/second. Faster
+native/pilot turns are left alone. Existing shimmy contributions are retained.
+No rudder, trim or brake commands are issued. Disabling or losing a guard
+stops further impulses; residual motion belongs to native physics, not a
+stored synthetic offset to subtract. SDK write/readback failures stop the
+owner and are reported; stop the test and reload if the owner fails.
+
+This is an audio/handling approximation, not modified native tire
+traction, tire inflation physics or actual rolling-resistance forces.
+FLIGHT > DIAGNOSTICS > HYDRAULICS shows individual INFLATED / FLAT / BLOWN
+states, touchdown sink rate, native pulling status and applied yaw impulse.
+Flat-tire visual overlays are withdrawn from ALL aircraft. Cargo/PaxCargo
+rendering failures were reported; PAXL/PAXR had not passed simulator acceptance
+and were also removed. The visual builder rejects all staging/CLI modes.
+Tire wear, damage, servicing, sound and handling remain implemented, but tires
+retain their normal native appearance except for the isolated NATS parked
+preview described below. The experimental transform helpers
+remain for offline investigation only; their output is not approved to deploy.
+A replacement needs a supported SDK-authored visual workflow and pilot-run
+rendering acceptance before installation. Do not reinstall the withdrawn
+compiled-model overlays or experimental baggage.
+
+NATS LEFT-WHEEL VISUAL PROBE (EXPERIMENTAL)
+Build-TireVisualProbe.cjs generates an independent original rubber tire mesh
+for LoVis C-47 - NATS - Classic (VIP) left main only. The native hub, gear and
+other variants are unchanged. The earlier lowered-hub proxy failed visual
+review and has been replaced with the prior centered-patch geometry.
+
+The replacement appears only when the existing left-flat effect is active,
+the aircraft is on the ground below 0.5 knots, and both engines are stopped.
+That effect requires the maintenance owner ready and TIRES and MASTER effects
+enabled. Healthy or repaired tires, disabled effects, movement, or a running
+engine restore the native tire. The native tire is hidden only while the
+attachment also renews a visual-presence timestamp less than 0.5 seconds old.
+The guards and owner failure/repair transitions pass focused offline tests;
+their actual in-simulator switching and zoom/LOD restoration remain unverified.
+
+The mesh uses a full-width 0.255 m bore, 45.05 in nominal outer diameter,
+17.40 in width and four modeled tread grooves. The pilot confirmed its flat
+patch was at the bottom in the parked pose. Its hub remains at native height,
+so this is an approximation, not the fully collapsed reference stance. The
+wheel-node animation may change alignment in other poses; no rolling flat
+visual or SDK-exporter certification is claimed. Native streamed glTFs are
+referenced at their original paths; attachment is used only above 5% LOD.
+Do not fly with this experimental preview.
+
+Manufacturer reference (Goodyear June 2018 specifications, PDF page 5):
+https://www.goodyearaviation.com/resources/pdf/tire-specifications-6-2018.pdf
+Dimensions below are inches, not settings applied to the aircraft:
+                         Main 176C26B1          Tail 906T06-1
+Tire size / construction  17.00-16, 12-ply TT    9.00-6, 10-ply TL
+Inflated OD range         43.70-45.05            21.40-22.40
+Inflated width range      16.35-17.40            8.55-9.25
+Static loaded radius      17.70                  8.50
+Flat tire radius          11.00                  5.10
+Specified rim diameter    16.00                  6.00
+Width between flanges     13.25                  6.75
+Flange height             1.38                   0.88
+Goodyear's databook defines flat tire radius under BOTTOMING load, not simply
+zero pressure at the aircraft's normal parked load. The 17.70 - 11.00 =
+6.70 in difference is not a validated DC-3 blowout axle-drop requirement.
+https://www.csobeech.com/files/GoodyearTireData.pdf (PDF page 3, definitions)
+These rim dimensions match the pilot-supplied reference. The cited tail row
+has static loaded radius 8.50, not 8.70. Grown limits supplied separately have
+not been verified from this table; shoulder dimensions are not grown limits.
+The application chart (PDF pages 5/6) confirms the DC-3/C-47 nominal sizes,
+but lists 10-ply main TT/TL and 10-ply tail TT; it does not establish that the
+specific product rows above match every historical configuration:
+https://www.goodyearaviation.com/resources/pdf/application-charts-6-2018.pdf
+The data helps bound the visual model, but rim seat diameter is not the full
+native hub's mesh envelope. Matching a realistically collapsed axle height
+would require a separate gear/aircraft-height solution; this isolated test
+does not lower the native hub or change suspension, contact points or pressure.
+No fault, pressure, controls or maintenance records are changed. Do not fly
+with the probe. Its dedicated configuration, native tire and aircraft exterior
+must be checked by the pilot before any healthy/flat visibility development.
+
+REVERSIBLE FAULT TESTS
+EFB SETTINGS > FAILURES also provides GROUND TEST: BLOW LEFT TIRE, independently
+of the ordered sequence. Confirming it causes an actual saved left-tire failure
+through the maintenance owner, including the blowout sound pulse and flat state.
+The aircraft must be parked with both engines stopped, parking brake set, slew
+off, simulation running, and MASTER and TIRES effects enabled. After testing,
+use LEFT MAIN TIRE > REPLACE & INFLATE; inflation alone cannot repair a blowout.
+The parked flat visual is currently limited to the NATS Classic left wheel.
+This ground trigger and its visual and sound still require simulator validation.
+EFB SETTINGS > FAILURES provides an ordered, one-at-a-time sequence for
+generator/regulator isolation, hydraulic pump delivery-valve closure, separate
+engine carb-ice throttle effects, and a sound-only tire-blowout preview. Arm
+the sequence only when the aircraft owner is ready, stationary on the ground
+with the parking brake set and slew off. Each activation needs confirmation.
+Engine-running or airborne activation also needs a separate confirmation.
+Switch each override off,
+observe the modeled recovery, and acknowledge before advancing. The tire sound
+preview is parked-only and does not change tire pressure or condition. Test
+inputs are session-only and do not alter saved faults, wear, or natural carb
+ice. The separately confirmed reset clears only these temporary inputs.
+The ordered sequence does not inject native engine/fuel-pump, brake, vacuum,
+or fire failures. The separate ground tire test creates persistent damage.
+
+Sound emitters currently use configured contact-point/nominal wheel-center
+positions, not measured animated model hubs. Spot/walkaround/cockpit sound
+levels, final model deformation and directional taxi/landing-roll behavior
+still require pilot-run simulator acceptance. Implementation and offline
+validation are complete; live visual, audio and handling acceptance is pending.
+Use CART for normal startup. The assistant does not operate the aircraft.
+
+PROPELLER START VISUAL
+
+LoVis DC-3 and C-47 exterior models use an independent visual-only cranking
+effect for each propeller. It follows the existing Duckworks startup motion
+and does not change starter operation, engine physics or propeller controls.
+The early motion was pilot-checked on NATS Classic; other models and the
+transition at ignition still need simulator validation.
+
+RUNNING PROPELLER TRANSPARENCY
+
+The shared LoVis texture fallback retains the supplied PROP_BLUR and PROBODY
+artwork and reduces each alpha value by 80 percent across every mip level.
+RGB, native texture metadata and model animations are unchanged. The native
+slow and blurred meshes share PROP_BLUR, so the slow-prop transition is also
+more transparent; stopped blades and the cranking motion remain unchanged.
+Liveries that supply their own prop textures before the shared fallback may
+retain their own appearance. Other liveries still require visual checks.
+The pilot confirmed the corrected running appearance on NATS Classic.
+Regenerate each texture from its original, not an already reduced output:
+node tools\Build-PropTransparency.cjs <original.ktx2> <output.ktx2>
+Outputs are PROP_BLUR.PNG.KTX2 and PROBODY.PNG.KTX2 in the shared lovis-dc3
+texture directory. The generator accepts the original uncompressed
+R16G16B16A16_UNORM KTX2 format and rejects unsupported formats.
 
 HOT-BRAKE SMOKE
 
@@ -342,7 +765,7 @@ additional fuselage appearance change is not established.
 Native aerodynamic de-icing and rotating-prop/flight validation of this
 visual correction remain unproven.
 
-SAVED PARKING LOCATION (EFB PRE-FLIGHT / LINE SERVICING)
+SAVED PARKING LOCATION (EFB DISPATCH)
 This is an explicit return command, not automatic relocation on aircraft load.
 The first eligible parked load saves the current location after five stable
 unpaused seconds: on ground, brake set, both engines/starters fully stopped,
@@ -380,8 +803,9 @@ Overflow goes beneath the nacelle; without pans all nacelle fluid goes there.
 Selector/tank fuel spills separately farther aft. Removing pans empties them;
 their floors have no permanent dark stains or square marks. Collected fluid
 appears as an irregular growing pool, hidden when empty, so fresh drips are clear.
-Replacing pans does not recover ground spills. EFB Flight / Diagnostics lists
-oil, fuel and ground amounts. Redundant ground-cleanup buttons are removed.
+Replacing pans does not recover ground spills. EFB FLIGHT LOG > ACTIVE FLIGHT >
+DIAGNOSTICS lists oil, fuel and ground amounts. Redundant ground-cleanup
+buttons are removed.
 Line Servicing provides a separate manual WASH AIRCRAFT action, not part of
 replenishment. Park with brake set, engines/starters stopped and sim unpaused.
 It requests clearing native regular/runway/mud/leaks/dust and verifies readback:
@@ -396,15 +820,29 @@ remain unverified. Future grime layers need native linkage.
 Ground amounts clear after movement. Meshes are aircraft-attached visual
 approximations, not terrain decals; simulator appearance remains unverified.
 
-Archive v7 reads v2-v6 records but old runtimes cannot read v7 checkpoints.
+Archive v8 reads v2-v7 records but old runtimes cannot read v8 checkpoints.
 Do not roll back the runtime after use without a matching older archive backup.
-Native fuel changes are journaled before dispatch. Changed fuel baselines
-(including refueling), backwards clocks or interrupted/unknown writes stop
-accounting instead of silently refilling fuel or replaying a deduction.
-Use EFB Flight / Diagnostics, REVIEW PARKED LEAKAGE BASELINE, inspect the saved
+LoVis fuel deductions are journaled before dispatch. During a live parked
+session, external fuel loading and unloading are accepted automatically;
+leakage for the sampled interval uses the newly observed quantities. On a
+fresh parked load, the saved quantities are restored before leakage, even if
+MSFS loaded less fuel. This overrides pre-load fuel changes; change fuel after
+the aircraft has loaded if a different amount is desired.
+The saved fuel baseline is captured while parked; fuel persistence after an
+abrupt exit while engines are running or in flight is not guaranteed.
+Backwards clocks or interrupted/unknown writes stop accounting instead of
+replaying a deduction.
+Legacy journal upgrades preserve absent fields as zero rather than treating
+new aircraft-condition defaults as an interrupted transaction.
+For interrupted or unknown transactions, use EFB Flight / Diagnostics,
+REVIEW PARKED LEAKAGE BASELINE, inspect the saved
 snapshot and current fuel, then explicitly confirm recovery only if appropriate.
-Recovery retains committed oil/pans and current native fuel, skips the uncertain
-interval and requires aircraft reload; it never replays old fuel changes.
+Recovery retains committed oil/pans and current native fuel and skips the uncertain
+interval; it never replays old fuel changes. Legacy stopped fuel-baseline
+mismatches can request an in-place owner restart. Verify that the owner becomes
+ready before relying on maintenance tracking. Other recovery cases still require
+aircraft reload. Refusal or an
+unknown result must be investigated before retrying. This does not save cargo.
 Classic visual/reload acceptance and all Retrofit live checks remain pending.
 
 FOUNDATION AND CREDITS

@@ -12,7 +12,8 @@ const visibility = "(L:Lovis_Preheat_Connected, number) 1 == " +
     "(A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and " +
     "(A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and";
 const exhaustCode=visibility;
-const exhaustGuid="{07E2893C-247A-4A87-B857-5B56BCCDEF54}";
+const exhaustGuid="{CE420D0A-0446-4B53-A053-16600419C383}";
+const classicExhaustGuid=exhaustGuid;
 const restraintVisibility="(L:Lovis_Gust_Locks_Installed, number) 1 ==";
 const ownerReady="(L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or";
 const controlLockCode="(L:Lovis_Gust_Locks_Installed, number) 1 == (L:Lovis_Yoke_Bungee_Installed, number) 1 == or " +
@@ -38,6 +39,7 @@ const restraintPoints={
     gear:{lon:-19.33-2*gearPinLength/feetToMeters+0.25, lat:9.761698-gearPinLength/feetToMeters, vert:-3.8}
 };
 const streamerTexture="LOVIS_REMOVE_BEFORE_FLIGHT_ALB.PNG";
+const equipmentBinary="LovisPreheater-20261215.bin";
 // Pilot reference: 11-inch round core. Inlet offsets remain screenshot-based estimates.
 const coolerPlug={belowHub:0.9346,aftOfHub:1.4046,inboardOfHub:0.045,tiltDegrees:12,
     coreDiameter:11*0.0254,rimOverlap:0.018,depth:0.08};
@@ -73,8 +75,8 @@ function build(engineConfig, flightConfig) {
     });
     const model = {
         asset: {version:"2.0", generator:"LoVis exterior preheater"},
-        scene:0, scenes:[{nodes:[0]}], nodes:[{name:"Lovis_Ground_Equipment", children:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
-            {name:"Lovis_Preheater_Equipment", children:[]},{name:"Lovis_Restraint_Equipment", children:[]},
+        scene:0, scenes:[{nodes:[0]}], nodes:[{name:"Lovis_Ground_Equipment", children:[1,2,3,4,5,6,7,8,9,10,11,12,13,14]},
+            {name:"Lovis_Preheater_Equipment", children:[15]},{name:"Lovis_Restraint_Equipment", children:[]},
             {name:"Lovis_Pitot_Covers", children:[]},{name:"Lovis_Yoke_Bungee", children:[]},
             {name:"Lovis_Gear_Pins", children:[]},
             ...engines.map((engine,index)=>({name:"Lovis_Fuel_Puddle_"+(index+1),children:[],
@@ -83,9 +85,14 @@ function build(engineConfig, flightConfig) {
                 translation:[engines[1-index][0],ground(engine[2]-1.5)+0.035,engine[2]-1.5]})),
             ...engines.map((engine,index)=>({name:"Lovis_Oil_Puddle_"+(index+1),children:[],
                 translation:[engines[1-index][0],ground(engine[2]-1.5)+0.017,engine[2]-1.5]})),
-            {name:"Lovis_Oil_Cooler_Plug_1",children:[]},{name:"Lovis_Oil_Cooler_Plug_2",children:[]}],
+            {name:"Lovis_Oil_Cooler_Plug_1",children:[]},{name:"Lovis_Oil_Cooler_Plug_2",children:[]},
+            {name:"Lovis_Engine_Covers",children:[16]},{name:"Lovis_Classic_Preheater_Extras",children:[19,20]},
+            {name:"Lovis_Classic_Cover_Extras",children:[]},
+            {name:"Lovis_Preheater_Unit_1",children:[]},{name:"Lovis_Preheater_Unit_2",children:[]},
+            {name:"Lovis_Classic_Preheater_Unit_1",children:[]},{name:"Lovis_Classic_Preheater_Unit_2",children:[]}],
         meshes:[], materials:[], buffers:[], bufferViews:[], accessors:[], animations:[]
     };
+    model.nodes[1].children.push(17,18);
     for (const [name, color, metallic, roughness] of [
         ["Heater painted steel", [0.19,0.23,0.18,1], 0.35, 0.8],
         ["Insulating canvas", [0.10,0.105,0.11,1], 0, 0.95],
@@ -107,6 +114,15 @@ function build(engineConfig, flightConfig) {
     ]) model.materials.push({name,pbrMetallicRoughness:{baseColorFactor:color,metallicFactor:metallic,roughnessFactor:roughness},doubleSided:true});
     model.materials.push({name:"Oil spill",alphaMode:"BLEND",doubleSided:true,
         pbrMetallicRoughness:{baseColorFactor:[0.035,0.022,0.012,0.9],metallicFactor:0,roughnessFactor:0.22}});
+    model.materials.push({name:"Civil heater red",doubleSided:true,
+        pbrMetallicRoughness:{baseColorFactor:[0.42,0.055,0.04,1],metallicFactor:0.35,roughnessFactor:0.8}});
+    model.materials.push({name:"Cover lower oil weathering",doubleSided:true,
+        pbrMetallicRoughness:{baseColorFactor:[0.055,0.049,0.043,1],metallicFactor:0,roughnessFactor:0.98}});
+    model.materials.push({name:"Weathered front canvas",doubleSided:true,
+        pbrMetallicRoughness:{baseColorFactor:[0.24,0.075,0.065,1],metallicFactor:0,roughnessFactor:0.98}});
+    const tyreMaterial=model.materials.length;
+    model.materials.push({name:"Heater tyre rubber",doubleSided:true,
+        pbrMetallicRoughness:{baseColorFactor:[0.025,0.024,0.022,1],metallicFactor:0,roughnessFactor:0.94}});
     model.images=[{uri:"BUILD\\PACKAGESOURCES\\SIMOBJECTS\\AIRPLANES\\DOUGLAS-DC3\\TEXTURE\\"+streamerTexture+".DDS",
         extras:"ASOBO_image_converted_meta"}];
     model.textures=[{extensions:{MSFT_texture_dds:{source:0}}}];
@@ -139,7 +155,7 @@ function build(engineConfig, flightConfig) {
             quad(target,face.map(index => points[index]));
     }
     const boxShape = box;
-    function tube(target, points, radius, segments = 12, ribbed = false) {
+    function tube(target, points, radius, segments = 12, ribbed = false, smooth = false, capped = false) {
         let previousU;
         const rings = points.map((point,index) => {
             const direction = unit(subtract(points[Math.min(index+1,points.length-1)], points[Math.max(0,index-1)]));
@@ -156,14 +172,51 @@ function build(engineConfig, flightConfig) {
                 return point.map((value,k) => value+r*(Math.cos(a)*u[k]+Math.sin(a)*v[k]));
             });
         });
-        for (let i=0;i<rings.length-1;i++) for (let j=0;j<segments;j++)
+        for (let i=0;i<rings.length-1;i++) for (let j=0;j<segments;j++) {
+            const first=target.normals.length, next=(j+1)%segments;
             quad(target,[rings[i][j],rings[i][(j+1)%segments],rings[i+1][(j+1)%segments],rings[i+1][j]]);
+            if(smooth) {
+                const normals=[[i,j],[i,next],[i+1,next],[i+1,j]].flatMap(([ring,sector])=>
+                    unit(subtract(rings[ring][sector],points[ring])));
+                target.normals.splice(first,12,...normals);
+            }
+        }
+        if(capped) for(const end of [0,rings.length-1]) {
+            const normal=unit(subtract(points[end],points[end===0?1:end-1]));
+            for(let j=0;j<segments;j++) {
+                const first=target.positions.length/3;
+                const vertices=end===0?[points[end],rings[end][(j+1)%segments],rings[end][j]]:
+                    [points[end],rings[end][j],rings[end][(j+1)%segments]];
+                for(const point of vertices) {
+                    target.positions.push(...point); target.normals.push(...normal); target.uvs.push(0,0);
+                }
+                target.indices.push(first,first+1,first+2);
+            }
+        }
     }
-    function curve(points) {
+    function tyre(target,center,transform) {
+        const profile=[[-0.065,0.09],[-0.065,0.18],[-0.045,0.22],[-0.025,0.23],
+            [0.025,0.23],[0.045,0.22],[0.065,0.18],[0.065,0.09]];
+        const segments=48;
+        for(let row=0;row<profile.length-1;row++) for(let j=0;j<segments;j++) {
+            const at=(r,s)=>{const a=s/segments*Math.PI*2;
+                return transform([center[0]+profile[r][0],center[1]+profile[r][1]*Math.cos(a),
+                    center[2]+profile[r][1]*Math.sin(a)]);};
+            const first=target.normals.length;
+            quad(target,[at(row,j),at(row,j+1),at(row+1,j+1),at(row+1,j)]);
+            const normals=[[row,j],[row,j+1],[row+1,j+1],[row+1,j]].flatMap(([r,s])=>{
+                const a=s/segments*Math.PI*2, before=profile[Math.max(0,r-1)], after=profile[Math.min(profile.length-1,r+1)];
+                const n=unit([before[1]-after[1],(after[0]-before[0])*Math.cos(a),(after[0]-before[0])*Math.sin(a)]);
+                return unit(subtract(transform(center.map((v,k)=>v+n[k])),transform(center)));
+            });
+            target.normals.splice(first,12,...normals);
+        }
+    }
+    function curve(points, spacing = 0.035, minSteps = 8) {
         const output = [];
         for (let i=0;i<points.length-1;i++) {
             const a=points[Math.max(0,i-1)], b=points[i], c=points[i+1], d=points[Math.min(points.length-1,i+2)];
-            const steps = Math.max(8, Math.ceil(Math.hypot(...subtract(c,b))/0.035));
+            const steps = Math.max(minSteps, Math.ceil(Math.hypot(...subtract(c,b))/spacing));
             for (let j=0;j<steps;j++) {
                 const t=j/steps;
                 output.push(b.map((_value,k) => 0.5*((2*b[k])+(-a[k]+c[k])*t+
@@ -177,41 +230,63 @@ function build(engineConfig, flightConfig) {
         const [x,configuredY,configuredZ] = engine, side = Math.sign(x);
         // Configured thrust centers sit below the visual hubs; calibrated from pilot views.
         const y=configuredY+0.40, z=configuredZ-0.25, cartX=x+side*1.9, cartZ=configuredZ-0.25;
-        const painted=mesh("Heater_"+index,0), canvas=mesh("Cover_"+index,1),
-            dark=mesh("Duct_and_skids_"+index,2), metal=mesh("Hardware_"+index,3);
+        const unit=17+index, classicUnit=19+index;
+        const painted=mesh("Heater_"+index,0,unit), canvas=mesh("Cover_"+index,1,14),
+            dark=mesh("Duct_and_skids_"+index,2,unit), metal=mesh("Hardware_"+index,3,unit),
+            coverStraps=mesh("Cover_straps_"+index,2,14), coverBuckles=mesh("Cover_buckles_"+index,3,14),
+            classicMetal=mesh("Classic_heater_tow_gear_"+index,3,classicUnit);
         const onGround = point => [point[0],ground(point[2])+point[1]*Math.cos(angle),point[2]+point[1]*Math.sin(angle)];
-        box(painted,[cartX,0.48,cartZ],[0.86,0.65,1.05],onGround);
+        const cartPoint = ([px,py,pz]) => onGround([2*cartX-px,py,2*cartZ-pz]);
+        box(painted,[cartX,0.48,cartZ],[0.86,0.65,1.05],cartPoint);
         for (const rail of [-0.34,0.34]) {
-            box(dark,[cartX+rail,0.07,cartZ],[0.085,0.10,1.35],onGround);
-            for (const end of [-0.42,0.42]) box(metal,[cartX+rail,0.18,cartZ+end],[0.065,0.25,0.065],onGround);
+            box(dark,[cartX+rail,0.07,cartZ],[0.085,0.10,1.35],cartPoint);
+            for (const end of [-0.42,0.42]) box(metal,[cartX+rail,0.18,cartZ+end],[0.065,0.25,0.065],cartPoint);
         }
-        for (const end of [-0.53,0.53]) box(metal,[cartX,0.22,cartZ+end],[1.0,0.055,0.055],onGround);
+        for (const end of [-0.53,0.53]) box(metal,[cartX,0.22,cartZ+end],[1.0,0.055,0.055],cartPoint);
         for (const height of [0.34,0.59]) for (const lateral of [-0.34,0.34])
-            box(metal,[cartX+lateral,height,cartZ+0.535],[0.035,0.035,0.018],onGround);
-        tube(metal,[onGround([cartX+0.25,0.80,cartZ-0.27]),onGround([cartX+0.25,1.30,cartZ-0.27])],0.065);
-        box(dark,[cartX+0.25,1.33,cartZ-0.27],[0.20,0.03,0.20],onGround);
-        model.nodes[1].children.push(model.nodes.length);
+            box(metal,[cartX+lateral,height,cartZ+0.535],[0.035,0.035,0.018],cartPoint);
+        tube(metal,[cartPoint([cartX+0.25,0.80,cartZ-0.27]),cartPoint([cartX+0.25,1.30,cartZ-0.27])],0.065,32,false,true);
+        box(dark,[cartX+0.25,1.33,cartZ-0.27],[0.20,0.03,0.20],cartPoint);
+        model.nodes[unit].children.push(model.nodes.length);
         model.nodes.push({name:"Lovis_Preheater_Exhaust_"+index,
-            translation:onGround([cartX+0.25,1.38,cartZ-0.27]),
+            translation:cartPoint([cartX+0.25,1.38,cartZ-0.27]),
             rotation:[Math.sin(angle/2),0,0,Math.cos(angle/2)]});
+        model.nodes[unit].children.push(model.nodes.length);
+        const tilt=-side*0.35;
+        model.nodes.push({name:"Lovis_Preheater_Classic_Exhaust_"+index,
+            translation:cartPoint([cartX+side*0.34,1.38,cartZ-0.27]),
+            rotation:[Math.sin(angle/2)*Math.cos(tilt/2),-Math.sin(angle/2)*Math.sin(tilt/2),
+                Math.cos(angle/2)*Math.sin(tilt/2),Math.cos(angle/2)*Math.cos(tilt/2)]});
         // Keep the legacy WaveData origin in model space, at ground beneath the heater.
         soundPositions.push(onGround([cartX,0,cartZ]));
-        tube(painted,[onGround([cartX-0.16,0.92,cartZ-0.34]),onGround([cartX-0.16,0.92,cartZ+0.30])],0.13,20);
+        tube(painted,[cartPoint([cartX-0.16,0.92,cartZ-0.34]),cartPoint([cartX-0.16,0.92,cartZ+0.30])],0.13,32,false,true,true);
         for (const lateral of [-0.36,0.36]) tube(metal,[
-            onGround([cartX+lateral,0.81,cartZ-0.14]),
-            onGround([cartX+lateral,0.98,cartZ-0.14]),
-            onGround([cartX+lateral,0.98,cartZ+0.18]),
-            onGround([cartX+lateral,0.81,cartZ+0.18])
+            cartPoint([cartX+lateral,0.81,cartZ-0.14]),
+            cartPoint([cartX+lateral,0.98,cartZ-0.14]),
+            cartPoint([cartX+lateral,0.98,cartZ+0.18]),
+            cartPoint([cartX+lateral,0.81,cartZ+0.18])
         ],0.02,8);
         for (let vent=0;vent<6;vent++)
-            box(dark,[cartX+side*0.437,0.40,cartZ-0.32+vent*0.12],[0.01,0.23,0.025],onGround);
+            box(dark,[cartX+side*0.437,0.40,cartZ-0.32+vent*0.12],[0.01,0.23,0.025],cartPoint);
+        tube(classicMetal,[cartPoint([cartX-0.62,0.23,cartZ+0.30]),cartPoint([cartX+0.62,0.23,cartZ+0.30])],0.035);
+        for (const wheel of [-1,1]) {
+            tyre(mesh("Classic_tyre_"+index+"_"+wheel,tyreMaterial,classicUnit),
+                [cartX+wheel*0.555,0.23,cartZ+0.30],cartPoint);
+            tube(mesh("Classic_wheel_hub_"+index+"_"+wheel,3,classicUnit),
+                [cartPoint([cartX+wheel*0.49,0.23,cartZ+0.30]),
+                    cartPoint([cartX+wheel*0.64,0.23,cartZ+0.30])],0.095,32,false,true,true);
+            tube(classicMetal,[cartPoint([cartX+wheel*0.28,0.22,cartZ-0.55]),
+                cartPoint([cartX+wheel*0.28,0.40,cartZ-1.10])],0.025,8);
+        }
+        tube(classicMetal,[cartPoint([cartX-0.28,0.40,cartZ-1.10]),
+            cartPoint([cartX+0.28,0.40,cartZ-1.10])],0.025,8);
 
         // The aft overlap and blanket profile are provisional fits to the wing/nacelle junction.
-        const front=z-0.32, rear=wingZ-1.35, radius=0.86, sectors=64, slices=24;
+        const front=z-0.32, rear=wingZ-1.35, radius=0.86, sectors=48, slices=20;
         assert.ok(rear<front-1,"Insufficient nacelle cover length");
         function coverPoint(t,a,offset=0) {
             const swell=(0.77-radius)*(1-t);
-            const quilt=0.012*Math.sin(a*16+t*12*Math.PI)*Math.sin(a*16-t*12*Math.PI);
+            const quilt=0.0015*Math.sin(a*16+t*12*Math.PI)*Math.sin(a*16-t*12*Math.PI);
             const r=radius+swell+quilt+offset;
             return [x+r*Math.cos(a),y+0.04*(1-t)+r*Math.sin(a),rear+(front-rear)*t];
         }
@@ -223,22 +298,29 @@ function build(engineConfig, flightConfig) {
             quad(canvas,[point(row,segment),point(row,segment+1),point(row+1,segment+1),point(row+1,segment)]);
         }
         for(const [half,sign,start] of [["left",-1,Math.PI/2],["right",1,-Math.PI/2]]){
-            const frontPanel=mesh("Cover_front_"+half+"_"+index,4);
+            const frontPanel=mesh("Cover_front_"+half+"_"+index,4,14);
             const ring=(a,r)=>[x+sign*Math.max(0.004,Math.abs(r*Math.cos(a))),y+r*Math.sin(a),front];
             for(let segment=0;segment<sectors/2;segment++){
                 const angles=[start+segment/sectors*Math.PI*2,start+(segment+1)/sectors*Math.PI*2];
                 quad(frontPanel,[ring(angles[0],0.22),ring(angles[1],0.22),ring(angles[1],radius),ring(angles[0],radius)]);
             }
+            meshes.push({...frontPanel,name:"Cover_front_classic_"+half+"_"+index,material:17,group:16});
         }
         for (const position of [rear+0.10,front-0.09]) {
             const ring=Array.from({length:sectors+1},(_unused,j) => {
                 const a=j/sectors*Math.PI*2;
                 return coverPoint((position-rear)/(front-rear),a,0.024);
             });
-            tube(dark,ring,0.016,6);
-            box(metal,[x+side*(radius+0.03),y,position],[0.035,0.065,0.07]);
+            tube(coverStraps,ring,0.016,6);
+            box(coverBuckles,[x+side*(radius+0.03),y,position],[0.035,0.065,0.07]);
         }
-        const stitching=mesh("Quilting_"+index,2), diamonds=32, rows=12;
+        const staining=mesh("Cover_lower_weathering_"+index,16,16);
+        for(let row=0;row<slices;row+=4) for(let segment=28;segment<44;segment+=2){
+            const a=segment/sectors*Math.PI*2,b=(segment+2)/sectors*Math.PI*2;
+            quad(staining,[coverPoint(row/slices,a,0.003),coverPoint(row/slices,b,0.003),
+                coverPoint((row+4)/slices,b,0.003),coverPoint((row+4)/slices,a,0.003)]);
+        }
+        const stitching=mesh("Quilting_"+index,2,14), diamonds=32, rows=12;
         for(let row=0;row<rows;row++) for(let segment=0;segment<diamonds;segment++){
             const a=segment/diamonds*Math.PI*2, step=2*Math.PI/diamonds;
             for(const sign of [-1,1]){
@@ -250,15 +332,30 @@ function build(engineConfig, flightConfig) {
             }
         }
         const hose = curve([
-            onGround([cartX-side*0.43,0.38,cartZ]),
+            cartPoint([cartX,0.38,cartZ+0.55]),
             [cartX-side*0.78,ground(cartZ)+0.22,cartZ],
             [x+side*0.85,ground(z-0.70)+0.22,z-0.70],
             [x+side*0.30,ground(z-0.70)+0.30,z-0.70],
             [x,y-1.28,z-0.70],
             [x,y-0.80,z-0.70]
         ]);
-        tube(mesh("Hose_"+index,2),hose,0.16,12,true);
+        tube(mesh("Hose_"+index,2,unit),hose,0.16,12,true);
         tube(metal,[[x,y-0.91,z-0.70],[x,y-0.79,z-0.70]],0.18,20);
+        for(const [zone,offset] of [["Forward",-0.65],["Aft",-2.35+10*0.0254]]) {
+            const end=z+offset;
+            const outletX=cartX+side*(zone==="Forward"?0.20:-0.20);
+            const outletPoint=distance=>cartPoint([outletX,0.48,cartZ+0.525+distance*Math.cos(angle)]);
+            const route=[outletPoint(0),outletPoint(0.10),outletPoint(0.20),...curve([
+                outletPoint(0.30),
+                outletPoint(0.60),
+                [x+side*0.95,ground(end)+0.30,end],
+                [x+side*0.72,ground(end)+0.48,end],
+                [x+side*0.40,y-1.05,end],
+                [x+side*0.32,y-0.75,end]
+            ],0.10,4)];
+            tube(mesh("Classic_hose_"+zone+"_"+index,2,classicUnit),route,0.13,16,true,true);
+        }
+        meshes.push({...painted,name:"Heater_Civil_"+index,material:15});
     }
     const aircraftPoint=({lon,lat,vert})=>[lat*ft,vert*ft,(Number(datum[1])+lon)*ft];
     const restraints=[];
@@ -585,6 +682,13 @@ function build(engineConfig, flightConfig) {
     }
     for(const [index] of engines.entries()) {
         const panStroke=panStrokes[index];
+        for(const nodeIndex of [17+index,19+index]) {
+            const node=model.nodes[nodeIndex], input=accessor([0,2],"SCALAR",5126,undefined,{min:[0],max:[2]});
+            const output=accessor([0,0,0,0,panStroke,0],"VEC3",5126,undefined);
+            model.animations.push({name:node.name+"_Height",
+                channels:[{sampler:0,target:{node:nodeIndex,path:"translation"}}],
+                samplers:[{input,output,interpolation:"LINEAR"}]});
+        }
         for(const [prefix,nodeIndex] of [["Lovis_Oil_Pan_",8+index],["Lovis_Fuel_Puddle_",6+index],
             ["Lovis_Oil_Puddle_",10+index]]) {
             const node=model.nodes[nodeIndex], input=accessor([0,2],"SCALAR",5126,undefined,{min:[0],max:[2]});
@@ -621,18 +725,56 @@ function build(engineConfig, flightConfig) {
     model.asset.extensions={ASOBO_asset_optimized:{MajorVersion:4,MinorVersion:4,
         BoundingBoxMin:boundsMin.join(" "),BoundingBoxMax:boundsMax.join(" ")}};
     model.extensionsUsed=["ASOBO_asset_optimized","MSFT_texture_dds"];
-    model.buffers.push({uri:"LovisPreheater.bin",byteLength:length});
+    model.buffers.push({uri:equipmentBinary,byteLength:length});
     const components=[
         '    <Component ID="Lovis_Preheater_Visibility" Node="Lovis_Preheater_Equipment">\n' +
         '      <UseTemplate Name="ASOBO_GT_Visibility_Code">\n' +
         '        <VISIBILITY_CODE>'+visibility+'</VISIBILITY_CODE>\n' +
         '      </UseTemplate>\n    </Component>',
+        '    <Component ID="Lovis_Preheater_Covers" Node="Lovis_Engine_Covers">\n' +
+        '      <UseTemplate Name="ASOBO_GT_Visibility_Code">\n' +
+        '        <VISIBILITY_CODE>(L:Lovis_Preheat_Classic, number) 1 == if{ (L:Lovis_Engine_Covers_Installed, number) 1 == } els{ '+visibility+' }</VISIBILITY_CODE>\n' +
+        '      </UseTemplate>\n    </Component>',
+        ...[["Lovis_Classic_Preheater_Extras","Classic_Extras",visibility],
+            ["Lovis_Classic_Cover_Extras","Classic_Cover_Extras","(L:Lovis_Engine_Covers_Installed, number) 1 =="]].map(([node,id,parent])=>
+            '    <Component ID="Lovis_Preheater_'+id+'" Node="'+node+'">\n' +
+            '      <UseTemplate Name="ASOBO_GT_Visibility_Code">\n' +
+            '        <VISIBILITY_CODE>'+parent+' (L:Lovis_Preheat_Classic, number) 1 == and</VISIBILITY_CODE>\n' +
+            '      </UseTemplate>\n    </Component>'),
+        ...engines.flatMap((_engine,index)=>[
+            ["Heater_"+index,"Paint_Military_"+index,visibility+" (L:Lovis_Preheat_Classic, number) 1 == (L:Lovis_Airframe_Civil, bool) 1 == and ! and"],
+            ["Heater_Civil_"+index,"Paint_Civil_"+index,visibility+" (L:Lovis_Preheat_Classic, number) 1 == (L:Lovis_Airframe_Civil, bool) 1 == and and"],
+            ["Hose_"+index,"Legacy_Hose_"+index,visibility+" (L:Lovis_Preheat_Classic, number) 1 != and"],
+            ...["left","right"].map(half=>["Cover_front_"+half+"_"+index,"Legacy_Front_"+half+"_"+index,visibility+" (L:Lovis_Preheat_Classic, number) 1 != and"])
+        ].map(([node,id,code])=>
+            '    <Component ID="Lovis_Preheater_'+id+'" Node="'+node+'">\n' +
+            '      <UseTemplate Name="ASOBO_GT_Visibility_Code">\n' +
+            '        <VISIBILITY_CODE>'+code+'</VISIBILITY_CODE>\n' +
+            '      </UseTemplate>\n    </Component>')),
         ...engines.map((_engine,index)=>
             '    <Component ID="Lovis_Preheater_Exhaust_'+index+'" Node="Lovis_Preheater_Exhaust_'+index+'">\n' +
             '      <UseTemplate Name="ASOBO_GT_FX">\n' +
             '        <FX_GUID>'+exhaustGuid+'</FX_GUID>\n' +
-            '        <FX_CODE>'+exhaustCode+'</FX_CODE>\n' +
+            '        <FX_CODE>'+exhaustCode+' (L:Lovis_Preheat_Classic, number) 1 != and</FX_CODE>\n' +
             '      </UseTemplate>\n    </Component>'),
+        ...engines.map((_engine,index)=>
+            '    <Component ID="Lovis_Preheater_Classic_Exhaust_'+index+'" Node="Lovis_Preheater_Classic_Exhaust_'+index+'">\n' +
+            '      <UseTemplate Name="ASOBO_GT_FX">\n' +
+            '        <FX_GUID>'+classicExhaustGuid+'</FX_GUID>\n' +
+            '        <FX_CODE>'+exhaustCode+' (L:Lovis_Preheat_Classic, number) 1 == and</FX_CODE>\n' +
+            '      </UseTemplate>\n    </Component>'),
+        ...engines.flatMap((engine,index)=>["Lovis_Preheater_Unit_","Lovis_Classic_Preheater_Unit_"].map(prefix=>{
+            const panStroke=panStrokes[index],cartZ=engine[2]-0.25;
+            const correction=(cartZ-contactZ)*(1/Math.cos(angle)**2)*Math.PI/180;
+            const name=prefix+(index+1);
+            return '    <Component ID="'+name+'_Height" Node="'+name+'">\n' +
+                '      <UseTemplate Name="ASOBO_GT_Anim_Code">\n' +
+                '        <ANIM_NAME>'+name+'_Height</ANIM_NAME>\n' +
+                '        <ANIM_CODE>(A:CONTACT POINT COMPRESSION:'+(index+1)+', percent over 100) 0 max 1 min '+panStroke+
+                ' * (A:PLANE PITCH DEGREES, degrees) abs '+Number(pitch[1])+' - '+correction+
+                ' * - 0 max '+panStroke+' min '+panStroke+' / 100 *</ANIM_CODE>\n' +
+                '      </UseTemplate>\n    </Component>';
+        })),
         '    <Component ID="Lovis_Restraint_Visibility" Node="Lovis_Restraint_Equipment">\n' +
         '      <UseTemplate Name="ASOBO_GT_Visibility_Code">\n' +
         '        <VISIBILITY_CODE>'+restraintVisibility+'</VISIBILITY_CODE>\n' +
@@ -861,7 +1003,7 @@ function integrate(model, equipment) {
 }
 function integrateBehaviors(xml, components){
     xml=xml.replace(/\s*<Component ID="Lovis_(?:Chocks|Ground_Extinguishers)_Visibility"[\s\S]*?<\/Component>/g,"");
-    xml=xml.replace(/\s*<Component ID="Lovis_(?:Preheater_(?:Visibility|Exhaust_[01])|Fuel_Puddle_(?:(?:Click_)?[12](?:_(?:Pitch|Growth))?)|Oil_Puddle_[12](?:_(?:Pitch|Growth))?|Oil_Pan_(?:(?:Military|Civil|Fluid)_)?[12](?:_Pitch)?|Restraint_(?:Visibility|Control_Locks|Pitot_Covers|Yoke_Bungee|Gear_Pins|Bungee_Click|Oil_Cooler_Plug_[12]))"[\s\S]*?<\/Component>/g,"");
+    xml=xml.replace(/\s*<Component ID="Lovis_(?:Preheater_(?:Visibility|Covers|Classic_Extras|Classic_Cover_Extras|(?:Classic_)?Exhaust_[01]|Paint_(?:Military|Civil)_[01]|Legacy_Hose_[01]|Legacy_Front_(?:left|right)_[01]|Unit_[12]_Height)|Classic_Preheater_Unit_[12]_Height|Fuel_Puddle_(?:(?:Click_)?[12](?:_(?:Pitch|Growth))?)|Oil_Puddle_[12](?:_(?:Pitch|Growth))?|Oil_Pan_(?:(?:Military|Civil|Fluid)_)?[12](?:_Pitch)?|Restraint_(?:Visibility|Control_Locks|Pitot_Covers|Yoke_Bungee|Gear_Pins|Bungee_Click|Oil_Cooler_Plug_[12]))"[\s\S]*?<\/Component>/g,"");
     xml=xml.replace(/\s*<Component ID="Lovis_Walkaround_[^"]+"[\s\S]*?<\/Component>/g,"");
     assert.equal((xml.match(/<\/Behaviors>/g)||[]).length,1,"Expected one model behavior section");
     if(!/<Include ModelBehaviorFile="Asobo\\Generic\\FX\.xml"\s*\/>/i.test(xml)){
@@ -885,7 +1027,7 @@ function write() {
     const directory=path.join(aircraft,"model.Preheater");
     fs.mkdirSync(directory,{recursive:true});
     fs.writeFileSync(path.join(directory,"LovisPreheater.gltf"),JSON.stringify(result.model));
-    fs.writeFileSync(path.join(directory,"LovisPreheater.bin"),result.binary);
+    fs.writeFileSync(path.join(directory,equipmentBinary),result.binary);
     fs.writeFileSync(path.join(directory,"LovisPreheater.xml"),result.xml);
     for(const [directoryName,modelName] of [
         ["PaxLeftDoor","dc3PAXL"],["Cargo","dc3_Cargo"],["PaxCargo","dc3_PaxCargo"],["PaxRightDoor","dc3PAXR"],

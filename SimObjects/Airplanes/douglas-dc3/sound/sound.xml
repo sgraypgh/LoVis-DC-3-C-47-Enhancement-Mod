@@ -35,7 +35,7 @@
     <!-- Spatial configuration -->
     <AcousticParameters>
         <Parameter Name="ReverberationPreset" ShareSetInside="rev_inside_t6_texan"/>
-        <Parameter Name="Insulation_ExitClosed" Value="-12"/>
+        <Parameter Name="Insulation_ExitClosed" Value="-6"/>
         <Parameter Name="Insulation_ExitOpen" Value="0"/>
     </AcousticParameters>
 
@@ -1042,6 +1042,20 @@
             </Requires>
             <WwiseRTPC SimVar="GROUND VELOCITY" Units="KNOTS" Index="0" RTPCName="SIMVAR_GROUND_VELOCITY"/>
             <WwiseRTPC SimVar="SURFACE TYPE" Units="ENUM" Index="0" RTPCName="SIMVAR_SURFACE_TYPE"/>
+            <Requires LocalVar="Lovis_Tailwheel_Shimmy_Active"><Range UpperBound="0"/></Requires>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="landing_gear_structural_rattle" LocalVar="Lovis_Tailwheel_Shimmy_Pulse" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.02" ViewPoint="Inside">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Tailwheel_Shimmy_Active"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="1" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="TAILWHEEL LOCK ON" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="CONTACT POINT COMPRESSION" Units="PERCENT OVER 100" Index="0"><Range LowerBound="0.051"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="5.001"/></Requires>
+            <WwiseRTPC SimVar="GROUND VELOCITY" Units="KNOTS" Index="0" RTPCName="SIMVAR_GROUND_VELOCITY"/>
+            <WwiseRTPC SimVar="SURFACE TYPE" Units="ENUM" Index="0" RTPCName="SIMVAR_SURFACE_TYPE"/>
         </Sound>
 
     <!--
@@ -1103,7 +1117,6 @@
         </Sound>
         <Sound WwiseData="false" WwiseEvent="custom_ground_sound_01" FileName="LovisPreheaterEngine_0" PositionX="-4.7194" PositionY="-3.946789357270106" PositionZ="3.5356159999999996" LocalVar="Lovis_Preheat_Connected" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.25" ViewPoint="Outside" FullScaleDistance="6" MuteOnVPChange="false">
             <Range LowerBound="1" UpperBound="1"/>
-            <Requires SimVar="CAMERA STATE" Units="ENUM"><Range LowerBound="3"/></Requires>
             <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="1" UpperBound="2"/></Requires>
             <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
             <Requires SimVar="BRAKE PARKING INDICATOR" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
@@ -1122,7 +1135,6 @@
         </Sound>
         <Sound WwiseData="false" WwiseEvent="custom_ground_sound_02" FileName="LovisPreheaterEngine_1" PositionX="4.7194" PositionY="-3.946789357270106" PositionZ="3.5356159999999996" LocalVar="Lovis_Preheat_Connected" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.25" ViewPoint="Outside" FullScaleDistance="6" MuteOnVPChange="false">
             <Range LowerBound="1" UpperBound="1"/>
-            <Requires SimVar="CAMERA STATE" Units="ENUM"><Range LowerBound="3"/></Requires>
             <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="1" UpperBound="2"/></Requires>
             <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
             <Requires SimVar="BRAKE PARKING INDICATOR" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
@@ -1141,7 +1153,6 @@
         </Sound>
         <Sound WwiseData="false" WwiseEvent="custom_ground_sound_03" FileName="LovisPreheaterEngineInside_0" PositionX="-4.7194" PositionY="-3.946789357270106" PositionZ="3.5356159999999996" LocalVar="Lovis_Preheat_Connected" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.25" ViewPoint="Inside" FullScaleDistance="2.5" MuteOnVPChange="false">
             <Range LowerBound="1" UpperBound="1"/>
-            <Requires SimVar="CAMERA STATE" Units="ENUM"><Range LowerBound="2" UpperBound="2"/></Requires>
             <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="1" UpperBound="2"/></Requires>
             <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
             <Requires SimVar="BRAKE PARKING INDICATOR" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
@@ -1160,7 +1171,6 @@
         </Sound>
         <Sound WwiseData="false" WwiseEvent="custom_ground_sound_04" FileName="LovisPreheaterEngineInside_1" PositionX="4.7194" PositionY="-3.946789357270106" PositionZ="3.5356159999999996" LocalVar="Lovis_Preheat_Connected" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.25" ViewPoint="Inside" FullScaleDistance="2.5" MuteOnVPChange="false">
             <Range LowerBound="1" UpperBound="1"/>
-            <Requires SimVar="CAMERA STATE" Units="ENUM"><Range LowerBound="2" UpperBound="2"/></Requires>
             <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="1" UpperBound="2"/></Requires>
             <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
             <Requires SimVar="BRAKE PARKING INDICATOR" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
@@ -1176,6 +1186,248 @@
             <VolumeCurve SimVar="SIM ON GROUND" Units="BOOLEAN">
                 <Point SimValue="0" Output="0"/><Point SimValue="1" Output="12"/>
             </VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_misc_sound_01" FileName="LovisTireBlow" LocalVar="Lovis_Tire_Left_Blow_Pulse" Continuous="false" ViewPoint="Outside" PositionX="-2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="90"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_rattle_sound_01" FileName="LovisTireFlat" LocalVar="Lovis_Tire_Left_Flat_Roll_Active" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.05" ViewPoint="Outside" PositionX="-2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="0.501"/></Requires>
+            <Requires SimVar="CONTACT POINT COMPRESSION" Units="PERCENT OVER 100" Index="1"><Range LowerBound="0.051"/></Requires>
+            <VolumeCurve SimVar="GROUND VELOCITY" Units="KNOTS"><Point SimValue="0" Output="0"/><Point SimValue="0.5" Output="0"/><Point SimValue="2" Output="36"/><Point SimValue="10" Output="90"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_misc_sound_02" FileName="LovisTireBlowInside" LocalVar="Lovis_Tire_Left_Blow_Pulse" Continuous="false" ViewPoint="Inside" PositionX="-2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="3" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="60"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_rattle_sound_02" FileName="LovisTireFlatInside" LocalVar="Lovis_Tire_Left_Flat_Roll_Active" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.05" ViewPoint="Inside" PositionX="-2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="3" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="0.501"/></Requires>
+            <Requires SimVar="CONTACT POINT COMPRESSION" Units="PERCENT OVER 100" Index="1"><Range LowerBound="0.051"/></Requires>
+            <VolumeCurve SimVar="GROUND VELOCITY" Units="KNOTS"><Point SimValue="0" Output="0"/><Point SimValue="0.5" Output="0"/><Point SimValue="2" Output="24"/><Point SimValue="10" Output="60"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_misc_sound_03" FileName="LovisTireBlow" LocalVar="Lovis_Tire_Right_Blow_Pulse" Continuous="false" ViewPoint="Outside" PositionX="2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="90"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_rattle_sound_03" FileName="LovisTireFlat" LocalVar="Lovis_Tire_Right_Flat_Roll_Active" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.05" ViewPoint="Outside" PositionX="2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="0.501"/></Requires>
+            <Requires SimVar="CONTACT POINT COMPRESSION" Units="PERCENT OVER 100" Index="2"><Range LowerBound="0.051"/></Requires>
+            <VolumeCurve SimVar="GROUND VELOCITY" Units="KNOTS"><Point SimValue="0" Output="0"/><Point SimValue="0.5" Output="0"/><Point SimValue="2" Output="36"/><Point SimValue="10" Output="90"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_misc_sound_04" FileName="LovisTireBlowInside" LocalVar="Lovis_Tire_Right_Blow_Pulse" Continuous="false" ViewPoint="Inside" PositionX="2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="3" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="60"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_rattle_sound_04" FileName="LovisTireFlatInside" LocalVar="Lovis_Tire_Right_Flat_Roll_Active" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.05" ViewPoint="Inside" PositionX="2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="3" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="0.501"/></Requires>
+            <Requires SimVar="CONTACT POINT COMPRESSION" Units="PERCENT OVER 100" Index="2"><Range LowerBound="0.051"/></Requires>
+            <VolumeCurve SimVar="GROUND VELOCITY" Units="KNOTS"><Point SimValue="0" Output="0"/><Point SimValue="0.5" Output="0"/><Point SimValue="2" Output="24"/><Point SimValue="10" Output="60"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_misc_sound_05" FileName="LovisTireBlow" LocalVar="Lovis_Tire_Tail_Blow_Pulse" Continuous="false" ViewPoint="Outside" PositionX="0" PositionY="-0.697668" PositionZ="-9.75004" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="90"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_rattle_sound_05" FileName="LovisTireFlat" LocalVar="Lovis_Tire_Tail_Flat_Roll_Active" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.05" ViewPoint="Outside" PositionX="0" PositionY="-0.697668" PositionZ="-9.75004" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="0.501"/></Requires>
+            <Requires SimVar="CONTACT POINT COMPRESSION" Units="PERCENT OVER 100" Index="0"><Range LowerBound="0.051"/></Requires>
+            <VolumeCurve SimVar="GROUND VELOCITY" Units="KNOTS"><Point SimValue="0" Output="0"/><Point SimValue="0.5" Output="0"/><Point SimValue="2" Output="36"/><Point SimValue="10" Output="90"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_misc_sound_06" FileName="LovisTireBlowInside" LocalVar="Lovis_Tire_Tail_Blow_Pulse" Continuous="false" ViewPoint="Inside" PositionX="0" PositionY="-0.697668" PositionZ="-9.75004" FullScaleDistance="3" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="60"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_rattle_sound_06" FileName="LovisTireFlatInside" LocalVar="Lovis_Tire_Tail_Flat_Roll_Active" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.05" ViewPoint="Inside" PositionX="0" PositionY="-0.697668" PositionZ="-9.75004" FullScaleDistance="3" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="0.501"/></Requires>
+            <Requires SimVar="CONTACT POINT COMPRESSION" Units="PERCENT OVER 100" Index="0"><Range LowerBound="0.051"/></Requires>
+            <VolumeCurve SimVar="GROUND VELOCITY" Units="KNOTS"><Point SimValue="0" Output="0"/><Point SimValue="0.5" Output="0"/><Point SimValue="2" Output="24"/><Point SimValue="10" Output="60"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_misc_sound_07" FileName="LovisTireBlow" LocalVar="Lovis_Test_Tire_Blowout_Pulse" Continuous="false" ViewPoint="Outside" PositionX="-2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="BRAKE PARKING INDICATOR" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="0" UpperBound="0.5"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="90"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_misc_sound_08" FileName="LovisTireBlowInside" LocalVar="Lovis_Test_Tire_Blowout_Pulse" Continuous="false" ViewPoint="Inside" PositionX="-2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="3" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="BRAKE PARKING INDICATOR" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="0" UpperBound="0.5"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="60"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_01" FileName="LovisEngineBackfire" LocalVar="Lovis_Eng1_Backfire_Sound" Continuous="false" ViewPoint="Outside" PositionX="-4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_02" FileName="LovisEngineSputter" LocalVar="Lovis_Eng1_Sputter_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="1.0" ViewPoint="Outside" PositionX="-4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_03" FileName="LovisEngineBackfireInside" LocalVar="Lovis_Eng1_Backfire_Sound" Continuous="false" ViewPoint="Inside" PositionX="-4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="8" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_04" FileName="LovisEngineSputterInside" LocalVar="Lovis_Eng1_Sputter_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="1.0" ViewPoint="Inside" PositionX="-4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="8" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_05" FileName="LovisEngineBackfire" LocalVar="Lovis_Eng2_Backfire_Sound" Continuous="false" ViewPoint="Outside" PositionX="4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_06" FileName="LovisEngineSputter" LocalVar="Lovis_Eng2_Sputter_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="1.0" ViewPoint="Outside" PositionX="4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_07" FileName="LovisEngineBackfireInside" LocalVar="Lovis_Eng2_Backfire_Sound" Continuous="false" ViewPoint="Inside" PositionX="4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="8" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_08" FileName="LovisEngineSputterInside" LocalVar="Lovis_Eng2_Sputter_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="1.0" ViewPoint="Inside" PositionX="4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="8" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_09" FileName="LovisEngineKnock" LocalVar="Lovis_Eng1_Knock_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.2" ViewPoint="Outside" PositionX="-4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_10" FileName="LovisEngineKnockInside" LocalVar="Lovis_Eng1_Knock_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.2" ViewPoint="Inside" PositionX="-4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="8" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_11" FileName="LovisEngineKnock" LocalVar="Lovis_Eng2_Knock_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.2" ViewPoint="Outside" PositionX="4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_12" FileName="LovisEngineKnockInside" LocalVar="Lovis_Eng2_Knock_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.2" ViewPoint="Inside" PositionX="4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="8" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
         </Sound>
     </SimVarSounds>
 

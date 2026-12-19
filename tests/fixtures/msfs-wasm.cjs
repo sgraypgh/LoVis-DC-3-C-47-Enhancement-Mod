@@ -23,7 +23,8 @@ function fixture(t, options = {}) {
     const files = () => fs.readdirSync(root).sort().map(name => [name, fs.readFileSync(path.join(root, name))]);
     const maintenanceFiles = () => files().filter(([name]) => name.startsWith("LovisAutomaticOwner20261122_"));
     function open() {
-        let instance, receivePtr = 0, efbPtr = 0, statusPtr = 0, currentTitle = classic, running = false;
+        let instance, receivePtr = 0, efbPtr = 0, statusPtr = 0, framePtr = 0, currentTitle = classic, running = false;
+        if(options.monotonicMs===undefined)options.monotonicMs=0;
         const layout = { sdkParameterStride: 28, sdkIntegerOffset: 4 }; // MSFS SDK FsVarParamVariant, pack(4).
         let sid = hex(++sessionSerial), epoch = 0;
         const replies = [], writes = [], paths = [], reads = [], traffic = [], keyEvents = [], bvarCalls = [], parkingWrites = [];
@@ -44,7 +45,8 @@ function fixture(t, options = {}) {
         for (const name of extra) if (!vars.has(name)) vars.set(name, { id: variableSerial++, value: 0 });
         const avars = new Map([["SIM ON GROUND", 1], ["BRAKE PARKING INDICATOR", 1]]);
         const avarIds = new Map(), bvarIds = new Map(), avarReads = [], avarWrites = [], unitIds = new Map(["number", "bool", "rpm", "psi", "inHg", "mph",
-            "feet per minute", "percent", "Celsius", "feet", "mask", "enum", "seconds", "volts", "amps", "gallons", "knots"].map((name, i) => [name, i + 1]));
+            "feet per minute", "percent", "Celsius", "feet", "mask", "enum", "seconds", "volts", "amps", "gallons", "knots",
+            "radians","radians per second","percent over 100"].map((name, i) => [name, i + 1]));
         const byId = id => [...vars.entries()].find(([, v]) => v.id === id);
         const memory = () => new Uint8Array(instance.exports.memory.buffer);
         const str = ptr => {
@@ -61,6 +63,11 @@ function fixture(t, options = {}) {
         const wrapped = { ...native, commit_pages: () => 0,
             clock_time_get(clock, precision, out) {
                 if (clock === 0 && options.clockFail) return 29;
+                if (clock === 1) {
+                    if(options.monotonicFail)return 29;
+                    new DataView(memory().buffer).setBigUint64(out,BigInt(options.monotonicMs)*1000000n,true);
+                    return 0;
+                }
                 const now = options.clockNow === undefined ? options.now : options.clockNow;
                 if (clock === 0 && now !== undefined) {
                     new DataView(memory().buffer).setBigUint64(out, BigInt(now) * 1000000n, true);
@@ -202,6 +209,14 @@ function fixture(t, options = {}) {
                 assert.equal(object, 0);
                 const view=new DataView(memory().buffer),count=view.getUint32(params,true),ptr=view.getUint32(params+4,true);
                 let name=[...avarIds.entries()].find(([, entry])=>entry===id)?.[0];
+                if(name==="ROTATION VELOCITY BODY Y") {
+                    assert.equal([...unitIds].find(([, entry])=>entry===unit)[0],"radians per second");
+                    assert.equal(count,0);
+                    if(options.failWrite===name)return 1;
+                    avarWrites.push({name,value});
+                    if(!options.ignoreShimmyWrite)avars.set(name,value*(options.yawWriteScale ?? (1/0.3048)));
+                    hook("onAvarWrite",name);return 0;
+                }
                 if(/^FUEL TANK (?:CENTER2?|LEFT MAIN|RIGHT MAIN) QUANTITY$/.test(name)) {
                     assert.equal([...unitIds].find(([, entry])=>entry===unit)[0],"gallons");
                     assert.equal(count,0);
@@ -225,10 +240,21 @@ function fixture(t, options = {}) {
                 hook("onAvarWrite",name);return 0;
             },
             SimConnect_Open(out, name, window, event, handle, index) {
-                assert.equal(str(name),"LoVis ground return");
+                const connection=str(name);
+                assert.ok(connection==="LoVis ground return"||connection==="LoVis physical shimmy");
                 assert.equal(window,0);assert.equal(event,0);assert.equal(handle,0n);assert.equal(index,0);
-                if(options.failParkingOpen)return -1;
-                new DataView(memory().buffer).setBigUint64(out,1n,true);return 0;
+                if(connection==="LoVis physical shimmy"&&options.failShimmyOpen)return -1;
+                if(connection==="LoVis ground return"&&options.failParkingOpen)return -1;
+                new DataView(memory().buffer).setBigUint64(out,connection==="LoVis physical shimmy"?2n:1n,true);return 0;
+            },
+            SimConnect_SubscribeToSystemEvent(handle,id,name) {
+                assert.equal(handle,2n);assert.equal(id,0);assert.equal(str(name),"Frame");
+                return options.failShimmySubscribe?-1:0;
+            },
+            SimConnect_CallDispatch(handle,ptr,context) {
+                assert.equal(handle,2n);assert.equal(context,0);
+                if(options.failShimmyDispatch)return -1;
+                framePtr=ptr;return 0;
             },
             SimConnect_AddToDataDefinition(handle,id,name,unit,type,epsilon,datum) {
                 assert.equal(handle,1n);assert.equal(id,1);assert.equal(str(name),"Initial Position");
@@ -246,7 +272,7 @@ function fixture(t, options = {}) {
                 parkingWrites.push(position);
                 return options.failParkingDispatch ? -1 : 0;
             },
-            SimConnect_Close(handle) { assert.equal(handle,1n);return 0; },
+            SimConnect_Close(handle) { assert.ok(handle===1n||handle===2n);if(handle===2n)framePtr=0;return 0; },
             fsVarsGetEVarId: () => 19,
             fsVarsEVarGet: (_id, _unit, out) => { new DataView(memory().buffer).setFloat64(out, options.time ?? 0, true); return 0; },
             fsVarsAVarBufferGet(id, unit, params, out, size, object) {
@@ -359,8 +385,32 @@ function fixture(t, options = {}) {
             request, efbRequest, efbRaw: r => sendRaw(r, efbPtr), sendRaw, replies, writes, paths, reads, vars, avars, avarReads, avarWrites, instance, traffic, keyEvents, bvarCalls,
             title: value => { currentTitle = value; },
             reset: (op = 2, object = 0) => { assert.ok(statusPtr); invoke(statusPtr, 0xffffffff, op, object, 0); },
+            frame: (milliseconds=50,simulationSeconds=milliseconds/1000) => {
+                assert.ok(framePtr,"frame callback registered");
+                options.monotonicMs+=milliseconds;options.time=(options.time??0)+simulationSeconds;
+                const address=instance.exports.malloc(32);
+                try {
+                    const view=new DataView(memory().buffer,address,32);
+                    view.setUint32(0,32,true);view.setUint32(4,0,true);view.setUint32(8,7,true);
+                    view.setUint32(12,0,true);view.setUint32(16,0,true);view.setUint32(20,0,true);
+                    view.setFloat32(24,20,true);view.setFloat32(28,1,true);
+                    invoke(framePtr,address,32,0);checkStackGuard();
+                } finally { instance.exports.free(address); }
+            },
+            frameError: () => {
+                assert.ok(framePtr,"frame callback registered");
+                const address=instance.exports.malloc(12);
+                try {
+                    const view=new DataView(memory().buffer,address,12);
+                    view.setUint32(0,12,true);view.setUint32(4,0,true);view.setUint32(8,1,true);
+                    invoke(framePtr,address,12,0);checkStackGuard();
+                } finally { instance.exports.free(address); }
+            },
             parkingWrites,
-            init: () => { instance.exports.module_init(); running = true; },
+            init: () => {
+                instance.exports.module_init();running = true;
+                if(framePtr&&!options.deferShimmyFrame)api.frame(0,0);
+            },
             close: () => { if (running) { instance.exports.module_deinit(); running = false; } },
             handler: () => receivePtr,
             efbHandler: () => efbPtr,

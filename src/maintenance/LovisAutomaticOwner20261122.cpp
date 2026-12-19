@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstring>
 #include <limits>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -22,23 +23,41 @@ const char* requestEvent="LOVIS_AUTOMATIC_OWNER_20261122_REQUEST_V1";
 const char* responseEvent="LOVIS_AUTOMATIC_OWNER_20261122_RESPONSE_V1";
 constexpr uint64_t generatorDispatchMaxAgeMs=2000,generatorClockSkewMs=10;
 lovis::StateStore store("\\work\\LovisAutomaticOwner20261122_");
-lovis::StateStore fuelJournal("\\work\\LovisFuelRestoreJournalV1_","\\work\\LovisAutomaticOwner20261122_");
-lovis::StateStore fuelLegacyReview("\\work\\LovisFuelLegacyReviewV1_","\\work\\LovisAutomaticOwner20261122_");
-lovis::StateStore parkedJournal("\\work\\LovisParkedLeakJournalV1_","\\work\\LovisAutomaticOwner20261122_");
+lovis::StateStore fuelJournal("\\work\\LovisFuelRestoreJournalV1_","\\work\\LovisAutomaticOwner20261122_",false);
+lovis::StateStore fuelLegacyReview("\\work\\LovisFuelLegacyReviewV1_","\\work\\LovisAutomaticOwner20261122_",false);
+lovis::StateStore parkedJournal("\\work\\LovisParkedLeakJournalV1_","\\work\\LovisAutomaticOwner20261122_",false);
 lovis::AircraftState working{};
 lovis::StoredState saved{};
 std::string title,incarnation;
 unsigned epoch=1;
 uint64_t sequence=0;
 bool bus=false,statusRegistered=false,busy=false,active=false,fenced=false;
+bool resumeWithoutBatteryRestore=false;
+constexpr double shimmyMaximumRate=0.06981317007977318;
+double shimmyAppliedRate=0;
+bool shimmyInitialized=false,shimmyContributionUnknown=false;
+HANDLE shimmyFrameConnection=0;
+bool shimmyFrameAvailable=false,shimmyHeartbeatValid=false,shimmyFrameClockValid=false;
+bool shimmyDisabledPublished=false,shimmyFrameFailed=false;
+int shimmyFailureDetail=0;
+uint64_t shimmyHeartbeatNs=0,shimmyFrameWallNs=0;
+double shimmyFrameSimTime=0,shimmyFramePhase=0;
+constexpr double tireMaximumImpulse=0.2*(0.6*3.14159265358979323846/180);
+constexpr double tireMaximumYaw=1.2*3.14159265358979323846/180;
+bool tireInitialized=false;
 HANDLE parkingConnection=0;
 bool parkingDefinition=false;
 bool projected=false,awaitingCommit=false;
+bool parkedColdLoad=false;
 bool fuelRestoreDispatched=false;
 std::string pendingClear,appliedClear,rejectedClear;
 std::string pendingGeneratorId,pendingGeneratorClient;
 std::vector<std::pair<std::string,std::string>> generatorRequests;
 std::vector<std::string> pendingClearLog;
+struct SquawkRequest {
+    std::string id, action, report, system, symptom, remarks;
+};
+SquawkRequest pendingSquawk;
 double simulationTime=0;
 double lastTime=-1;
 struct NativeControl {
@@ -207,6 +226,238 @@ bool readNativeControl(const NativeControl& control,double& value) {
     }
     return true;
 }
+bool writeShimmyLocal(const char* name,double value) {
+    const auto unit=fsVarsGetUnitId("number");
+    auto id=fsVarsGetLVarId(name);
+    if(id==FS_VAR_INVALID_ID)id=fsVarsRegisterLVar(name);
+    return id!=FS_VAR_INVALID_ID&&unit!=FS_INVALID_UNIT&&
+        fsVarsLVarSet(id,unit,value)==FS_VAR_ERROR_NONE;
+}
+bool sameShimmyAircraft(Context& context) {
+    std::string actual;
+    return context.epoch==epoch&&actualTitle(actual)&&actual==context.title&&context.epoch==epoch;
+}
+bool writeBodyYawRate(Context& context,double value) {
+    const auto variable=fsVarsGetAVarId("ROTATION VELOCITY BODY Y"),unit=fsVarsGetUnitId("radians per second");
+    // The tested MSFS build reads back yaw writes scaled by 1/0.3048.
+    return std::isfinite(value)&&sameShimmyAircraft(context)&&
+        variable!=FS_VAR_INVALID_ID&&variable!=FS_VAR_AVAR_NONE&&unit!=FS_INVALID_UNIT&&
+        fsVarsAVarSet(variable,unit,{},value*0.3048,FS_OBJECT_ID_USER_AIRCRAFT)==FS_VAR_ERROR_NONE;
+}
+bool tireLocalBit(const char* name,double& value) {
+    const auto variable=fsVarsGetLVarId(name),unit=fsVarsGetUnitId("number");
+    return variable!=FS_VAR_INVALID_ID&&unit!=FS_INVALID_UNIT&&
+        fsVarsLVarGet(variable,unit,&value)==FS_VAR_ERROR_NONE&&(value==0||value==1);
+}
+bool releaseTires(Context& context) {
+    return sameShimmyAircraft(context)&&writeShimmyLocal("Lovis_Tire_Pull_Active",0)&&
+        writeShimmyLocal("Lovis_Tire_Pull_Applied",0)&&writeShimmyLocal("Lovis_Tire_Pull_Status",0);
+}
+bool applyTirePull(Context& context,double requested) {
+    if(!current(&context)||!std::isfinite(requested)||std::abs(requested)>tireMaximumImpulse)return false;
+    tireInitialized=true;
+    if(requested==0)return releaseTires(context);
+    double enabled,disabled,freeze,leftFlat,rightFlat,ground,motion,slew,speed,leftLoad,rightLoad,rudder,rate;
+    if(!tireLocalBit("Lovis_FaultEffects_Tires_Enabled",enabled)||
+        !tireLocalBit("Lovis_FailureEffects_Disabled",disabled)||
+        !tireLocalBit("Lovis_FailureEffects_Freeze",freeze)||
+        !tireLocalBit("Lovis_Tire_Left_Flat_Active",leftFlat)||
+        !tireLocalBit("Lovis_Tire_Right_Flat_Active",rightFlat)||
+        !readAVar("SIM ON GROUND","bool",-1,-1,ground)||
+        !readAVar("MOTION SIMULATION","bool",-1,-1,motion)||
+        !readAVar("IS SLEW ACTIVE","bool",-1,-1,slew)||
+        !readAVar("GROUND VELOCITY","knots",-1,-1,speed)||
+        !readAVar("CONTACT POINT COMPRESSION","percent over 100",1,-1,leftLoad)||
+        !readAVar("CONTACT POINT COMPRESSION","percent over 100",2,-1,rightLoad)||
+        !readAVar("RUDDER POSITION","percent over 100",-1,-1,rudder)||
+        !readAVar("ROTATION VELOCITY BODY Y","radians per second",-1,-1,rate))return false;
+    const double direction=rightFlat-leftFlat;
+    double applied=0,status=1;
+    if(enabled==1&&disabled==0&&freeze==0&&ownerReady(context)&&ground==1&&motion==1&&slew==0&&
+        speed>1&&speed<80&&std::abs(rudder)<0.35&&direction!=0&&
+        (direction<0?leftLoad:rightLoad)>0.05) {
+        if(requested*direction<=0)return false;
+        const double baseline=rate-shimmyAppliedRate;
+        if(std::abs(baseline)>=tireMaximumYaw)status=3;
+        else {
+            applied=std::max(-tireMaximumYaw,std::min(tireMaximumYaw,baseline+requested))-baseline;
+            const double next=rate+applied;
+            if(!writeBodyYawRate(context,next))return false;
+            double actual;
+            if(!current(&context)||!readAVar("ROTATION VELOCITY BODY Y","radians per second",-1,-1,actual)||
+                std::abs(actual-next)>1e-6)return false;
+            status=2;
+        }
+    }
+    return writeShimmyLocal("Lovis_Tire_Pull_Active",applied!=0?1:0)&&
+        writeShimmyLocal("Lovis_Tire_Pull_Applied",applied)&&
+        writeShimmyLocal("Lovis_Tire_Pull_Status",status)&&current(&context);
+}
+bool applyShimmyRate(Context& context,double requested) {
+    shimmyFailureDetail=0;
+    const auto fail=[](int detail) {shimmyFailureDetail=detail;return false;};
+    if(shimmyContributionUnknown)return fail(19);
+    if(!sameShimmyAircraft(context)||(requested!=0&&fenced)||
+        !std::isfinite(requested)||std::abs(requested)>shimmyMaximumRate)return fail(10);
+    if(!shimmyInitialized) {
+        if(!writeShimmyLocal("Lovis_Tailwheel_Shimmy_Physical_Enabled",0)||
+            !writeShimmyLocal("Lovis_Tailwheel_Shimmy_Readback_Valid",0))return fail(11);
+        shimmyInitialized=true;
+    }
+    double enabled;
+    const auto flag=fsVarsGetLVarId("Lovis_Tailwheel_Shimmy_Physical_Enabled"),number=fsVarsGetUnitId("number");
+    if(flag==FS_VAR_INVALID_ID||fsVarsLVarGet(flag,number,&enabled)!=FS_VAR_ERROR_NONE||
+        (enabled!=0&&enabled!=1))return fail(12);
+    double rate=0,target=0,status=enabled?1:0;
+    if(requested!=0&&enabled==1) {
+        double ground,motion,slew,locked,compression,speed,brake,rudder,left,right,angle;
+        if(!readAVar("SIM ON GROUND","bool",-1,-1,ground)||
+            !readAVar("MOTION SIMULATION","bool",-1,-1,motion)||
+            !readAVar("IS SLEW ACTIVE","bool",-1,-1,slew)||
+            !readAVar("TAILWHEEL LOCK ON","bool",-1,-1,locked)||
+            !readAVar("CONTACT POINT COMPRESSION","percent over 100",0,-1,compression)||
+            !readAVar("GROUND VELOCITY","knots",-1,-1,speed)||
+            !readAVar("BRAKE PARKING INDICATOR","bool",-1,-1,brake)||
+            !readAVar("RUDDER POSITION","percent over 100",-1,-1,rudder)||
+            !readAVar("BRAKE LEFT POSITION","percent over 100",-1,-1,left)||
+            !readAVar("BRAKE RIGHT POSITION","percent over 100",-1,-1,right)||
+            !readAVar("GEAR CENTER STEER ANGLE","radians",-1,-1,angle)||
+            !readAVar("ROTATION VELOCITY BODY Y","radians per second",-1,-1,rate))return fail(13);
+        const bool classic=context.title.find("Classic")!=std::string::npos||
+            context.title.find("_CLASSIC_")!=std::string::npos||
+            context.title=="Douglas DC-3 Northwest Airlines 1945"||context.title=="Douglas DC-3 JK_C-47_NATS";
+        if(classic&&ownerReady(context)&&ground==1&&motion==1&&slew==0&&locked==0&&
+            compression>0.2&&speed>5&&speed<25&&brake==0&&std::abs(rudder)<0.15&&
+            left>=0&&left<0.1&&right>=0&&right<0.1&&std::abs(angle)<0.35&&std::abs(rate-shimmyAppliedRate)<0.175) {
+            target=requested;status=2;
+        } else status=3;
+    }
+    if(target!=0||shimmyAppliedRate!=0) {
+        if(!readAVar("ROTATION VELOCITY BODY Y","radians per second",-1,-1,rate)||!sameShimmyAircraft(context))return fail(14);
+        // Replace only our previous additive rate; never feed it back into the next perturbation.
+        const double baseline=rate-shimmyAppliedRate,next=baseline+target;
+        if(!writeBodyYawRate(context,next)) {shimmyContributionUnknown=true;return fail(15);}
+        shimmyAppliedRate=target;
+        double actual;
+        if(!sameShimmyAircraft(context)||!readAVar("ROTATION VELOCITY BODY Y","radians per second",-1,-1,actual)) {
+            shimmyContributionUnknown=true;return fail(16);
+        }
+        if(std::abs(actual-next)>1e-6) {
+            shimmyContributionUnknown=true;
+            const bool recorded=writeShimmyLocal("Lovis_Tailwheel_Shimmy_Readback_Valid",0)&&
+                writeShimmyLocal("Lovis_Tailwheel_Shimmy_Readback_Before",rate)&&
+                writeShimmyLocal("Lovis_Tailwheel_Shimmy_Readback_Previous",rate-baseline)&&
+                writeShimmyLocal("Lovis_Tailwheel_Shimmy_Readback_Target",next)&&
+                writeShimmyLocal("Lovis_Tailwheel_Shimmy_Readback_Actual",actual)&&
+                writeShimmyLocal("Lovis_Tailwheel_Shimmy_Readback_Valid",1);
+            if(!recorded)fprintf(stderr,"LoVis physical shimmy readback diagnostics could not be published\n");
+            return fail(17);
+        }
+    }
+    if(!writeShimmyLocal("Lovis_Tailwheel_Shimmy_Physical_Status",status)||
+        !writeShimmyLocal("Lovis_Tailwheel_Shimmy_Applied_Rate",shimmyAppliedRate)||!sameShimmyAircraft(context))return fail(18);
+    return true;
+}
+void shimmyFrameFault(Context& context,int reason) {
+    shimmyFrameFailed=true;shimmyFrameAvailable=false;shimmyHeartbeatValid=false;shimmyFrameClockValid=false;
+    const bool available=writeShimmyLocal("Lovis_Tailwheel_Shimmy_Physical_Available",0);
+    const bool diagnostic=writeShimmyLocal("Lovis_Tailwheel_Shimmy_Physical_Failure",reason);
+    bool released=true;
+    if(shimmyInitialized&&sameShimmyAircraft(context)) {
+        const bool disabled=writeShimmyLocal("Lovis_Tailwheel_Shimmy_Physical_Enabled",0);
+        const bool cleared=applyShimmyRate(context,0);
+        released=disabled&&cleared;
+    }
+    if(!available||!diagnostic||!released||reason==15)fenced=true;
+    fprintf(stderr,"LoVis physical shimmy stopped (%d)%s\n",reason,
+        available&&diagnostic&&released&&reason!=15?"; experiment disabled":"; cleanup could not be verified");
+}
+bool shimmyWallClock(uint64_t& now) {
+    __wasi_timestamp_t value=0;
+    if(__wasi_clock_time_get(__WASI_CLOCKID_MONOTONIC,1000000,&value)!=__WASI_ERRNO_SUCCESS)return false;
+    now=value;return true;
+}
+bool shimmyPublished(Context& context) {
+    if(!shimmyInitialized&&!applyShimmyRate(context,0))return false;
+    if(!writeShimmyLocal("Lovis_Tailwheel_Shimmy_Physical_Available",shimmyFrameAvailable?1:0))return false;
+    if(!shimmyFrameAvailable) {
+        shimmyHeartbeatValid=false;
+        return true;
+    }
+    if(!shimmyWallClock(shimmyHeartbeatNs))return false;
+    shimmyHeartbeatValid=true;
+    return true;
+}
+void CALLBACK shimmyFrameDispatch(SIMCONNECT_RECV* data,DWORD size,void*) {
+    if(!data||size<sizeof(SIMCONNECT_RECV))return;
+    if(data->dwID==SIMCONNECT_RECV_ID_EXCEPTION||data->dwID==SIMCONNECT_RECV_ID_QUIT) {
+        Context context{epoch,title};
+        shimmyFrameFault(context,1);
+        return;
+    }
+    if(shimmyFrameFailed||size<sizeof(SIMCONNECT_RECV_EVENT_FRAME)||
+        data->dwID!=SIMCONNECT_RECV_ID_EVENT_FRAME)return;
+    const auto* event=static_cast<SIMCONNECT_RECV_EVENT_FRAME*>(data);
+    if(event->uEventID!=0)return;
+    if(!shimmyFrameAvailable) {
+        if(!writeShimmyLocal("Lovis_Tailwheel_Shimmy_Physical_Available",1)) {
+            shimmyFrameFailed=true;
+            fprintf(stderr,"LoVis physical shimmy frame availability could not be published\n");
+            return;
+        }
+        shimmyFrameAvailable=true;
+    }
+    Context context{epoch,title};
+    if(!shimmyInitialized||!sameShimmyAircraft(context)) {
+        shimmyFrameClockValid=false;return;
+    }
+    double enabled=0;
+    if(!tireLocalBit("Lovis_Tailwheel_Shimmy_Physical_Enabled",enabled)) {
+        shimmyFrameFault(context,2);
+        return;
+    }
+    if(enabled==0&&shimmyAppliedRate==0) {
+        shimmyFrameClockValid=false;
+        if(!shimmyDisabledPublished&&
+            (!writeShimmyLocal("Lovis_Tailwheel_Shimmy_Physical_Timing_Ready",0)||!applyShimmyRate(context,0))) {
+            shimmyFrameFault(context,3);
+        } else {
+            shimmyDisabledPublished=true;
+        }
+        return;
+    }
+    shimmyDisabledPublished=false;
+    uint64_t now=0;
+    auto variable=fsVarsGetEVarId("SIMULATION TIME"),unit=fsVarsGetUnitId("seconds");
+    double simTime=0,activeCue=0,intensity=0;
+    const auto activeId=fsVarsGetLVarId("Lovis_Tailwheel_Shimmy_Active");
+    const auto intensityId=fsVarsGetLVarId("Lovis_Tailwheel_Shimmy_Intensity");
+    const auto number=fsVarsGetUnitId("number");
+    const bool valid=shimmyWallClock(now)&&variable!=FS_VAR_INVALID_ID&&variable!=FS_VAR_EVAR_NONE&&
+        unit!=FS_INVALID_UNIT&&fsVarsEVarGet(variable,unit,&simTime)==FS_VAR_ERROR_NONE&&
+        std::isfinite(simTime)&&simTime>=0&&activeId!=FS_VAR_INVALID_ID&&intensityId!=FS_VAR_INVALID_ID&&
+        number!=FS_INVALID_UNIT&&fsVarsLVarGet(activeId,number,&activeCue)==FS_VAR_ERROR_NONE&&
+        fsVarsLVarGet(intensityId,number,&intensity)==FS_VAR_ERROR_NONE&&
+        (activeCue==0||activeCue==1)&&std::isfinite(intensity)&&intensity>=0&&intensity<=100;
+    if(!valid) {
+        shimmyFrameFault(context,4);
+        return;
+    }
+    const double dt=shimmyFrameClockValid?simTime-shimmyFrameSimTime:0;
+    const bool ready=shimmyFrameClockValid&&now>=shimmyFrameWallNs&&
+        now-shimmyFrameWallNs<=80000000ULL&&dt>0&&dt<=0.08&&
+        shimmyHeartbeatValid&&now>=shimmyHeartbeatNs&&now-shimmyHeartbeatNs<=1000000000ULL&&
+        ownerReady(context);
+    shimmyFrameWallNs=now;shimmyFrameSimTime=simTime;shimmyFrameClockValid=true;
+    if(ready)shimmyFramePhase=std::fmod(shimmyFramePhase+dt*3,1.0);
+    else shimmyFramePhase=0;
+    const double request=ready&&activeCue==1?
+        shimmyMaximumRate*intensity/100*std::sin(shimmyFramePhase*2*3.14159265358979323846):0;
+    if(!writeShimmyLocal("Lovis_Tailwheel_Shimmy_Physical_Timing_Ready",ready?1:0))
+        shimmyFrameFault(context,3);
+    else if(!applyShimmyRate(context,request))
+        shimmyFrameFault(context,shimmyFailureDetail);
+}
 int fuelPosition(double selector) {
     if(selector==0)return 0;
     if(selector==4||selector==6)return 1;
@@ -271,6 +522,8 @@ bool fuelRestoreConditions(Context& context) {
 }
 const char* parkedTankNames[]={"FUEL TANK CENTER QUANTITY","FUEL TANK LEFT MAIN QUANTITY",
     "FUEL TANK RIGHT MAIN QUANTITY","FUEL TANK CENTER2 QUANTITY"};
+const char* parkedTankCapacities[]={"FUEL TANK CENTER CAPACITY","FUEL TANK LEFT MAIN CAPACITY",
+    "FUEL TANK RIGHT MAIN CAPACITY","FUEL TANK CENTER2 CAPACITY"};
 bool parkedFuelMatches(const std::array<double,4>& expected) {
     for(size_t i=0;i<4;++i) {
         double actual;
@@ -280,7 +533,7 @@ bool parkedFuelMatches(const std::array<double,4>& expected) {
     return true;
 }
 bool parkedField(size_t i) {
-    return i<2||(i>=54&&i<=64&&i%2==0)||i>=114;
+    return i<2||(i>=54&&i<=64&&i%2==0)||(i>=114&&i<139);
 }
 bool fuelRecoveryContext(Context& context) {
     std::string actual;
@@ -347,6 +600,44 @@ bool hasActiveGeneratorTest(const std::vector<std::string>& log) {
     for(const auto& entry:log)
         if(entry.size()>=prefix.size()+suffix.size()&&entry.compare(0,prefix.size(),prefix)==0&&
             entry.compare(entry.size()-suffix.size(),suffix.size(),suffix)==0)return true;
+    return false;
+}
+bool hasOpenPilotSquawk(const std::vector<std::string>& log) {
+    for (const auto& entry : log) {
+        const std::string prefix=" PILOT_SQK_REQUEST:";
+        const auto start=entry.find(prefix);
+        if(start==std::string::npos)continue;
+        const auto position=entry.find(":OPEN:",start+prefix.size());
+        if(position==std::string::npos)continue;
+        const auto id=entry.substr(position+6,32);
+        if(id.size()!=32)continue;
+        const auto marker=":CLOSE:"+id;
+        if(std::none_of(log.begin(),log.end(),[&](const std::string& line) {
+            return line.find(prefix)!=std::string::npos&&line.find(marker)!=std::string::npos;
+        }))return true;
+    }
+    return false;
+}
+bool hasUnreadMechanicReport(const std::vector<std::string>& log) {
+    std::set<std::string> acknowledged;
+    for (const auto& entry : log) {
+        const auto ack=entry.find(":ACK:");
+        if(entry.find(" PILOT_SQK_REQUEST:")!=std::string::npos&&ack!=std::string::npos)
+            acknowledged.insert(entry.substr(ack+5,32));
+        const auto start=entry.find(" MECHANIC_REPORT:");
+        if(start!=std::string::npos) {
+            const auto id=entry.substr(start+17,32);
+            if(id.size()==32&&acknowledged.count(id)==0)return true;
+        }
+    }
+    return false;
+}
+bool hasPendingAutomaticInspection(const std::vector<std::string>& log) {
+    for(const auto& entry:log) {
+        if(entry.find(" AUTO_INSP_CYCLE:")==std::string::npos)continue;
+        const std::string armed=" AUTO_INSP_CYCLE:ARMED";
+        return entry.size()>=armed.size()&&entry.compare(entry.size()-armed.size(),armed.size(),armed)==0;
+    }
     return false;
 }
 bool hasActiveFuelRestore(const std::vector<std::string>& log) {
@@ -478,6 +769,9 @@ bool output(Context& context,const std::string& name,const std::string& unit,dou
         return (result.id!=FS_EVENT_INVALID_ID||legacy)&&value>=0&&value<=std::numeric_limits<unsigned>::max();
     }
     if(name.substr(0,2)!="L:")return false;
+    if(name=="L:Lovis_Tailwheel_Shimmy_Yaw_Request"&&
+        (unit!="number"||std::abs(value)>shimmyMaximumRate))return false;
+    if(name=="L:Lovis_Tire_Pull_Request"&&(unit!="number"||std::abs(value)>tireMaximumImpulse))return false;
     result.unit=fsVarsGetUnitId(unit.c_str());
     if(result.unit==FS_INVALID_UNIT)return false;
     result.id=fsVarsGetLVarId(name.c_str()+2);
@@ -580,7 +874,11 @@ bool publish(Context& context,const std::vector<Output>& outputs) {
                     fsEventsTriggerKeyEvent(item.value>0?KEY_PEDESTRAL_LIGHTS_ON:KEY_PEDESTRAL_LIGHTS_OFF,parameters);
                 }
             }
-        } else if(fsVarsLVarSet(item.id,item.unit,item.value)!=FS_VAR_ERROR_NONE)return false;
+        } else {
+            if(item.name=="L:Lovis_Tailwheel_Shimmy_Yaw_Request"&&!shimmyPublished(context))return false;
+            if(item.name=="L:Lovis_Tire_Pull_Request"&&!applyTirePull(context,item.value))return false;
+            if(fsVarsLVarSet(item.id,item.unit,item.value)!=FS_VAR_ERROR_NONE)return false;
+        }
         if(!current(&context))return false;
     }
     for(size_t i=0;i<outputs.size();++i) {
@@ -624,6 +922,16 @@ void reply(const std::string& id,const std::string& t,const std::string& token,
     w.Key("clearAppliedId");w.String(appliedClear.c_str());
     w.Key("clearRejectedId");w.String(rejectedClear.c_str());
     w.Key("simulationTime");w.Double(simulationTime);
+    if(operation=="begin"&&!pendingSquawk.id.empty()) {
+        w.Key("pilotSquawk");w.StartObject();
+        w.Key("id");w.String(pendingSquawk.id.c_str());
+        w.Key("action");w.String(pendingSquawk.action.c_str());
+        w.Key("report");w.String(pendingSquawk.report.c_str());
+        w.Key("system");w.String(pendingSquawk.system.c_str());
+        w.Key("symptom");w.String(pendingSquawk.symptom.c_str());
+        w.Key("remarks");w.String(pendingSquawk.remarks.c_str());
+        w.EndObject();
+    }
     if(!probeId.empty()) {
         w.Key("probeId");w.String(probeId.c_str());
         w.Key("probeClient");w.String(probeClient.c_str());
@@ -664,7 +972,11 @@ void status(FsVarTypeFlags types,FsVarUpdateOp operation,FsObjectId object,void*
     if(object==FS_OBJECT_ID_NONE&&!(types&(FS_VAR_TYPE_AVAR|FS_VAR_TYPE_EVAR|FS_VAR_TYPE_LVAR)))return;
     if(operation==FS_VAR_UPDATE_OP_RESET||operation==FS_VAR_UPDATE_OP_REMOVE) {
         active=false;fenced=false;projected=false;awaitingCommit=false;fuelRestoreDispatched=false;
+        resumeWithoutBatteryRestore=false;
+        shimmyAppliedRate=0;shimmyInitialized=false;shimmyContributionUnknown=false;tireInitialized=false;
+        shimmyHeartbeatValid=false;shimmyFrameClockValid=false;shimmyFramePhase=0;shimmyDisabledPublished=false;
         pendingClear.clear();appliedClear.clear();rejectedClear.clear();pendingClearLog.clear();
+        pendingSquawk={};
         pendingGeneratorId.clear();pendingGeneratorClient.clear();
         generatorRequests.clear();
         lastTime=-1;
@@ -684,6 +996,19 @@ void receive(const char* raw,unsigned size,void*) {
     if(id.empty()||id.size()>128||token.empty()||token.size()>128)return;
     busy=true;struct Done { ~Done(){busy=false;} } done;
     Context context{epoch,t};
+    if(op=="tire_release"&&exact(body,{})) {
+        if(d["epoch"].GetUint()!=epoch||t!=title||token!=incarnation||!releaseTires(context)) {
+            reply(id,t,token,op,"tire_release_failed");return;
+        }
+        reply(id,t,token,op,"tires_released");return;
+    }
+    if(op=="shimmy_release"&&exact(body,{})) {
+        if(d["epoch"].GetUint()!=epoch||t!=title||token!=incarnation||!sameShimmyAircraft(context)||
+            !writeShimmyLocal("Lovis_Tailwheel_Shimmy_Physical_Enabled",0)||!applyShimmyRate(context,0)) {
+            reply(id,t,token,op,"shimmy_release_failed");return;
+        }
+        reply(id,t,token,op,"shimmy_released");return;
+    }
     if(op=="fuel_journal_review"&&exact(body,{})) {
         lovis::StoredState journal{};
         lovis::StoreReadDiagnostic diagnostic{};
@@ -876,8 +1201,15 @@ void receive(const char* raw,unsigned size,void*) {
     }
     if(op=="clear_request"&&exact(body,{"expectedLog"})) {
         if(!ownerReady(context)||d["epoch"].GetUint()!=epoch||
-            !matchesLog(body["expectedLog"],working.log)||!pendingClear.empty()) {
+            !matchesLog(body["expectedLog"],working.log)||!pendingClear.empty()||!pendingSquawk.id.empty()) {
             reply(id,t,token,op,"clear_conflict_no_operation");return;
+        }
+        if(hasOpenPilotSquawk(working.log)||hasOpenPilotSquawk(saved.state.log)||
+           hasUnreadMechanicReport(working.log)||hasUnreadMechanicReport(saved.state.log)) {
+            reply(id,t,token,op,"clear_pilot_squawk_open");return;
+        }
+        if(hasPendingAutomaticInspection(working.log)||hasPendingAutomaticInspection(saved.state.log)) {
+            reply(id,t,token,op,"clear_inspection_cycle_active");return;
         }
         if(hasActiveFuelRestore(working.log)||hasActiveFuelRestore(saved.state.log)) {
             reply(id,t,token,op,"clear_fuel_restore_active");return;
@@ -887,6 +1219,31 @@ void receive(const char* raw,unsigned size,void*) {
         }
         pendingClear=id;pendingClearLog=working.log;rejectedClear.clear();
         reply(id,t,token,op,"clear_requested");return;
+    }
+    if(op=="pilot_squawk_request"&&exact(body,{"action","report","system","symptom","remarks"})&&
+        body["action"].IsString()&&body["report"].IsString()&&body["system"].IsString()&&
+        body["symptom"].IsString()&&body["remarks"].IsString()) {
+        const auto action=text(body["action"]),report=text(body["report"]),system=text(body["system"]),
+            symptom=text(body["symptom"]),remarks=text(body["remarks"]);
+        const auto hexId=[](const std::string& value) {
+            return value.size()==32&&std::all_of(value.begin(),value.end(),[](char c) {
+                return (c>='0'&&c<='9')||(c>='a'&&c<='f');
+            });
+        };
+        const auto safeText=[](const std::string& value,size_t maximum) {
+            return value.size()<=maximum&&std::all_of(value.begin(),value.end(),[](unsigned char c) {
+                return c>=32&&c<=126&&c!='~'&&c!=':';
+            });
+        };
+        if(!ownerReady(context)||d["epoch"].GetUint()!=epoch||!pendingSquawk.id.empty()||
+            !pendingClear.empty()||!hexId(report)||id.size()>128||
+            !std::all_of(id.begin(),id.end(),[](char c){return (c>='0'&&c<='9')||(c>='a'&&c<='f')||c=='-';})||
+            (action!="open"&&action!="close"&&action!="ack"&&action!="recheck")||!safeText(system,32)||!safeText(symptom,40)||
+            !safeText(remarks,360)||!current(&context)) {
+            reply(id,t,token,op,"pilot_squawk_refused");return;
+        }
+        pendingSquawk={id,action,report,system,symptom,remarks};
+        reply(id,t,token,op,"pilot_squawk_queued");return;
     }
     if(op=="hello"&&exact(body,{})) {
         std::string actual;
@@ -912,7 +1269,8 @@ void receive(const char* raw,unsigned size,void*) {
         const auto readyId=fsVarsGetLVarId("Lovis_Persistence_Ready"),readyUnit=fsVarsGetUnitId("number");
         const bool stopped=!active||fenced||(readyId!=FS_VAR_INVALID_ID&&readyUnit!=FS_INVALID_UNIT&&
             fsVarsLVarGet(readyId,readyUnit,&ready)==FS_VAR_ERROR_NONE&&ready==-2);
-        if(!body["confirm"].GetBool()||!stopped||!fuelRecoveryContext(context)||!fuelParkedConditions()||
+        if(!body["confirm"].GetBool()||d["epoch"].GetUint()!=epoch||!stopped||
+            !fuelRecoveryContext(context)||!fuelParkedConditions()||
             store.load(t,disk)!=lovis::StoreResult::Ok||disk.revision!=body["revision"].GetUint64()||
             disk.checksum!=text(body["checksum"])) {
             reply(id,t,token,op,"parked_recovery_refused");return;
@@ -930,6 +1288,13 @@ void receive(const char* raw,unsigned size,void*) {
             !parkedFuelMatches(fuel)||!fuelRecoveryContext(context)||!fuelParkedConditions()) {
             reply(id,t,token,op,"parked_recovery_refused");return;
         }
+        double reason=0;
+        const auto reasonId=fsVarsGetLVarId("Lovis_Persistence_Stop_Reason");
+        const bool resume=active&&!fenced&&projected&&!awaitingCommit&&pendingClear.empty()&&
+            t==title&&disk.revision==saved.revision&&disk.checksum==saved.checksum&&
+            (result==lovis::StoreResult::NotFound||emptyFuelJournal(journal.state,0))&&
+            reasonId!=FS_VAR_INVALID_ID&&readyUnit!=FS_INVALID_UNIT&&
+            fsVarsLVarGet(reasonId,readyUnit,&reason)==FS_VAR_ERROR_NONE&&reason==26;
         // Explicit review keeps the committed archive and current native fuel; no uncertain interval is replayed.
         auto next=disk.state;
         next.values[114]=2;
@@ -941,6 +1306,15 @@ void receive(const char* raw,unsigned size,void*) {
         if(result==lovis::StoreResult::Ok&&
             parkedJournal.save(t,lovis::AircraftState{},false,written)!=lovis::StoreResult::Ok) {
             reply(id,t,token,op,"parked_recovery_unknown");return;
+        }
+        if(resume) {
+            if(!parkedFuelMatches(fuel)||!fuelRecoveryContext(context)||!fuelParkedConditions()) {
+                fenced=true;reply(id,t,token,op,"parked_recovery_unknown");return;
+            }
+            active=false;projected=false;awaitingCommit=false;
+            resumeWithoutBatteryRestore=true;
+            reply(id,t,token,op,"parked_recovered_resume",false,0,false,
+                "","","",0,"","",&disk);return;
         }
         reply(id,t,token,op,"parked_recovered");return;
     }
@@ -984,9 +1358,12 @@ void receive(const char* raw,unsigned size,void*) {
             if(op=="create")fenced=true;
             reply(id,t,token,op,"storage_or_context_failed",false,static_cast<int>(result));return;
         }
+        if(op!="open"||t!=title)resumeWithoutBatteryRestore=false;
         saved=record;working=record.state;title=t;incarnation=token;sequence=0;active=true;
         projected=false;awaitingCommit=false;fuelRestoreDispatched=false;
+        parkedColdLoad=op=="open";
         pendingClear.clear();appliedClear.clear();rejectedClear.clear();pendingClearLog.clear();
+        pendingSquawk={};
         pendingGeneratorId.clear();pendingGeneratorClient.clear();
         generatorRequests.clear();
         lastTime=-1;
@@ -1060,7 +1437,7 @@ void receive(const char* raw,unsigned size,void*) {
             reply(id,t,token,op,"invalid_parked_commit");return;
         }
         for(size_t i=0;i<lovis::StateFieldCount;++i)
-            if((!parkedField(i)||!parked)&&i<114&&next.values[i]!=working.values[i]) {
+            if((((!parkedField(i)||!parked)&&i<114)||i>=139)&&next.values[i]!=working.values[i]) {
                 reply(id,t,token,op,"invalid_parked_commit");return;
             }
         std::array<double,4> before{},after{};
@@ -1070,7 +1447,12 @@ void receive(const char* raw,unsigned size,void*) {
                 reply(id,t,token,op,"invalid_parked_fuel");return;
             }
             before[i]=body["fuelBefore"][i].GetDouble();after[i]=body["fuelAfter"][i].GetDouble();
-            if(!std::isfinite(before[i])||!std::isfinite(after[i])||after[i]<0||after[i]>before[i]||
+            double capacity=0;
+            if(!std::isfinite(before[i])||!std::isfinite(after[i])||after[i]<0||
+                (after[i]>before[i]&&(!parked||!parkedColdLoad||working.values[114]!=1||
+                    after[i]>working.values[129+i]||
+                    !readAVar(parkedTankCapacities[i],"gallons",-1,-1,capacity)||
+                    !std::isfinite(capacity)||capacity<=0||after[i]>capacity))||
                 (parked&&next.values[129+i]!=after[i])||(!parked&&after[i]!=before[i])) {
                 reply(id,t,token,op,"invalid_parked_fuel");return;
             }
@@ -1143,7 +1525,7 @@ void receive(const char* raw,unsigned size,void*) {
         if(result!=lovis::StoreResult::Ok||!current(&context)) {
             fenced=true;reply(id,t,token,op,"parked_checkpoint_unknown");return;
         }
-        saved=disk;working=next;++sequence;
+        saved=disk;working=next;++sequence;parkedColdLoad=false;
         std::vector<Output> outputs;
         for(size_t i=0;i<lovis::StateFieldCount;++i)if(parkedField(i)) {
             Output item{};
@@ -1328,8 +1710,17 @@ void receive(const char* raw,unsigned size,void*) {
         reply(id,t,token,op,"generator_execute_answered",false,0,false,probeId,probeClient,result);return;
     }
     if(op=="close"&&exact(body,{})) {
-        if(!pendingClear.empty()){reply(id,t,token,op,"pending_clear_stop_refused");return;}
+        if(!pendingClear.empty()||!pendingSquawk.id.empty()){reply(id,t,token,op,"pending_clear_stop_refused");return;}
+        if(tireInitialized&&!releaseTires(context)) {
+            fenced=true;reply(id,t,token,op,"tire_release_failed");return;
+        }
+        tireInitialized=false;
+        if(shimmyInitialized&&(!writeShimmyLocal("Lovis_Tailwheel_Shimmy_Physical_Enabled",0)||!applyShimmyRate(context,0))) {
+            fenced=true;reply(id,t,token,op,"shimmy_release_failed");return;
+        }
+        shimmyInitialized=false;
         active=false;projected=false;awaitingCommit=false;pendingGeneratorId.clear();pendingGeneratorClient.clear();
+        resumeWithoutBatteryRestore=false;
         generatorRequests.clear();
         reply(id,t,token,op,"closed");return;
     }
@@ -1343,6 +1734,7 @@ void receive(const char* raw,unsigned size,void*) {
         if(lastTime>=0&&simulationTime<lastTime) {
             active=false;projected=false;awaitingCommit=false;pendingClear.clear();appliedClear.clear();
             rejectedClear.clear();pendingClearLog.clear();
+            pendingSquawk={};
             if(epoch!=std::numeric_limits<unsigned>::max())++epoch;
             reply(id,t,token,op,"clock_reset");return;
         }
@@ -1377,7 +1769,7 @@ void receive(const char* raw,unsigned size,void*) {
             fenced=true;reply(id,t,token,op,"projection_preflight_failed");return;
         }
         outputs.push_back(count);outputs.push_back(ready);
-        if(supported(context.title)) {
+        if(supported(context.title)&&!resumeWithoutBatteryRestore) {
             const auto battery=std::find_if(outputs.begin(),outputs.end(),[](const Output& item) {
                 return item.name=="L:Lovis_Battery_Charge_Pct";
             });
@@ -1388,6 +1780,7 @@ void receive(const char* raw,unsigned size,void*) {
         if(!publish(context,outputs)) {
             fenced=true;reply(id,t,token,op,"projection_unknown");return;
         }
+        resumeWithoutBatteryRestore=false;
         projected=true;reply(id,t,token,op,"projected");return;
     }
     const bool recoveryPublish=op=="generator_recovery_publish"&&
@@ -1718,6 +2111,13 @@ void receive(const char* raw,unsigned size,void*) {
         saved=disk;
     }
     working=next;++sequence;awaitingCommit=false;
+    if(!pendingSquawk.id.empty()&&checkpoint) {
+        const auto marker=" PILOT_SQK_REQUEST:"+pendingSquawk.id+":";
+        const bool recorded=std::any_of(working.log.begin(),working.log.end(),[&](const std::string& line) {
+            return line.find(marker)!=std::string::npos;
+        });
+        if(recorded)pendingSquawk={};
+    }
     if(body["clearApplied"].GetBool()){
         appliedClear=pendingClear;pendingClear.clear();pendingClearLog.clear();
     }
@@ -1727,11 +2127,36 @@ void receive(const char* raw,unsigned size,void*) {
 extern "C" MSFS_CALLBACK void module_init() {
     statusRegistered=fsVarsRegisterVarsStatusUpdateHandler(status,nullptr,true)==FS_VAR_ERROR_NONE;
     if(statusRegistered)bus=fsCommBusRegister(requestEvent,receive,nullptr);
+    shimmyFrameAvailable=false;shimmyFrameFailed=false;
+    const bool frameRegistered=SimConnect_Open(&shimmyFrameConnection,"LoVis physical shimmy",nullptr,0,0,0)>=0&&
+        SimConnect_SubscribeToSystemEvent(shimmyFrameConnection,0,"Frame")>=0&&
+        SimConnect_CallDispatch(shimmyFrameConnection,shimmyFrameDispatch,nullptr)>=0;
+    if(!frameRegistered) {
+        if(shimmyFrameConnection&&SimConnect_Close(shimmyFrameConnection)<0)
+            fprintf(stderr,"LoVis shimmy frame connection cleanup failed\n");
+        shimmyFrameConnection=0;
+        fprintf(stderr,"LoVis physical shimmy unavailable: frame callback registration failed\n");
+    }
+    if(!writeShimmyLocal("Lovis_Tailwheel_Shimmy_Physical_Available",shimmyFrameAvailable?1:0))
+        fprintf(stderr,"LoVis physical shimmy availability could not be published\n");
+    if(!writeShimmyLocal("Lovis_Tailwheel_Shimmy_Physical_Failure",0))
+        fprintf(stderr,"LoVis physical shimmy failure diagnostic could not be published\n");
+    if(!writeShimmyLocal("Lovis_Tailwheel_Shimmy_Readback_Valid",0))
+        fprintf(stderr,"LoVis physical shimmy readback diagnostics could not be initialized\n");
 }
 extern "C" MSFS_CALLBACK void module_deinit() {
+    Context context{epoch,title};
+    if(tireInitialized&&sameShimmyAircraft(context)&&!releaseTires(context))
+        fprintf(stderr,"LoVis tire-effect shutdown could not be verified\n");
+    if(shimmyInitialized&&sameShimmyAircraft(context)&&
+        (!writeShimmyLocal("Lovis_Tailwheel_Shimmy_Physical_Enabled",0)||!applyShimmyRate(context,0)))
+        fprintf(stderr,"LoVis physical shimmy cleanup could not be verified; reload before continuing the test\n");
     if(parkingConnection&&SimConnect_Close(parkingConnection)<0)
         fprintf(stderr,"LoVis parking connection could not be closed\n");
     parkingConnection=0;parkingDefinition=false;
+    if(shimmyFrameConnection&&SimConnect_Close(shimmyFrameConnection)<0)
+        fprintf(stderr,"LoVis shimmy frame connection could not be closed\n");
+    shimmyFrameConnection=0;shimmyFrameAvailable=false;shimmyHeartbeatValid=false;shimmyFrameClockValid=false;
     if(bus)fsCommBusUnregisterOneEvent(requestEvent,receive,nullptr);
     if(statusRegistered)fsVarsUnregisterVarsStatusUpdateHandler(status,nullptr,true);
     active=false;fenced=true;bus=false;statusRegistered=false;

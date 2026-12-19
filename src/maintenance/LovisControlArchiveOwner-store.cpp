@@ -71,7 +71,26 @@ const char* const StateFieldNames[StateFieldCount] = {
     "L:Lovis_Parked_Tank3_Gal", "L:Lovis_Parked_Tank4_Gal",
     "L:Lovis_Parked_Temperature_K", "L:Lovis_Parked_Humidity_Pct",
     "L:Lovis_Parked_Selector1", "L:Lovis_Parked_Selector2",
-    "L:Lovis_Parked_Nacelle1_Gph", "L:Lovis_Parked_Nacelle2_Gph"
+    "L:Lovis_Parked_Nacelle1_Gph", "L:Lovis_Parked_Nacelle2_Gph",
+    "L:Lovis_WearRate_Global", "L:Lovis_WearRate_Engines",
+    "L:Lovis_WearRate_Propellers", "L:Lovis_WearRate_Electrical",
+    "L:Lovis_WearRate_Hydraulics", "L:Lovis_WearRate_Brakes",
+    "L:Lovis_WearRate_Vacuum", "L:Lovis_WearRate_Deice", "L:Lovis_WearRate_Tires",
+    "L:Lovis_Airframe_Operating_Hours",
+    "L:Lovis_Wear_FuelPump1_Health", "L:Lovis_Wear_FuelPump2_Health",
+    "L:Lovis_Wear_Magneto1_Health", "L:Lovis_Wear_Magneto2_Health",
+    "L:Lovis_Wear_HydPump1_Health", "L:Lovis_Wear_HydPump2_Health",
+    "L:Lovis_Airframe_History_Known",
+    "L:Lovis_Inspected_Eng1", "L:Lovis_Inspected_Eng2",
+    "L:Lovis_Inspected_Prop1", "L:Lovis_Inspected_Prop2",
+    "L:Lovis_Inspected_Gen1", "L:Lovis_Inspected_Gen2",
+    "L:Lovis_Inspected_FuelPump1", "L:Lovis_Inspected_FuelPump2",
+    "L:Lovis_Inspected_Magneto1", "L:Lovis_Inspected_Magneto2",
+    "L:Lovis_Inspected_Flap", "L:Lovis_Inspected_Gear",
+    "L:Lovis_Inspected_Hyd", "L:Lovis_Inspected_Vac",
+    "L:Lovis_Inspected_HydPump1", "L:Lovis_Inspected_HydPump2",
+    "L:Lovis_Inspected_Boots", "L:Lovis_Inspected_Brakes",
+    "L:Lovis_Inspected_Plug_Foul_1", "L:Lovis_Inspected_Plug_Foul_2"
 };
 
 const char* const ControlFieldNames[ControlFieldCount] = {"L:LeftFuelSelector", "L:RightFuelSelector", "L:DC3_fuelquantgauge", "L:CarbHeatLock", "L:SWITCH_Doormain", "L:SWITCH_DoorLuggage", "L:Duckworks_Cabin_Door", "L:Duckworks_Pilot_sliding_window", "L:Duckworks_CoPilot_sliding_window", "L:SWITCH_security", "L:SEAT_arm"};
@@ -87,12 +106,13 @@ struct Record {
     std::string parent;
     std::string checksum;
     AircraftState state;
-    int version = 7;
+    int version = 9;
 };
 
 size_t fieldCountForVersion(int version) {
     return version == 2 ? 41 : version == 3 ? 43 : version == 4 ? 45 :
-        version == 5 ? 47 : version == 6 ? 114 : StateFieldCount;
+        version == 5 ? 47 : version == 6 ? 114 : version == 7 ? 139 :
+        version == 8 ? 156 : StateFieldCount;
 }
 
 std::string checksum(const std::string& data) {
@@ -157,12 +177,13 @@ bool exactMembers(const rapidjson::Value& object) {
     return true;
 }
 
-bool parse(const std::string& raw, const std::string& title, unsigned slot, Record& record) {
+bool parse(const std::string& raw, const std::string& title, unsigned slot, Record& record,
+           bool migrateAircraftDefaults) {
     if (raw.find('\0') != std::string::npos) return false;
     rapidjson::Document json;
     json.Parse<rapidjson::kParseFullPrecisionFlag>(raw.data(), raw.size());
     if (json.HasParseError() || !exactMembers(json) || !json["version"].IsInt() ||
-        (json["version"].GetInt() < 2 || json["version"].GetInt() > 7) || !json["title"].IsString() ||
+        (json["version"].GetInt() < 2 || json["version"].GetInt() > 9) || !json["title"].IsString() ||
         std::string(json["title"].GetString(), json["title"].GetStringLength()) != title ||
         !json["revision"].IsUint64() || json["revision"].GetUint64() == 0 ||
         (json["revision"].GetUint64() - 1) % 2 != slot ||
@@ -214,7 +235,13 @@ bool parse(const std::string& raw, const std::string& title, unsigned slot, Reco
         if (!entry.IsString()) return false;
         record.state.log.emplace_back(entry.GetString(), entry.GetStringLength());
     }
-    return validAircraftState(record.state) && checksum(serialize(title, record, false)) == record.checksum;
+    if (!validAircraftState(record.state) || checksum(serialize(title, record, false)) != record.checksum)
+        return false;
+    // Auxiliary journals use zero for absent fields, not aircraft condition defaults.
+    if (!migrateAircraftDefaults)
+        std::fill(record.state.values.begin() + fieldCountForVersion(record.version),
+                  record.state.values.end(), 0);
+    return true;
 }
 
 std::string pathFor(const std::string& root, const std::string& title, unsigned slot) {
@@ -316,6 +343,7 @@ StoreResult writeFile(const std::string& path, const std::string& contents) {
 }
 
 StoreResult readSlotsUnchecked(const std::string& root, const std::string& title, Record& head,
+                               bool migrateAircraftDefaults,
                                StoreReadDiagnostic* diagnostic = nullptr,
                                const std::string& absenceProof = "") {
     Record records[2];
@@ -324,7 +352,7 @@ StoreResult readSlotsUnchecked(const std::string& root, const std::string& title
         std::string raw;
         results[slot] = readFile(pathFor(root, title, slot), raw, diagnostic,
                                  slot == 0 ? "slot0" : "slot1", absenceProof);
-        if (results[slot] == StoreResult::Ok && !parse(raw, title, slot, records[slot])) {
+        if (results[slot] == StoreResult::Ok && !parse(raw, title, slot, records[slot], migrateAircraftDefaults)) {
             return StoreResult::Corrupt;
         }
         if (results[slot] != StoreResult::Ok && results[slot] != StoreResult::NotFound) return results[slot];
@@ -340,17 +368,18 @@ StoreResult readSlotsUnchecked(const std::string& root, const std::string& title
     return StoreResult::Ok;
 }
 StoreResult readSlots(const std::string& root, const std::string& title, Record& head,
+                      bool migrateAircraftDefaults,
                       StoreReadDiagnostic* diagnostic = nullptr, const std::string& absenceProof = "") {
     std::string guard;
     const StoreResult result = readFile(guardPath(root, title), guard, diagnostic, "guard", absenceProof);
     if (result == StoreResult::NotFound) {
-        const StoreResult slots = readSlotsUnchecked(root, title, head, diagnostic, absenceProof);
+        const StoreResult slots = readSlotsUnchecked(root, title, head, migrateAircraftDefaults, diagnostic, absenceProof);
         if (slots == StoreResult::NotFound || slots == StoreResult::IoError) return slots;
         return StoreResult::RecoveryRequired;
     }
     if (result != StoreResult::Ok) return result;
     if (guard != pendingGuard(title) + "complete\n") return StoreResult::RecoveryRequired;
-    const StoreResult slots = readSlotsUnchecked(root, title, head, diagnostic, absenceProof);
+    const StoreResult slots = readSlotsUnchecked(root, title, head, migrateAircraftDefaults, diagnostic, absenceProof);
     return slots == StoreResult::NotFound ? StoreResult::RecoveryRequired : slots;
 }
 StoreResult checkedAppend(int fd, const std::string& bytes, size_t offset,
@@ -393,8 +422,10 @@ void initializeExtendedMaintenance(AircraftState& state, bool historyKnown) {
     state.values[47] = state.values[48] = 57.5;
     state.values[49] = 47.5;
     for (size_t i : {50, 51, 52, 66, 67, 68}) state.values[i] = 100;
+    for (size_t i = 149; i < 155; ++i) state.values[i] = 100;
     state.values[53] = 250;
     for (size_t i = 71; i < 114; i += 3) state.values[i] = historyKnown ? 1 : 0;
+    std::fill(state.values.begin() + 156, state.values.end(), -1);
 }
 
 bool validAircraftState(const AircraftState& state) {
@@ -416,9 +447,9 @@ bool validAircraftState(const AircraftState& state) {
     }
     const auto& v = state.values;
     if ((v[114] != 0 && v[114] != 1 && v[114] != 2) ||
-        std::any_of(v.begin() + 115, v.end(), [](double value) { return value < 0; })) return false;
+        std::any_of(v.begin() + 115, v.begin() + 139, [](double value) { return value < 0; })) return false;
     if (v[114] == 0) {
-        if (std::any_of(v.begin() + 115, v.end(), [](double value) { return value != 0; })) return false;
+        if (std::any_of(v.begin() + 115, v.begin() + 139, [](double value) { return value != 0; })) return false;
     } else {
         for (size_t i : {115, 116, 117})
             if (v[i] > 9007199254740991.0 || std::floor(v[i]) != v[i]) return false;
@@ -430,6 +461,14 @@ bool validAircraftState(const AircraftState& state) {
         for (size_t i : {135, 136})
             if (v[i] > 4 || std::floor(v[i]) != v[i]) return false;
     }
+    for (size_t i = 139; i < 148; ++i)
+        if (v[i] < 0 || v[i] > (i == 139 ? 3 : 4) || std::floor(v[i]) != v[i]) return false;
+    if (v[148] < 0 || v[148] > 999999999) return false;
+    for (size_t i = 149; i < 155; ++i)
+        if (v[i] < 0 || v[i] > 100) return false;
+    if (v[155] != 0 && v[155] != 1) return false;
+    for (size_t i = 156; i < StateFieldCount; ++i)
+        if (v[i] < -1 || v[i] > 100 || (v[i] < 0 && v[i] != -1)) return false;
     for (double value : state.controls) if (!std::isfinite(value)) return false;
     for (const std::string& entry : state.log) {
         if (entry.size() > MaxLogEntrySize || entry.find('\0') != std::string::npos) return false;
@@ -437,8 +476,9 @@ bool validAircraftState(const AircraftState& state) {
     return true;
 }
 
-StateStore::StateStore(std::string root, std::string absenceProofRoot)
-    : root_(std::move(root)), absenceProofRoot_(std::move(absenceProofRoot)) {}
+StateStore::StateStore(std::string root, std::string absenceProofRoot, bool migrateAircraftDefaults)
+    : root_(std::move(root)), absenceProofRoot_(std::move(absenceProofRoot)),
+      migrateAircraftDefaults_(migrateAircraftDefaults) {}
 
 StoreResult StateStore::load(const std::string& title, StoredState& state,
                              StoreReadDiagnostic* diagnostic) const {
@@ -446,7 +486,7 @@ StoreResult StateStore::load(const std::string& title, StoredState& state,
     if (!validTitle(title)) return StoreResult::InvalidInput;
     Record record;
     const std::string absenceProof = absenceProofRoot_.empty() ? "" : guardPath(absenceProofRoot_, title);
-    const StoreResult result = readSlots(root_, title, record, diagnostic, absenceProof);
+    const StoreResult result = readSlots(root_, title, record, migrateAircraftDefaults_, diagnostic, absenceProof);
     if (result == StoreResult::Ok) {
         state = {record.revision, record.checksum, std::move(record.state)};
     }
@@ -458,7 +498,7 @@ StoreResult StateStore::save(const std::string& title, const AircraftState& stat
     (void)confirmNew;
     if (!validTitle(title) || !validAircraftState(state)) return StoreResult::InvalidInput;
     Record prior;
-    StoreResult result = readSlots(root_, title, prior);
+    StoreResult result = readSlots(root_, title, prior, migrateAircraftDefaults_);
     if (result == StoreResult::NotFound) return StoreResult::ConfirmationRequired;
     if (result != StoreResult::Ok) return result;
     if (prior.revision == std::numeric_limits<uint64_t>::max()) return StoreResult::RevisionExhausted;
@@ -472,7 +512,7 @@ StoreResult StateStore::save(const std::string& title, const AircraftState& stat
                        firstRaw);
     if (result != StoreResult::Ok) return result;
     Record verified;
-    result = readSlots(root_, title, verified);
+    result = readSlots(root_, title, verified, migrateAircraftDefaults_);
     if (result != StoreResult::Ok) return StoreResult::UnknownWrite;
     if (verified.revision != next.revision || verified.checksum != next.checksum) return StoreResult::UnknownWrite;
     saved = {verified.revision, verified.checksum, std::move(verified.state)};
@@ -506,7 +546,7 @@ StoreResult StateStore::create(const std::string& title, const AircraftState& st
     }
     Record verified;
     if (result == StoreResult::Ok &&
-        (readSlotsUnchecked(root_, title, verified) != StoreResult::Ok ||
+        (readSlotsUnchecked(root_, title, verified, migrateAircraftDefaults_) != StoreResult::Ok ||
          verified.revision != 2 || verified.checksum != second.checksum)) result = StoreResult::UnknownWrite;
     if (result == StoreResult::Ok)
         result = checkedAppend(guard, "complete\n", pendingGuard(title).size(), check, context);
@@ -516,7 +556,7 @@ StoreResult StateStore::create(const std::string& title, const AircraftState& st
     if (result != StoreResult::Ok) { errno = error; return result; }
     if (closed != 0) return StoreResult::UnknownWrite;
     if (!isCurrent(check, context)) return StoreResult::TransitionInvalidated;
-    if (readSlots(root_, title, verified) != StoreResult::Ok ||
+    if (readSlots(root_, title, verified, migrateAircraftDefaults_) != StoreResult::Ok ||
         verified.revision != 2 || verified.checksum != second.checksum) return StoreResult::UnknownWrite;
     if (!isCurrent(check, context)) return StoreResult::TransitionInvalidated;
     saved = {verified.revision, verified.checksum, std::move(verified.state)};

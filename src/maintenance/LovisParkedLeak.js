@@ -221,12 +221,9 @@
             };
         } else {
             const tanks = [1, 2, 3, 4].map(i => get("Parked_Tank" + i + "_Gal"));
-            const allowFuelReconcile = initialized === 1 && observed.allowFuelReconcile === true;
             if (!Array.isArray(observed.tanks) || observed.tanks.length !== 4 ||
-                !observed.tanks.every(amount => Number.isFinite(amount) && amount >= 0) ||
-                (initialized === 1 && !allowFuelReconcile &&
-                    tanks.some((amount, i) => Math.abs(observed.tanks[i] - amount) > 0.001)))
-                throw new Error("parked_fuel_baseline_changed");
+                !observed.tanks.every(amount => Number.isFinite(amount) && amount >= 0))
+                throw new Error("invalid_parked_fuel_input");
             state = {
                 timestamp: get("Parked_Accounted_Ms"), shutdown: pair("Parked_Shutdown", "_Ms"), health, oil,
                 pansInstalled: get("Parked_Pans_Installed") === 1,
@@ -247,14 +244,11 @@
                 state.temperature = observed.temperature; state.humidity = observed.humidity;
                 state.nacelleRates = observed.nacelleRates.slice();
             } else {
-                // Native quantities can differ by sub-milliliter rounding after a write.
-                state.tanks = allowFuelReconcile ? tanks : observed.tanks.slice();
+                // At startup the saved balance takes priority; live changes use native quantities.
+                state.tanks = observed.allowFuelReconcile === true ? tanks : observed.tanks.slice();
             }
         }
         const advanced = advanceParked(state, nowMs, observed.pansInstalled);
-        if (initialized === 1 && observed.allowFuelReconcile === true &&
-            advanced.tanks.some((amount, i) => amount > observed.tanks[i]))
-            throw new Error("parked_fuel_reconciliation_would_increase");
         // Validate the new interval's inputs before publishing its snapshot.
         waterAccumulation(observed.selectors, advanced.tanks, observed.capacities, observed.temperature,
             observed.humidity, 0, advanced.water, advanced.strainers, observed.nacelleRates);

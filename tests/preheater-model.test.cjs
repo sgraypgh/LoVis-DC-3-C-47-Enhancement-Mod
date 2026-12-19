@@ -3,7 +3,7 @@ const test=require("node:test"), assert=require("node:assert/strict"), fs=requir
 const {build,attach,detach,integrate,integrateBehaviors,registerGraph,visibility,exhaustCode,
     restraintVisibility,controlLockCode}=require("../tools/Build-PreheaterModel.cjs");
 const {buildWave,buildCockpitWave,integrateSound}=require("../tools/Build-PreheaterSound.cjs");
-const aircraft=path.join(__dirname,"..","SimObjects","Airplanes","lovis-dc3");
+const aircraft=process.env.LOVIS_PREHEATER_AIRCRAFT_ROOT || path.join(__dirname,"..","SimObjects","Airplanes","lovis-dc3");
 function fixture() {
     return build(fs.readFileSync(path.join(aircraft,"engines.cfg"),"utf8"),fs.readFileSync(path.join(aircraft,"flight_model.cfg"),"utf8"));
 }
@@ -184,7 +184,7 @@ test("preheater generates valid bounded geometry and keeps covers behind both pr
             "Cover adjustment moved the ground heater");
         assert.ok(result.metadata.some(entry=>entry.name==="Heater_"+index && entry.triangles>0));
     }
-    assert.ok(result.metadata.reduce((sum,entry)=>sum+entry.triangles,0)<25000);
+    assert.ok(result.metadata.reduce((sum,entry)=>sum+entry.triangles,0)<30000);
     assert.deepEqual(fixture().binary,result.binary);
 });
 test("aft blanket collar tapers inward instead of standing away from the nacelle",()=>{
@@ -449,6 +449,88 @@ test("both hoses retain continuous cross sections through the ground-to-cowling 
         }
     }
 });
+test("Classic wheels have rounded rubber sidewalls and solid hub end faces",()=>{
+    const {model,binary}=fixture();
+    for(const index of [0,1]) for(const side of [-1,1]) {
+        const tyre=model.meshes.find(entry=>entry.name==="Classic_tyre_"+index+"_"+side);
+        const hub=model.meshes.find(entry=>entry.name==="Classic_wheel_hub_"+index+"_"+side);
+        assert.ok(tyre && hub);
+        assert.equal(model.materials[tyre.primitives[0].material].name,"Heater tyre rubber");
+        const position=model.accessors[tyre.primitives[0].attributes.POSITION];
+        assert.ok(position.count>=48*7*4,"Rounded sidewall profile is missing");
+        const normals=model.accessors[tyre.primitives[0].attributes.NORMAL];
+        const view=model.bufferViews[normals.bufferView];
+        const at=vertex=>[0,1,2].map(axis=>binary.readInt8(view.byteOffset+normals.byteOffset+vertex*view.byteStride+axis)/127);
+        assert.notDeepEqual(at(48*3*4),at(48*3*4+1),"Tyre tread shading is still flat across each sector");
+        const vertices=model.accessors[hub.primitives[0].attributes.POSITION];
+        assert.equal(vertices.count,32*4+32*3*2,"Wheel hubs must close both tyre openings");
+    }
+    for(const index of [0,1]) for(const zone of ["Forward","Aft"]) {
+        const hose=model.meshes.find(entry=>entry.name==="Classic_hose_"+zone+"_"+index);
+        const normal=model.accessors[hose.primitives[0].attributes.NORMAL],view=model.bufferViews[normal.bufferView];
+        const at=vertex=>[0,1,2].map(axis=>binary.readInt8(view.byteOffset+normal.byteOffset+vertex*view.byteStride+axis));
+        assert.notDeepEqual(at(0),at(1),"Classic hoses require smooth radial normals");
+    }
+});
+test("rotated carts keep paired end outlets and move only the aft hose attachment forward ten inches",()=>{
+    const {model,binary,engines}=fixture();
+    const config=fs.readFileSync(path.join(aircraft,"flight_model.cfg"),"utf8");
+    const angle=Number(/static_pitch\s*=\s*([-\d.]+)/i.exec(config)[1])*Math.PI/180;
+    const datum=Number(/reference_datum_position\s*=\s*([-\d.]+)/i.exec(config)[1]);
+    const contact=/^point\.1\s*=\s*1,\s*([-\d.]+),\s*([-\d.]+),\s*([-\d.]+)/mi.exec(config);
+    const ground=z=>Number(contact[3])*0.3048-Math.tan(angle)*(z-(datum+Number(contact[1]))*0.3048);
+    const cartLocal=([x,y,z])=>{
+        const height=(y-ground(z))*Math.cos(angle);
+        return [x,height,z-height*Math.sin(angle)];
+    };
+    const vertices=name=>{
+        const mesh=model.meshes.find(entry=>entry.name===name);
+        const accessor=model.accessors[mesh.primitives[0].attributes.POSITION],view=model.bufferViews[accessor.bufferView];
+        return Array.from({length:accessor.count},(_unused,index)=>[0,1,2].map(axis=>
+            binary.readFloatLE(view.byteOffset+accessor.byteOffset+index*view.byteStride+axis*4)));
+    };
+    const mean=points=>[0,1,2].map(axis=>points.reduce((sum,point)=>sum+point[axis],0)/points.length);
+    const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-5,`${actual} != ${expected}`);
+    for(const [index,engine] of engines.entries()) {
+        const [x,configuredY,configuredZ]=engine,side=Math.sign(x),cartX=x+side*1.9,cartZ=configuredZ-0.25;
+        const exhaust=cartLocal(model.nodes.find(node=>node.name==="Lovis_Preheater_Exhaust_"+index).translation);
+        near(exhaust[0],cartX-0.25);
+        near(exhaust[2],cartZ+0.27);
+        const tow=vertices("Classic_heater_tow_gear_"+index).map(cartLocal);
+        assert.ok(Math.max(...tow.map(point=>point[2]))>cartZ+1.09,"Handle did not rotate to the opposite end");
+        assert.ok(Math.min(...tow.map(point=>point[2]))>cartZ-0.34,"Tow gear remains on the old end");
+        for(const wheel of [-1,1]) {
+            const center=cartLocal(mean(vertices("Classic_tyre_"+index+"_"+wheel)));
+            near(center[0],cartX-wheel*0.555);
+            near(center[2],cartZ-0.30);
+        }
+        const roots=[];
+        for(const zone of ["Forward","Aft"]) {
+            const points=vertices("Classic_hose_"+zone+"_"+index),segments=16;
+            const mouth=mean(Array.from({length:segments},(_unused,j)=>points[j*4])),root=cartLocal(mouth);
+            near(root[0],cartX+side*(zone==="Forward"?-0.20:0.20));
+            near(root[1],0.48);
+            near(root[2],cartZ-0.525);
+            for(let section=0;section<3;section++) {
+                const ring=Array.from({length:segments},(_unused,j)=>points[section*segments*4+j*4]);
+                const center=cartLocal(mean(ring));
+                near(center[0],root[0]);
+                near(center[1],root[1]);
+                near(center[2],root[2]-section*0.10*Math.cos(angle));
+                for(const point of ring) near(cartLocal(point)[2],center[2]);
+            }
+            const straightEnd=mean(Array.from({length:segments},(_unused,j)=>points[2*segments*4+j*4+3]));
+            near(Math.hypot(...straightEnd.map((value,axis)=>value-mouth[axis])),0.30);
+            roots.push(root);
+            const tip=mean(Array.from({length:segments},(_unused,j)=>points[points.length-segments*4+j*4+3]));
+            near(tip[0],x+side*0.32);
+            near(tip[1],configuredY+0.40-0.75);
+            near(tip[2],cartZ+(zone==="Forward"?-0.65:-2.35+0.254));
+        }
+        near(Math.abs(roots[0][0]-roots[1][0]),0.40);
+        near(roots[0][2],roots[1][2]);
+    }
+});
 test("direct integration preserves existing geometry and remaps shared buffer references without duplication",()=>{
     const original={asset:{extensions:{ASOBO_asset_optimized:{BoundingBoxMin:"-1 -1 -1",BoundingBoxMax:"1 1 1"}}},
         scenes:[{nodes:[0]}],nodes:[{name:"Original"}],meshes:[],materials:[],
@@ -462,18 +544,68 @@ test("direct integration preserves existing geometry and remaps shared buffer re
     const restraintGroup=model.nodes.find(node=>node.name==="Lovis_Restraint_Equipment");
     assert.ok(model.nodes[1].children.includes(model.nodes.indexOf(heaterGroup)));
     assert.ok(model.nodes[1].children.includes(model.nodes.indexOf(restraintGroup)));
-    for(const name of ["Lovis_Preheater_Exhaust_0","Lovis_Preheater_Exhaust_1"]){
+    for(const [index,name] of ["Lovis_Preheater_Exhaust_0","Lovis_Preheater_Exhaust_1"].entries()){
         const node=model.nodes.find(entry=>entry.name===name);
-        assert.ok(heaterGroup.children.includes(model.nodes.indexOf(node)),"Exhaust helper detached from equipment");
+        const unit=model.nodes.find(entry=>entry.name==="Lovis_Preheater_Unit_"+(index+1));
+        assert.ok(heaterGroup.children.includes(model.nodes.indexOf(unit)));
+        assert.ok(unit.children.includes(model.nodes.indexOf(node)),"Exhaust helper detached from equipment");
         assert.ok(node.translation.every(Number.isFinite));
     }
-    assert.equal(model.buffers[0].uri,"..\\model.Preheater\\LovisPreheater.bin");
+    assert.equal(model.buffers[0].uri,"..\\model.Preheater\\LovisPreheater-20261215.bin");
     const bounds=model.asset.extensions.ASOBO_asset_optimized;
     assert.ok(Number(bounds.BoundingBoxMin.split(" ")[1])<-3);
     assert.ok(Number(bounds.BoundingBoxMax.split(" ")[0])>4);
     const first=structuredClone(model);
     integrate(model,equipment);
     assert.deepEqual(model,first);
+});
+test("heater units follow loaded gear compression and pitch at the cart",()=>{
+    const {model,binary,components}=fixture();
+    const {parse,Machine}=require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
+    for(let i=1;i<=2;i++) for(const prefix of ["Lovis_Preheater_Unit_","Lovis_Classic_Preheater_Unit_"]) {
+        const name=prefix+i, node=model.nodes.find(entry=>entry.name===name);
+        const animation=model.animations.find(entry=>entry.name===name+"_Height");
+        assert.equal(model.nodes[animation.channels[0].target.node],node);
+        const output=model.accessors[animation.samplers[0].output], view=model.bufferViews[output.bufferView];
+        const stroke=binary.readFloatLE(view.byteOffset+16);
+        assert.ok(Math.abs(stroke-0.704*2.5*0.3048)<1e-6);
+        const component=components.find(entry=>entry.includes('ID="'+name+'_Height"'));
+        const expression=/<ANIM_CODE>(.*?)<\/ANIM_CODE>/.exec(component)[1];
+        const position=new Machine({["A:CONTACT POINT COMPRESSION:"+i]:0.338,
+            "A:PLANE PITCH DEGREES":-11.871}).execute(parse(expression)).stack[0];
+        const lift=stroke*position/100;
+        assert.ok(lift>0.15 && lift<0.20,`${name} lift ${lift}`);
+    }
+});
+test("heater child visibility cannot override disconnected equipment or removed covers",()=>{
+    const {components}=fixture();
+    const {parse,Machine}=require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
+    const state={"L:Lovis_Preheat_Connected":1,"L:Lovis_Persistence_Ready":2,
+        "A:SIM ON GROUND":1,"A:BRAKE PARKING INDICATOR":1,"A:GROUND VELOCITY":0,
+        "A:GENERAL ENG RPM:1":0,"A:GENERAL ENG RPM:2":0,
+        "A:GENERAL ENG COMBUSTION:1":0,"A:GENERAL ENG COMBUSTION:2":0,
+        "A:GENERAL ENG STARTER:1":0,"A:GENERAL ENG STARTER:2":0,
+        "A:GENERAL ENG STARTER ACTIVE:1":0,"A:GENERAL ENG STARTER ACTIVE:2":0,
+        "L:Lovis_Preheat_Classic":1,"L:Lovis_Airframe_Civil":0,"L:Lovis_Engine_Covers_Installed":1};
+    const evaluate=(id,values)=>{
+        const component=components.find(entry=>entry.includes('ID="'+id+'"'));
+        const code=/<VISIBILITY_CODE>(.*?)<\/VISIBILITY_CODE>/.exec(component)[1]
+            .replace(/&lt;/g,"<").replace(/&gt;/g,">");
+        return new Machine(values).execute(parse(code)).stack[0];
+    };
+    for(const id of ["Lovis_Preheater_Classic_Extras","Lovis_Preheater_Paint_Military_0"]) {
+        assert.equal(evaluate(id,state),1,id);
+        assert.equal(evaluate(id,{...state,"L:Lovis_Preheat_Connected":0}),0,id);
+    }
+    assert.equal(evaluate("Lovis_Preheater_Classic_Cover_Extras",
+        {...state,"L:Lovis_Preheat_Connected":0}),1);
+    assert.equal(evaluate("Lovis_Preheater_Classic_Cover_Extras",
+        {...state,"L:Lovis_Engine_Covers_Installed":0}),0);
+    const retrofit={...state,"L:Lovis_Preheat_Classic":0};
+    assert.equal(evaluate("Lovis_Preheater_Legacy_Hose_0",retrofit),1);
+    assert.equal(evaluate("Lovis_Preheater_Legacy_Hose_0",{...retrofit,"L:Lovis_Preheat_Connected":0}),0);
+    assert.equal(evaluate("Lovis_Preheater_Legacy_Front_left_0",retrofit),1);
+    assert.equal(evaluate("Lovis_Preheater_Legacy_Front_left_0",{...retrofit,"L:Lovis_Preheat_Connected":0}),0);
 });
 test("exhaust behaviors preserve aircraft components and rebuild without duplicate emitters",()=>{
     const original='<ModelInfo><Behaviors><Component ID="Original"><UseTemplate Name="Original"/></Component></Behaviors></ModelInfo>';
@@ -483,10 +615,34 @@ test("exhaust behaviors preserve aircraft components and rebuild without duplica
     assert.equal(integrateBehaviors(integrated,components),integrated);
     assert.equal((integrated.match(/ModelBehaviorFile="Asobo\\Generic\\FX\.xml"/g)||[]).length,1,
         "Smoke template is not explicitly loaded");
+    const smoke=components.filter(component=>/ID="Lovis_Preheater_(?:Classic_)?Exhaust_[01]"/.test(component));
+    assert.equal(smoke.length,4);
+    for(const component of smoke)
+        assert.match(component,/<FX_GUID>\{CE420D0A-0446-4B53-A053-16600419C383\}<\/FX_GUID>/,
+            "The heater must use the compiled custom effect");
     for(const component of components.slice(1).filter(component=>/Node="/.test(component))){
         const name=/Node="([^"]+)"/.exec(component)[1];
         assert.ok(model.nodes.some(node=>node.name===name),"Effect references a missing chimney helper");
     }
+});
+test("compiled heater effect includes its referenced material and texture",()=>{
+    const root=path.join(__dirname,"..");
+    const source=fs.readFileSync(path.join(root,"src","preheater","PackageSources","VisualEffectLibs",
+        "lovis-preheater","LoVisHeaterSmoke.xml"),"utf8");
+    assert.match(source,/InstanceId="\{CE420D0A-0446-4B53-A053-16600419C383\}"/);
+    const color=/<ParticleColor>\s*<ColorIn>(\{[^}]+\})/.exec(source)[1];
+    assert.notEqual(color,"{00000000-0000-0000-0000-000000000000}",
+        "Smoke opacity must come from a floating-point colour node, not literal byte RGBA");
+    assert.ok(source.includes("<OutputValue>"+color+"</OutputValue>"));
+    assert.match(source,/<w>\{00000000-0000-0000-0000-000000000000\}, 0\.18<\/w>/);
+    const material=/<Material>(\{[^<]+\})<\/Material>/.exec(source)[1];
+    const library=fs.readFileSync(path.join(root,"MaterialLibs","lovis-preheater","Library.xml"),"utf8");
+    assert.ok(library.includes('Guid="'+material+'"'));
+    assert.match(library,/LOVISHEATERSMOKE\.PNG\.ktx2/i);
+    assert.ok(fs.statSync(path.join(root,"MaterialLibs","lovis-preheater","Textures",
+        "LOVISHEATERSMOKE.PNG.KTX2")).size>0);
+    assert.ok(fs.statSync(path.join(root,"VisualEffectLibs","lovis-preheater","effects",
+        "LoVisHeaterSmoke.spb")).size>0);
 });
 test("equipment visibility uses existing connection and ground safeguards without writes",()=>{
     const {parse,Machine}=require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
@@ -518,6 +674,34 @@ test("equipment visibility uses existing connection and ground safeguards withou
             "Unsafe heater exhaust: "+name);
     }
     assert.doesNotMatch(visibility,/>[LAK]:/);
+});
+test("classic covers are independent and the two heater hoses clear the drip pans",()=>{
+    const {parse,Machine}=require("../src/maintenance/LovisXmlMaintenanceBarrier20261121-rpn.cjs");
+    const result=fixture(), model=result.model;
+    const component=result.components.find(item=>item.includes('ID="Lovis_Preheater_Covers"'));
+    const code=parse(/<VISIBILITY_CODE>([\s\S]*?)<\/VISIBILITY_CODE>/.exec(component)[1].replace(/&lt;/g,"<"));
+    const safe={"L:Lovis_Preheat_Classic":1,"L:Lovis_Engine_Covers_Installed":1};
+    assert.deepEqual(new Machine(safe).execute(code).stack,[1]);
+    assert.deepEqual(new Machine({...safe,"L:Lovis_Engine_Covers_Installed":0}).execute(code).stack,[0]);
+    for(const [index] of result.engines.entries()) {
+        const cover=model.nodes.find(node=>node.name==="Cover_"+index);
+        assert.ok(model.nodes[14].children.includes(model.nodes.indexOf(cover)));
+        for(const zone of ["Forward","Aft"]) {
+            const mesh=model.meshes.find(item=>item.name==="Classic_hose_"+zone+"_"+index);
+            assert.ok(mesh);
+            const accessor=model.accessors[mesh.primitives[0].attributes.POSITION];
+            const view=model.bufferViews[accessor.bufferView];
+            for(let vertex=0;vertex<accessor.count;vertex++) {
+                const offset=view.byteOffset+accessor.byteOffset+vertex*view.byteStride;
+                const x=result.binary.readFloatLE(offset), y=result.binary.readFloatLE(offset+4), z=result.binary.readFloatLE(offset+8);
+                for(const node of [model.nodes[8],model.nodes[9]]) {
+                    const [px,py,pz]=node.translation;
+                    assert.ok(Math.abs(x-px)>42*0.0254/2 || Math.abs(z-pz)>54*0.0254/2 ||
+                        y>py+0.20,"Hose intersects a drip pan");
+                }
+            }
+        }
+    }
 });
 test("original heater loops are audible, unclipped and continuous across the loop boundary",()=>{
     const loops=[0,1].map(buildWave);
@@ -599,19 +783,12 @@ test("heater sound uses ground-level sources and lower cockpit volume",()=>{
         assert.ok(viewpoint==="Outside" || viewpoint==="Inside","Unattenuated all-view source remains");
         const volume=Number(/<Point SimValue="1" Output="([^"]+)"/.exec(sound)[1]);
         assert.equal(volume,viewpoint==="Outside"?75:12,"Viewpoint-specific sound level changed");
-        const cameraGuard=/<Requires SimVar="CAMERA STATE" Units="ENUM"><Range ([^>]+)\/><\/Requires>/.exec(sound);
-        assert.ok(cameraGuard,"Heater source relies only on viewpoint filtering");
-        const lower=Number(/LowerBound="([^"]+)"/.exec(cameraGuard[1])[1]);
-        const upper=/UpperBound="([^"]+)"/.exec(cameraGuard[1]);
-        for(const camera of [2,3,4,5]){
-            const eligible=camera>=lower && (!upper || camera<=Number(upper[1]));
-            assert.equal(eligible,viewpoint==="Inside"?camera===2:camera!==2,
-                `Wrong ${viewpoint} source eligibility for camera state ${camera}`);
-        }
+        assert.doesNotMatch(sound,/Requires SimVar="CAMERA STATE"/,
+            "Walkaround can use camera state 2 while outside the aircraft");
         assert.ok(sound.includes('WwiseEvent="custom_ground_sound_0'+(index+(viewpoint==="Outside"?1:3))+'"'),
             "Exterior event slots were changed");
         const distance=Number(/FullScaleDistance="([^"]+)"/.exec(sound)[1]);
-        assert.equal(distance,viewpoint==="Outside"?6:2.5,"Exterior distance tuning changed the interior falloff");
+        assert.equal(distance,viewpoint==="Outside"?6:2.5,"Viewpoint-specific distance changed");
         assert.match(sound,/MuteOnVPChange="false"/);
         assert.match(sound,/LocalVar="Lovis_Preheat_Connected"/);
         assert.match(sound,/Continuous="true"/);
@@ -689,7 +866,7 @@ test("every committed cockpit model embeds the shared preheater and restraint me
     for(const [directory,name] of [["PaxLeftDoor","dc3PAXL"],["Cargo","dc3_Cargo"],["PaxCargo","dc3_PaxCargo"],
         ["PaxRightDoor","dc3PAXR"],["PaxLeftDoorMOD","dc3PAXL"],["cargoMOD","dc3_Cargo"],["PaxCargoMOD","dc3_PaxCargo"]]) {
         const embedded=JSON.parse(fs.readFileSync(path.join(aircraft,"model."+directory,name+"_interior_LOD00.gltf"),"utf8"));
-        assert.ok(embedded.buffers.some(buffer=>/model\.Preheater[\\/]LovisPreheater\.bin$/.test(buffer.uri)),directory+" preheater buffer");
+        assert.ok(embedded.buffers.some(buffer=>/model\.Preheater[\\/]LovisPreheater-20261215\.bin$/.test(buffer.uri)),directory+" preheater buffer");
         const nodes=new Set(embedded.nodes.map(node=>node.name));
         for(const required of ["Lovis_Restraint_Equipment","Gust_lock_aileron_left","Pitot_cover_upper","Yoke_bungee_hooks"])
             assert.ok(nodes.has(required),directory+" is missing "+required);
