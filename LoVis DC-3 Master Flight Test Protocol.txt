@@ -353,8 +353,8 @@ record changes, deliberate overheat, dilution or new emergency drills.
    its tooltip should toggle heat ON/OFF. Click the RIGHT lens: both spill
    valves should toggle OPEN/CLOSED. These are grouped remote-control
    shortcuts, not historical lamp-mounted heater switches.
-   Wheel over LEFT adjusts both mixing controls in 10% steps; check the
-   selected percentage in EFB. Short click selects OFF or full heat.
+   The LEFT short click selects heat ON or OFF; verify the state in EFB.
+   A previously saved intermediate mix setting must not limit heat delivery.
 4. With heat ON, spills CLOSED and engines running, cabin/cockpit modeled
    temperatures need ram airflow to rise: they should not warm while
    stationary. In normal taxi/flight they should gradually rise, with

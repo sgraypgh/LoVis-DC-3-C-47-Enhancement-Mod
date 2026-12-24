@@ -451,12 +451,12 @@
         <Sound WwiseData="true" WwiseEvent="front_window_slide_close"       NodeName="copilotwindow"                LocalVar="DC3_CoPilot_window"           Continuous="false"><Range UpperBound="0"/></Sound>
 
         <!-- Cockpit side window L -->
-        <Sound WwiseData="true" WwiseEvent="side_window_slide_open"         NodeName="MouseZone_DC3_PilotSlider"    LocalVar="DC3_Pilot_sliding_window"     Continuous="false"><Range LowerBound="1"/></Sound>
-        <Sound WwiseData="true" WwiseEvent="side_window_slide_close"        NodeName="MouseZone_DC3_PilotSlider"    LocalVar="DC3_Pilot_sliding_window"     Continuous="false"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="side_window_slide_open"         NodeName="MouseZone_DC3_PilotSlider"    LocalVar="Duckworks_Pilot_sliding_window"     Continuous="false"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="side_window_slide_close"        NodeName="MouseZone_DC3_PilotSlider"    LocalVar="Lovis_Window_Pilot_Closing"         Continuous="false"><Range LowerBound="1"/></Sound>
 
         <!-- Cockpit side window R -->
-        <Sound WwiseData="true" WwiseEvent="side_window_slide_open"         NodeName="MouseZone_DC3_CoPilotSlider"  LocalVar="DC3_CoPilot_sliding_window"   Continuous="false"><Range LowerBound="1"/></Sound>
-        <Sound WwiseData="true" WwiseEvent="side_window_slide_close"        NodeName="MouseZone_DC3_CoPilotSlider"  LocalVar="DC3_CoPilot_sliding_window"   Continuous="false"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="side_window_slide_open"         NodeName="MouseZone_DC3_CoPilotSlider"  LocalVar="Duckworks_CoPilot_sliding_window"   Continuous="false"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="side_window_slide_close"        NodeName="MouseZone_DC3_CoPilotSlider"  LocalVar="Lovis_Window_CoPilot_Closing"       Continuous="false"><Range LowerBound="1"/></Sound>
 
         <!-- Rear passenger door -->
         <Sound WwiseData="true" WwiseEvent="rear_pax_door_open"             NodeName="PAXDoor_OPEN"                 LocalVar="SWITCH_Doormain"              Continuous="false"><Range LowerBound="1"/></Sound>
@@ -1350,7 +1350,7 @@
             <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
             <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
             <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
-            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="93.75"/></VolumeCurve>
         </Sound>
         <Sound WwiseData="false" WwiseEvent="custom_sound_02" FileName="LovisEngineSputter" LocalVar="Lovis_Eng1_Sputter_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="1.0" ViewPoint="Outside" PositionX="-4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="25" MuteOnVPChange="false">
             <Range LowerBound="1" UpperBound="1"/>
@@ -1364,7 +1364,7 @@
             <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
             <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
             <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
-            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="93.75"/></VolumeCurve>
         </Sound>
         <Sound WwiseData="false" WwiseEvent="custom_sound_04" FileName="LovisEngineSputterInside" LocalVar="Lovis_Eng1_Sputter_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="1.0" ViewPoint="Inside" PositionX="-4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="8" MuteOnVPChange="false">
             <Range LowerBound="1" UpperBound="1"/>
@@ -1378,7 +1378,7 @@
             <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
             <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
             <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
-            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="93.75"/></VolumeCurve>
         </Sound>
         <Sound WwiseData="false" WwiseEvent="custom_sound_06" FileName="LovisEngineSputter" LocalVar="Lovis_Eng2_Sputter_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="1.0" ViewPoint="Outside" PositionX="4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="25" MuteOnVPChange="false">
             <Range LowerBound="1" UpperBound="1"/>
@@ -1392,7 +1392,7 @@
             <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
             <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
             <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
-            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="93.75"/></VolumeCurve>
         </Sound>
         <Sound WwiseData="false" WwiseEvent="custom_sound_08" FileName="LovisEngineSputterInside" LocalVar="Lovis_Eng2_Sputter_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="1.0" ViewPoint="Inside" PositionX="4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="8" MuteOnVPChange="false">
             <Range LowerBound="1" UpperBound="1"/>
@@ -1486,7 +1486,7 @@
         -->
 
         <Sound WwiseData="true" WwiseEvent="side_window_slide_open" ViewPoint="Inside"/> 
-        <Sound WwiseData="true" WwiseEvent="side_window_slide_close" ViewPoint="Inside"/> 
+        <Sound WwiseData="true" WwiseEvent="side_window_slide_close" ViewPoint="All"/>
         <Sound WwiseData="true" WwiseEvent="trim_handle_rudder_move" ViewPoint="Inside"/>      
         <Sound WwiseData="true" WwiseEvent="selector_engine_fire_extinguisher" ViewPoint="Inside"/>
         <Sound WwiseData="true" WwiseEvent="valve_windshield_wiper_close" ViewPoint="Inside"/>

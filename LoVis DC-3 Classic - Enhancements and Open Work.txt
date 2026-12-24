@@ -79,6 +79,9 @@ ENGINES, MIXTURE AND STARTING
 PROPELLERS
 - Retained the native propeller controls and governing behavior while removing
   unsupported fabricated feather-pump current and voltage transients.
+- The revised visual-only startup sequence uses smooth priming turns, an
+  approximate primed-and-ignited firing chug, then a short fade after
+  combustion. This timing is an approximation and requires pilot validation.
 - Ground and C-47 Classic flight checks recorded both propellers responding
   and recovering. The flight check was a modest 100-120 RPM reduction, not
   full governor certification.
@@ -107,6 +110,17 @@ VACUUM, GYROS AND FLIGHT INSTRUMENTS
 - Added an RPM-dependent Sperry differential-suction indication based on
   native suction, rather than claiming to model independent pump physics.
 - Retained simulated air-driven gyro erection and coast-down behavior.
+- Added persistent Classic Sperry pair wear: uncaged startup/rundown and
+  over-limit event damage, low-spin aircraft-motion/jolt wear, and an assumed
+  210-second coast to 5% rotor speed. New consequences progress through drift,
+  lag, bounded reference hunting and seizure with master/VACUUM effects on.
+  TRACK ONLY retains condition; pause/slew/freeze exclude new wear.
+- LoVis care cages both gyros before CART start/shutdown, then uncages and
+  aligns after supply/spin settle. This user-selected simulator procedure
+  differs from the supplied manual; damage and timing are assumptions.
+- EFB adds Classic-only pair inspection/overhaul and VACUUM report findings.
+  Native v10 migration preserves earlier values/history. No booster-pump
+  reset or pilot-control changes; new live gyro acceptance remains pending.
 - Corrected the Classic radio-altimeter decision-height pointer scaling and
   removed a conflicting barometric animation from the radio-altitude needle.
 - Added electrical power dependence for the carburetor-air and cylinder-head
@@ -151,9 +165,10 @@ MAINTENANCE AND EFB
 - Suspended several unsupported automatic wear/failure rules rather than
   presenting them as validated aircraft behavior.
 - Added an EFB weight/balance diagnostic with maximum and current gross
-  weight. Prop wear starts after more than five continuous seconds above
-  2,750 RPM: the extra 50 RPM is a simulator tolerance, not a change to
-  the 2,700 RPM operating reference.
+  weight. Prop wear starts after more than 30 consecutive sampled seconds
+  above 2,750 engine RPM; the extra 50 RPM is a simulator tolerance, not a
+  change to the 2,700 RPM operating reference. The exposure timer resets
+  when the sampled engine RPM is at or below 2,750, or the owner reloads.
 - A new readable NATS title has its own record. With pilot approval, the new
   record was initialized; the earlier NATS records were not migrated or changed.
 

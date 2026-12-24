@@ -40,8 +40,8 @@ test("probe attaches one independent mesh without replacing native aircraft mode
 });
 
 test("probe retains the twin prop effect when built from the current model configuration", () => {
-  const { originalFor } = require("../tools/Build-PropEarlyCrankingPrototype.cjs");
-  const input = exterior.replace("</Behaviors>", `${originalFor(1)}${originalFor(2)}</Behaviors>`);
+  const { originalFor, nativePropellerFor } = require("../tools/Build-PropEarlyCrankingPrototype.cjs");
+  const input = exterior.replace("</Behaviors>", `${originalFor(1)}${originalFor(2)}${nativePropellerFor(1)}${nativePropellerFor(2)}</Behaviors>`);
   const result = build(currentConfig, input);
   assert.match(result.exteriorXml, /ID="Lovis_PropEarly_1"/);
   assert.match(result.exteriorXml, /ID="Lovis_PropEarly_2"/);

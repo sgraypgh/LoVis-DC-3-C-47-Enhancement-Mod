@@ -240,7 +240,15 @@ $layout=Get-Content -LiteralPath $layoutPath -Raw | ConvertFrom-Json
 $retired=@(
     'SimObjects/Airplanes/douglas-dc3-livery-PLmetal/model.PAXL/model.CFG',
     'SimObjects/Airplanes/JK_C-47_NATS/flight_model.cfg',
-    'SimObjects/Airplanes/lovis-dc3/sound/sound.xml'
+    'SimObjects/Airplanes/lovis-dc3/sound/sound.xml',
+    'LoVis DC-3 Electrical System Test Protocol.txt',
+    'LoVis DC-3 Master Flight Test Protocol.txt',
+    'LoVis DC-3 - Internal Testing and Verification.txt',
+    'LoVis DC-3 Classic - Outstanding Work Summary.txt',
+    'Import-LovisLivery.ps1',
+    'Import-LovisLivery.cmd',
+    'Consolidate-LovisLiveries.ps1',
+    'Install-LovisLiveries.ps1'
 )
 $layout.content=@($layout.content | Where-Object { $_.path -notin $retired })
 foreach($entry in $layout.content){
@@ -251,16 +259,19 @@ foreach($entry in $layout.content){
     }
 }
 foreach($relative in @(
-    'LoVis DC-3 Electrical System Test Protocol.txt',
-    'LoVis DC-3 Master Flight Test Protocol.txt',
     'readme.txt',
-    'LoVis DC-3 - Internal Testing and Verification.txt',
-    'LoVis DC-3 Classic - Outstanding Work Summary.txt',
-    'Import-LovisLivery.ps1',
-    'Import-LovisLivery.cmd',
-    'Consolidate-LovisLiveries.ps1',
-    'Install-LovisLiveries.ps1',
+    'Documents\LoVis DC-3 and C-47 - Quick Start and Livery Guide.pdf',
+    'Documents\LoVis DC-3 and C-47 - Combined Pilot Handbook.pdf',
+    'Livery Importer\README.txt',
+    'Livery Importer\Import-LovisLivery.ps1',
+    'Livery Importer\Import-LovisLivery.cmd',
+    'Livery Importer\Delete-LovisLivery.ps1',
+    'Livery Importer\Delete-LovisLivery.cmd',
+    'Livery Importer\Livery-Common.ps1',
+    'Livery Importer\Consolidate-LovisLiveries.ps1',
+    'Livery Importer\Install-LovisLiveries.ps1',
     'ModelBehaviorDefs\LovisDC3\Engines.xml',
+    'ModelBehaviorDefs\LovisDC3\Windows.xml',
     'ModelBehaviorDefs\LovisDC3\Airframe.xml',
     'ModelBehaviorDefs\LovisDC3\CabinHeat.xml',
     'ModelBehaviorDefs\LovisDC3\Oxygen.xml',
@@ -356,6 +367,7 @@ foreach($relative in @(
     'MaterialLibs\lovis-preheater\Textures\LoVisHeaterSmoke.png.ktx2.FLAGS',
     'VisualEffectLibs\lovis-preheater\effects\LoVisHeaterSmoke.spb',
     'VisualEffectLibs\lovis-preheater\effects\VisualEffectLibrary.xml',
+    'Effects\LOVIS_CockpitLight.fx',
     'modules\LovisAutomaticOwner20261122-9dae01ad.wasm'
 )) {
     $item=Get-Item -LiteralPath (Join-Path $root $relative)

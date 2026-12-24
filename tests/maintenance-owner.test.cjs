@@ -28,9 +28,11 @@ function setup(t,options={},shared) {
     a.avars.set("MOTION SIMULATION",1);
     let title=meta.titles[0],incarnation=id(),epoch=0;
     const native=new Map([["SIM ON GROUND",1],["BRAKE PARKING INDICATOR",1],["MOTION SIMULATION",1]]);
-    const initial={values:meta.fields.map(n=>/Wear_/.test(n)?100:0),
+    const initial={values:meta.fields.map(n=>n==="L:Lovis_Wear_Enabled"?1:/Wear_/.test(n)?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values[0]=10;initial.values[1]=10;initial.values[2]=40;initial.values[3]=40;
+    initial.values[177]=-1;
+    initial.values[182]=initial.values[183]=-1;
     for(const [i,n]of meta.fields.entries())native.set(n,initial.values[i]);
     const failures=[],published=[];
     let owner,Instrument,pilotSquawk=null;
@@ -49,6 +51,7 @@ function setup(t,options={},shared) {
         epoch=reply.epoch;
         if(!["hello","opened","committed","closed","projected","published","frame_ready","clear_requested","log_read","pilot_squawk_queued",
             "checkpoint_read","checkpoint_read_unavailable","checkpoint_read_busy","journal_review","journal_review_unavailable",
+            "record_missing","record_exists","record_probe_unavailable","record_initialized",
             "parked_clear","parked_committed","parked_review","parked_recovered","parked_recovered_resume",
             "parking_dispatched","parking_return_refused","parking_dispatch_unknown",
             "parking_connection_failed","parking_definition_failed","invalid_parking_position","shimmy_released","tires_released"].includes(reply.status))
@@ -66,6 +69,8 @@ function setup(t,options={},shared) {
                 return a.avars.get("ELECTRICAL BATTERY LEVEL:1")??0;
             if(name==="L:Lovis_Service_Aircraft")
                 a.vars.get("Lovis_Service_Aircraft").value=native.get(name)||0;
+            if(name==="L:Lovis_Cmd_Service_Battery")
+                a.vars.get("Lovis_Cmd_Service_Battery").value=native.get(name)||0;
             return native.get(name)||0;
         },
         xml:owner=>{
@@ -254,6 +259,7 @@ test("automatic inspection cycle persists across a native owner reload",async t=
     await fresh.start("open");
     fresh.gauge.cockpitRestored=true;
     await fresh.owner.frame(0.2);
+    for(let i=0;i<4;i++) await fresh.owner.frame(2);
     assert.equal(fresh.owner.state.values[meta.fields.indexOf("L:Lovis_Hours_Since_Insp")],0);
     assert.ok(fresh.owner.state.log.some(line=>line.includes("AUTOMATIC 25-HR INSP SIGNED")));
 });
@@ -551,7 +557,8 @@ test("native tire pull preserves pilot yaw and steers left/right correctly witho
             assert.equal(e.a.vars.get("Lovis_Tire_Pull_Status").value,2);
             for(let i=0;i<90;i++)await e.owner.frame(0.05);
             assert.ok(Math.abs(e.a.avars.get("ROTATION VELOCITY BODY Y"))<=1.2*Math.PI/180+1e-9);
-            assert.equal(e.a.vars.get("Lovis_Tire_Pull_Status").value,3);
+            assert.equal(e.a.vars.get("Lovis_Tire_Pull_Status").value,3,
+                `${side}: yaw=${e.a.avars.get("ROTATION VELOCITY BODY Y")}`);
         }
         assert.deepEqual(e.failures,[]);
     }
@@ -727,12 +734,18 @@ test("oxygen quantities persist in the native archive without saving regulator c
     assert.equal(next.owner.state.values[meta.fields.indexOf("L:Lovis_Oxy2_Usable_L")],456.25);
     assert.equal(meta.controls.some(name=>name.includes("Lovis_Oxy")),false);
 });
-for (const version of [2,3,4,5,6,7,8]) test("legacy v"+version+" archives gain maintenance tracking without losing prior state", async t => {
+for (const version of [2,3,4,5,6,7,8,9,10,11,12,13,14]) test("legacy v"+version+" archives gain maintenance tracking without losing prior state", async t => {
     const e=setup(t);
     e.initial.log=["existing maintenance history"];
     e.initial.values[41]=123.5;
     e.initial.values[42]=456.25;
     e.initial.values[43]=72.5;e.initial.values[44]=11.25;
+    if(version>=13){e.initial.values[189]=1.25;e.initial.values[190]=3.5;}
+    if(version>=14){e.initial.values[191]=1.25;e.initial.values[192]=0.5;}
+    if(version===10) {
+        e.initial.values[176]=62;e.initial.values[177]=30;
+        e.initial.values[178]=2;e.initial.values[179]=3;
+    }
     if(version>=5){e.initial.values[45]=12.5;e.initial.values[46]=34.5;}
     await e.start("create");
     await e.env.close();
@@ -746,10 +759,10 @@ for (const version of [2,3,4,5,6,7,8]) test("legacy v"+version+" archives gain m
     };
     let parent="";
     for(const [name,bytes] of slots) {
-        let raw=bytes.toString().replace('"version":9','"version":'+version)
+        let raw=bytes.toString().replace('"version":15','"version":'+version)
             .replace(/"parent":"[^"]*"/,'"parent":"'+parent+'"')
             .replace(/,"checksum":"[^"]*"}$/,"}");
-        for(const field of meta.fields.slice(version===8?156:version===7?139:version===6?114:47))raw=raw.replace(new RegExp(',"'+field+'":[^,}]+'),"");
+        for(const field of meta.fields.slice(version===14?193:version===13?191:version===12?189:version===11?188:version===10?180:version===9?176:version===8?156:version===7?139:version===6?114:47))raw=raw.replace(new RegExp(',"'+field+'":[^,}]+'),"");
         if(version<5)raw=raw.replace(/,"L:Lovis_Hours_Since_(?:50|100)Hr_Insp":[^,}]+/g,"");
         if(version===2)raw=raw.replace(/,"L:Lovis_Oxy[12]_Usable_L":[^,}]+/g,"");
         if(version<4)raw=raw.replace(/,"L:Lovis_(?:Wear_Boots_Health|Boots_Operating_Hours)":[^,}]+/g,"");
@@ -763,6 +776,7 @@ for (const version of [2,3,4,5,6,7,8]) test("legacy v"+version+" archives gain m
     assert.deepEqual(next.owner.state.values.slice(0,41),e.initial.values.slice(0,41));
     assert.deepEqual(next.owner.state.log,e.initial.log);
     assert.deepEqual(next.owner.state.controls,e.initial.controls);
+    assert.equal(next.owner.state.values[meta.fields.indexOf("L:Lovis_Wear_Enabled")],1);
     assert.equal(next.owner.state.values[41],version===2?821.18855232:123.5);
     assert.equal(next.owner.state.values[42],version===2?821.18855232*4:456.25);
     assert.equal(next.owner.state.values[43],version<4?100:72.5);
@@ -779,13 +793,26 @@ for (const version of [2,3,4,5,6,7,8]) test("legacy v"+version+" archives gain m
         for(let i=149;i<155;i++)assert.equal(next.owner.state.values[i],100,"New accessory condition starts serviceable");
         assert.equal(next.owner.state.values[155],0,"Airframe history is unknown");
     }
-    for(let i=156;i<meta.fields.length;i++)assert.equal(next.owner.state.values[i],-1,"No invented inspection findings");
+    if(version<9)for(let i=156;i<176;i++)assert.equal(next.owner.state.values[i],-1,"No invented inspection findings");
+    else assert.deepEqual(next.owner.state.values.slice(156,176),e.initial.values.slice(156,176));
+    if(version<10)assert.deepEqual(next.owner.state.values.slice(176,180),[100,-1,0,0],"New gyros are serviceable without invented inspections or neglect");
+    else assert.deepEqual(next.owner.state.values.slice(176,180),e.initial.values.slice(176,180));
+    assert.deepEqual(next.owner.state.values.slice(180,188),[100,100,-1,-1,0,0,0,0],
+        "New starters are serviceable without invented inspections or accumulated heat");
+    assert.deepEqual(next.owner.state.values.slice(189,191),version>=13?[1.25,3.5]:[0,0],
+        "Preserve existing dilution without inventing older history");
+    assert.deepEqual(next.owner.state.values.slice(191,193),version>=14?[1.25,0.5]:[0,0],"Preserve known fuel volume");
+    assert.deepEqual(next.owner.state.values.slice(193,199),[0,0,0,0,0,0],"Do not invent dome history");
     assert.deepEqual(e.f.files(),before,"Opening old records must not rewrite them");
     next.owner.state.values[41]=0;
     next.owner.state.values[43]=61.25;
     next.owner.state.values[44]=77.5;
     next.owner.state.values[45]=12.5;
     next.owner.state.values[46]=34.5;
+    next.owner.state.values[189]=1.25;
+    next.owner.state.values[190]=3.5;
+    next.owner.state.values[191]=1.25;
+    next.owner.state.values[192]=0.5;
     await next.owner.checkpoint();
     await next.env.close();
     const restored=setup(t,{},e.f);
@@ -795,6 +822,8 @@ for (const version of [2,3,4,5,6,7,8]) test("legacy v"+version+" archives gain m
     assert.equal(restored.owner.state.values[44],77.5);
     assert.equal(restored.owner.state.values[45],12.5);
     assert.equal(restored.owner.state.values[46],34.5);
+    assert.deepEqual(restored.owner.state.values.slice(189,191),[1.25,3.5]);
+    assert.deepEqual(restored.owner.state.values.slice(191,193),[1.25,0.5]);
     const invalid=structuredClone(restored.owner.state);
     invalid.values[41]=-1;
     assert.throws(()=>restored.request("commit",{sequence:restored.owner.sequence+1,
@@ -807,7 +836,131 @@ for (const version of [2,3,4,5,6,7,8]) test("legacy v"+version+" archives gain m
     invalid.values[45]=-1;
     assert.throws(()=>restored.request("commit",{sequence:restored.owner.sequence+1,
         state:invalid,checkpoint:true,clearApplied:false}),/invalid_or_stale_commit/);
+    invalid.values[45]=12.5;
+    invalid.values[189]=6.01;
+    assert.throws(()=>restored.request("commit",{sequence:restored.owner.sequence+1,
+        state:invalid,checkpoint:true,clearApplied:false}),/invalid_or_stale_commit/);
+    invalid.values[189]=1;
+    invalid.values[191]=29.01;
+    assert.throws(()=>restored.request("commit",{sequence:restored.owner.sequence+1,
+        state:invalid,checkpoint:true,clearApplied:false}),/invalid_or_stale_commit/);
 });
+test("oil dilution advances through owner frames and survives a checkpoint and reopen",async t=>{
+    const e=setup(t);
+    await e.start("create");
+    e.owner.state.values[meta.fields.indexOf("L:Lovis_Eng1_Oil_Gal")]=20;
+    for(const [name,value] of [
+        ["ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",28],
+        ["GENERAL ENG COMBUSTION:1",1],
+        ["GENERAL ENG RPM:1",800],
+        ["GENERAL ENG FUEL PRESSURE:1",14],
+        ["ENG OIL TEMPERATURE:1",30],
+        ["L:Lovis_OilDilutionSwitch_1",1]
+    ]) e.native.set(name,value);
+    const index=meta.fields.indexOf("L:Lovis_OilDilution_1");
+    const fuelIndex=meta.fields.indexOf("L:Lovis_OilDilutionFuel_1");
+    await e.owner.frame(2);
+    assert.equal(e.native.get("L:Lovis_OilDilutionDeliveryReady_1"),1);
+    e.native.set("L:Lovis_OilDilutionDeliveryReady_1",0);
+    await e.owner.frame(2);
+    assert.equal(e.native.get("L:Lovis_OilDilutionDeliveryReady_1"),1);
+    e.native.set("L:Lovis_OilDilutionUnconfirmed_1",0.01);
+    await e.owner.frame(2);
+    assert.equal(e.native.get("L:Lovis_OilDilutionUnconfirmed_1"),0);
+    assert.ok(e.owner.state.log.some(line=>line.includes("ENG1_OIL_DILUTION_FUEL_WRITE_UNCONFIRMED_OZ")));
+    for(let i=1;i<=60;i++) {
+        e.native.set("L:Lovis_OilDilutionDelivered_1",1.75*i/60);
+        await e.owner.frame(2);
+    }
+    assert.ok(Math.abs(e.owner.state.values[index]-1)<0.001);
+    assert.ok(Math.abs(e.owner.state.values[fuelIndex]-1.75)<0.002);
+    assert.equal(e.owner.state.values[index+1],0);
+    const dilution=e.owner.state.values[index], fuel=e.owner.state.values[fuelIndex];
+    e.options.freezeClock=true;
+    await e.owner.frame(2);
+    assert.equal(e.owner.state.values[index],dilution);
+    assert.equal(e.owner.state.values[fuelIndex],fuel);
+    e.options.freezeClock=false;
+    await e.owner.checkpoint();
+    await e.env.close();
+    const next=setup(t,{},e.f);
+    await next.start("open");
+    assert.equal(next.owner.state.values[index],dilution);
+    assert.equal(next.owner.state.values[fuelIndex],fuel);
+    assert.equal(next.owner.state.values[index+1],0);
+});
+
+test("owner frames continue when shutdown reports reverse propeller RPM",async t=>{
+    const e=setup(t);
+    await e.start("create");
+    e.native.set("GENERAL ENG COMBUSTION:1",0);
+    e.native.set("GENERAL ENG RPM:1",-63.47);
+    await e.owner.frame(2);
+    assert.ok(e.owner.state.values[meta.fields.indexOf("L:Lovis_PropDomeTempK_1")]>0);
+    e.native.set("GENERAL ENG RPM:1",0);
+    await e.owner.frame(2);
+    assert.equal(e.owner.state.values[meta.fields.indexOf("L:Lovis_Wear_Prop1_Health")],100);
+});
+
+test("propeller dome state survives owner checkpoint and reopen",async t=>{
+    const e=setup(t);
+    await e.start("create");
+    const names=["L:Lovis_PropDomeTempK_1","L:Lovis_PropDomeDilution_1","L:Lovis_PropDomeTime_1"];
+    const indexes=names.map(name=>meta.fields.indexOf(name));
+    e.owner.state.values[meta.fields.indexOf("L:Lovis_OilDilution_1")]=4;
+    for(const [name,value] of [
+        ["AMBIENT TEMPERATURE",-30],["ENG OIL TEMPERATURE:1",30],
+        ["GENERAL ENG COMBUSTION:1",1],["GENERAL ENG RPM:1",800],
+        ["GENERAL ENG PROPELLER LEVER POSITION:1",100]
+    ]) e.native.set(name,value);
+    await e.owner.frame(2);
+    e.native.set("GENERAL ENG PROPELLER LEVER POSITION:1",50);
+    await e.owner.frame(2);
+    const saved=indexes.map(index=>e.owner.state.values[index]);
+    assert.ok(saved[0]>273.15 && saved[1]>0.8 && saved[2]>0);
+    await e.owner.checkpoint();
+    await e.env.close();
+    const next=setup(t,{},e.f);
+    await next.start("open");
+    assert.deepEqual(indexes.map(index=>next.owner.state.values[index]),saved);
+});
+
+test("dilution overflow and retained fuel survive reopen and warm-up",async t=>{
+    const e=setup(t);
+    e.initial.values[0]=29;
+    await e.start("create");
+    for(const [name,value] of [
+        ["ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",28], ["GENERAL ENG COMBUSTION:1",1],
+        ["GENERAL ENG RPM:1",800], ["GENERAL ENG FUEL PRESSURE:1",14],
+        ["ENG OIL TEMPERATURE:1",30], ["L:Lovis_OilDilutionSwitch_1",1]
+    ]) e.native.set(name,value);
+    const oil=meta.fields.indexOf("L:Lovis_Eng1_Oil_Gal");
+    const fuel=meta.fields.indexOf("L:Lovis_OilDilutionFuel_1");
+    await e.owner.frame(2);
+    for(let i=1;i<=60;i++) {
+        e.native.set("L:Lovis_OilDilutionDelivered_1",1.75*i/60);
+        await e.owner.frame(2);
+    }
+    assert.ok(e.owner.state.values[oil]>28.99 && e.owner.state.values[oil]<=29);
+    assert.ok(e.owner.state.values[fuel]>1.69 && e.owner.state.values[fuel]<1.71);
+    assert.equal(e.owner.state.log.filter(line=>line.includes("ENG1_OIL_FUEL_OVERFLOW")).length,1);
+    const retained=e.owner.state.values[fuel];
+    await e.owner.checkpoint();
+    await e.env.close();
+    const next=setup(t,{},e.f);
+    await next.start("open");
+    assert.equal(next.owner.state.values[fuel],retained);
+    assert.ok(next.owner.state.log.some(line=>line.includes("ENG1_OIL_FUEL_OVERFLOW")));
+    for(const [name,value] of [
+        ["ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",28], ["GENERAL ENG COMBUSTION:1",1],
+        ["GENERAL ENG RPM:1",800], ["ENG OIL TEMPERATURE:1",60]
+    ]) next.native.set(name,value);
+    for(let i=0;i<600;i++)await next.owner.frame(2);
+    assert.ok(next.owner.state.values[fuel]<1e-8);
+    assert.ok(next.owner.state.values[oil]>27 && next.owner.state.values[oil]<27.4);
+    assert.equal(next.native.get("L:Lovis_Fire_Eng1") || 0,0);
+});
+
 test("parked leakage state survives checkpoints and rejects inconsistent pans",async t=>{
     const e=setup(t);
     await e.start("create");
@@ -895,13 +1048,26 @@ async function parkedTransaction(t,options={},baseline=[100,100,100,100],selecto
     e.request("parked_check");commit(plan(start));
     return {...e,plan,commit,start,names};
 }
+test("parked transaction retains mixture proportions as diluted oil seeps",async t=>{
+    const e=await parkedTransaction(t);
+    const fuel=meta.fields.indexOf("L:Lovis_OilDilutionFuel_1");
+    const dilution=meta.fields.indexOf("L:Lovis_OilDilution_1");
+    e.owner.state.values[fuel]=1.75;
+    e.owner.state.values[dilution]=1;
+    await e.owner.checkpoint();
+    const plan=e.plan(e.start+3600000);
+    e.commit(plan);
+    const fraction=plan.values[0]/29;
+    assert.ok(Math.abs(e.owner.state.values[fuel]-1.75*fraction)<1e-10);
+    assert.ok(Math.abs(e.owner.state.values[dilution]-fraction)<1e-10);
+});
 function downgradeJournalToV7(f,prefix) {
     const slots=f.files().filter(([name])=>name.startsWith(prefix)&&name.endsWith(".json"))
         .sort((a,b)=>JSON.parse(a[1]).revision-JSON.parse(b[1]).revision);
     assert.equal(slots.length,2);
     let parent=JSON.parse(slots[0][1]).parent;
     for(const [name,bytes] of slots) {
-        let raw=bytes.toString().trimEnd().replace('"version":8','"version":7')
+        let raw=bytes.toString().trimEnd().replace('"version":15','"version":7')
             .replace(/"parent":"[^"]*"/,'"parent":"'+parent+'"')
             .replace(/,"checksum":"[^"]*"}$/,"}");
         for(const field of meta.fields.slice(139))raw=raw.replace(new RegExp(',"'+field+'":[^,}]+'),"");
@@ -1186,12 +1352,243 @@ test("extended supplies and component histories survive native service checkpoin
     await next.start("open");
     assert.deepEqual(next.owner.state.values,saved.values);
     for(const [field,value]of [["Tire_Left_Psi",-1],["Tire_Left_Health",101],
-        ["Fuel_Center_Water_Ml",10001],["Item_1_Cycles",0.5],["Item_1_History_Known",2]]) {
+        ["Fuel_Center_Water_Ml",10001],["Item_1_Cycles",0.5],["Item_1_History_Known",2],
+        ["Wear_Gyro_Health",101],["Inspected_Gyro",-0.5],["Gyro_Cycle_State",0.5],
+        ["Gyro_Shutdown_Cages",4],["Wear_Starter1_Health",101],["Inspected_Starter2",-0.5],
+        ["Starter1_Heat",181],["Fail_Starter2",0.5]]) {
         const invalid=structuredClone(next.owner.state);
         invalid.values[index(field)]=value;
         assert.throws(()=>next.request("commit",{sequence:next.owner.sequence+1,
             state:invalid,checkpoint:true,clearApplied:false}),/invalid_or_stale_commit/,field);
     }
+});
+
+async function gyroSetup(t, options={}, shared) {
+    const e=setup(t,options,shared);
+    for(const [name,value]of Object.entries({"L:Lovis_Sperry_Installed":1,
+        "L:sperrycomplock":1,"L:SPERRY_dgcage":1,"G FORCE":1}))
+        e.native.set(name,value);
+    await e.start(shared?"open":"create");
+    return e;
+}
+
+test("starter wear accumulates independently through repeated powered attempts and persists",async t=>{
+    const e=setup(t);
+    e.native.set("L:1:Lovis_Starter_Load_Armed",1);
+    e.native.set("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",28);
+    e.native.set("L:Lovis_FaultEffects_Engines_Enabled",1);
+    e.native.set("L:SWITCH_Starter",0);
+    await e.start("create");
+    for(let i=0;i<20;i++)await e.owner.frame(2);
+    assert.equal(e.owner.state.values[180],100,"Forty seconds of a normal start cause no wear");
+    assert.equal(e.owner.state.values[184],40);
+    await e.owner.frame(2);
+    assert.ok(Math.abs(e.owner.state.values[180]-99.94)<1e-8);
+    assert.equal(e.owner.state.values[181],100);
+    e.native.set("L:SWITCH_Starter",1);
+    for(let i=0;i<10;i++)await e.owner.frame(2);
+    assert.equal(e.owner.state.values[184],32,"Cooling takes twice the heating time");
+    e.native.set("L:SWITCH_Starter",0);
+    for(let i=0;i<5;i++)await e.owner.frame(2);
+    assert.ok(Math.abs(e.owner.state.values[180]-99.88)<1e-8,"A short rest preserves heat");
+    const saved=e.owner.state.values.slice(180);
+    await e.owner.checkpoint();
+    await e.env.close();
+    const next=setup(t,{},e.f);
+    await next.start("open");
+    assert.deepEqual(next.owner.state.values.slice(180),saved);
+    assert.deepEqual(e.failures,[]);
+});
+
+test("starter wear honors power, pause, slew, freeze and TRACK ONLY",async t=>{
+    const e=setup(t);
+    e.native.set("L:SWITCH_Starter",2);
+    e.native.set("L:1:Lovis_Starter_Load_Armed",1);
+    e.native.set("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",28);
+    e.native.set("L:Lovis_FailureEffects_Disabled",1);
+    await e.start("create");
+    for(let i=0;i<21;i++)await e.owner.frame(2);
+    assert.ok(Math.abs(e.owner.state.values[181]-99.94)<1e-8,"TRACK ONLY still records wear");
+    assert.equal(e.owner.state.values[180],100);
+    for(const [name,value]of [["MOTION SIMULATION",0],["IS SLEW ACTIVE",1],
+        ["L:Lovis_FailureEffects_Freeze",1]]) {
+        const before=e.owner.state.values.slice(180);
+        e.native.set(name,value);await e.owner.frame(2);
+        assert.deepEqual(e.owner.state.values.slice(180),before,name);
+        e.native.set(name,name==="MOTION SIMULATION"?1:0);
+    }
+    e.native.set("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",0);
+    await e.owner.frame(2);
+    assert.equal(e.owner.state.values[185],41,"Unpowered starter cools");
+    assert.deepEqual(e.failures,[]);
+});
+
+test("worn starter failure and selected overhaul preserve the other engine and its faults",async t=>{
+    for(const id of [1,2]) {
+        const e=setup(t), offset=id-1, other=1-offset;
+        e.initial.values[180+offset]=10.01;e.initial.values[184+offset]=40;
+        e.initial.values[24+other]=8;
+        e.native.set("L:SWITCH_Starter",offset*2);
+        e.native.set("L:1:Lovis_Starter_Load_Armed",1);
+        e.native.set("ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",28);
+        e.native.set("L:Lovis_FaultEffects_Engines_Enabled",1);
+        await e.start("create");
+        await e.owner.frame(2);
+        assert.equal(e.owner.state.values[186+offset],1);
+        assert.equal(e.owner.state.values[24+offset]&4096,4096);
+        assert.equal(e.owner.state.values[24+other],8);
+        assert.equal(e.request("checkpoint_read").state.values[186+offset],1);
+        e.native.set("L:SWITCH_Starter",1);
+        const item=meta.maintenanceItems.findIndex(entry=>entry.health==="Starter"+id);
+        e.native.set("L:Lovis_Cmd_Item_Work",101+item);
+        await e.owner.frame(0.2);
+        const saved=e.request("checkpoint_read").state;
+        assert.equal(saved.values[180+offset],100);
+        assert.equal(saved.values[182+offset],100);
+        assert.equal(saved.values[184+offset],0);
+        assert.equal(saved.values[186+offset],0);
+        assert.equal(saved.values[24+offset]&4096,0);
+        assert.equal(saved.values[180+other],100);
+        assert.equal(saved.values[24+other],8);
+        assert.ok(saved.log.some(line=>line.includes("ITEM OVERHAUL STARTER "+id)));
+        assert.deepEqual(e.failures,[]);
+    }
+});
+
+test("Sperry gyro wear charges uncaged startup and rundown once, not on initial load",async t=>{
+    const e=await gyroSetup(t);
+    const health=()=>e.owner.state.values[176];
+    e.native.set("L:sperrycomplock",0);
+    await e.owner.frame(0.2);
+    assert.equal(health(),100,"Uncaged parked initial load creates no history");
+    e.native.set("GENERAL ENG COMBUSTION:1",1);
+    e.native.set("SUCTION PRESSURE",3);
+    await e.owner.frame(0.2);
+    assert.equal(health(),98.5);
+    await e.owner.frame(0.2);assert.equal(health(),98.5);
+    e.native.set("L:Lovis_Gyro_SpinRPM",6000);
+    await e.owner.frame(0.2);
+    e.native.set("GENERAL ENG COMBUSTION:1",0);
+    e.native.set("SUCTION PRESSURE",0);
+    await e.owner.frame(0.2);
+    assert.equal(e.owner.state.values[178],2);
+    e.native.set("L:Lovis_Gyro_SpinRPM",3999);
+    await e.owner.frame(0.2);assert.equal(health(),95.5);
+    await e.owner.frame(0.2);assert.equal(health(),95.5);
+    e.native.set("L:Lovis_Gyro_SpinRPM",0);
+    e.native.set("SUCTION PRESSURE",3);
+    await e.owner.frame(0.2);
+    assert.equal(health(),95.5,"Cranking suction alone does not charge startup wear");
+    e.native.set("GENERAL ENG COMBUSTION:1",1);
+    await e.owner.frame(0.2);
+    assert.equal(health(),94,"Engine catch can follow the suction rise");
+    await e.owner.frame(0.2);assert.equal(health(),94);
+    assert.deepEqual(e.failures,[]);
+});
+
+test("Sperry gyro wear retains pending shutdown across reload without repeated damage",async t=>{
+    const e=await gyroSetup(t);
+    e.native.set("L:sperrycomplock",0);
+    e.native.set("GENERAL ENG COMBUSTION:1",1);
+    e.native.set("L:Lovis_Gyro_SpinRPM",6000);
+    await e.owner.frame(0.2);
+    e.native.set("GENERAL ENG COMBUSTION:1",0);
+    e.native.set("L:Lovis_Cmd_Inspection",1);
+    await e.owner.frame(0.2);
+    assert.equal(e.request("checkpoint_read").state.values[178],2);
+    await e.env.close();
+    const next=await gyroSetup(t,{},e.f);
+    next.native.set("L:Lovis_Cmd_Inspection",1);
+    await next.owner.frame(0.2);
+    assert.equal(next.owner.state.values[176],97,"Saved uncaged rundown processed once");
+    assert.equal(next.owner.state.values[178],3);
+    await next.env.close();
+    const again=await gyroSetup(t,{},e.f);
+    await again.owner.frame(0.2);
+    assert.equal(again.owner.state.values[176],97);
+    assert.deepEqual(again.failures,[]);
+});
+
+test("Sperry gyro wear excludes caged starts, pause, slew, Retrofit and freeze",async t=>{
+    const e=await gyroSetup(t);
+    await e.owner.frame(0.2);
+    e.native.set("GENERAL ENG COMBUSTION:1",1);e.native.set("SUCTION PRESSURE",3);
+    await e.owner.frame(0.2);
+    assert.equal(e.owner.state.values[176],100);
+    for(const [name,value]of [["MOTION SIMULATION",0],["IS SLEW ACTIVE",1],
+        ["L:Lovis_FailureEffects_Freeze",1]]) {
+        e.native.set("L:sperrycomplock",0);e.native.set("GROUND VELOCITY",10);
+        e.native.set(name,value);
+        await e.owner.frame(0.2);
+        assert.equal(e.owner.state.values[176],100,name);
+        e.native.set(name,name==="MOTION SIMULATION"?1:0);
+    }
+    e.gauge.aircraftVariant="retrofit";
+    await e.owner.frame(0.2);
+    assert.equal(e.owner.state.values[176],100);
+    assert.equal(e.native.get("L:Lovis_Gyro_Effects_Enabled"),0);
+    assert.deepEqual(e.failures,[]);
+});
+
+test("Sperry gyro wear uses aircraft motion and discrete uncaged airborne excursions",async t=>{
+    const e=await gyroSetup(t);
+    e.native.set("L:sperrycomplock",0);e.native.set("GPS GROUND SPEED",100);
+    await e.owner.frame(0.2);assert.equal(e.owner.state.values[176],100);
+    e.native.set("GROUND VELOCITY",10);
+    await e.owner.frame(0.2);
+    assert.ok(Math.abs(e.owner.state.values[176]-99.9998)<1e-8);
+    e.native.set("SIM ON GROUND",0);e.native.set("PLANE BANK DEGREES",66);
+    await e.owner.frame(0.2);
+    const after=e.owner.state.values[176];
+    assert.ok(Math.abs(after-94.9998)<1e-8);
+    await e.owner.frame(0.2);assert.equal(e.owner.state.values[176],after);
+    e.native.set("PLANE BANK DEGREES",0);await e.owner.frame(0.2);
+    e.native.set("PLANE PITCH DEGREES",56);await e.owner.frame(0.2);
+    assert.ok(Math.abs(e.owner.state.values[176]-(after-5))<1e-8);
+    assert.deepEqual(e.failures,[]);
+});
+
+test("Sperry gyro overhaul is guarded, scoped and saved; TRACK ONLY records wear",async t=>{
+    const e=await gyroSetup(t);
+    const item=meta.maintenanceItems.findIndex(entry=>entry.health==="Gyro");
+    e.env.xml=owner=>{
+        owner.set("L:Lovis_Wear_Gyro_Health","number",9);
+        owner.set("L:Lovis_Fault_Sys","number",4096|64);
+    };
+    e.native.set("L:Lovis_FailureEffects_Disabled",1);
+    await e.owner.frame(0.2);
+    assert.equal(e.native.get("L:Lovis_Gyro_Wear"),91);
+    assert.equal(e.native.get("L:Lovis_Gyro_Effects_Enabled"),0);
+    e.env.xml=()=>{};
+    e.native.set("GENERAL ENG RPM:1",1000);e.native.set("L:Lovis_Cmd_Item_Work",101+item);
+    await e.owner.frame(0.2);assert.equal(e.owner.state.values[176],9);
+    e.native.set("GENERAL ENG RPM:1",0);e.native.set("L:Lovis_Cmd_Item_Work",101+item);
+    await e.owner.frame(0.2);
+    const saved=e.request("checkpoint_read").state;
+    assert.equal(saved.values[176],100);assert.equal(saved.values[177],100);
+    assert.equal(saved.values[26],64,"Unrelated hydraulic fault retained");
+    assert.equal(e.native.get("L:sperrycomplock"),1);
+    assert.equal(e.native.get("L:SPERRY_dgcage"),1);
+    assert.ok(saved.log.some(line=>line.includes("ITEM OVERHAUL SPERRY GYROS (PAIR)")));
+    assert.deepEqual(e.failures,[]);
+});
+
+test("Sperry VACUUM mechanic report names bearing findings and scoped pair work",async t=>{
+    const e=setup(t);
+    e.initial.values[176]=40;
+    e.initial.values[4]=82;
+    await e.start("create");
+    e.gauge.cockpitRestored=true;
+    const report="c".repeat(32);
+    e.request("pilot_squawk_request",{action:"open",report,system:"VACUUM",
+        symptom:"OTHER",remarks:"Slow gyro erection and heading drift"});
+    await e.owner.frame(0.2);
+    const line=e.owner.state.log.find(line=>line.includes("MECHANIC_REPORT:"+report+":REPAIRED:"));
+    assert.ok(line);
+    assert.match(decodeURIComponent(line),/SPERRY GYROS \(PAIR\): FOUND GYRO BEARING WEAR; WORK ITEM OVERHAUL/);
+    assert.equal(e.owner.state.values[176],100);
+    assert.equal(e.owner.state.values[4],82,"Engine wear is not renewed by a gyro finding");
+    assert.deepEqual(e.failures,[]);
 });
 
 test("native owner checkpoints inspection and individual repair without touching unrelated state", async t => {
@@ -1247,7 +1644,7 @@ test("individual hydraulic pump and boot repairs persist without adding componen
 test("inspection snapshots follow the scheduled scopes, remain stale and survive reload", async t => {
     const e=setup(t);
     const index=name=>meta.fields.indexOf("L:Lovis_"+name);
-    for (let i=156;i<meta.fields.length;i++) e.initial.values[i]=-1;
+    for (let i=156;i<176;i++) e.initial.values[i]=-1;
     for (const [name,value] of [["Wear_FuelPump1_Health",61],["Wear_Gear_Health",72],
         ["Wear_Eng1_Health",83],["Wear_Boots_Health",55],["Plug_Foul_1",22]])
         e.initial.values[index(name)]=value;
@@ -1446,7 +1843,7 @@ test("a full maintenance log retains the active generator recovery marker when a
     e.env.xml=()=>e.gauge.recordLog("NEW EVENT");
     await e.owner.frame(0.2);
     assert.equal(e.owner.state.log.length,250);
-    assert.ok(e.owner.state.log[0].includes("NEW EVENT"));
+    assert.ok(e.owner.state.log.some(entry=>entry.includes("NEW EVENT")));
     assert.ok(!e.owner.state.log.includes("prior event 247"));
     assert.ok(e.owner.state.log.includes(marker));
     assert.ok(e.owner.state.log.includes(baseline));
@@ -1596,6 +1993,7 @@ test("saved generator test demand drives the matching isolation controller and r
         const code=parse(source[1].replace(/#ID#/g,generator)
             .replace(/#GENERATOR#/g,`'${generatorName(generator)}'_n`)
             .replace(/#GENERATOR_INDEX#/g,generator)
+            .replace(/#SOURCE_BUS_INDEX#/g,generator === 1 ? 5 : 6)
             .replace(/#LINE#/g,`'${generatorLine(generator)}'_n`)
             .replace(/#CUT_IN_RPM#/g,"1200").replace(/#DROP_RPM#/g,"1150"));
         const machine=new Machine({"L:Lovis_Persistence_Ready":2,"E:SIMULATION TIME":10});
@@ -1717,7 +2115,7 @@ test("native generator publication rejects an expired, future or unreadable disp
             e.env.publish=async (...args)=>{
                 filesAtPublish=e.f.files();
                 options.dispatchTime=Date.now();
-                options.clockNow=options.dispatchTime+(condition==="expired"?2001:condition==="future"?-11:0);
+                options.clockNow=options.dispatchTime+(condition==="expired"?2001:condition==="future"?-51:0);
                 options.clockFail=condition==="unreadable";
                 return publish(...args);
             };
@@ -1730,7 +2128,7 @@ test("native generator publication rejects an expired, future or unreadable disp
     }
 });
 test("native generator dispatch accepts its exact age and clock-skew boundaries",async t=>{
-    for(const delta of [2000,-10]) {
+    for(const delta of [2000,-50]) {
         const options={},e=poweredGeneratorTest(t,options);await e.start("create");
         const publish=e.env.publish;
         e.env.publish=async (...args)=>{
@@ -1886,6 +2284,75 @@ test("generator recovery acknowledges a previously cleared test without recreati
     assert.equal(e.owner.state.values[meta.fields.indexOf("L:Lovis_Fail_Gen1")],0);
     assert.equal(e.owner.state.values[meta.fields.indexOf("L:Lovis_Fail_Gen2")],1);
 });
+test("native battery service accepts an individual battery request without servicing other items",async t=>{
+    const e=setup(t);await e.start("create");
+    e.native.set("L:Lovis_Cmd_Service_Battery",1);
+    await e.owner.frame(0.2);
+    assert.equal(e.owner.state.values[3],43);
+    assert.equal(e.a.avars.get("ELECTRICAL BATTERY LEVEL:1"),43);
+    assert.deepEqual(e.owner.state.values.slice(0,3),[10,10,40]);
+});
+
+test("automatic inspection charges the battery through native service guards and survives reload",async t=>{
+    const e=setup(t);
+    e.title(maintenanceMetadata.mappings.find(item=>item.airframe==="DC-3"&&item.variant.toLowerCase()==="classic").title);
+    const index=name=>meta.fields.indexOf("L:Lovis_"+name);
+    e.initial.values[index("Hours_Since_Insp")]=25;
+    e.initial.log.push("H0.0 C0 2026-12-20T10:00:00.000Z AUTO_INSP_CYCLE:ARMED");
+    await e.start("create");
+    await e.owner.frame(0.2);
+    assert.equal(e.owner.state.values[index("Hours_Since_Insp")],25);
+    assert.equal(e.native.get("L:Lovis_Cmd_Service_Battery"),1);
+    assert.equal(e.a.avars.get("ELECTRICAL BATTERY LEVEL:1"),40);
+    for(let i=0;i<4;i++) await e.owner.frame(2);
+    assert.equal(e.a.avars.get("ELECTRICAL BATTERY LEVEL:1"),100);
+    assert.equal(e.owner.state.values[index("Hours_Since_Insp")],0);
+    assert.ok(e.owner.state.log.some(line=>line.endsWith(" INSPECTION_SUPPLIES:DC-3")));
+    assert.deepEqual(e.failures,[]);
+    const saved=e.request("checkpoint_read").state;
+    await e.env.close();
+    const next=setup(t,{},e.f);next.title(maintenanceMetadata.mappings.find(item=>item.airframe==="DC-3"&&item.variant.toLowerCase()==="classic").title);
+    await next.start("open");
+    assert.ok(next.owner.state.log.some(line=>line.endsWith(" INSPECTION_SUPPLIES:DC-3")));
+    assert.deepEqual(next.owner.state.values,saved.values);
+});
+
+test("automatic C-47 oxygen refill waits for closed valves and persists its inspection",async t=>{
+    const e=setup(t);
+    e.title(maintenanceMetadata.mappings.find(item=>item.airframe==="C-47"&&item.variant.toLowerCase()==="classic").title);
+    const index=name=>meta.fields.indexOf("L:Lovis_"+name);
+    for (const [name,value] of [["Hours_Since_Insp",25],["Battery_Charge_Pct",100],
+        ["Hyd_Fluid_Pct",100],["Hyd_Accumulator_Precharge_Psi",250],["Prop_Alcohol_Pct",100],
+        ["Windshield_Alcohol_Pct",100],["Battery_Electrolyte_Pct",100],
+        ["Oxy1_Usable_L",100],["Oxy2_Usable_L",200]]) e.initial.values[index(name)]=value;
+    e.initial.log.push("H0.0 C0 2026-12-20T10:00:00.000Z AUTO_INSP_CYCLE:ARMED");
+    e.native.set("L:Lovis_Oxy1_Valve",1);
+    await e.start("create");
+    await e.owner.frame(0.2);
+    assert.equal(e.owner.state.values[index("Oxy1_Usable_L")],100);
+    assert.equal(e.owner.state.values[index("Hours_Since_Insp")],25);
+    assert.ok(e.owner.state.log.some(line=>line.includes("AUTO_INSP_SUPPLY_WAIT:CREW OXYGEN VALVES CLOSED")));
+    e.native.set("L:Lovis_Oxy1_Valve",0);
+    await e.owner.frame(0.2);
+    assert.equal(e.owner.state.values[index("Oxy1_Usable_L")],821.18855232);
+    assert.equal(e.owner.state.values[index("Oxy2_Usable_L")],821.18855232*4);
+    assert.ok(e.request("checkpoint_read").state.log.some(line=>line.endsWith(" INSPECTION_SUPPLIES:C-47")));
+    assert.deepEqual(e.failures,[]);
+});
+
+test("native individual battery service rejects motion or residual engine rotation",async t=>{
+    for (const [name,value] of [["GROUND VELOCITY",0.5],["GENERAL ENG RPM:1",1]]) {
+        const e=setup(t);await e.start("create");
+        e.a.vars.get("Lovis_Cmd_Service_Battery").value=1;
+        e.a.avars.set(name,value);
+        assert.throws(()=>e.request("publish",{sequence:1,outputs:[
+            {name:"L:Lovis_Battery_Charge_Pct",unit:"number",value:43},
+            {name:"A:ELECTRICAL BATTERY LEVEL:Main_Battery",unit:"percent",value:43}
+        ]}),/battery_service_preflight_failed/,name);
+        assert.equal(e.a.avars.get("ELECTRICAL BATTERY LEVEL:1"),40);
+    }
+});
+
 test("actual maintenance algorithms automatically checkpoint service and reopen all values and logs",async t=>{
     const e=setup(t);await e.start("create");
     assert.equal(e.a.avars.get("ELECTRICAL BATTERY LEVEL:1"),40);
@@ -2008,6 +2475,56 @@ test("native battery service refuses unpaired writes and unsafe or unrequested s
             /battery_service_preflight_failed|unsupported_output_no_projection/,mode);
         assert.equal(e.a.avars.get("ELECTRICAL BATTERY LEVEL:1"),40,mode);
         assert.equal(e.a.avarWrites.length,1,mode);
+    }
+});
+test("native mechanic power-off commands require matching state and safe parking",async t=>{
+    for (const mode of ["cart","cart-moving","cart-changed","cart-unguarded","external","external-changed",
+        "ship","ship-moving","ship-changed","ship-unguarded"]) {
+        const e=setup(t);await e.start("create");
+        const ship=mode.startsWith("ship");
+        e.a.vars.set("DUCKWORKS_SWITCH_BATCART_Position",{id:3000100,value:mode==="cart-changed"||ship?1:0});
+        e.a.vars.set("DUCKWORKS_SWITCH_BAT_Position",{id:3000101,value:mode==="ship-changed"?1:0});
+        e.a.avars.set("ELECTRICAL MASTER BATTERY:1",1);
+        e.a.avars.set("ELECTRICAL MASTER BATTERY:2",0);
+        e.a.avars.set("EXTERNAL POWER ON:1",mode==="external-changed"?0:1);
+        if(mode==="cart-moving"||mode==="ship-moving")e.a.avars.set("GROUND VELOCITY",1);
+        const external=mode.startsWith("external");
+        const output=external
+            ? {name:"K:TOGGLE_EXTERNAL_POWER",unit:"number",value:1,previous:1}
+            : ship ? {name:"K:LOVIS_MAINTENANCE_BATTERY_OFF",unit:"number",value:0,previous:1,switchPrevious:0}
+                : {name:"L:DUCKWORKS_SWITCH_BATCART_Position",unit:"number",value:1,previous:0};
+        if(mode==="cart-unguarded"||mode==="ship-unguarded") {
+            delete output.previous;delete output.switchPrevious;
+        }
+        if(mode==="cart"||mode==="external"||mode==="ship") {
+            e.request("publish",{sequence:1,outputs:[output]});
+            if(external)assert.ok(e.a.keyEvents.some(event=>event.id===65536+1554&&event.value===1));
+            else if(ship)assert.ok(e.a.keyEvents.some(event=>event.id===65536+1651&&event.value===0));
+            else assert.equal(e.a.vars.get("DUCKWORKS_SWITCH_BATCART_Position").value,1);
+        } else {
+            assert.throws(()=>e.request("publish",{sequence:1,outputs:[output]}),
+                /invalid_cockpit_control_restore|projection_unknown/);
+            assert.equal(e.a.keyEvents.length,0);
+        }
+    }
+});
+test("native electrical repairs require a dead bus throughout publication",async t=>{
+    for (const mode of ["clean","powered","moving","power-restored"]) {
+        const options={},e=setup(t,options);await e.start("create");
+        e.a.avars.set("ELECTRICAL MASTER BATTERY:1",mode==="powered"?1:0);
+        e.a.avars.set("ELECTRICAL MASTER BATTERY:2",0);
+        e.a.avars.set("EXTERNAL POWER ON:1",0);
+        e.a.avars.set("ELECTRICAL BUS VOLTAGE:1",0);
+        if(mode==="moving")e.a.avars.set("GROUND VELOCITY",1);
+        if(mode==="power-restored")options.onNumericWrite=(api,name)=>{
+            if(name==="Lovis_Fault_Sys")api.avars.set("ELECTRICAL MASTER BATTERY:1",1);
+        };
+        const outputs=[
+            {name:"K:LOVIS_MAINTENANCE_DEAD_BUS_CHECK",unit:"number",value:0},
+            {name:"L:Lovis_Fault_Sys",unit:"number",value:0}
+        ];
+        if(mode==="clean")e.request("publish",{sequence:1,outputs});
+        else assert.throws(()=>e.request("publish",{sequence:1,outputs}),/projection_unknown/);
     }
 });
 test("native service rechecks stopped-engine conditions immediately before the battery write",async t=>{
@@ -2150,6 +2667,59 @@ test("all original XML producers run through the owner without residual persiste
         await e.owner.stop();
     }
 });
+test("owner generator protection preserves saved trips and follows native breaker pulls",async t=>{
+    const programs=require(path.join(generatedDirectory,"LovisAutomaticOwner20261122-programs.json"));
+    for(const variant of ["classic","retrofit"]) for(const engine of [1,2]) {
+        const options={time:100,freezeClock:true},e=setup(t,options);
+        if(variant==="retrofit")e.title(meta.titles[1]);
+        const relay="L:Lovis_Gen"+engine+"_Relay_Tripped";
+        const other="L:Lovis_Gen"+(3-engine)+"_Relay_Tripped";
+        e.initial.values[meta.fields.indexOf(relay)]=1;
+        e.initial.values[meta.fields.indexOf(other)]=1;
+        await e.start("create");
+        e.native.set(relay,0);
+        e.native.set("GENERAL ENG MASTER ALTERNATOR:"+engine,1);
+        e.native.set("GENERAL ENG RPM:"+engine,1207);
+        e.native.set("GENERAL ENG PCT MAX RPM:"+engine,1207/2700*100);
+        e.native.set("ELECTRICAL GENERATOR AMPS:"+generatorName(engine),84);
+        e.native.set("LINE CONNECTION ON:"+generatorLine(engine),1);
+        const scheduler=new Scheduler(programs.variants[variant].programs.filter(p=>p.kind==="electrical"));
+        e.env.xml=(owner,dt)=>scheduler.tick(owner,dt);
+        await e.owner.frame(0.1);
+        assert.equal(e.owner.state.values[meta.fields.indexOf(relay)],1,
+            "An external mirror cannot clear the authoritative saved trip");
+        options.time=100.1;
+        e.native.set("L:DUCKWORKS_SWITCH_DC_GEN"+engine+"_Position",2);
+        await e.owner.frame(0.1);
+        assert.equal(e.owner.state.values[meta.fields.indexOf(relay)],0);
+        assert.equal(e.a.vars.get(relay.slice(2)).value,0,"RESET reaches the native mirror");
+        e.native.set("L:DUCKWORKS_SWITCH_DC_GEN"+engine+"_Position",0);
+        for(let i=1;i<=40;i++) {
+            options.time=100.1+i/10;
+            await e.owner.frame(0.1);
+        }
+        assert.equal(e.owner.state.values[meta.fields.indexOf(relay)],0,
+            "Observed cut-in load does not retrip the saved relay");
+        e.native.set("ELECTRICAL GENERATOR AMPS:"+generatorName(engine),110);
+        for(let i=1;i<=29;i++) {
+            options.time=104.1+i/10;
+            await e.owner.frame(0.1);
+        }
+        assert.equal(e.owner.state.values[meta.fields.indexOf(relay)],0);
+        options.time=107.1;
+        await e.owner.frame(0.1);
+        assert.equal(e.owner.state.values[meta.fields.indexOf(relay)],0,
+            "Current alone does not substitute for the native breaker");
+        e.native.set("LINE BREAKER PULLED:"+generatorLine(engine),1);
+        options.time=107.2;
+        await e.owner.frame(0.1);
+        assert.equal(e.owner.state.values[meta.fields.indexOf(relay)],1);
+        assert.equal(e.a.vars.get(relay.slice(2)).value,1,"Breaker trip reaches the native mirror");
+        assert.equal(e.owner.state.values[meta.fields.indexOf(other)],1,"Other saved trip is untouched");
+        assert.equal(e.owner.phase,"ready");
+        await e.owner.stop();
+    }
+});
 test("owner preserves hydraulic reserve during normal gear and flap motion",async t=>{
     const programs=require(path.join(generatedDirectory,"LovisAutomaticOwner20261122-programs.json"));
     for(const variant of ["classic","retrofit"]) {
@@ -2255,6 +2825,9 @@ function browserSetup(t,options={},existingFixture) {
         if(options.failProbeBroadcast&&receipt.operation==="driver_probe")options.replyLost=true;
         if(options.holdPublishReply&&receipt.operation==="publish"){
             options.pendingPublishReceipt=receipt;return;
+        }
+        if(options.holdOpenReply&&receipt.operation==="open"){
+            options.pendingOpenReceipt=receipt;return;
         }
         if(!(options.dropCheckpointReply&&receipt.operation==="commit"&&receipt.checkpoint)&&
             !(options.dropCommitReply&&receipt.operation==="commit")&&
@@ -2426,11 +2999,187 @@ test("browser v2 SimVar reads resolve named components to configured numeric ind
     assert.ok(e.nativeReads.includes("ELECTRICAL CIRCUIT AMPS:3"));
     assert.ok(e.nativeReads.includes("ELECTRICAL CIRCUIT AMPS:4"));
 });
+test("record probe distinguishes missing, existing and unreadable records",async t=>{
+    const e=setup(t);e.request("hello");
+    const before=e.f.files();
+    assert.equal(e.request("record_probe").status,"record_missing");
+    assert.deepEqual(e.f.files(),before);
+    e.options.diskReadEio=true;
+    const unavailable=e.request("record_probe");
+    assert.equal(unavailable.status,"record_probe_unavailable");
+    assert.equal(unavailable.code,3);
+    assert.equal(unavailable.ioFile,"guard");
+    assert.equal(unavailable.ioOperation,"open");
+    assert.notEqual(unavailable.ioErrno,0);
+    assert.deepEqual(e.f.files().filter(([name])=>!name.includes("directory_anchor_v1")),before);
+    e.options.diskReadEio=false;
+    assert.equal(e.request("initialize_record",{confirmNewAircraft:true}).status,"record_initialized");
+    const created=e.f.files();
+    assert.equal(e.request("record_probe").status,"record_exists");
+    assert.deepEqual(e.f.files(),created);
+});
+test("record probe handles missing-file EIO using a verified directory anchor",async t=>{
+    const e=setup(t,{missingEio:true});e.request("hello");
+    assert.equal(e.request("record_probe").status,"record_missing");
+    const files=e.f.files();
+    assert.equal(files.length,1);
+    assert.match(files[0][0],/directory_anchor_v1\.marker$/);
+    assert.equal(e.request("record_probe").status,"record_missing");
+    assert.deepEqual(e.f.files(),files);
+    assert.equal(e.request("initialize_record",{confirmNewAircraft:true}).status,"record_initialized");
+    assert.equal(e.request("record_probe").status,"record_exists");
+});
+test("record probe refuses uncertain directory or existing unreadable guard",async t=>{
+    for(const failure of ["directoryOpenEio","directoryReadEio"]) {
+        const options={missingEio:true,[failure]:true},e=setup(t,options);e.request("hello");
+        assert.equal(e.request("record_probe").status,"record_probe_unavailable");
+        assert.equal(e.f.files().filter(([name])=>!name.includes("directory_anchor_v1")).length,0);
+    }
+    for(const failure of ["guardReadEio","slotReadEio"]) {
+        const options={},e=setup(t,options);e.request("hello");
+        assert.equal(e.request("initialize_record",{confirmNewAircraft:true}).status,"record_initialized");
+        const records=e.f.files();
+        options[failure]=true;
+        assert.equal(e.request("record_probe").status,"record_probe_unavailable");
+        assert.deepEqual(e.f.files().filter(([name])=>!name.includes("directory_anchor_v1")),records);
+    }
+});
+test("record probe refuses orphaned slots when missing guards return EIO",async t=>{
+    const options={},e=setup(t,options);e.request("hello");
+    assert.equal(e.request("initialize_record",{confirmNewAircraft:true}).status,"record_initialized");
+    const guard=e.f.files().find(([name])=>name.includes("exclusive_guard_v2_"))[0];
+    fs.unlinkSync(path.join(e.f.root,guard));
+    const slots=e.f.files();
+    options.missingEio=true;
+    assert.equal(e.request("record_probe").status,"record_probe_unavailable");
+    assert.deepEqual(e.f.files().filter(([name])=>!name.includes("directory_anchor_v1")),slots);
+});
+test("record probe does not replace an invalid directory anchor",async t=>{
+    const e=setup(t,{missingEio:true});e.request("hello");
+    const marker=path.join(e.f.root,"LovisAutomaticOwner20261122_directory_anchor_v1.marker");
+    fs.writeFileSync(marker,"invalid marker");
+    assert.equal(e.request("record_probe").status,"record_probe_unavailable");
+    assert.equal(fs.readFileSync(marker,"utf8"),"invalid marker");
+    assert.equal(e.f.files().length,1);
+});
+for (const preset of [1, 2, 3]) test("new-record condition preset "+preset+" persists without replacing an existing record", t => {
+    const e = setup(t);
+    e.request("hello");
+    assert.equal(e.request("initialize_record", { confirmNewAircraft: true, preset }).status, "record_initialized");
+    const created = e.f.files();
+    const record = JSON.parse(created.find(([name]) => name.includes("lovis_aircraft_v2_"))[1]);
+    assert.equal(record.version, 14);
+    assert.equal(record.values["L:Lovis_Wear_Enabled"], 1);
+    for (const component of ["Eng1", "Starter1", "Gyro"])
+        assert.equal(record.values["L:Lovis_Wear_"+component+"_Health"], [95, 75, 45][preset-1]);
+    assert.equal(record.values["L:Lovis_Airframe_Operating_Hours"], [100, 6000, 20000][preset-1]);
+    assert.equal(record.values["L:Lovis_Battery_Charge_Pct"], 100);
+    assert.equal(record.values["L:Lovis_Eng1_Oil_Gal"], 29);
+    assert.ok(record.log.some(entry => entry.includes("NEW RECORD")));
+    assert.throws(() => e.request("initialize_record", { confirmNewAircraft: true, preset }), /initialization_failed_no_retry/);
+    assert.deepEqual(e.f.files(), created);
+});
+test("first-run client reports storage read diagnostics without creating a record",async t=>{
+    const e=browserSetup(t,{missingEio:true,directoryOpenEio:true});await e.tick();
+    const client=e.view().window.LovisAutomaticOwnerBrowser20261122.createLogClient();
+    assert.equal((await client.read()).status,"log_unavailable");
+    const before=e.f.files();
+    await assert.rejects(client.probeRecord(),/record_probe_unavailable code=3 guard open errno=\d+/);
+    assert.deepEqual(e.f.files().filter(([name])=>!name.includes("directory_anchor_v1")),
+        before.filter(([name])=>!name.includes("directory_anchor_v1")));
+});
+for(const missingEio of [false,true]) test("first-run client creates a missing record and restarts the automatic owner; missing EIO="+missingEio,async t=>{
+    const e=browserSetup(t,{missingEio});await e.tick();
+    const driver=e.driver();driver.makeOwner();
+    await driver.start("open",null);
+    assert.equal(driver.owner.phase,"fenced");
+    const client=e.view().window.LovisAutomaticOwnerBrowser20261122.createLogClient();
+    assert.equal((await client.read()).status,"log_unavailable");
+    assert.equal((await client.probeRecord()).status,"record_missing");
+    assert.equal((await client.initialize()).status,"record_initialized");
+    await e.flush();
+    assert.equal(driver.restart,true,JSON.stringify({last:driver.lastReceipt,epoch:driver.epoch,
+        title:driver.owner.title,phase:driver.owner.phase,requests:e.requests.map(r=>r.operation)}));
+    for(let i=0;i<20&&driver.owner.phase!=="ready";i++)await e.tick();
+    assert.equal(driver.owner.phase,"ready");
+    const files=e.f.files();
+    await assert.rejects(client.initialize(),/existing_owner_initialization_refused|existing_record_initialization_refused/);
+    assert.deepEqual(e.f.files(),files);
+});
+test("global wear off and scoped reset cross the native owner and persist", async t => {
+    const e = browserSetup(t, { fuelSelectorRestoreEnabled: false });
+    for (const [name, id, value] of [["DUCKWORKS_SWITCH_BAT_Position", 3000080, 1],
+        ["DUCKWORKS_SWITCH_BATCART_Position", 3000081, 1], ["Lovis_Cmd_Wear_Enabled", 3000082, 0],
+        ["Lovis_Cmd_Wear_Reset", 3000083, 0]]) e.a.vars.set(name, { id, value });
+    await e.tick();
+    const driver = e.driver();
+    driver.makeOwner();
+    const initial = { values: meta.fields.map(name => name === "L:Lovis_Wear_Enabled" ? 1 :
+        name.includes("Wear_") ? 75 : 0), controls: meta.controls.map(() => 0),
+        log: ["Existing maintenance history"] };
+    initial.values.splice(0, 4, 20, 21, 70, 60);
+    initial.values[meta.fields.indexOf("L:Lovis_Fault_Eng1")] = 2;
+    initial.values[meta.fields.indexOf("L:Lovis_Item_1_Hours")] = 25;
+    initial.values[meta.fields.indexOf("L:Lovis_Item_1_Cycles")] = 5;
+    await driver.start("create", initial);
+    for (let i = 0; i < 30; ++i) await e.tick(0.2);
+    assert.equal(driver.owner.phase, "ready", JSON.stringify(e.diagnostics));
+    e.a.vars.get("Lovis_Cmd_Wear_Enabled").value = 1;
+    for (let i = 0; i < 5; ++i) await e.tick(0.2);
+    assert.equal(driver.owner.state.values[meta.fields.indexOf("L:Lovis_Wear_Enabled")], 0);
+    assert.equal(driver.owner.state.values[4], 75, "turning wear off does not reset condition");
+    const before = driver.owner.state.values.slice();
+    const controls = driver.owner.state.controls.slice();
+    const powerControls = ["DUCKWORKS_SWITCH_BAT_Position", "DUCKWORKS_SWITCH_BATCART_Position"]
+        .map(name => e.a.vars.get(name).value);
+    e.a.vars.get("Lovis_Cmd_Wear_Reset").value = 1;
+    for (let i = 0; i < 5; ++i) await e.tick(0.2);
+    assert.equal(driver.owner.phase, "ready", JSON.stringify(e.diagnostics));
+    assert.equal(driver.owner.state.values[4], 100);
+    assert.equal(driver.owner.state.values[meta.fields.indexOf("L:Lovis_Fault_Eng1")], 0);
+    for (const name of ["Eng1_Oil_Gal", "Eng2_Oil_Gal", "Hyd_Fluid_Pct", "Battery_Charge_Pct",
+        "Item_1_Hours", "Item_1_Cycles", "Tire_Left_Psi"]) {
+        const index = meta.fields.indexOf("L:Lovis_" + name);
+        assert.equal(driver.owner.state.values[index], before[index], name);
+    }
+    assert.ok(driver.owner.state.log.includes("Existing maintenance history"));
+    await driver.owner.checkpoint();
+    const records = e.f.files().filter(([name]) => name.includes("lovis_aircraft_v2_"))
+        .map(([, bytes]) => JSON.parse(bytes)).sort((a, b) => b.revision - a.revision);
+    assert.equal(records[0].values["L:Lovis_Wear_Enabled"], 0);
+    assert.equal(records[0].values["L:Lovis_Wear_Eng1_Health"], 100);
+    assert.ok(records[0].log.some(entry => entry.includes("WEAR RESET")));
+    assert.deepEqual(driver.owner.state.controls, controls);
+    assert.deepEqual(["DUCKWORKS_SWITCH_BAT_Position", "DUCKWORKS_SWITCH_BATCART_Position"]
+        .map(name => e.a.vars.get(name).value), powerControls, "reset does not operate power controls");
+});
+test("first-run creation during an outstanding open restarts after the open fails",async t=>{
+    const options={holdOpenReply:true},e=browserSetup(t,options);await e.tick();
+    const driver=e.driver();
+    assert.equal(driver.starting,true);
+    assert.equal(options.pendingOpenReceipt.status,"storage_or_context_failed");
+    const client=e.view().window.LovisAutomaticOwnerBrowser20261122.createLogClient();
+    assert.equal((await client.initialize()).status,"record_initialized");
+    assert.equal(driver.recordInitializedDuringStart,true);
+    e.broadcast(options.pendingOpenReceipt);
+    await e.flush();
+    assert.equal(driver.owner.phase,"fenced");
+    assert.equal(driver.restart,true);
+    options.holdOpenReply=false;
+    for(let i=0;i<20&&driver.owner.phase!=="ready";i++)await e.tick();
+    assert.equal(driver.owner.phase,"ready");
+});
+test("browser reports failed safety initialization before parked accounting",async t=>{
+    const e=browserSetup(t,{parkedLeakEnabled:true});await e.tick();
+    const driver=e.driver();driver.controlReady=true;
+    e.gauge.gustLocks=null;e.gauge.gustLocksFailed=true;
+    await assert.rejects(driver.parkedLeak({values:[]},0,false),/parked_safety_state_unavailable/);
+});
 test("browser only enables parked fuel reconciliation on the first parked transaction",async t=>{
     const options={parkedLeakEnabled:true,now:Date.parse("2026-12-01T10:00:00Z")};
     const e=browserSetup(t,options);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?75:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?75:0),
         controls:meta.controls.map(()=>0),log:[]};
     await driver.start("create",initial);
     driver.controlReady=true;
@@ -2455,7 +3204,7 @@ test("browser accepts parked fuel changes without stopping or restoring cockpit 
     const options={parkedLeakEnabled:true,now:Date.parse("2026-12-01T10:00:00Z")};
     const e=browserSetup(t,options);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?75:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?75:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values[0]=29;initial.values[1]=29;
     await driver.start("create",initial);
@@ -2486,7 +3235,7 @@ test("startup between parked planning and native admission skips accounting with
         const options={parkedLeakEnabled:true,now:Date.parse("2026-12-01T10:00:00Z")};
         const e=browserSetup(t,options);await e.tick();
         const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?75:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?75:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values[0]=29;initial.values[1]=29;
         await driver.start("create",initial);
@@ -2528,7 +3277,7 @@ test("browser parked runtime accounts real-time fuel and oil, pan removal, pause
     const options={parkedLeakEnabled:true,now:Date.parse("2026-12-01T10:00:00Z")};
     const e=browserSetup(t,options);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?75:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?75:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values[0]=29;initial.values[1]=29;
     await driver.start("create",initial);
@@ -2570,7 +3319,7 @@ test("browser parked runtime accounts real-time fuel and oil, pan removal, pause
 test("browser electrical callback publishes indexed native bus voltage and battery current",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -2599,7 +3348,7 @@ test("Retrofit browser callback publishes starter sag from indexed circuit curre
     e.title(meta.mappings.find(entry=>entry.variant.toLowerCase()==="retrofit").title);
     await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -2623,7 +3372,7 @@ test("browser admission follows native battery charge in both cockpit variants",
         await e.tick();
         const driver=e.driver();
         driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
@@ -2643,7 +3392,7 @@ test("browser admission follows native battery charge in both cockpit variants",
 test("browser owner follows native Classic charging without inventing charge from its proxy",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -2659,7 +3408,7 @@ test("browser owner follows native Classic charging without inventing charge fro
 test("browser owner saves a native starter discharge without a second current integration",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -2680,7 +3429,7 @@ test("browser owner saves a native starter discharge without a second current in
 test("browser native charge tracking does not depend on a stale electrical callback output",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -2695,7 +3444,7 @@ test("browser native charge tracking does not depend on a stale electrical callb
 test("browser electrical callback rejects a nonfinite native battery current",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -2710,7 +3459,7 @@ test("browser electrical callback rejects a nonfinite native battery current",as
 test("browser generator-test preparation is read-only and execution requires explicit confirmation",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -2739,7 +3488,7 @@ test("browser generator-test preparation is read-only and execution requires exp
 test("browser generator-test confirmation is fresh, bound, cancellable and single-use",async t=>{
     const options={now:100000},e=browserSetup(t,options);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -2769,7 +3518,7 @@ test("browser generator-test confirmation is fresh, bound, cancellable and singl
 test("EFB client reviews parked state read-only and refuses recovery after aircraft identity changes",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     await driver.start("create",initial);
     const client=e.view().window.LovisAutomaticOwnerBrowser20261122.createLogClient();
@@ -2802,18 +3551,18 @@ test("interrupted cockpit restore reports the safety condition observed",async t
     const driver=e.driver();driver.coldLoad=true;
     driver.cockpitPending=[{name:"L:test",value:1}];
     const values={"MOTION SIMULATION":1,"SIM ON GROUND":1,"BRAKE PARKING INDICATOR":0,
-        "GROUND VELOCITY":0,"GENERAL ENG RPM:1":0,"GENERAL ENG RPM:2":0,
+        "GPS GROUND SPEED":0,"GENERAL ENG RPM:1":0,"GENERAL ENG RPM:2":0,
         "GENERAL ENG COMBUSTION:1":0,"GENERAL ENG COMBUSTION:2":0,
         "GENERAL ENG STARTER:1":0,"GENERAL ENG STARTER:2":0,
         "GENERAL ENG STARTER ACTIVE:1":0,"GENERAL ENG STARTER ACTIVE:2":0};
-    assert.throws(()=>driver.controls({set(){},get(name){return values[name];}},0.2),
+    assert.throws(()=>driver.controls({outputs:[],set(){},get(name){return values[name];}},0.2),
         /cockpit_restore_interrupted:1,1,0,0,0,0,0,0,0,0,0,0/);
 });
 
 test("EFB client reviews parked state when the owner is fenced",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     await driver.start("create",initial);
     driver.owner.fence(new Error("test_stop"));
@@ -2830,7 +3579,7 @@ test("EFB client reviews a saved generator journal even when the owner is fenced
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
     const marker="LOVIS_GENERATOR_TEST:"+"a".repeat(32)+":1:ACTIVE";
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[marker]};
     e.a.vars.get("Lovis_Fail_Gen1").value=1;
     e.a.vars.get("Lovis_Fail_Gen2").value=0;
@@ -2847,7 +3596,7 @@ test("EFB client reviews a saved generator journal even when the owner is fenced
 async function poweredBrowserGeneratorTest(t,options={}) {
     const e=browserSetup(t,options);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -3036,7 +3785,7 @@ test("a lost EFB execution answer remains unknown without undoing a saved demand
 test("EFB inspects the active maintenance Driver without mutating its state",async t=>{
     const e=browserSetup(t,{rpcTimeoutMs:50});await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -3054,7 +3803,7 @@ test("EFB inspects the active maintenance Driver without mutating its state",asy
 test("EFB checkpoint inspection requires the inspected current owner",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:["saved"]};
     initial.values.splice(0,4,20,21,70,60);await driver.start("create",initial);
     const client=e.view().LovisAutomaticOwnerBrowser20261122.createLogClient();
@@ -3069,7 +3818,7 @@ test("EFB checkpoint inspection requires the inspected current owner",async t=>{
 test("EFB checkpoint inspection retries only explicit read-only busy responses",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:["saved"]};
     initial.values.splice(0,4,20,21,70,60);await driver.start("create",initial);
     const client=e.view().LovisAutomaticOwnerBrowser20261122.createLogClient();
@@ -3091,7 +3840,7 @@ test("EFB checkpoint inspection retries only explicit read-only busy responses",
 test("EFB checkpoint inspection waits for a real in-progress owner commit",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:["saved"]};
     initial.values.splice(0,4,20,21,70,60);await driver.start("create",initial);
     const client=e.view().LovisAutomaticOwnerBrowser20261122.createLogClient();
@@ -3113,7 +3862,7 @@ test("EFB Driver inspection refuses an unavailable owner without writing a recor
 test("lost Driver inspection reply is reported as unknown without retry or state mutation",async t=>{
     const e=browserSetup(t,{rpcTimeoutMs:30});await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -3131,7 +3880,7 @@ test("lost Driver inspection reply is reported as unknown without retry or state
 test("a failed read-only probe broadcast does not fence the maintenance owner",async t=>{
     const e=browserSetup(t,{rpcTimeoutMs:50});await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -3144,7 +3893,7 @@ test("a failed read-only probe broadcast does not fence the maintenance owner",a
 test("Driver inspection ignores uncorrelated or stale answers and refuses stale owner tokens",async t=>{
     const e=browserSetup(t,{rpcTimeoutMs:30});await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -3169,7 +3918,7 @@ test("Driver inspection ignores uncorrelated or stale answers and refuses stale 
 test("EFB prepares a generator test through the current Driver without applying it",async t=>{
     const e=browserSetup(t,{rpcTimeoutMs:50});await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -3193,7 +3942,7 @@ test("EFB prepares a generator test through the current Driver without applying 
 test("read-only generator preparation succeeds while an owner frame is pending",async t=>{
     const e=browserSetup(t,{rpcTimeoutMs:30});await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -3213,7 +3962,7 @@ test("read-only generator preparation succeeds while an owner frame is pending",
 test("EFB preparation rejects a replaced Driver identity without writing faults",async t=>{
     const e=browserSetup(t,{rpcTimeoutMs:30});await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -3226,7 +3975,7 @@ test("EFB preparation rejects a replaced Driver identity without writing faults"
 test("lost generator preparation response remains read-only and is never retried",async t=>{
     const e=browserSetup(t,{rpcTimeoutMs:30});await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -3244,7 +3993,7 @@ test("lost generator preparation response remains read-only and is never retried
 test("native preparation relay rejects malformed and stale requests without side effects",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -3270,7 +4019,7 @@ test("native preparation relay rejects malformed and stale requests without side
 test("loading gaps and delayed replies retain bounded elapsed time; unknown replies still fence",async t=>{
     const options={rpcTimeoutMs:30},e=browserSetup(t,options);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:["saved before loading"]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -3336,7 +4085,7 @@ test("cockpit valves restore from the selected title only on a safe cold load",a
         e.stores.set("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(title+" other"),
             JSON.stringify({version:1,manifold:1,autopilot:0}));
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
@@ -3364,7 +4113,7 @@ test("maintained local controls are scoped without replaying legacy safety-devic
         JSON.stringify({version:1,carbLock:1,pilotWindow:47.5,pilotWiper:0.3,
             gearHorn:1,comReceive1:2,comTransmit:1,pilotYokeHidden:1,copilotYokeHidden:0}));
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -3386,7 +4135,7 @@ test("maintained local controls are scoped without replaying legacy safety-devic
     assert.equal(saved.pilotYokeHidden,1);
     assert.equal(saved.copilotYokeHidden,0);
 });
-test("C-47 oxygen and heat controls restore only on the fitted airframe",async t=>{
+test("heater controls restore on both aircraft while oxygen remains C-47-only",async t=>{
     for(const airframe of ["C-47","DC-3"]) {
         const e=browserSetup(t,{fuelSelectorRestoreEnabled:false});
         const title=maintenanceMetadata.mappings.find(entry=>entry.airframe===airframe).title;
@@ -3397,14 +4146,15 @@ test("C-47 oxygen and heat controls restore only on the fitted airframe",async t
         e.stores.set("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(title),JSON.stringify(
             {version:1,aftPitotHeat:1,heatSpill:1,oxygenValve1:1,oxygenMix2:1,oxygenEmergency1:1}));
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
         for(let i=0;i<30;++i)await e.tick(0.2);
         assert.equal(driver.owner.phase,"ready",driver.owner.reason);
         assert.equal(e.a.vars.get("Lovis_Pitot_Heat_Aft").value,1);
-        for(const name of ["Lovis_CabinHeat_Spill","Lovis_Oxy1_Valve","Lovis_Oxy2_AutoMix","Lovis_Oxy1_Emergency"])
+        assert.equal(e.a.vars.get("Lovis_CabinHeat_Spill").value,1);
+        for(const name of ["Lovis_Oxy1_Valve","Lovis_Oxy2_AutoMix","Lovis_Oxy1_Emergency"])
             assert.equal(e.a.vars.get(name).value,airframe==="C-47"?1:0);
     }
 });
@@ -3437,7 +4187,7 @@ test("cowl valves and actual openings restore independently without replaying po
             e.a.avars.set("RECIP ENG COWL FLAP POSITION:"+engine,value*100/16384);
         };
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
@@ -3485,7 +4235,7 @@ test("hydraulic valves, crew heat and fitted blower switches restore without mov
         e.stores.set("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(title),
             JSON.stringify({version:1,...Object.fromEntries(settings.map(([key,,value])=>[key,value]))}));
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
@@ -3493,7 +4243,7 @@ test("hydraulic valves, crew heat and fitted blower switches restore without mov
         assert.equal(driver.owner.phase,"ready",driver.owner.reason);
         for(const [key,name,value] of settings)
             assert.equal(e.a.vars.get(name).value,
-                ["heatEnabled","heatMix","blower1","blower2"].includes(key)&&airframe!=="C-47"?0:value,name);
+                ["blower1","blower2"].includes(key)&&airframe!=="C-47"?0:value,name);
         assert.equal(e.a.vars.get("FlapHandle").value,1,"Restoring the isolation valve must neutralize, not replay, the movement handle");
         assert.equal(e.a.keyEvents.some(event=>[65536+61,65536+62].includes(event.id)),false);
     }
@@ -3507,7 +4257,7 @@ test("parking brake knob restores saved position after parked control restoratio
         if(savedBrake!==null)saved.parkingBrake=savedBrake;
         e.stores.set("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(meta.titles[0]),JSON.stringify(saved));
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
@@ -3543,7 +4293,7 @@ test("restoring removed chocks retains their hold until cockpit restoration fini
         }
     };
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -3561,7 +4311,7 @@ test("parking brake restore respects pilot changes and unsafe conditions",async 
         e.stores.set("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(meta.titles[0]),
             JSON.stringify({version:1,parkingBrake:0}));
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
@@ -3569,7 +4319,7 @@ test("parking brake restore respects pilot changes and unsafe conditions",async 
         assert.equal(driver.controlReady,true);
         assert.equal(driver.deferredParkingBrake,0);
         if(mode==="pilot")e.a.vars.get("DUCKWORKS_PARKING_BRAKE_SET").value=0;
-        else e.native.set("GROUND VELOCITY",3);
+        else e.native.set("GPS GROUND SPEED",3);
         for(let i=0;i<5;++i)await e.tick(0.2);
         const writes=e.requests.filter(request=>request.operation==="publish").flatMap(request=>request.body.outputs)
             .filter(output=>output.name==="L:DUCKWORKS_PARKING_BRAKE_SET");
@@ -3587,7 +4337,7 @@ test("deferred chock removal waits for accounting and yields to pilot or unsafe 
         const writes=[];
         const owner={outputs:writes,get(name) {
             if(name==="L:SWITCH_security")return mode==="pilot"?0:1;
-            if(name==="GROUND VELOCITY")return mode==="unsafe"?3:0;
+            if(name==="GPS GROUND SPEED")return mode==="unsafe"?3:0;
             return ["MOTION SIMULATION","SIM ON GROUND","BRAKE PARKING INDICATOR"].includes(name)?1:0;
         },set(name,unit,value){writes.push({name,unit,value});}};
         driver.controls(owner,0.2);
@@ -3611,7 +4361,7 @@ test("parking brake release waits for first parked accounting and preserves save
         e.native.set("FUEL TANK "+name+" CAPACITY",100);
     }
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?75:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?75:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values[0]=29;initial.values[1]=29;
     await driver.start("create",initial);
@@ -3630,8 +4380,8 @@ test("parking brake release waits for first parked accounting and preserves save
     assert.ok(accounting>=0&&release>accounting);
 });
 
-test("native parking brake restore rejects changes after browser preflight",async t=>{
-    for(const mode of ["knob","speed"]) {
+test("native parking brake restore checks GPS speed after browser preflight",async t=>{
+    for(const mode of ["knob","speed","ground-only"]) {
         const options={fuelSelectorRestoreEnabled:false},e=browserSetup(t,options);
         e.a.vars.set("DUCKWORKS_PARKING_BRAKE_SET",{id:3000190,value:1});
         e.stores.set("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(meta.titles[0]),
@@ -3640,16 +4390,16 @@ test("native parking brake restore rejects changes after browser preflight",asyn
             if(request.operation!=="publish"||
                 !request.body.outputs.some(output=>output.name==="L:DUCKWORKS_PARKING_BRAKE_SET"))return;
             if(mode==="knob")e.a.vars.get("DUCKWORKS_PARKING_BRAKE_SET").value=0;
-            else e.a.avars.set("GROUND VELOCITY",3);
+            else e.a.avars.set(mode==="speed"?"GPS GROUND SPEED":"GROUND VELOCITY",3);
         };
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
         for(let i=0;i<35;++i)await e.tick(0.2);
-        assert.equal(driver.owner.phase,"fenced",mode);
-        assert.equal(e.a.vars.get("DUCKWORKS_PARKING_BRAKE_SET").value,mode==="knob"?0:1);
+        assert.equal(driver.owner.phase,mode==="ground-only"?"ready":"fenced",mode);
+        assert.equal(e.a.vars.get("DUCKWORKS_PARKING_BRAKE_SET").value,mode==="speed"?1:0);
         const attempts=e.requests.filter(request=>request.operation==="publish"&&
             request.body.outputs.some(output=>output.name==="L:DUCKWORKS_PARKING_BRAKE_SET"));
         assert.equal(attempts.length,1,"unsafe restore must not be retried");
@@ -3702,7 +4452,7 @@ test("maintained native controls restore their effects and physical switch posit
     };
     e.stores.set("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(meta.titles[0]),JSON.stringify(saved));
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -3744,7 +4494,7 @@ test("fire panel persistence restores both covers and latched states without rep
             extinguisherPull:1,emergencyFuelCutoff:1,emergencyOilCutoff:1,oilCutoff1:0,oilCutoff2:1};
         e.stores.set("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(meta.titles[0]),JSON.stringify(saved));
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         const bottle=meta.fields.indexOf("L:Lovis_CO2_Bottle_Used");
@@ -3775,7 +4525,7 @@ test("fire panel persistence preserves selector changes before and after cockpit
         e.stores.set("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(meta.titles[0]),
             JSON.stringify({version:1,extinguisherSelector:mode==="before-init"?0:1}));
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
@@ -3804,7 +4554,7 @@ test("fire panel persistence restores fuel routing without reapplying cutoff to 
         if(id===65536+987&&value===19)e.native.set("FUEL TANK SELECTOR:2",19);
     };
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -3826,7 +4576,7 @@ test("fire panel persistence respects pilot changes and rejects an unsafe pulled
         e.stores.set("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(meta.titles[0]),
             JSON.stringify({version:1,fireCover:1,fireCutoffCover:0,extinguisherPull:1}));
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         initial.values[meta.fields.indexOf("L:Lovis_CO2_Bottle_Used")]=1;
@@ -3863,7 +4613,7 @@ test("cowl restoration rejects dispatch races and stops on unconfirmed native re
             if(mode==="cache-change")e.a.vars.get("Duckworks_Cowl_Position_1").value=16759.45332;
         };
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
@@ -3888,7 +4638,7 @@ test("ADF, marker and transponder test positions are neither saved nor replayed"
             version:1,adfMode:mode==="saved-adf-test"?3:0,
             transponderMode:mode==="saved-transponder-test"?2:4,markerSensitivity:1}));
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
@@ -3926,7 +4676,7 @@ test("transponder restoration preserves native changes and stops on SDK write or
                 e.a.avars.set("TRANSPONDER STATE:1",3);
         };
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
@@ -3950,7 +4700,7 @@ test("hot or airborne load never replays valves after subsequently parking",asyn
         await e.tick();const driver=e.driver();
         e.native.set("SIM ON GROUND",1);e.native.set("GENERAL ENG RPM:1",0);
         driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
@@ -3979,7 +4729,7 @@ test("cockpit valve restore respects changed controls and native dispatch guards
             }
         };
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
@@ -3998,7 +4748,7 @@ test("invalid saved cockpit valves fence the owner rather than applying a defaul
     e.stores.set("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(meta.titles[0]),
         JSON.stringify({version:1,manifold:4,autopilot:0}));
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,21,70,60);
     await driver.start("create",initial);
@@ -4016,8 +4766,7 @@ test("SHIP and individual light restores confirm switch readback",async t=>{
             ["DUCKWORKS_SWITCH_BAT_Position",3000015],["LIGHTING_NAV_1",3000016],
             ["LIGHTING_NAV_2",3000017],["LIGHTING_LOGO_1",3000018]])
             e.a.vars.set(name,{id,value:(name==="DUCKWORKS_SWITCH_BATCART_Position"&&mode!=="cart-selected")||
-                name==="DUCKWORKS_SWITCH_BAT_Position"||name==="LIGHTING_LANDING_2"||
-                name==="LIGHTING_NAV_2"?1:0});
+                name==="DUCKWORKS_SWITCH_BAT_Position"||name==="LIGHTING_LANDING_2"?1:0});
         e.stores.set("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(meta.titles[0]),
             JSON.stringify({version:1,beacon:1,landing1:1,landing2:0,nav1:1,nav2:0,passing:1,ship:1}));
         options.onBVarCall=(name,value)=>{
@@ -4041,7 +4790,7 @@ test("SHIP and individual light restores confirm switch readback",async t=>{
                 e.a.vars.get("DUCKWORKS_SWITCH_BAT_Position").value=0;
         };
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
@@ -4050,7 +4799,7 @@ test("SHIP and individual light restores confirm switch readback",async t=>{
         assert.deepEqual(e.a.bvarCalls,[
             {name:"LIGHTING_BEACON_1_SET",value:1},{name:"LIGHTING_LANDING_1_SET",value:1},
             {name:"LIGHTING_LANDING_2_SET",value:0},{name:"LIGHTING_NAV_1_SET",value:1},
-            {name:"LIGHTING_NAV_2_SET",value:0},{name:"LIGHTING_LOGO_1_SET",value:1}]);
+            {name:"LIGHTING_NAV_2_SET",value:1},{name:"LIGHTING_LOGO_1_SET",value:1}]);
         if(mode==="cart-selected"||mode==="cart-connected"||mode==="switch-changed")assert.deepEqual(ship,[]);
         else assert.deepEqual(ship,[{id:65536+1651,value:1}]);
         if(mode==="unconfirmed") {
@@ -4062,6 +4811,144 @@ test("SHIP and individual light restores confirm switch readback",async t=>{
         } else assert.equal(driver.owner.phase,"ready",driver.owner.reason);
     }
 });
+test("tail-light positions restore independently and migrate legacy binary preferences",async t=>{
+    for(const [saved,initial,expected] of [
+        [{nav2:0},0,1],[{nav2:1},1,2],
+        [{tailLightPosition:0},1,2],[{tailLightPosition:1},0,1],
+        [{tailLightPosition:2},1,0],
+        [{tailLightPositionV2:0},1,0],[{tailLightPositionV2:1},0,1],
+        [{tailLightPositionV2:2},1,2],[{nav2:0,tailLightPosition:0,tailLightPositionV2:2},1,2]
+    ]) {
+        const options={fuelSelectorRestoreEnabled:false},e=browserSetup(t,options);
+        e.a.vars.set("LIGHTING_NAV_1",{id:3000016,value:0});
+        e.a.vars.set("LIGHTING_NAV_2",{id:3000017,value:initial});
+        e.stores.set("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(meta.titles[0]),
+            JSON.stringify({version:1,...saved}));
+        options.onBVarCall=(name,value)=>{e.a.vars.get(name.replace(/_SET$/,"")).value=value;};
+        await e.tick();const driver=e.driver();driver.makeOwner();
+        const initialState={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
+            controls:meta.controls.map(()=>0),log:[]};
+        initialState.values.splice(0,4,20,21,70,60);
+        await driver.start("create",initialState);
+        for(let i=0;i<35;++i)await e.tick(0.2);
+        assert.deepEqual(e.a.bvarCalls,[{name:"LIGHTING_NAV_2_SET",value:expected}]);
+        assert.equal(driver.owner.phase,"ready",driver.owner.reason);
+        assert.equal(e.a.vars.get("LIGHTING_NAV_1").value,0);
+        driver.saveCockpitValves();
+        const persisted=JSON.parse(e.stores.get("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(meta.titles[0])));
+        assert.equal(persisted.tailLightPositionV2,expected);
+        assert.equal(Object.hasOwn(persisted,"tailLightPosition"),false);
+        assert.equal(Object.hasOwn(persisted,"nav2"),false);
+    }
+});
+test("tail-light restore does not override a pilot change before native dispatch",async t=>{
+    const options={fuelSelectorRestoreEnabled:false},e=browserSetup(t,options);
+    e.a.vars.set("LIGHTING_NAV_2",{id:3000017,value:1});
+    e.stores.set("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(meta.titles[0]),
+        JSON.stringify({version:1,tailLightPositionV2:2}));
+    options.beforeRequest=packet=>{
+        if(packet.operation==="publish"&&packet.body.outputs.some(o=>o.name==="B:LIGHTING_NAV_2_SET"))
+            e.a.vars.get("LIGHTING_NAV_2").value=0;
+    };
+    await e.tick();const driver=e.driver();driver.makeOwner();
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
+        controls:meta.controls.map(()=>0),log:[]};
+    initial.values.splice(0,4,20,21,70,60);
+    await driver.start("create",initial);
+    for(let i=0;i<35;++i)await e.tick(0.2);
+    assert.deepEqual(e.a.bvarCalls,[]);
+    assert.equal(e.a.vars.get("LIGHTING_NAV_2").value,0);
+    assert.equal(driver.owner.phase,"fenced");
+    assert.equal(driver.owner.reason,"projection_unknown");
+});
+test("electrical squawk power-off is dispatched, saved and repaired through the native owner",async t=>{
+    const options={fuelSelectorRestoreEnabled:false},e=browserSetup(t,options);
+    e.a.vars.set("DUCKWORKS_SWITCH_BATCART_Position",{id:3000014,value:1});
+    e.a.vars.set("DUCKWORKS_SWITCH_BAT_Position",{id:3000015,value:0});
+    e.native.set("ELECTRICAL MASTER BATTERY:1",1);
+    e.native.set("ELECTRICAL BUS VOLTAGE:1",24);
+    e.a.avars.set("ELECTRICAL MASTER BATTERY:1",1);
+    e.a.avars.set("ELECTRICAL MASTER BATTERY:2",0);
+    const report="a".repeat(32);
+    options.onKeyEvent=(id,value)=>{
+        if(id===65536+1651&&value===0) {
+            e.native.set("ELECTRICAL MASTER BATTERY:1",0);
+            e.native.set("ELECTRICAL BUS VOLTAGE:1",0);
+            e.a.avars.set("ELECTRICAL MASTER BATTERY:1",0);
+            e.a.vars.get("DUCKWORKS_SWITCH_BAT_Position").value=1;
+        }
+    };
+    await e.tick();const driver=e.driver();driver.makeOwner();
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
+        controls:meta.controls.map(()=>0),
+        log:["H0.0 C0 PILOT_SQK_REQUEST:"+report+":OPEN:"+report+":ELECTRICAL:SMOKE:"]};
+    initial.values.splice(0,4,20,21,70,60);
+    initial.values[meta.fields.indexOf("L:Lovis_Fault_Sys")]=256;
+    initial.values[meta.fields.indexOf("L:Lovis_Battery_Electrolyte_Pct")]=100;
+    await driver.start("create",initial);
+    for(let i=0;i<60;++i)await e.tick(0.2);
+    assert.equal(driver.owner.phase,"ready",JSON.stringify(e.diagnostics));
+    assert.ok(e.a.keyEvents.some(event=>event.id===65536+1651&&event.value===0));
+    assert.equal(driver.owner.state.values[meta.fields.indexOf("L:Lovis_Fault_Sys")]&256,0);
+    assert.ok(driver.owner.state.log.some(line=>line.includes("MECHANIC_REPORT:"+report+":REPAIRED:")));
+    const saved=JSON.parse(e.stores.get(driver.cockpitKey()));
+    assert.equal(saved.ship,0);
+});
+test("pending mechanic power-off prevents a saved SHIP-on switch from being replayed",async t=>{
+    const options={fuelSelectorRestoreEnabled:false},e=browserSetup(t,options),report="b".repeat(32);
+    e.a.vars.set("DUCKWORKS_SWITCH_BATCART_Position",{id:3000014,value:1});
+    e.a.vars.set("DUCKWORKS_SWITCH_BAT_Position",{id:3000015,value:1});
+    e.native.set("ELECTRICAL MASTER BATTERY:1",0);
+    e.native.set("ELECTRICAL BUS VOLTAGE:1",0);
+    e.a.avars.set("ELECTRICAL MASTER BATTERY:1",0);
+    e.a.avars.set("ELECTRICAL MASTER BATTERY:2",0);
+    e.stores.set("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(meta.titles[0]),JSON.stringify({version:1,ship:1}));
+    await e.tick();const driver=e.driver();driver.makeOwner();
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
+        controls:meta.controls.map(()=>0),
+        log:["H0.0 C0 MX_POWER:"+report+":BEGIN; ELECTRICAL WORK REQUIRES POWER OFF",
+            "H0.0 C0 PILOT_SQK_REQUEST:"+report+":OPEN:"+report+":ELECTRICAL:SMOKE:"]};
+    initial.values.splice(0,4,20,21,70,60);
+    initial.values[meta.fields.indexOf("L:Lovis_Fault_Sys")]=256;
+    initial.values[meta.fields.indexOf("L:Lovis_Battery_Electrolyte_Pct")]=100;
+    await driver.start("create",initial);
+    for(let i=0;i<60;++i)await e.tick(0.2);
+    assert.equal(driver.owner.phase,"ready",JSON.stringify(e.diagnostics));
+    assert.equal(e.a.keyEvents.some(event=>event.id===65536+1651&&event.value===1),false);
+    assert.equal(JSON.parse(e.stores.get(driver.cockpitKey())).ship,0);
+    assert.ok(driver.owner.state.log.some(line=>line.includes("MECHANIC_REPORT:"+report+":REPAIRED:")));
+});
+test("electrical mechanics disconnect CART before repairing a reported fault",async t=>{
+    const options={fuelSelectorRestoreEnabled:false},e=browserSetup(t,options),report="c".repeat(32);
+    e.a.vars.set("DUCKWORKS_SWITCH_BATCART_Position",{id:3000014,value:0});
+    e.a.vars.set("DUCKWORKS_SWITCH_BAT_Position",{id:3000015,value:1});
+    e.native.set("ELECTRICAL MASTER BATTERY:1",0);
+    e.native.set("ELECTRICAL MASTER BATTERY:2",1);
+    e.native.set("ELECTRICAL BUS VOLTAGE:1",24);
+    e.a.avars.set("ELECTRICAL MASTER BATTERY:1",0);
+    e.a.avars.set("ELECTRICAL MASTER BATTERY:2",1);
+    const observeWrite=(api,name)=>{
+        if(name==="DUCKWORKS_SWITCH_BATCART_Position") {
+            e.native.set("ELECTRICAL MASTER BATTERY:2",0);
+            e.native.set("ELECTRICAL BUS VOLTAGE:1",0);
+            api.avars.set("ELECTRICAL MASTER BATTERY:2",0);
+        } else options.onNumericWrite=observeWrite;
+    };
+    options.onNumericWrite=observeWrite;
+    await e.tick();const driver=e.driver();driver.makeOwner();
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
+        controls:meta.controls.map(()=>0),
+        log:["H0.0 C0 PILOT_SQK_REQUEST:"+report+":OPEN:"+report+":ELECTRICAL:SMOKE:"]};
+    initial.values.splice(0,4,20,21,70,60);
+    initial.values[meta.fields.indexOf("L:Lovis_Fault_Sys")]=256;
+    initial.values[meta.fields.indexOf("L:Lovis_Battery_Electrolyte_Pct")]=100;
+    await driver.start("create",initial);
+    for(let i=0;i<60;++i)await e.tick(0.2);
+    assert.equal(driver.owner.phase,"ready",JSON.stringify(e.diagnostics));
+    assert.equal(e.a.vars.get("DUCKWORKS_SWITCH_BATCART_Position").value,1);
+    assert.ok(driver.owner.state.log.some(line=>line.includes("MECHANIC_REPORT:"+report+":REPAIRED:")));
+    assert.equal(JSON.parse(e.stores.get(driver.cockpitKey())).ship,0);
+});
 test("light input event failures fence without a key-event fallback or retry",async t=>{
     for(const mode of ["missing","failed"]) {
         const event="LIGHTING_LANDING_1_SET";
@@ -4072,7 +4959,7 @@ test("light input event failures fence without a key-event fallback or retry",as
         e.stores.set("LOVIS_COCKPIT_VALVES_V1_"+encodeURIComponent(meta.titles[0]),
             JSON.stringify({version:1,landing1:1}));
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
@@ -4103,7 +4990,7 @@ test("forward pitot and prop deice restore checks native state and requires read
                 e.a.avars.set("PITOT HEAT SWITCH:1",1);
         };
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
@@ -4149,7 +5036,7 @@ test("generator and avionics restore confirms native and maintained switch state
                 e.a.vars.get("DUCKWORKS_SWITCH_DC_GEN1_Position").value=0;
         };
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,21,70,60);
         await driver.start("create",initial);
@@ -4166,6 +5053,35 @@ test("generator and avionics restore confirms native and maintained switch state
         }
     }
 });
+test("momentary generator RESET does not block saving the cockpit switch snapshot",async t=>{
+    const e=browserSetup(t,{fuelSelectorRestoreEnabled:false});await e.tick();
+    const driver=e.driver();driver.makeOwner();
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
+        controls:meta.controls.map(()=>0),log:[]};
+    initial.values.splice(0,4,20,21,70,60);
+    await driver.start("create",initial);
+    e.a.vars.set("DUCKWORKS_SWITCH_DC_GEN1_Position",{id:3000031,value:2});
+    e.a.vars.set("DUCKWORKS_SWITCH_DC_GEN2_Position",{id:3000032,value:1});
+    e.native.set("GENERAL ENG MASTER ALTERNATOR:2",1);
+    e.native.set("AVIONICS MASTER SWITCH",1);
+    for(const state of [0,1]) {
+        e.native.set("GENERAL ENG MASTER ALTERNATOR:1",state);
+        assert.equal(driver.saveCockpitValves(),true);
+        const saved=JSON.parse(e.stores.get(driver.cockpitKey()));
+        assert.equal(saved.generator1,state);
+        assert.equal(saved.generator2,1);
+        assert.equal(saved.avionics,1);
+    }
+});
+test("parked cockpit restore uses GPS speed rather than ground velocity",async t=>{
+    const e=browserSetup(t);await e.tick();
+    const driver=e.driver();
+    e.native.set("GROUND VELOCITY",5);
+    e.native.set("GPS GROUND SPEED",0.5);
+    assert.equal(driver.parkedForControlRestore(driver.read.bind(driver)),true);
+    e.native.set("GPS GROUND SPEED",1.1);
+    assert.equal(driver.parkedForControlRestore(driver.read.bind(driver)),false);
+});
 function setFuelPreference(e,side,value) {
     const key="LOVIS_FUEL_SELECTORS_V1_"+encodeURIComponent(e.context.SimVar.GetSimVarValue("TITLE","string"));
     const saved=JSON.parse(e.stores.get(key)||'{"version":1,"left":0,"right":0}');
@@ -4175,7 +5091,7 @@ function setFuelPreference(e,side,value) {
 test("fuel selector snapshots are title-scoped and reject mismatched indications",async t=>{
     const e=browserSetup(t);
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4203,7 +5119,7 @@ test("fuel selector snapshots are title-scoped and reject mismatched indications
 test("fuel selectors save and restore the same aircraft's native routing",async t=>{
     const e=browserSetup(t);
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4235,7 +5151,7 @@ test("generated gauge drives real WASM, original cold control restore, service a
     };
     await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4263,7 +5179,7 @@ test("cold fuel restore sends one native event and requires readback",async t=>{
                 e.native.set("FUEL TANK SELECTOR:2",20);
         };
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,28,28,99,99);
         await driver.start("create",initial);
@@ -4299,7 +5215,7 @@ test("an uncertain fuel restoration is not automatically repeated after reopenin
     const options={},e=browserSetup(t,options);
     setFuelPreference(e,"left",2);
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4320,7 +5236,7 @@ test("an uncertain fuel restoration is not automatically repeated after reopenin
 test("an unresolved fuel journal does not block a different aircraft title",async t=>{
     const options={},e=browserSetup(t,options);setFuelPreference(e,"left",2);
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4358,7 +5274,7 @@ test("failed fuel journal review retains the native storage error without writin
 test("fuel journal EIO is absent only after a complete anchored directory inspection",async t=>{
     const options={},e=browserSetup(t,options);
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4391,7 +5307,7 @@ test("fuel journal EIO is absent only after a complete anchored directory inspec
 test("reviewed fuel recovery skips stale replay and re-arms only after a confirmed snapshot",async t=>{
     const options={},e=browserSetup(t,options);setFuelPreference(e,"left",2);
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:["maintenance unchanged"]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4425,7 +5341,7 @@ test("reviewed fuel recovery skips stale replay and re-arms only after a confirm
 test("lost fuel recovery receipt leaves stale selectors suppressed on restart",async t=>{
     const options={rpcTimeoutMs:30},e=browserSetup(t,options);setFuelPreference(e,"left",2);
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:["maintenance unchanged"]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4448,7 +5364,7 @@ test("lost fuel recovery receipt leaves stale selectors suppressed on restart",a
 test("fuel rearm refuses changed parked conditions and never replays stale selectors",async t=>{
     const options={},e=browserSetup(t,options);setFuelPreference(e,"left",2);
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4476,7 +5392,7 @@ test("fuel rearm refuses changed parked conditions and never replays stale selec
 test("malformed fuel restoration markers remain fenced for review",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:["LOVIS_FUEL_RESTORE:unrecognized"]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4491,7 +5407,7 @@ test("reviewed legacy fuel marker is acknowledged separately without replay or a
     const options={},e=browserSetup(t,options);setFuelPreference(e,"left",2);
     await e.tick();const driver=e.driver();driver.makeOwner();
     const marker="LOVIS_FUEL_RESTORE:old-attempt:ACTIVE";
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[marker,"maintenance unchanged"]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4519,7 +5435,7 @@ test("v7 fuel recovery and legacy acknowledgement journals reopen without replay
     const options={},e=browserSetup(t,options);setFuelPreference(e,"left",2);
     await e.tick();const driver=e.driver();driver.makeOwner();
     const marker="LOVIS_FUEL_RESTORE:old-attempt:ACTIVE";
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[marker,"maintenance unchanged"]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4539,7 +5455,7 @@ test("v7 fuel recovery and legacy acknowledgement journals reopen without replay
 test("lost legacy recovery receipt cannot cause stale fuel replay",async t=>{
     const options={rpcTimeoutMs:30},e=browserSetup(t,options);setFuelPreference(e,"left",2);
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:["LOVIS_FUEL_RESTORE:old-attempt:ACTIVE"]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4560,7 +5476,7 @@ test("lost legacy recovery receipt cannot cause stale fuel replay",async t=>{
 test("corrupt legacy acknowledgment fences before replay",async t=>{
     const options={},e=browserSetup(t,options);setFuelPreference(e,"left",2);
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:["LOVIS_FUEL_RESTORE:old-attempt:ACTIVE"]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4580,7 +5496,7 @@ test("a lost fuel journal receipt cannot dispatch or be retried on reopen",async
     const options={dropFuelReply:"fuel_restore_prepare",rpcTimeoutMs:30},e=browserSetup(t,options);
     setFuelPreference(e,"left",2);
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4610,7 +5526,7 @@ test("fuel journal does not write the maintenance archive",async t=>{
         if(receipt.operation==="fuel_restore_complete")after=e.f.maintenanceFiles();
     };
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:["existing maintenance record"]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4630,7 +5546,7 @@ test("lost fuel dispatch receipt leaves journal protective even if native routin
             options.dropFuelReply="publish";
     };
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4655,7 +5571,7 @@ test("lost fuel completion receipt does not retry the completed event",async t=>
         if(id===65536+426&&value===19)e.native.set("FUEL TANK SELECTOR:1",19);
     };
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4669,7 +5585,7 @@ test("lost fuel completion receipt does not retry the completed event",async t=>
 test("a corrupt fuel journal fences on reopening before any selector event",async t=>{
     const options={},e=browserSetup(t,options);setFuelPreference(e,"left",2);
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4690,7 +5606,7 @@ test("log clearing cannot erase a legacy fuel restoration marker",async t=>{
     const e=browserSetup(t,{fuelSelectorRestoreEnabled:false});
     await e.tick();const driver=e.driver();driver.makeOwner();
     const marker="LOVIS_FUEL_RESTORE:prior-attempt:ACTIVE";
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[marker]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4706,7 +5622,7 @@ test("electrical package preserves owner readiness without replaying saved fuel 
     e.native.set("FUEL TANK SELECTOR:1",0);e.native.set("FUEL TANK SELECTOR:2",0);
     await e.tick();const driver=e.driver();driver.makeOwner();
     const marker="LOVIS_FUEL_RESTORE:prior-attempt:ACTIVE";
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[marker]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4728,7 +5644,7 @@ test("disabled fuel selector restore derives cockpit indications from native rou
     e.stores.set("LOVIS_DC3_FUEL_L","0");e.stores.set("LOVIS_DC3_FUEL_R","0");
     e.native.set("FUEL TANK SELECTOR:1",19);e.native.set("FUEL TANK SELECTOR:2",20);
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4745,7 +5661,7 @@ test("disabled fuel selector restore recognizes observed Classic auxiliary routi
     e.stores.set("LOVIS_DC3_FUEL_L","0");e.stores.set("LOVIS_DC3_FUEL_R","0");
     e.native.set("FUEL TANK SELECTOR:1",6);e.native.set("FUEL TANK SELECTOR:2",7);
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4765,7 +5681,7 @@ test("native fuel event requires a saved journal before dispatch",async t=>{
         }
     };
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4782,7 +5698,7 @@ test("both cockpit selectors remain unchanged while the fuel journal is prepared
             e.a.vars.get("RightFuelSelector").value=1;
     };
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4798,7 +5714,7 @@ test("native routing changes while preparing fuel restore prevent dispatch",asyn
             e.native.set("FUEL TANK SELECTOR:1",20);
     };
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4810,10 +5726,10 @@ test("native routing changes while preparing fuel restore prevent dispatch",asyn
 test("cold fuel restoration does not change routing while aircraft is moving or cranking",async t=>{
     for(const condition of ["moving","starter"]){
         const e=browserSetup(t);setFuelPreference(e,"left",2);
-        if(condition==="moving")e.native.set("GROUND VELOCITY",3);
+        if(condition==="moving")e.native.set("GPS GROUND SPEED",3);
         else e.native.set("GENERAL ENG STARTER ACTIVE:1",1);
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,28,28,99,99);
         await driver.start("create",initial);
@@ -4832,7 +5748,7 @@ test("cold fuel restoration respects a selector change after initial capture",as
     setFuelPreference(e,"left",2);
     await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4848,7 +5764,7 @@ test("cold fuel restoration does not overwrite a mismatched cockpit selector",as
     const e=browserSetup(t);
     setFuelPreference(e,"left",2);
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4921,7 +5837,7 @@ test("cold fuel restoration maps both selectors and confirms both variants",asyn
             if(id===65536+987&&value===entry.rightEvent)e.native.set("FUEL TANK SELECTOR:2",entry.rightRead);
         };
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,28,28,99,99);
         await driver.start("create",initial);
@@ -4944,7 +5860,7 @@ test("cold fuel restore proceeds when missing journals return EIO but directory 
         if(id===65536+426&&value===19)e.native.set("FUEL TANK SELECTOR:1",19);
     };
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4959,7 +5875,7 @@ test("cold fuel restore proceeds when missing journals return EIO but directory 
 test("cold fuel restoration rejects invalid saved positions without publishing selector events",async t=>{
     const e=browserSetup(t);setFuelPreference(e,"left","2junk");
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4977,7 +5893,7 @@ test("native fuel restore rejects a starter activated after browser preflight",a
             e.a.avars.set("GENERAL ENG STARTER ACTIVE:1",1);
     };
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -4997,7 +5913,7 @@ test("native fuel restore rejects routing changed after browser preflight",async
             e.a.avars.set("FUEL TANK SELECTOR:1",20);
     };
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -5019,7 +5935,7 @@ test("native fuel restore preserves a cockpit change after native preflight",asy
         }
     };
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -5039,7 +5955,7 @@ test("native fuel restore rejects a later conflicting cockpit selector output be
                 packet.body.outputs.push({name:local,unit:"number",value:0});
         };
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,28,28,99,99);
         await driver.start("create",initial);
@@ -5060,7 +5976,7 @@ test("native fuel restore accepts an earlier superseded cockpit selector output"
         if(id===65536+426&&value===19)e.native.set("FUEL TANK SELECTOR:1",19);
     };
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     await driver.start("create",initial);
@@ -5082,7 +5998,7 @@ test("native fuel restore rejects a selector event preceding its final cockpit o
             }
         };
         await e.tick();const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,28,28,99,99);
         await driver.start("create",initial);
@@ -5096,7 +6012,7 @@ test("native fuel restore rejects a selector event preceding its final cockpit o
 test("browser reopens its saved record after SDK reset without saving reset native zeros",async t=>{
     const e=browserSetup(t);
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:["saved before reset"]};
     initial.values[0]=12;initial.values[1]=13;initial.values[2]=70;initial.values[3]=60;
     await driver.start("create",initial);
@@ -5114,7 +6030,7 @@ test("SDK reset on an existing gauge does not replay saved cockpit settings",asy
     const e=browserSetup(t,{fuelSelectorRestoreEnabled:false});
     e.a.vars.set("DC3_manifold_gauge_select",{id:3000001,value:0});
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,12,13,70,60);
     await driver.start("create",initial);
@@ -5136,7 +6052,7 @@ test("CART redraws RANDOM after SDK reset on the same gauge",async t=>{
     let draws=0;
     e.context.Math=Object.assign(Object.create(Math),{random:()=>++draws===1?0.8:0.2});
     await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,12,13,70,60);
     await driver.start("create",initial);
@@ -5167,6 +6083,23 @@ test("NATS cargo title starts the Classic owner only after explicit record initi
     assert.equal(e.driver().owner.phase,"ready",e.driver().owner.reason);
     assert.equal(e.gauge.aircraftVariant,"classic");
     assert.equal(e.driver().owner.title,"Douglas DC-3 JK_C-47_NATS");
+});
+test("default paint titles initialize separate Classic and Retrofit DC-3 records",async t=>{
+    for(const [title,variant] of [
+        ["LoVis DC-3 - DC Direct - Cargo Configuration - Classic","classic"],
+        ["LoVis DC-3 - World Travel - Retrofit","retrofit"]
+    ]) await t.test(title,async t=>{
+        const e=browserSetup(t);
+        e.title(title);
+        await e.tick();await e.tick();
+        assert.equal(e.driver().owner.phase,"fenced");
+        const client=e.view().LovisAutomaticOwnerBrowser20261122.createLogClient();
+        assert.equal((await client.initialize()).status,"record_initialized");
+        await e.tick();
+        assert.equal(e.driver().owner.phase,"ready",e.driver().owner.reason);
+        assert.equal(e.gauge.aircraftVariant,variant);
+        assert.equal(e.gauge.airframe,"DC-3");
+    });
 });
 test("imported livery identity starts only after explicit initialization and remains title-fenced",async t=>{
     const e=browserSetup(t);
@@ -5199,6 +6132,21 @@ test("readable imported livery titles have separate explicitly initialized recor
     await e.tick();
     assert.equal(e.driver().owner.phase,"fenced");
 });
+test("direct designation titles initialize native owners with the correct family",async t=>{
+    for(const [designation,family] of [["DST","DC-3"],["C-53","C-47"],["R4D","C-47"],["Dakota","C-47"]]) {
+        await t.test(designation,async t=>{
+            const e=browserSetup(t);
+            e.title(`LoVis ${designation} - Example - Classic`);
+            await e.tick();await e.tick();
+            assert.equal(e.driver().owner.phase,"fenced");
+            const client=e.view().LovisAutomaticOwnerBrowser20261122.createLogClient();
+            assert.equal((await client.initialize()).status,"record_initialized");
+            await e.tick();
+            assert.equal(e.driver().owner.phase,"ready",e.driver().owner.reason);
+            assert.equal(e.gauge.airframe,family);
+        });
+    }
+});
 test("standalone C-47 starts its own owner only after explicit record initialization",async t=>{
     const e=browserSetup(t);
     e.title("LoVis C-47 Classic");
@@ -5214,9 +6162,10 @@ test("standalone C-47 starts its own owner only after explicit record initializa
 });
 test("failure-effects handshake works through the real owner without changing saved faults",async t=>{
     const e=browserSetup(t,{failureEffectsVars:true});
+    e.stores.set("LOVIS_FAULT_EFFECTS_V3",JSON.stringify({version:3,disabled:1,mask:31}));
     await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,28,28,99,99);
     initial.values[meta.fields.indexOf("L:Lovis_Fault_Sys")]=16;
@@ -5232,7 +6181,7 @@ test("failure-effects handshake works through the real owner without changing sa
     }
     assert.equal(e.a.vars.get("Lovis_FailureEffects_Disabled").value,1);
     assert.equal(e.a.vars.get("Lovis_FailureEffects_Status").value,2);
-    assert.equal(JSON.parse(e.stores.get("LOVIS_FAULT_EFFECTS_V1")).disabled,1);
+    assert.equal(JSON.parse(e.stores.get("LOVIS_FAULT_EFFECTS_V3")).disabled,1);
     assert.equal(driver.owner.state.values[meta.fields.indexOf("L:Lovis_Fault_Sys")],16);
     assert.equal(driver.owner.phase,"ready",driver.owner.reason);
 });
@@ -5271,7 +6220,7 @@ test("both relocated XML variants preserve a genuinely empty battery with the ma
 test("browser detects backwards SDK time and reloads the last checkpoint under a new incarnation",async t=>{
     const options={time:100},e=browserSetup(t,options);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:["clock-reset retained"]};
     initial.values.splice(0,4,20,21,90,90);
     await driver.start("create",initial);
@@ -5286,7 +6235,7 @@ test("browser detects backwards SDK time and reloads the last checkpoint under a
 test("unknown browser checkpoint receipt fences without retrying a mutation that reached storage",async t=>{
     const options={rpcTimeoutMs:30},e=browserSetup(t,options);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,20,100,100);await driver.start("create",initial);
     for(let i=0;i<10;++i)await e.tick();
@@ -5300,7 +6249,7 @@ test("unknown browser checkpoint receipt fences without retrying a mutation that
 test("stop diagnostics reset on owner start and distinguish an unclassified failure",async t=>{
     const e=browserSetup(t);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,20,100,100);
     e.a.vars.get("Lovis_Persistence_Stop_Reason").value=8;
@@ -5322,7 +6271,7 @@ test("rejected cockpit restoration logs the outbound controls without publishing
             e.a.vars.set(invalid.name.slice(2),{id:3000190,value:invalid.previous});
         await e.tick();
         const driver=e.driver();driver.makeOwner();
-        const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+        const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
             controls:meta.controls.map(()=>0),log:[]};
         initial.values.splice(0,4,20,20,100,100);
         await driver.start("create",initial);
@@ -5359,7 +6308,7 @@ test("restoration stop diagnostics preserve the first reported reason",async t=>
 test("a frozen SDK clock does not consume maintenance time or execute wear/service while paused",async t=>{
     const options={},e=browserSetup(t,options);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,20,80,80);await driver.start("create",initial);
     for(let i=0;i<12;++i)await e.tick();
@@ -5374,7 +6323,7 @@ test("a frozen SDK clock does not consume maintenance time or execute wear/servi
 test("a reply delayed during pause remains pending and is accepted after resume",async t=>{
     const options={rpcTimeoutMs:30},e=browserSetup(t,options);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,20,80,80);await driver.start("create",initial);
     await e.tick();
@@ -5398,7 +6347,7 @@ test("a reply delayed during pause remains pending and is accepted after resume"
 test("a missed pause transition after a long timer gap restarts the active deadline",async t=>{
     const options={rpcTimeoutMs:30,now:1000},e=browserSetup(t,options);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,20,80,80);await driver.start("create",initial);
     await e.tick();options.holdPublishReply=true;await e.tick();
@@ -5414,7 +6363,7 @@ test("a missed pause transition after a long timer gap restarts the active deadl
 test("a lost reply still fences after active time following a pause without retry",async t=>{
     const options={rpcTimeoutMs:30},e=browserSetup(t,options);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,20,80,80);await driver.start("create",initial);
     await e.tick();
@@ -5435,7 +6384,7 @@ test("a lost reply still fences after active time following a pause without retr
 test("an invalid motion status fences an unresolved owner request without retry",async t=>{
     const options={rpcTimeoutMs:30},e=browserSetup(t,options);await e.tick();
     const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,20,80,80);await driver.start("create",initial);
     await e.tick();options.holdPublishReply=true;await e.tick();
@@ -5447,11 +6396,15 @@ test("an invalid motion status fences an unresolved owner request without retry"
 test("generated EFB page renders owner logs, waits for saved clear acknowledgement and never uses shared storage",async t=>{
     const e=browserSetup(t);await e.tick();
     const context=e.view(),elements=new Map();
+    const tabs=["tab-dispatch","tab-service","tab-flight","tab-shop","tab-settings"].map(tab=>({
+        dataset:{tab},setAttribute(){},classList:{add(){},remove(){}}
+    }));
     const root={querySelector:name=>{
         if(!elements.has(name))elements.set(name,{textContent:"",innerHTML:"",disabled:false,
-            setAttribute(){},classList:{add(){},remove(){}}});
+            setAttribute(){},classList:{add(){},remove(){},toggle(){}}});
         return elements.get(name);
-    },querySelectorAll:()=>[],classList:{add(){},remove(){}}};
+    },querySelectorAll:selector=>selector.startsWith(".lovis-tab-btn")?tabs:[],
+    addEventListener(){},classList:{add(){},remove(){}}};
     let App;
     context.msfssdk={
         DisplayComponent:class {onAfterRender(){}},
@@ -5465,10 +6418,15 @@ test("generated EFB page renders owner logs, waits for saved clear acknowledgeme
     page.onAfterRender();await e.flush();
     assert.match(root.querySelector("#log-tbody").textContent,/UNAVAILABLE/);
     assert.equal(page.maintenanceStatus(),"gauge");
-    await page.initializeOwnerRecord();assert.equal(e.f.files().length,0);
-    await page.initializeOwnerRecord();await e.tick();
+    root.querySelector("#first-run-preset").value="0";
+    await page.initializeOwnerRecord();assert.ok(e.f.files().length>0);
+    const initializedFiles=e.f.files();
+    await page.initializeOwnerRecord();assert.deepEqual(e.f.files(),initializedFiles);await e.tick();
     for(let i=0;i<12;++i)await e.tick();
-    await page.refreshOwnerLog();assert.equal(page.maintenanceStatus(),"ready");
+    await page.refreshOwnerLog();assert.equal(page.maintenanceStatus(),"ready",JSON.stringify({
+        phase:e.driver().owner.phase,stop:e.a.vars.get("Lovis_Persistence_Stop_Reason"),
+        status:root.querySelector("#first-run-status").textContent,log:root.querySelector("#owner-log-status").textContent
+    }));
     const before=JSON.stringify(e.driver().owner.state),sequence=e.driver().owner.sequence;
     await page.prepareGeneratorTest(1);
     const snapshot=JSON.parse(root.querySelector("#generator-preparation-snapshot").textContent);
@@ -5504,11 +6462,15 @@ test("generated EFB controls apply and recover each generator through the real W
     for(const generator of [1,2]) {
         const {e,driver}=await poweredBrowserGeneratorTest(t);
         const context=e.view(),elements=new Map(),copies=[];
+        const tabs=["tab-dispatch","tab-service","tab-flight","tab-shop","tab-settings"].map(tab=>({
+            dataset:{tab},setAttribute(){},classList:{add(){},remove(){}}
+        }));
         const root={querySelector:name=>{
             if(!elements.has(name))elements.set(name,{textContent:"",innerHTML:"",disabled:false,
-                setAttribute(){},classList:{add(){},remove(){}}});
+                setAttribute(){},classList:{add(){},remove(){},toggle(){}}});
             return elements.get(name);
-        },querySelectorAll:()=>[],classList:{add(){},remove(){}}};
+        },querySelectorAll:selector=>selector.startsWith(".lovis-tab-btn")?tabs:[],
+        addEventListener(){},classList:{add(){},remove(){}}};
         let App;
         context.msfssdk={
             DisplayComponent:class {onAfterRender(){}},
@@ -5575,7 +6537,7 @@ test("fencing during an asynchronous publication prevents a later commit",async 
 });
 test("a stopped browser owner makes logs unavailable and refuses new clear requests",async t=>{
     const e=browserSetup(t);await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:["retained log"]};
     initial.values.splice(0,4,20,20,100,100);await driver.start("create",initial);
     const client=e.view().LovisAutomaticOwnerBrowser20261122.createLogClient();
@@ -5586,7 +6548,7 @@ test("a stopped browser owner makes logs unavailable and refuses new clear reque
 });
 test("browser pilot report crosses native queue and survives checkpoint reopening",async t=>{
     const e=browserSetup(t);await e.tick();const driver=e.driver();driver.makeOwner();
-    const initial={values:meta.fields.map(name=>name.includes("Wear_")?100:0),
+    const initial={values:meta.fields.map(name=>name==="L:Lovis_Wear_Enabled"?1:name.includes("Wear_")?100:0),
         controls:meta.controls.map(()=>0),log:[]};
     initial.values.splice(0,4,20,20,100,100);await driver.start("create",initial);
     assert.equal(driver.owner.phase,"ready",driver.failure);

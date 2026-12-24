@@ -27,9 +27,9 @@
         {key:"propDeice",name:"L:DEICE_Propeller_1",max:1,event:"B:DEICE_Propeller_1_Set",
             native:"PROP DEICE SWITCH:1"},
         {key:"aftPitotHeat",name:"L:Lovis_Pitot_Heat_Aft",max:1},
-        {key:"heatSpill",name:"L:Lovis_CabinHeat_Spill",max:1,airframe:"C-47"},
-        {key:"heatEnabled",name:"L:Lovis_CabinHeat_Enabled",max:1,airframe:"C-47"},
-        {key:"heatMix",name:"L:Lovis_CabinHeat_Mix_Pct",max:100,fractional:true,airframe:"C-47"},
+        {key:"heatSpill",name:"L:Lovis_CabinHeat_Spill",max:1},
+        {key:"heatEnabled",name:"L:Lovis_CabinHeat_Enabled",max:1},
+        {key:"heatMix",name:"L:Lovis_CabinHeat_Mix_Pct",max:100,fractional:true},
         {key:"oxygenValve1",name:"L:Lovis_Oxy1_Valve",max:1,airframe:"C-47"},
         {key:"oxygenValve2",name:"L:Lovis_Oxy2_Valve",max:1,airframe:"C-47"},
         {key:"oxygenMix1",name:"L:Lovis_Oxy1_AutoMix",max:1,airframe:"C-47"},
@@ -70,7 +70,7 @@
         {key:"landing1",name:"L:LIGHTING_LANDING_1",max:1,event:"B:LIGHTING_LANDING_1_SET"},
         {key:"landing2",name:"L:LIGHTING_LANDING_2",max:1,event:"B:LIGHTING_LANDING_2_SET"},
         {key:"nav1",name:"L:LIGHTING_NAV_1",max:1,event:"B:LIGHTING_NAV_1_SET"},
-        {key:"nav2",name:"L:LIGHTING_NAV_2",max:1,event:"B:LIGHTING_NAV_2_SET"},
+        {key:"tailLightPositionV2",name:"L:LIGHTING_NAV_2",max:2,event:"B:LIGHTING_NAV_2_SET"},
         {key:"passing",name:"L:LIGHTING_LOGO_1",max:1,event:"B:LIGHTING_LOGO_1_SET"},
         {key:"ship",name:"ELECTRICAL MASTER BATTERY:Main_Battery",unit:"bool",max:1,event:"K:BATTERY1_SET"},
         {key:"avionics",name:"AVIONICS MASTER SWITCH",unit:"bool",max:1,event:"K:AVIONICS_MASTER_SET"},
@@ -214,6 +214,7 @@
         this.requestCount=0;this.listener=null;this.registration=null;
         this.pending={};this.time=0;this.clear=false;this.queue=0;
         this.starting=false;this.restart=false;this.owner=null;this.scheduler=null;
+        this.recordInitializedDuringStart=false;
         this.mode="open";this.initial=null;this.lastReceipt=null;this.controlTimer=0;
         this.controlReady=false;this.fuelRestorePending=null;this.fuelRestoreWait=0;this.failure="";
         this.fuelJournalAction=null;this.fuelRecoveryPending=false;this.fuelRecoveryPositions=null;
@@ -236,9 +237,18 @@
     Driver.prototype.get=function(name,unit){return this.owner.get(name,unit);};
     Driver.prototype.set=function(name,unit,value){return this.owner.set(name,unit,value);};
     Driver.prototype.log=function(key,value){return this.owner.log(key,value);};
+    Driver.prototype.mechanicPowerCommand=function(name,value,previous,switchPrevious) {
+        this.owner.set(name,"number",value);
+        var output=this.owner.outputs[this.owner.outputs.length-1];
+        output.previous=previous;
+        if(switchPrevious!==undefined)output.switchPrevious=switchPrevious;
+    };
+    Driver.prototype.mechanicDeadBusGuard=function() {
+        this.owner.set("K:LOVIS_MAINTENANCE_DEAD_BUS_CHECK","number",0);
+    };
     Driver.prototype.parkedForControlRestore=function(read) {
         return read("MOTION SIMULATION","bool")===1&&read("SIM ON GROUND","bool")===1&&
-            read("BRAKE PARKING INDICATOR","bool")===1&&Math.abs(read("GROUND VELOCITY","mph"))<=1&&
+            read("BRAKE PARKING INDICATOR","bool")===1&&Math.abs(read("GPS GROUND SPEED","mph"))<=1&&
             [1,2].every(function(engine) {
                 return read("GENERAL ENG RPM:"+engine,"rpm")===0&&
                     read("GENERAL ENG COMBUSTION:"+engine,"bool")===0&&
@@ -330,6 +340,16 @@
         if(saved===null||saved===undefined||saved==="")return;
         var values=JSON.parse(saved);
         if(!values||values.version!==1)error("invalid_cockpit_valve_preferences");
+        if(!Object.prototype.hasOwnProperty.call(values,"tailLightPositionV2")) {
+            if(Object.prototype.hasOwnProperty.call(values,"tailLightPosition")) {
+                if(!Number.isInteger(values.tailLightPosition)||values.tailLightPosition<0||
+                    values.tailLightPosition>2)error("invalid_cockpit_valve_preferences");
+                values.tailLightPositionV2=2-values.tailLightPosition;
+            } else if(Object.prototype.hasOwnProperty.call(values,"nav2")) {
+                if(values.nav2!==0&&values.nav2!==1)error("invalid_cockpit_valve_preferences");
+                values.tailLightPositionV2=values.nav2===0?1:2;
+            }
+        }
         var pending=[];
         cockpitControls.forEach(function(control) {
             if(control.classic&&this.gauge.aircraftVariant!=="classic")return;
@@ -362,6 +382,10 @@
                 return;
             }
             if(actual!==values[control.key]||control.mirror) {
+                if(control.key==="ship"&&values[control.key]===1&&this.gauge.mechanicPowerPending()) {
+                    console.warn("LoVis skipped SHIP switch restore while mechanic power-off is pending");
+                    return;
+                }
                 if(control.position&&owner.get(control.position,"number")!==this.cockpitInitial[control.key+"Position"]&&
                     !owner.outputs.some(function(output) {
                         return output.name===control.position&&Object.prototype.hasOwnProperty.call(output,"previous");
@@ -434,8 +458,6 @@
         if(pending.length)this.cockpitPending=pending;
     };
     Driver.prototype.saveCockpitValves=function() {
-        for(var engine=1;engine<=2;++engine)
-            if(this.read("L:DUCKWORKS_SWITCH_DC_GEN"+engine+"_Position","number")===2)return;
         var values={version:1};
         cockpitControls.forEach(function(control) {
             if(control.classic&&this.gauge.aircraftVariant!=="classic")return;
@@ -450,6 +472,7 @@
         var value=JSON.stringify(values),key=this.cockpitKey();
         this.gauge.writeStore(key,value);
         if(this.gauge.readStore(key)!==value)error("cockpit_valve_save_not_confirmed");
+        return true;
     };
     function generatorPreparation(driver,generator,testId) {
         if(api.current!==driver||driver.owner.phase!=="ready"||
@@ -602,9 +625,9 @@
         this.publishRestoreDiagnostics();
     };
     Driver.prototype.parkedLeak=async function(state,sequence,force) {
-        if(!this.meta.parkedLeakEnabled||!this.controlReady||!this.gauge.gustLocks||this.clear)return null;
-        if(this.read("MOTION SIMULATION","bool")!==1)return null;
+        if(!this.meta.parkedLeakEnabled||!this.controlReady||this.clear)return null;
         if(this.gauge.gustLocksFailed)error("parked_safety_state_unavailable");
+        if(!this.gauge.gustLocks||this.read("MOTION SIMULATION","bool")!==1)return null;
         var read=this.read.bind(this),now=Date.now();
         if(!Number.isSafeInteger(now)||now<0||(this.parkedLast!==null&&now<this.parkedLast))
             error("invalid_parked_owner_clock");
@@ -774,7 +797,7 @@
                     "GENERAL ENG STARTER ACTIVE:1","GENERAL ENG STARTER ACTIVE:2"].map(function(name) {
                     return read(name,name.indexOf("RPM:")!==-1?"rpm":"bool");
                 });
-                guard.splice(3,0,Math.round(read("GROUND VELOCITY","mph")*100)/100);
+                guard.splice(3,0,Math.round(read("GPS GROUND SPEED","mph")*100)/100);
                 error("cockpit_restore_interrupted:"+guard.join(","));
             }
             if(this.cockpitPending.every(function(control) {
@@ -788,7 +811,7 @@
         }
         if(this.fuelRestorePending) {
             if(!owner.get("SIM ON GROUND","bool")||!owner.get("BRAKE PARKING INDICATOR","bool")||
-                Math.abs(owner.get("GROUND VELOCITY","mph"))>1||
+                Math.abs(owner.get("GPS GROUND SPEED","mph"))>1||
                 owner.get("GENERAL ENG RPM:1","rpm")!==0||owner.get("GENERAL ENG RPM:2","rpm")!==0||
                 owner.get("GENERAL ENG STARTER:1","bool")||owner.get("GENERAL ENG STARTER:2","bool")||
                 owner.get("GENERAL ENG STARTER ACTIVE:1","bool")||owner.get("GENERAL ENG STARTER ACTIVE:2","bool")||
@@ -838,7 +861,7 @@
                     if(this.cockpitPending)return false;
                 }
                 var safeFuelRestore=owner.get("BRAKE PARKING INDICATOR","bool")&&
-                    Math.abs(owner.get("GROUND VELOCITY","mph"))<=1&&
+                    Math.abs(owner.get("GPS GROUND SPEED","mph"))<=1&&
                     owner.get("GENERAL ENG RPM:1","rpm")===0&&owner.get("GENERAL ENG RPM:2","rpm")===0&&
                     !owner.get("GENERAL ENG STARTER:1","bool")&&!owner.get("GENERAL ENG STARTER:2","bool")&&
                     !owner.get("GENERAL ENG STARTER ACTIVE:1","bool")&&!owner.get("GENERAL ENG STARTER ACTIVE:2","bool");
@@ -1024,6 +1047,10 @@
                             self.firstFailure==="parked_fuel_baseline_changed") {
                             self.restart=true;self.mode="open";self.initial=null;
                         }
+                        if(self instanceof Driver&&receipt&&receipt.version===1&&
+                            receipt.operation==="initialize_record"&&receipt.status==="record_initialized"&&
+                            receipt.title===self.owner.title&&receipt.epoch===self.epoch&&self.starting)
+                            self.recordInitializedDuringStart=true;
                         var pending=receipt&&self.pending[receipt.id];
                         if(!pending) {
                             if(receipt&&receipt.version===1&&receipt.operation==="initialize_record"&&
@@ -1094,6 +1121,14 @@
             clear_request:"clear_requested",pilot_squawk_request:"pilot_squawk_queued",
             initialize_record:"record_initialized"}[operation];
         if(operation==="log_read"&&receipt.status==="log_unavailable")return receipt;
+        if(operation==="record_probe"&&["record_missing","record_exists"].indexOf(receipt.status)!==-1)return receipt;
+        if(operation==="record_probe"&&receipt.status==="record_probe_unavailable") {
+            var detail=Number.isInteger(receipt.code)?" code="+receipt.code:"";
+            if(typeof receipt.ioFile==="string"&&typeof receipt.ioOperation==="string"&&
+                Number.isInteger(receipt.ioErrno))
+                detail+=" "+receipt.ioFile+" "+receipt.ioOperation+" errno="+receipt.ioErrno;
+            error("record_probe_unavailable"+detail);
+        }
         if(operation==="fuel_journal_review"&&receipt.status==="fuel_journal_absent")return receipt;
         if(operation==="fuel_restore_check"&&receipt.status==="fuel_restore_recovery_pending")return receipt;
         if(operation==="parked_commit"&&receipt.status==="parked_conditions_changed")return receipt;
@@ -1132,7 +1167,14 @@
             this.gauge.isLoaded=true;this.failure="";this.queue=0;
         }catch(error){
             if(this.owner.phase!=="fenced")this.owner.fence(error);
-        }finally{this.starting=false;}
+        }finally{
+            this.starting=false;
+            if(this.recordInitializedDuringStart&&this.owner.phase==="fenced"&&
+                this.lastReceipt&&this.lastReceipt.status==="storage_or_context_failed") {
+                this.restart=true;this.mode="open";this.initial=null;
+            }
+            this.recordInitializedDuringStart=false;
+        }
     };
     Driver.prototype.pump=function(dt) {
         if(api.current!==this||this.starting)return;
@@ -1215,6 +1257,13 @@
             !Number.isSafeInteger(receipt.sequence)||typeof receipt.clearAppliedId!=="string"||
             typeof receipt.clearRejectedId!=="string"))
             error("invalid_log_record");
+        return receipt;
+    };
+    LogClient.prototype.probeRecord=async function() {
+        var title=this.owner.title,epoch=this.epoch;
+        var receipt=await this.rpc("record_probe",{});
+        if(root.SimVar.GetSimVarValue("TITLE","string")!==title||receipt.title!==title||receipt.epoch!==epoch)
+            error("record_probe_identity_changed");
         return receipt;
     };
     LogClient.prototype.readCheckpoint=async function(identity) {
@@ -1402,10 +1451,15 @@
         return this.rpc("pilot_squawk_request",{action:action,report:report,system:system,symptom:symptom,remarks:remarks});
     };
     LogClient.prototype.newPilotReportId=secureId;
-    LogClient.prototype.initialize=async function() {
+    LogClient.prototype.initialize=async function(preset) {
         var receipt=await this.read();
         if(receipt.status!=="log_unavailable")error("existing_owner_initialization_refused");
-        return this.rpc("initialize_record",{confirmNewAircraft:true});
+        if((await this.probeRecord()).status!=="record_missing")error("existing_record_initialization_refused");
+        if(preset!==undefined&&(!Number.isInteger(preset)||preset<1||preset>3))
+            error("invalid_initial_preset");
+        var body={confirmNewAircraft:true};
+        if(preset!==undefined)body.preset=preset;
+        return this.rpc("initialize_record",body);
     };
     api.createLogClient=function() {
         if(api.current instanceof LogClient)return api.current;

@@ -17,6 +17,8 @@
 <Include ModelBehaviorFile="duckworks_dc3\duckworks_dc3_fuel.xml"/>
 <Include ModelBehaviorFile="duckworks_dc3\duckworks_dc3_parking_brake.xml"/>
 <Include ModelBehaviorFile="LovisDC3\Engines.xml"/>
+<Include ModelBehaviorFile="LovisDC3\Lighting.xml"/>
+<Include ModelBehaviorFile="LovisDC3\Windows.xml"/>
 <Include ModelBehaviorFile="LovisDC3\Airframe.xml"/>
 <Include ModelBehaviorFile="LovisDC3\Hydraulics.xml"/>
 <Include ModelBehaviorFile="LovisDC3\FireWarning.xml"/>
@@ -35,6 +37,12 @@
 </Component>
 <Component ID="Lovis_Fire_Warning_Panel">
     <UseTemplate Name="Lovis_Fire_Warning_Panel"/>
+</Component>
+
+<Component ID="Lovis_Cart_Deployed_Indicator" Node="hornswitch">
+    <UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+        <EMISSIVE_CODE>(L:DUCKWORKS_SWITCH_BATCART_Position, number) 0 ==</EMISSIVE_CODE>
+    </UseTemplate>
 </Component>
 
 <!-- Retrofit: Sperry A-3 gyropilot removed. Every Sperry switch, knob, gyro face and lamp is
@@ -408,6 +416,9 @@
 			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
 			<TT_DESCRIPTION>'Cage or uncage the attitude indicator'</TT_DESCRIPTION>
 			<TT_DESCRIPTION_ID/>
+			<TT_VALUE_IS_DYNAMIC>True</TT_VALUE_IS_DYNAMIC>
+			<TT_VALUE>(A:ATTITUDE CAGE, bool) if{ 'Caged' } els{ 'Uncaged' }</TT_VALUE>
+			<SIMVAR_TO_WATCH_0>ATTITUDE CAGE</SIMVAR_TO_WATCH_0>
 			<ONVAR>1 (&gt;K:ATTITUDE_CAGE_BUTTON)</ONVAR>
 			<OFFVAR>1 (&gt;K:ATTITUDE_CAGE_BUTTON)</OFFVAR>
 		</UseTemplate>
@@ -1016,8 +1027,8 @@
 			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
 			<TT_DESCRIPTION>'Operate the right propeller feather button'</TT_DESCRIPTION>
 			<TT_DESCRIPTION_ID/>
-			<ONVAR>1 (&gt;L:DC3_propfeather2,bool) (L:Lovis_Eng2_Oil_Gal, number) 10.0 &gt;= (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or or if{ 0 (&gt;K:PROP_PITCH2_SET) }</ONVAR>
-			<OFFVAR>0 (&gt;L:DC3_propfeather2,bool) 16383  (&gt;K:PROP_PITCH2_SET)</OFFVAR>
+			<ONVAR>1 (&gt;L:DC3_propfeather2,bool) (L:Lovis_PropDomeBlock_2, bool) (L:Lovis_Persistence_Ready, number) 2 == and (L:Lovis_FailureEffects_Freeze, bool) ! and (L:Lovis_FailureEffects_Disabled, bool) ! and (L:Lovis_FaultEffects_Engines_Enabled, bool) and if{ 1 (&gt;L:Lovis_PropFeatherColdFailed_2, bool) } els{ 0 (&gt;L:Lovis_PropFeatherColdFailed_2, bool) (L:Lovis_Eng2_Oil_Gal, number) 10.0 &gt;= (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or or if{ 0 (&gt;K:PROP_PITCH2_SET) } }</ONVAR>
+			<OFFVAR>0 (&gt;L:DC3_propfeather2,bool) 0 (&gt;L:Lovis_PropFeatherColdFailed_2, bool) 16383  (&gt;K:PROP_PITCH2_SET)</OFFVAR>
 		</UseTemplate>
   
 <UseTemplate Name="AH_modern_switch_template">
@@ -1031,8 +1042,8 @@
 			<TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
 			<TT_DESCRIPTION>'Operate the left propeller feather button'</TT_DESCRIPTION>
 			<TT_DESCRIPTION_ID/>
-			<ONVAR>1 (&gt;L:DC3_propfeather1,bool) (L:Lovis_Eng1_Oil_Gal, number) 10.0 &gt;= (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or or if{ 0 (&gt;K:PROP_PITCH1_SET) }</ONVAR>
-			<OFFVAR>0 (&gt;L:DC3_propfeather1,bool) 16383  (&gt;K:PROP_PITCH1_SET)</OFFVAR>
+			<ONVAR>1 (&gt;L:DC3_propfeather1,bool) (L:Lovis_PropDomeBlock_1, bool) (L:Lovis_Persistence_Ready, number) 2 == and (L:Lovis_FailureEffects_Freeze, bool) ! and (L:Lovis_FailureEffects_Disabled, bool) ! and (L:Lovis_FaultEffects_Engines_Enabled, bool) and if{ 1 (&gt;L:Lovis_PropFeatherColdFailed_1, bool) } els{ 0 (&gt;L:Lovis_PropFeatherColdFailed_1, bool) (L:Lovis_Eng1_Oil_Gal, number) 10.0 &gt;= (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or or if{ 0 (&gt;K:PROP_PITCH1_SET) } }</ONVAR>
+			<OFFVAR>0 (&gt;L:DC3_propfeather1,bool) 0 (&gt;L:Lovis_PropFeatherColdFailed_1, bool) 16383  (&gt;K:PROP_PITCH1_SET)</OFFVAR>
 		</UseTemplate>
 
 <UseTemplate Name="AH_modern_switch_template">
@@ -1281,14 +1292,14 @@
 		  <UseTemplate Name="ASOBO_GT_Anim_Code">
 			<ANIM_NAME>GAUGE_ndl_eng1_rpm</ANIM_NAME>
 			<PART_ID>GAUGE_ndl_eng1_rpm</PART_ID>
-			<ANIM_CODE>(A:GENERAL ENG RPM:1, RPM) 100 /</ANIM_CODE>
+			<ANIM_CODE>(A:IS USER SIM, bool) (L:Lovis_StartVisual_1_Proxy, bool) and if{ (L:Lovis_StartVisual_1_RPM, rpm) 1.7778 * } els{ (A:GENERAL ENG RPM:1, RPM) } 100 /</ANIM_CODE>
 			<ANIM_LENGTH>45</ANIM_LENGTH>
 		  </UseTemplate>
 
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 			<ANIM_NAME>GAUGE_ndl_eng2_rpm</ANIM_NAME>
 			<PART_ID>GAUGE_ndl_eng2_rpm</PART_ID>
-			<ANIM_CODE>(A:GENERAL ENG RPM:2, RPM) 100 /</ANIM_CODE>
+			<ANIM_CODE>(A:IS USER SIM, bool) (L:Lovis_StartVisual_2_Proxy, bool) and if{ (L:Lovis_StartVisual_2_RPM, rpm) 1.7778 * } els{ (A:GENERAL ENG RPM:2, RPM) } 100 /</ANIM_CODE>
 			<ANIM_LENGTH>45</ANIM_LENGTH>
 		  </UseTemplate>
 
@@ -1303,7 +1314,7 @@
 
 		  <UseTemplate Name="AH_GT_Part_Anim">
 			<ANIM_NAME>GAUGE_ndl_eng2_rpm</ANIM_NAME>
-			<ANIM_CODE>(A:GENERAL ENG RPM:2, RPM) 100 /</ANIM_CODE>
+			<ANIM_CODE>(A:IS USER SIM, bool) (L:Lovis_StartVisual_2_Proxy, bool) and if{ (L:Lovis_StartVisual_2_RPM, rpm) 1.7778 * } els{ (A:GENERAL ENG RPM:2, RPM) } 100 /</ANIM_CODE>
 			<ANIM_LENGTH>45</ANIM_LENGTH>
 		  </UseTemplate>
 
@@ -2086,15 +2097,22 @@
                 <VISIBILITY_CODE>(A:GEAR LEFT POSITION,percent) 100 != (A:GEAR RIGHT POSITION,percent) 100 != or (A:GEAR LEFT POSITION,percent) 0 != (A:GEAR RIGHT POSITION,percent) 0 != or and (L:Lovis_GearSelector, number) 1 != or 0 == (L:powercheck, bool) 0 == or</VISIBILITY_CODE>
             </UseTemplate>
             <!-- Starter switches --> 
-            <UseTemplate Name="Duckworks_Switch_Starter_Energize_Template">
+            <UseTemplate Name="Lovis_Starter_Switch">
                 <NODE_ID>startswitch</NODE_ID>
+                <ANIM_NAME>SWITCH_Starter</ANIM_NAME>
+                <SWITCH_VARIABLE>SWITCH_Starter</SWITCH_VARIABLE>
+                <LEFT_TIP>ENERGISE LEFT STARTER</LEFT_TIP><RIGHT_TIP>ENERGISE RIGHT STARTER</RIGHT_TIP>
             </UseTemplate>
-            <UseTemplate Name="Duckworks_Switch_Starter_Mesh_Template">
+            <UseTemplate Name="Lovis_Starter_Switch">
                 <NODE_ID>mesh_Starter_DW</NODE_ID>
+                <SWITCH_VARIABLE>mesh_Starter</SWITCH_VARIABLE>
+                <LEFT_TIP>MESH LEFT ENGINE</LEFT_TIP><RIGHT_TIP>MESH RIGHT ENGINE</RIGHT_TIP>
             </UseTemplate>
             <!-- Engine start-up --> 
-            <UseTemplate Name="Duckworks_Startup_Code_Template">
-            </UseTemplate>
+            <UseTemplate Name="Lovis_Starter_Sequence"><ID>1</ID><INDEX>0</INDEX><SELECTION>0</SELECTION></UseTemplate>
+            <UseTemplate Name="Lovis_Starter_Sequence"><ID>2</ID><INDEX>1</INDEX><SELECTION>2</SELECTION></UseTemplate>
+            <UseTemplate Name="Lovis_Starter_Auto_Release"><ID>1</ID><SELECTION>0</SELECTION></UseTemplate>
+            <UseTemplate Name="Lovis_Starter_Auto_Release"><ID>2</ID><SELECTION>2</SELECTION></UseTemplate>
             <UseTemplate Name="Lovis_Starter_V2_Bridge"/>
             <UseTemplate Name="Lovis_Cold_Ship_Battery"/>
             <UseTemplate Name="Lovis_Starter_Load_V2"/>
@@ -2144,42 +2162,44 @@
                 <ID>42</ID><LINE>'Audio_Line'_n</LINE><DROP_VOLTS>18.5</DROP_VOLTS>
             </UseTemplate>
             <!-- Engine prime switches -->
-            <UseTemplate Name="Duckworks_Switch_Primer_Mesh_Template">
+            <UseTemplate Name="Lovis_Primer_Oil_Dilution_Switch">
                 <NODE_ID>SWITCH_Engine_primer1</NODE_ID>
                 <TOOLTIPID>Engine 1 primer</TOOLTIPID>
                 <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-                <TOOLTIP_TITLE>'Engine 1 Primer'</TOOLTIP_TITLE>
+                <TOOLTIP_TITLE>'Engine 1 Primer / Oil Dilution'</TOOLTIP_TITLE>
                 <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-                <TT_DESCRIPTION>'Hold to prime engine 1'</TT_DESCRIPTION>
+                <TT_DESCRIPTION>'Hold left to prime; wheel up for dilution, down to stop'</TT_DESCRIPTION>
                 <TT_DESCRIPTION_ID/>
                 <ID>1</ID>
             </UseTemplate>
-            <UseTemplate Name="Duckworks_Switch_Primer_Mesh_Template">
+            <UseTemplate Name="Lovis_Primer_Oil_Dilution_Switch">
                 <NODE_ID>SWITCH_Engine_primer2</NODE_ID>
                 <TOOLTIPID>Engine 2 primer</TOOLTIPID>
                 <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-                <TOOLTIP_TITLE>'Engine 2 Primer'</TOOLTIP_TITLE>
+                <TOOLTIP_TITLE>'Engine 2 Primer / Oil Dilution'</TOOLTIP_TITLE>
                 <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-                <TT_DESCRIPTION>'Hold to prime engine 2'</TT_DESCRIPTION>
+                <TT_DESCRIPTION>'Hold left to prime; wheel up for dilution, down to stop'</TT_DESCRIPTION>
                 <TT_DESCRIPTION_ID/>
                 <ID>2</ID>
             </UseTemplate>
             <!-- Side windows -->
-            <UseTemplate Name="Duckworks_Side_Windows_Template">
+            <UseTemplate Name="Lovis_Side_Window_Click">
                 <ID>Pilot</ID>
+                <GLASS_NODE_ID>inner_window_pilot</GLASS_NODE_ID>
                 <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
                 <TOOLTIP_TITLE>'Pilot Side Window'</TOOLTIP_TITLE>
                 <TOOLTIPID>Pilot side window</TOOLTIPID>
-                <MATHUP>(L:Duckworks_Pilot_sliding_window) 4 - 0 max (&gt;L:Duckworks_Pilot_sliding_window)</MATHUP>
-                <MATHDOWN>(L:Duckworks_Pilot_sliding_window) 4 + 100 min (&gt;L:Duckworks_Pilot_sliding_window)</MATHDOWN>
+                <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+                <TT_DESCRIPTION>'Click to open or close'</TT_DESCRIPTION>
             </UseTemplate>
-            <UseTemplate Name="Duckworks_Side_Windows_Template">
+            <UseTemplate Name="Lovis_Side_Window_Click">
                 <ID>CoPilot</ID>
+                <GLASS_NODE_ID>copilot_side_interior_window001</GLASS_NODE_ID>
                 <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
                 <TOOLTIP_TITLE>'Copilot Side Window'</TOOLTIP_TITLE>
                 <TOOLTIPID>Copilot side window</TOOLTIPID>
-                <MATHUP>(L:Duckworks_CoPilot_sliding_window) 4 + 100 min (&gt;L:Duckworks_CoPilot_sliding_window)</MATHUP>
-                <MATHDOWN>(L:Duckworks_CoPilot_sliding_window) 4 - 0 max (&gt;L:Duckworks_CoPilot_sliding_window)</MATHDOWN>
+                <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
+                <TT_DESCRIPTION>'Click to open or close'</TT_DESCRIPTION>
             </UseTemplate>
             <!-- Cargo Visibility-->
             <UseTemplate Name="Duckworks_Cargo_Visibility_Template">
@@ -2386,10 +2406,10 @@
                 <VISIBILITY_CODE>0</VISIBILITY_CODE>
             </UseTemplate>
             <!-- Mixture -->
-            <UseTemplate Name="Duckworks_FUEL_Mixture_Template">
+            <UseTemplate Name="Lovis_Fuel_Mixture">
                 <ID>1</ID>
             </UseTemplate>
-            <UseTemplate Name="Duckworks_FUEL_Mixture_Template">
+            <UseTemplate Name="Lovis_Fuel_Mixture">
                 <ID>2</ID>
             </UseTemplate>
             <!-- AP / GNS emissive -->
@@ -2631,10 +2651,10 @@
                 <DIMMER_POS_1_VALUE>20</DIMMER_POS_1_VALUE>
                 <INVERT_ANIM>True</INVERT_ANIM>
                 <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-                <TT_DESCRIPTION>'Switch the pedestal light'</TT_DESCRIPTION>
+                <TT_DESCRIPTION>'Switch the cockpit lights'</TT_DESCRIPTION>
                 <TT_DESCRIPTION_ID/>
                 <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-                <TOOLTIP_TITLE>'Pedestal Light'</TOOLTIP_TITLE>
+                <TOOLTIP_TITLE>'Cockpit Lights'</TOOLTIP_TITLE>
             </UseTemplate>
 			<!-- Battery Switch -->
             <UseTemplate Name="DUCKWORKS_SWITCH_BAT_Template">
@@ -2653,11 +2673,11 @@
                 <ANIMTIP_1>Battery cart: deploy or stow</ANIMTIP_1>
             </UseTemplate>
             <!-- Generator Switches -->
-            <UseTemplate Name="DUCKWORKS_SWITCH_DC_GEN_Template">
+            <UseTemplate Name="Lovis_Generator_Switch">
                 <NODE_ID>SWITCH_pedestal_light</NODE_ID>
                 <ID>1</ID>
             </UseTemplate>
-            <UseTemplate Name="DUCKWORKS_SWITCH_DC_GEN_Template">
+            <UseTemplate Name="Lovis_Generator_Switch">
                 <NODE_ID>SWITCH_Inverter</NODE_ID>
                 <ID>2</ID>
             </UseTemplate>
@@ -2916,10 +2936,7 @@
                 <SIMVAR_INDEX>1</SIMVAR_INDEX>
             </UseTemplate>
 
-            <UseTemplate Name="ASOBO_LIGHTING_Switch_Light_Navigation_Template">
-                <ID>4</ID>
-                <SIMVAR_INDEX>2</SIMVAR_INDEX>
-            </UseTemplate>
+            <UseTemplate Name="Lovis_Tail_Light_Switch"/>
 
             <UseTemplate Name="ASOBO_LIGHTING_Switch_Light_Logo_Template">
                 <NODE_ID>SWITCH_PassingLight</NODE_ID>
@@ -3475,7 +3492,7 @@
             <Update Frequency="5">
                     (A:SIM ON GROUND, bool) ! if{
                         <!-- Engine 1 failed & windmilling (unfeathered) while Engine 2 running -> yaws Left -->
-                        (A:ENG FAILED:1, bool) (L:DC3_propfeather1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) and if{
+                        (A:ENG FAILED:1, bool) (L:DC3_propfeather1, bool) ! (L:Lovis_PropFeatherColdFailed_1, bool) or and (A:GENERAL ENG COMBUSTION:2, bool) and if{
                             (L:Lovis_Windmill_Trim1, bool) ! if{
                                 1 (&gt;L:Lovis_Windmill_Trim1, bool)
                                 (A:RUDDER TRIM PCT, percent) 18 - -100 max 163.83 * (&gt;K:RUDDER_TRIM_SET)
@@ -3488,7 +3505,7 @@
                         }
 
                         <!-- Engine 2 failed & windmilling (unfeathered) while Engine 1 running -> yaws Right -->
-                        (A:ENG FAILED:2, bool) (L:DC3_propfeather2, bool) ! and (A:GENERAL ENG COMBUSTION:1, bool) and if{
+                        (A:ENG FAILED:2, bool) (L:DC3_propfeather2, bool) ! (L:Lovis_PropFeatherColdFailed_2, bool) or and (A:GENERAL ENG COMBUSTION:1, bool) and if{
                             (L:Lovis_Windmill_Trim2, bool) ! if{
                                 1 (&gt;L:Lovis_Windmill_Trim2, bool)
                                 (A:RUDDER TRIM PCT, percent) 18 + 100 min 163.83 * (&gt;K:RUDDER_TRIM_SET)
@@ -3521,12 +3538,14 @@
                 <ID>1</ID>
                 <GENERATOR>'LH_Alternator'_n</GENERATOR>
                 <GENERATOR_INDEX>1</GENERATOR_INDEX>
+                <SOURCE_BUS_INDEX>5</SOURCE_BUS_INDEX>
                 <LINE>'LH_Alternator_Line'_n</LINE>
             </UseTemplate>
             <UseTemplate Name="Lovis_Generator_Isolation">
                 <ID>2</ID>
                 <GENERATOR>'RH_Alternator'_n</GENERATOR>
                 <GENERATOR_INDEX>2</GENERATOR_INDEX>
+                <SOURCE_BUS_INDEX>6</SOURCE_BUS_INDEX>
                 <LINE>'RH_Alternator_Line'_n</LINE>
             </UseTemplate>
             <UseTemplate Name="Lovis_Engine_Cold_Fault_Effects">

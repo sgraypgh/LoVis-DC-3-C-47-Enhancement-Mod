@@ -35,6 +35,9 @@
             this.lastOffset = null;
             this.gyroPitch = 0;
             this.gyroBank = 0;
+            this.attitudePitchError = 0;
+            this.attitudeBankError = 0;
+            this.dgFallTarget = null;
             this.lastAttitude = null;
             this.pilot = [null, null, null];
             this.overrideOrigin = null;
@@ -115,6 +118,14 @@
             const autoRudder = this.read("AUTO COORDINATION", "bool") !== 0;
             const caged = this.read("L:sperrycomplock", "bool") === 1;
             const attitudeCaged = this.read("L:SPERRY_dgcage", "bool") === 1;
+            const recordedWear = this.read("L:Lovis_Gyro_Wear");
+            if (recordedWear < 0 || recordedWear > 100) throw new Error("invalid_sperry_gyro_wear");
+            const gyroEffectsEnabled = this.read("L:Lovis_Gyro_Effects_Enabled", "bool") === 1;
+            const wear = gyroEffectsEnabled ? recordedWear : 0;
+            const seized = wear >= 90 || (this.read("L:Lovis_Gyro_Seized", "bool") === 1 &&
+                gyroEffectsEnabled);
+            const lag = clamp((wear - 50) / 25, 0, 1);
+            const previousGyro = [this.dg, this.gyroPitch, this.gyroBank];
             const offset = this.read("L:Lovis_Sperry_Dg_Offset", "degrees");
             const heading = wrap(this.read("PLANE HEADING DEGREES TRUE", "degrees"));
             const pitch = -this.read("PLANE PITCH DEGREES", "degrees");
@@ -134,35 +145,79 @@
                 this.read("L:APhydroValve", "bool") === 1;
             const supplied = isolationOpen && this.read("L:Lovis_Hyd_Effective_Reservoir_Pct") > 30;
             const oil = supplied ? 120 * clamp((leftRpm - 600) / 400, 0, 1) : 0;
-            const suction = Math.max(0, this.read("SUCTION PRESSURE", "inHg") - 0.9);
+            const nativeSuction = this.read("SUCTION PRESSURE", "inHg");
+            const suction = Math.max(0, nativeSuction - 0.9);
             const limit = rpm < 500 ? Math.max(rpm, 0) / 500 * 1.5 :
                 rpm < 800 ? (rpm - 500) / 300 + 1.5 :
                 rpm < 1000 ? (rpm - 800) / 200 * 1.25 + 2.5 :
                 rpm < 1400 ? (rpm - 1000) / 400 * 0.25 + 3.75 : 5;
             const vacuum = Math.min(suction, limit, 5);
-            const spinTarget = clamp(vacuum / 3.75, 0, 1);
+            const spinTarget = nativeSuction > 3.5 ? clamp(vacuum / 3.75, 0, 1) : 0;
             // Nominal spin constants are modeling assumptions, not manual calibration.
             this.spin += (spinTarget - this.spin) * (1 - Math.exp(-step /
-                (spinTarget > this.spin ? 10 : 25)));
+                (spinTarget > this.spin ? 10 : 70)));
             if (this.dg === null) {
                 this.dg = wrap(this.read("PLANE HEADING DEGREES MAGNETIC", "degrees") + offset);
+                if (rpm < 1 && vacuum < 0.1) {
+                    if (!caged) this.dg = wrap(this.dg + 15);
+                    this.attitudePitchError = 15;
+                    this.attitudeBankError = -18;
+                }
                 this.dgBias = difference(this.dg, heading + offset);
             }
+            const falling = spinTarget < 0.5 && this.spin < 0.5;
+            if (!caged && !falling && this.spin >= 0.5 && gyroEffectsEnabled && !seized)
+                this.dgBias += step / 600 * (1 + clamp((wear - 20) / 10, 0, 1) * wear / 15);
             if (caged) {
                 if (this.lastOffset !== null) this.dg = wrap(this.dg + offset - this.lastOffset);
+                this.dgFallTarget = null;
             } else {
                 if (this.lastCage === true) this.dgBias = difference(this.dg, heading + offset);
-                if (this.spin >= 0.5) this.dg = wrap(heading + offset + this.dgBias);
+                if (falling) {
+                    if (this.dgFallTarget === null) this.dgFallTarget = wrap(this.dg + 15);
+                    this.dg = wrap(this.dg + difference(this.dgFallTarget, this.dg) * (1 - Math.exp(-step / 45)));
+                    this.dgBias = difference(this.dg, heading + offset);
+                } else {
+                    this.dgFallTarget = null;
+                    if (this.spin >= 0.5) {
+                        const target = wrap(heading + offset + this.dgBias);
+                        this.dg = lag > 0 ? wrap(this.dg + difference(target, this.dg) *
+                            (1 - Math.exp(-step / (0.1 + 2 * lag)))) : target;
+                    }
+                }
             }
             this.lastOffset = offset;
             this.lastCage = caged;
             if (attitudeCaged) {
+                this.attitudePitchError = -pitch;
+                this.attitudeBankError = -bank;
                 this.gyroPitch = 0;
                 this.gyroBank = 0;
-            } else if (this.spin >= 0.5) {
-                this.gyroPitch = pitch;
-                this.gyroBank = bank;
+            } else {
+                // Displaced rest positions and erection rates are simulator assumptions.
+                const targetPitch = falling ? 15 : 0;
+                const targetBank = falling ? -18 : Math.abs(bank) > 10 ? Math.sign(bank) * 3 * lag : 0;
+                const rate = falling ? 45 : 8 * (1 + 3 * lag);
+                if (falling || this.spin >= 0.5) {
+                    const blend = 1 - Math.exp(-step / rate);
+                    this.attitudePitchError += (targetPitch - this.attitudePitchError) * blend;
+                    this.attitudeBankError += (targetBank - this.attitudeBankError) * blend;
+                }
+                this.gyroPitch = pitch + this.attitudePitchError;
+                this.gyroBank = bank + this.attitudeBankError;
+                if (lag > 0) {
+                    const blend = 1 - Math.exp(-step / (0.1 + 2 * lag));
+                    this.gyroPitch = previousGyro[1] + (this.gyroPitch - previousGyro[1]) * blend;
+                    this.gyroBank = previousGyro[2] + (this.gyroBank - previousGyro[2]) * blend;
+                }
             }
+            if (seized) {
+                if (previousGyro[0] !== null) this.dg = previousGyro[0];
+                this.gyroPitch = previousGyro[1];
+                this.gyroBank = previousGyro[2];
+            }
+            const hunting = !seized && wear >= 75 ?
+                3 * clamp((wear - 75) / 15, 0, 1) * Math.sin(time * Math.PI / 30) : 0;
             const positions = axes.map(axis => {
                 const position = this.read(axis.input, "position 16k") / 16384;
                 if (Math.abs(position) > 1.01) throw new Error("sperry_surface_out_of_range:" + axis.name);
@@ -182,12 +237,16 @@
                 pitchCommand - positions[2] * axes[2].feedback];
             const ready = lever && forwardComplete && this.inputsReady && !nativeOn && !autoRudder &&
                 oil >= 96 && vacuum >= 3.75 && this.spin >= 0.9 &&
-                !caged && !attitudeCaged;
+                !caged && !attitudeCaged && !seized;
             this.write("L:Lovis_Sperry_Installed", 1, "bool");
             this.write("L:Lovis_Sperry_Dg", this.dg, "degrees");
             this.write("L:Lovis_Sperry_Gyro_Pitch", this.gyroPitch, "degrees");
             this.write("L:Lovis_Sperry_Gyro_Bank", this.gyroBank, "degrees");
             this.write("L:Lovis_Sperry_Gyro_Spin", this.spin * 100);
+            this.write("L:Lovis_Gyro_SpinRPM", this.spin * 12000, "rpm");
+            this.write("L:Lovis_Gyro_Caged_HDG", caged ? 1 : 0, "bool");
+            this.write("L:Lovis_Gyro_Caged_ATT", attitudeCaged ? 1 : 0, "bool");
+            this.write("L:Lovis_Gyro_Hunting_Reference", hunting, "degrees");
             this.write("L:Lovis_Sperry_Input_Ready", this.inputsReady ? 1 : 0, "bool");
             this.write("L:Lovis_Sperry_Vacuum", vacuum, "inHg");
             this.write("L:Lovis_Sperry_Oil_Psi", oil, "psi");
@@ -217,6 +276,10 @@
                 this.pendingEngagement = false;
                 this.armed = true;
                 this.status(0);
+                return;
+            }
+            if (seized) {
+                this.release(14);
                 return;
             }
             if (this.owned && nativeOn) { this.release(8); return; }
@@ -255,9 +318,9 @@
                 this.write("L:Lovis_Sperry_Engaged", 1, "bool");
             }
             if (!this.owned || step === 0 || dt > 0.5) return;
-            const errors = [difference(course, this.dg),
+            const errors = [difference(course, this.dg + hunting),
                 bankCommand - this.gyroBank,
-                pitchCommand - this.gyroPitch];
+                pitchCommand - this.gyroPitch - hunting * 0.5];
             const pressureRatio = oil / 120;
             for (const [i, axis] of axes.entries()) {
                 const target = clamp(errors[i] / axis.feedback - rates[i] * axis.damping,

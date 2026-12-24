@@ -12,13 +12,12 @@ const classic = "Douglas DC-3 Eastern N18124 - Pax Classic";
 const retrofit = "Douglas DC-3 Eastern N18124 - Pax Retrofit";
 const encoder = new TextEncoder(), decoder = new TextDecoder();
 const review = { acceptExperimentalStorage: true, acceptLifecycleLimitations: true, confirmWritersQuiescent: true, confirmSessionClaim: true };
-let serial = 0, requestSerial = 0, sessionSerial = 100000;
+let requestSerial = 0, sessionSerial = 100000;
 const hex = n => n.toString(16).padStart(32, "0");
 const state = n => ({ values: fields.map((_, i) => i === 0 ? 0 : n + i), log: [`synthetic ${n}`, "zero preserved"] });
 
 function fixture(t, options = {}) {
-    const root = path.join(__dirname, `LovisAutomaticOwner20261122-test-${process.pid}-${++serial}`);
-    fs.mkdirSync(root);
+    const root = fs.mkdtempSync(path.join(__dirname, "LovisAutomaticOwner20261122-test-"));
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
     const files = () => fs.readdirSync(root).sort().map(name => [name, fs.readFileSync(path.join(root, name))]);
     const maintenanceFiles = () => files().filter(([name]) => name.startsWith("LovisAutomaticOwner20261122_"));
@@ -35,7 +34,9 @@ function fixture(t, options = {}) {
         const extra = new Set([...generated.matchAll(/"L:([^"]+)"/g)].map(m => m[1]));
         for (const name of ["Fire_door", "fuel_oil_cutoffs", "ExtinguisherPULL", "ExtinguisherSelector",
             "FuelCut_emerg", "OilCut_emerg", "Left_engine_oilcut", "right_engine_oilcut", "eng1failcount", "eng2failcount",
-            "Lovis_Service_Aircraft", "Lovis_Cmd_Overhaul_Eng", "Lovis_Cmd_Overhaul_Sys", "Lovis_Cmd_Reset_Insp",
+            "Lovis_Service_Aircraft", "Lovis_Cmd_Service_Oil1", "Lovis_Cmd_Service_Oil2",
+            "Lovis_Cmd_Service_Hyd", "Lovis_Cmd_Service_Battery",
+            "Lovis_Cmd_Overhaul_Eng", "Lovis_Cmd_Overhaul_Sys", "Lovis_Cmd_Reset_Insp",
             "Lovis_Log_Code", "Lovis_Log_Val", "DUCKWORKS_MIXTURE1_SET", "DUCKWORKS_MIXTURE2_SET",
             "DC3_lever_cowl_flaps0", "DC3_lever_cowl_flaps1", "C47_supercharger_eng1", "C47_supercharger_eng2",
             "Lovis_Fire_Eng1", "Lovis_Fire_Eng2",
@@ -46,7 +47,7 @@ function fixture(t, options = {}) {
         const avars = new Map([["SIM ON GROUND", 1], ["BRAKE PARKING INDICATOR", 1]]);
         const avarIds = new Map(), bvarIds = new Map(), avarReads = [], avarWrites = [], unitIds = new Map(["number", "bool", "rpm", "psi", "inHg", "mph",
             "feet per minute", "percent", "Celsius", "feet", "mask", "enum", "seconds", "volts", "amps", "gallons", "knots",
-            "radians","radians per second","percent over 100"].map((name, i) => [name, i + 1]));
+            "radians","radians per second","percent over 100","GForce"].map((name, i) => [name, i + 1]));
         const byId = id => [...vars.entries()].find(([, v]) => v.id === id);
         const memory = () => new Uint8Array(instance.exports.memory.buffer);
         const str = ptr => {
@@ -102,6 +103,10 @@ function fixture(t, options = {}) {
                 if (!writing && options.fuelReadError && filename.startsWith("LovisFuelRestoreJournalV1_"))
                     return options.fuelReadError;
                 if (!(flags & 1) && options.missingEio && !exists) return 29;
+                if (!writing && exists && options.guardReadEio &&
+                    filename.includes("exclusive_guard_v2_")) return 29;
+                if (!writing && exists && options.slotReadEio &&
+                    filename.includes("lovis_aircraft_v2_")) return 29;
                 if (!writing && options.diskReadEio) return 29;
                 if ((flags & 1) && options.createEio) return 29;
                 const saved = memory().slice(args[2], args[2] + args[3]);

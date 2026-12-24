@@ -117,7 +117,7 @@
             const fuelHours = (quantities[index] + Math.max(0, quantities[index] - drain * wetHours)) * wetHours / 2;
             if (!Number.isFinite(fuelHours)) throw new Error("invalid_parked_water_amount");
             const headspaceHours = Math.max(0, hours - fuelHours / capacities[index]);
-            return Math.min(10000, value + 0.5 * humidity / 100 * headspaceHours);
+            return Math.min(10000, value + 0.005 * humidity / 100 * headspaceHours);
         });
         const strainerWater = strainers.map((value, index) =>
             Math.min(10000, value + (selectors[index] ? 0.25 * hours : 0)));
@@ -258,6 +258,11 @@
             const n = i + 1;
             set("Parked_Shutdown" + n + "_Ms", advanced.shutdown[i]);
             set("Eng" + n + "_Oil_Gal", advanced.oil[i]);
+            if (oil[i] > 0 && advanced.oil[i] < oil[i]) {
+                const fraction = advanced.oil[i] / oil[i];
+                for (const name of ["OilDilutionFuel_" + n, "OilDilution_" + n])
+                    set(name, get(name) * fraction);
+            }
             set("Parked_Pan" + n + "_Oil_Gal", advanced.pans[i].oil);
             set("Parked_Pan" + n + "_Fuel_Gal", advanced.pans[i].fuel);
             set("Parked_Ground" + n + "_Oil_Gal", advanced.groundOil[i]);

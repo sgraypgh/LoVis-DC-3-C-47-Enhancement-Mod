@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-$script = Join-Path $PSScriptRoot '..\Consolidate-LovisLiveries.ps1'
+$script = Join-Path $PSScriptRoot '..\Livery Importer\Consolidate-LovisLiveries.ps1'
 $testRoot = Join-Path ([IO.Path]::GetTempPath()) ('lovis-merge-test-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $testRoot | Out-Null
 try {

@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-$installer = Join-Path $PSScriptRoot '..\Install-LovisLiveries.ps1'
+$installer = Join-Path $PSScriptRoot '..\Livery Importer\Install-LovisLiveries.ps1'
 $testRoot = Join-Path ([IO.Path]::GetTempPath()) ('lovis-install-test-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $testRoot | Out-Null
 function Get-Process { param($Name, $ErrorAction) }
@@ -106,10 +106,15 @@ try {
     New-TestPackage $candidate 'AIRCRAFT' @{$native="[FLTSIM.0]`ntitle=`"LoVis DC-3 Classic`"`n"}
     New-TestPackage $source 'LIVERY' @{$paint="[FLTSIM.0]`ntitle=`"LoVis DC-3 - New - Classic`"`n"}
     $before = (Get-FileHash -LiteralPath (Join-Path $candidate 'layout.json')).Hash
-    function Move-Item {
-        param($LiteralPath, $Destination)
-        if ((Split-Path $LiteralPath -Leaf) -like '.lovis-livery-stage-*') { throw 'Test activation failure' }
-        Microsoft.PowerShell.Management\Move-Item -LiteralPath $LiteralPath -Destination $Destination
+    $global:LovisFailActivatedVerification = $true
+    $global:LovisActivatedPaintPath = Join-Path $candidate $paint
+    function Get-FileHash {
+        param($LiteralPath)
+        if ($global:LovisFailActivatedVerification -and $LiteralPath -eq $global:LovisActivatedPaintPath) {
+            $global:LovisFailActivatedVerification = $false
+            throw 'Test activation failure'
+        }
+        Microsoft.PowerShell.Utility\Get-FileHash -LiteralPath $LiteralPath
     }
     $rejected = $false
     try { & $installer -BasePackagePath $candidate -LiveryPackagePath $source -BackupRoot $backup } catch {

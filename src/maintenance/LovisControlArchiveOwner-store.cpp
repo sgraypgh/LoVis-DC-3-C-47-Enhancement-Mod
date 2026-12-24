@@ -90,7 +90,19 @@ const char* const StateFieldNames[StateFieldCount] = {
     "L:Lovis_Inspected_Hyd", "L:Lovis_Inspected_Vac",
     "L:Lovis_Inspected_HydPump1", "L:Lovis_Inspected_HydPump2",
     "L:Lovis_Inspected_Boots", "L:Lovis_Inspected_Brakes",
-    "L:Lovis_Inspected_Plug_Foul_1", "L:Lovis_Inspected_Plug_Foul_2"
+    "L:Lovis_Inspected_Plug_Foul_1", "L:Lovis_Inspected_Plug_Foul_2",
+    "L:Lovis_Wear_Gyro_Health", "L:Lovis_Inspected_Gyro",
+    "L:Lovis_Gyro_Cycle_State", "L:Lovis_Gyro_Shutdown_Cages",
+    "L:Lovis_Wear_Starter1_Health", "L:Lovis_Wear_Starter2_Health",
+    "L:Lovis_Inspected_Starter1", "L:Lovis_Inspected_Starter2",
+    "L:Lovis_Starter1_Heat", "L:Lovis_Starter2_Heat",
+    "L:Lovis_Fail_Starter1", "L:Lovis_Fail_Starter2",
+    "L:Lovis_Wear_Enabled",
+    "L:Lovis_OilDilution_1", "L:Lovis_OilDilution_2",
+    "L:Lovis_OilDilutionFuel_1", "L:Lovis_OilDilutionFuel_2",
+    "L:Lovis_PropDomeTempK_1", "L:Lovis_PropDomeTempK_2",
+    "L:Lovis_PropDomeDilution_1", "L:Lovis_PropDomeDilution_2",
+    "L:Lovis_PropDomeTime_1", "L:Lovis_PropDomeTime_2"
 };
 
 const char* const ControlFieldNames[ControlFieldCount] = {"L:LeftFuelSelector", "L:RightFuelSelector", "L:DC3_fuelquantgauge", "L:CarbHeatLock", "L:SWITCH_Doormain", "L:SWITCH_DoorLuggage", "L:Duckworks_Cabin_Door", "L:Duckworks_Pilot_sliding_window", "L:Duckworks_CoPilot_sliding_window", "L:SWITCH_security", "L:SEAT_arm"};
@@ -106,13 +118,15 @@ struct Record {
     std::string parent;
     std::string checksum;
     AircraftState state;
-    int version = 9;
+    int version = 15;
 };
 
 size_t fieldCountForVersion(int version) {
     return version == 2 ? 41 : version == 3 ? 43 : version == 4 ? 45 :
         version == 5 ? 47 : version == 6 ? 114 : version == 7 ? 139 :
-        version == 8 ? 156 : StateFieldCount;
+        version == 8 ? 156 : version == 9 ? 176 : version == 10 ? 180 :
+        version == 11 ? 188 : version == 12 ? 189 : version == 13 ? 191 :
+        version == 14 ? 193 : StateFieldCount;
 }
 
 std::string checksum(const std::string& data) {
@@ -183,7 +197,7 @@ bool parse(const std::string& raw, const std::string& title, unsigned slot, Reco
     rapidjson::Document json;
     json.Parse<rapidjson::kParseFullPrecisionFlag>(raw.data(), raw.size());
     if (json.HasParseError() || !exactMembers(json) || !json["version"].IsInt() ||
-        (json["version"].GetInt() < 2 || json["version"].GetInt() > 9) || !json["title"].IsString() ||
+        (json["version"].GetInt() < 2 || json["version"].GetInt() > 15) || !json["title"].IsString() ||
         std::string(json["title"].GetString(), json["title"].GetStringLength()) != title ||
         !json["revision"].IsUint64() || json["revision"].GetUint64() == 0 ||
         (json["revision"].GetUint64() - 1) % 2 != slot ||
@@ -425,7 +439,12 @@ void initializeExtendedMaintenance(AircraftState& state, bool historyKnown) {
     for (size_t i = 149; i < 155; ++i) state.values[i] = 100;
     state.values[53] = 250;
     for (size_t i = 71; i < 114; i += 3) state.values[i] = historyKnown ? 1 : 0;
-    std::fill(state.values.begin() + 156, state.values.end(), -1);
+    std::fill(state.values.begin() + 156, state.values.begin() + 176, -1);
+    state.values[176] = 100;
+    state.values[177] = -1;
+    state.values[180] = state.values[181] = 100;
+    state.values[182] = state.values[183] = -1;
+    state.values[188] = 1;
 }
 
 bool validAircraftState(const AircraftState& state) {
@@ -467,8 +486,31 @@ bool validAircraftState(const AircraftState& state) {
     for (size_t i = 149; i < 155; ++i)
         if (v[i] < 0 || v[i] > 100) return false;
     if (v[155] != 0 && v[155] != 1) return false;
-    for (size_t i = 156; i < StateFieldCount; ++i)
+    for (size_t i = 156; i < 176; ++i)
         if (v[i] < -1 || v[i] > 100 || (v[i] < 0 && v[i] != -1)) return false;
+    if (v[176] < 0 || v[176] > 100 || v[177] < -1 || v[177] > 100 ||
+        (v[177] < 0 && v[177] != -1)) return false;
+    for (size_t i : {178, 179})
+        if (v[i] < 0 || v[i] > 3 || std::floor(v[i]) != v[i]) return false;
+    for (size_t i : {180, 181})
+        if (v[i] < 0 || v[i] > 100) return false;
+    for (size_t i : {182, 183})
+        if (v[i] < -1 || v[i] > 100 || (v[i] < 0 && v[i] != -1)) return false;
+    for (size_t i : {184, 185})
+        if (v[i] < 0 || v[i] > 180) return false;
+    for (size_t i : {186, 187})
+        if (v[i] != 0 && v[i] != 1) return false;
+    if (v[188] != 0 && v[188] != 1) return false;
+    for (size_t i : {189, 190})
+        if (v[i] < 0 || v[i] > 6) return false;
+    for (size_t i : {191, 192})
+        if (v[i] < 0 || v[i] > 29) return false;
+    for (size_t i : {193, 194})
+        if (v[i] != 0 && (v[i] < 150 || v[i] > 600)) return false;
+    for (size_t i : {195, 196})
+        if (v[i] < 0 || v[i] > 1) return false;
+    for (size_t i : {197, 198})
+        if (v[i] < 0 || v[i] > 315537897599.0) return false;
     for (double value : state.controls) if (!std::isfinite(value)) return false;
     for (const std::string& entry : state.log) {
         if (entry.size() > MaxLogEntrySize || entry.find('\0') != std::string::npos) return false;
@@ -490,6 +532,35 @@ StoreResult StateStore::load(const std::string& title, StoredState& state,
     if (result == StoreResult::Ok) {
         state = {record.revision, record.checksum, std::move(record.state)};
     }
+    return result;
+}
+
+StoreResult StateStore::probe(const std::string& title, StoredState& state,
+                              StoreReadDiagnostic* diagnostic, CurrentCheck current, void* context) const {
+    StoreReadDiagnostic failure{};
+    StoreResult result = load(title, state, &failure);
+    if (diagnostic) *diagnostic = failure;
+    if (result != StoreResult::IoError || failure.error != EIO ||
+        !absenceProofRoot_.empty() || !isCurrent(current, context)) return result;
+
+    // A verified, separate marker anchors directory listings without touching aircraft records.
+    const std::string anchor = root_ + "directory_anchor_v1.marker";
+    const std::string marker = "LoVis storage directory anchor v1\n";
+    std::string actual;
+    if (readFile(anchor, actual) != StoreResult::Ok || actual != marker) {
+        const StoreResult created = exclusiveFile(anchor, marker, current, context);
+        if (created != StoreResult::Ok && created != StoreResult::Conflict) return result;
+        if (!isCurrent(current, context) ||
+            readFile(anchor, actual) != StoreResult::Ok || actual != marker) return result;
+    }
+    if (!isCurrent(current, context)) return StoreResult::TransitionInvalidated;
+    Record record;
+    failure = {};
+    result = readSlots(root_, title, record, migrateAircraftDefaults_, &failure, anchor);
+    if (diagnostic) *diagnostic = failure;
+    if (!isCurrent(current, context)) return StoreResult::TransitionInvalidated;
+    if (result == StoreResult::Ok)
+        state = {record.revision, record.checksum, std::move(record.state)};
     return result;
 }
 

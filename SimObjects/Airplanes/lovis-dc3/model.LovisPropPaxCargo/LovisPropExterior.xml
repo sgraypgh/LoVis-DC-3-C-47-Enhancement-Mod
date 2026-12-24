@@ -105,7 +105,7 @@
         </Parameters>
         <UseTemplate Name="ASOBO_GT_FX">
             <FX_GUID>{07E2893C-247A-4A87-B857-5B56BCCDEF54}</FX_GUID>
-            <FX_CODE>(L:exhaust_l_count,number) 0 &gt; (L:exhaust_l_count,number) 15 &lt; and</FX_CODE>
+            <FX_CODE>(L:exhaust_l_count,number) 0 &gt; (L:exhaust_l_count,number) 15 &lt; and (L:Lovis_PropEarly_1_SmokeTime, seconds) 0 &gt; (L:Lovis_PropEarly_1_SmokeTime, seconds) 5 &lt; and (L:Lovis_StartVisual_1_Proxy, bool) and (L:Lovis_StartVisual_1_Angle, degrees) 120 % 50 &lt; and or (A:GENERAL ENG COMBUSTION:1, bool) and</FX_CODE>
         </UseTemplate>             
     </Component>
     <Component ID="start_smoke_l2" Node="fx_engexh_lxtra_startsmoke">
@@ -113,15 +113,15 @@
         </Parameters>
         <UseTemplate Name="ASOBO_GT_FX">
             <FX_GUID>{38DB6C13-ECB1-4BFC-93CB-7778F562D177}</FX_GUID>
-            <FX_CODE>(L:exhaust_l_count,number) 0 &gt;</FX_CODE>
+            <FX_CODE>(L:exhaust_l_count,number) 0 &gt; (L:Lovis_PropEarly_1_SmokeTime, seconds) 0 &gt; (L:Lovis_PropEarly_1_SmokeTime, seconds) 5 &lt; and (L:Lovis_StartVisual_1_Proxy, bool) and (L:Lovis_StartVisual_1_Angle, degrees) 120 % 50 &lt; and or (A:GENERAL ENG COMBUSTION:1, bool) and</FX_CODE>
         </UseTemplate> 
         <UseTemplate Name="ASOBO_GT_FX">
             <FX_GUID>{7E68323C-E75D-4F5B-988E-65DD4956F6BA}</FX_GUID>
-            <FX_CODE>(L:exhaust_l_count,number) 0 &gt;</FX_CODE>
+            <FX_CODE>(L:exhaust_l_count,number) 0 &gt; (L:Lovis_PropEarly_1_SmokeTime, seconds) 0 &gt; (L:Lovis_PropEarly_1_SmokeTime, seconds) 5 &lt; and (L:Lovis_StartVisual_1_Proxy, bool) and (L:Lovis_StartVisual_1_Angle, degrees) 120 % 50 &lt; and or (A:GENERAL ENG COMBUSTION:1, bool) and</FX_CODE>
         </UseTemplate>        
         <UseTemplate Name="ASOBO_GT_FX">
             <FX_GUID>{0E34B3D6-1462-4044-8F14-BCF1678FFD10}</FX_GUID>
-            <FX_CODE>(L:exhaust_l_count,number) 0 &gt;</FX_CODE>
+            <FX_CODE>(L:exhaust_l_count,number) 0 &gt; (L:Lovis_PropEarly_1_SmokeTime, seconds) 0 &gt; (L:Lovis_PropEarly_1_SmokeTime, seconds) 5 &lt; and (L:Lovis_StartVisual_1_Proxy, bool) and (L:Lovis_StartVisual_1_Angle, degrees) 120 % 50 &lt; and or (A:GENERAL ENG COMBUSTION:1, bool) and</FX_CODE>
         </UseTemplate> 
     </Component>
 
@@ -131,7 +131,7 @@
         </Parameters>
         <UseTemplate Name="ASOBO_GT_FX">
             <FX_GUID>{07E2893C-247A-4A87-B857-5B56BCCDEF54}</FX_GUID>
-            <FX_CODE>(L:exhaust_r_count,number) 0 &gt; (L:exhaust_r_count,number) 15 &lt; and</FX_CODE>
+            <FX_CODE>(L:exhaust_r_count,number) 0 &gt; (L:exhaust_r_count,number) 15 &lt; and (L:Lovis_PropEarly_2_SmokeTime, seconds) 0 &gt; (L:Lovis_PropEarly_2_SmokeTime, seconds) 5 &lt; and (L:Lovis_StartVisual_2_Proxy, bool) and (L:Lovis_StartVisual_2_Angle, degrees) 120 % 50 &lt; and or (A:GENERAL ENG COMBUSTION:2, bool) and</FX_CODE>
         </UseTemplate>             
     </Component>
     <Component ID="start_smoke_r2" Node="fx_engexh_rxtra_startsmoke">
@@ -139,15 +139,15 @@
         </Parameters>
         <UseTemplate Name="ASOBO_GT_FX">
             <FX_GUID>{38DB6C13-ECB1-4BFC-93CB-7778F562D177}</FX_GUID>
-            <FX_CODE>(L:exhaust_r_count,number) 0 &gt;</FX_CODE>
+            <FX_CODE>(L:exhaust_r_count,number) 0 &gt; (L:Lovis_PropEarly_2_SmokeTime, seconds) 0 &gt; (L:Lovis_PropEarly_2_SmokeTime, seconds) 5 &lt; and (L:Lovis_StartVisual_2_Proxy, bool) and (L:Lovis_StartVisual_2_Angle, degrees) 120 % 50 &lt; and or (A:GENERAL ENG COMBUSTION:2, bool) and</FX_CODE>
         </UseTemplate> 
         <UseTemplate Name="ASOBO_GT_FX">
             <FX_GUID>{7E68323C-E75D-4F5B-988E-65DD4956F6BA}</FX_GUID>
-            <FX_CODE>(L:exhaust_r_count,number) 0 &gt;</FX_CODE>
+            <FX_CODE>(L:exhaust_r_count,number) 0 &gt; (L:Lovis_PropEarly_2_SmokeTime, seconds) 0 &gt; (L:Lovis_PropEarly_2_SmokeTime, seconds) 5 &lt; and (L:Lovis_StartVisual_2_Proxy, bool) and (L:Lovis_StartVisual_2_Angle, degrees) 120 % 50 &lt; and or (A:GENERAL ENG COMBUSTION:2, bool) and</FX_CODE>
         </UseTemplate>        
         <UseTemplate Name="ASOBO_GT_FX">
             <FX_GUID>{0E34B3D6-1462-4044-8F14-BCF1678FFD10}</FX_GUID>
-            <FX_CODE>(L:exhaust_r_count,number) 0 &gt;</FX_CODE>
+            <FX_CODE>(L:exhaust_r_count,number) 0 &gt; (L:Lovis_PropEarly_2_SmokeTime, seconds) 0 &gt; (L:Lovis_PropEarly_2_SmokeTime, seconds) 5 &lt; and (L:Lovis_StartVisual_2_Proxy, bool) and (L:Lovis_StartVisual_2_Angle, degrees) 120 % 50 &lt; and or (A:GENERAL ENG COMBUSTION:2, bool) and</FX_CODE>
         </UseTemplate> 
     </Component>
 
@@ -322,33 +322,205 @@
 </Component>
 
 <Component ID="ENGINE">
-    <UseTemplate Name="ASOBO_ENGINE_Propeller_Template">
-        <ID>1</ID>
-        <ANIM_NODE_ID>Prop1</ANIM_NODE_ID>
-        <ANIM_NAME>prop_anim</ANIM_NAME>
-        <STILL_NODE_ID>prop1_still</STILL_NODE_ID>
-        <SLOW_NODE_ID>prop1_slow</SLOW_NODE_ID>
-        <PROP_BLURRED_NODE_ID>prop1_blurred</PROP_BLURRED_NODE_ID>
-        <PROP_SIDE_BLURRED_NODE_ID>PROP_SIDE_BLUR</PROP_SIDE_BLURRED_NODE_ID>
+    <Component ID="Prop1">
+        <UseTemplate Name="ASOBO_GT_Anim_Code">
+            <ANIM_NAME>prop_anim</ANIM_NAME>
+            <ANIM_CODE>
+                (A:IS USER SIM, bool) (L:Lovis_StartVisual_1_Proxy, bool) and if{
+                    (L:Lovis_StartVisual_1_Angle, degrees) (L:Lovis_StartVisual_1_Angle, degrees) 0.05235987755982989 * sin
+                    14.4 * (L:Lovis_PropEarly_1_Weight, number) * + 360 + 360 %
+                } els{ (A:PROP ROTATION ANGLE:1, degrees) }
+            </ANIM_CODE>
+            <ANIM_LENGTH>360</ANIM_LENGTH>
+        </UseTemplate>
+    </Component>
+    <UseTemplate Name="ASOBO_ENGINE_Propeller_Visibility_Base_Template">
+        <ID>1</ID><STATE>Still</STATE>
+        <NODE_ID>prop1_still</NODE_ID>
+        <NODE_ID2>ENGINE_Propeller_Still_1_Frost</NODE_ID2>
+        <MIN_RPM_FOR_SLOW>(A:IS USER SIM, bool) (L:Lovis_StartVisual_1_Proxy, bool) and if{ 100000 } els{ 143 }</MIN_RPM_FOR_SLOW>
+        <MIN_RPM_FOR_BLUR>(A:IS USER SIM, bool) (L:Lovis_StartVisual_1_Proxy, bool) and if{ 100000 } els{ 287.5 }</MIN_RPM_FOR_BLUR>
     </UseTemplate>
+    <UseTemplate Name="ASOBO_ENGINE_Propeller_Visibility_Base_Template">
+        <ID>1</ID><STATE>Slow</STATE>
+        <NODE_ID>prop1_slow</NODE_ID>
+        <NODE_ID2>ENGINE_Propeller_Slow_1_Frost</NODE_ID2>
+        <MIN_RPM_FOR_SLOW>(A:IS USER SIM, bool) (L:Lovis_StartVisual_1_Proxy, bool) and if{ 100000 } els{ 143 }</MIN_RPM_FOR_SLOW>
+        <MIN_RPM_FOR_BLUR>(A:IS USER SIM, bool) (L:Lovis_StartVisual_1_Proxy, bool) and if{ 100000 } els{ 287.5 }</MIN_RPM_FOR_BLUR>
+    </UseTemplate>
+    <UseTemplate Name="ASOBO_ENGINE_Propeller_Visibility_Base_Template">
+        <ID>1</ID><STATE>Blurred</STATE>
+        <NODE_ID>ENGINE_Propeller_Blurred_1_Cone</NODE_ID>
+        <NODE_ID2>prop1_blurred</NODE_ID2>
+        <NODE_ID3>ENGINE_Propeller_Blurred_1_Cone_Frost</NODE_ID3>
+        <MIN_RPM_FOR_SLOW>(A:IS USER SIM, bool) (L:Lovis_StartVisual_1_Proxy, bool) and if{ 100000 } els{ 143 }</MIN_RPM_FOR_SLOW>
+        <MIN_RPM_FOR_BLUR>(A:IS USER SIM, bool) (L:Lovis_StartVisual_1_Proxy, bool) and if{ 100000 } els{ 287.5 }</MIN_RPM_FOR_BLUR>
+    </UseTemplate>
+    <UseTemplate Name="ASOBO_ENGINE_Propeller_Visibility_Base_Template">
+        <ID>1</ID><STATE>Blurred</STATE>
+        <NODE_ID>PROP_SIDE_BLUR</NODE_ID>
+        <MIN_RPM_FOR_SLOW>(A:IS USER SIM, bool) (L:Lovis_StartVisual_1_Proxy, bool) and if{ 100000 } els{ 143 }</MIN_RPM_FOR_SLOW>
+        <MIN_RPM_FOR_BLUR>(A:IS USER SIM, bool) (L:Lovis_StartVisual_1_Proxy, bool) and if{ 100000 } els{ 287.5 }</MIN_RPM_FOR_BLUR>
+    </UseTemplate>
+    <Component ID="Lovis_StartVisual_1">
+        <UseTemplate Name="ASOBO_GT_Update">
+            <FREQUENCY>60</FREQUENCY>
+            <UPDATE_CODE>
+                (L:Lovis_StartVisual_1_Last, seconds) 0 &gt; if{
+                    (E:SIMULATION TIME, seconds) (L:Lovis_StartVisual_1_Last, seconds) - 0 max 0.1 min
+                } els{ 0 } sp0
+                (E:SIMULATION TIME, seconds) (&gt;L:Lovis_StartVisual_1_Last, seconds)
+                (A:IS USER SIM, bool)
+                (L:1:Lovis_Starter_Load_Armed, bool) and
+                (L:SWITCH_Starter, number) 0 == and
+                (L:mesh_Starter, number) 0 == and
+                (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 15.5 &gt; and
+                (A:GENERAL ENG COMBUSTION:1, bool) ! and sp1
+                l1 (L:Lovis_StartVisual_1_Proxy, bool) ! and if{
+                    (A:PROP ROTATION ANGLE:1, degrees) 360 + 360 % (&gt;L:Lovis_StartVisual_1_Angle, degrees)
+                    1 (&gt;L:Lovis_StartVisual_1_Proxy, bool)
+                }
+                (L:Lovis_StartVisual_1_Proxy, bool) if{
+                    (A:GENERAL ENG COMBUSTION:1, bool) if{
+                        (L:Lovis_StartVisual_1_Catch, seconds) l0 + 2 min (&gt;L:Lovis_StartVisual_1_Catch, seconds)
+                        32.5 (L:Lovis_StartVisual_1_Catch, seconds) 40 * + (&gt;L:Lovis_StartVisual_1_RPM, rpm)
+                    } els{
+                        0 (&gt;L:Lovis_StartVisual_1_Catch, seconds)
+                        l1 if{
+                            32.5 -10 (A:GENERAL ENG OIL TEMPERATURE:1, celsius) - 0 max 0.2 * - 22.5 max
+                            (&gt;L:Lovis_StartVisual_1_RPM, rpm)
+                        } els{
+                            (L:Lovis_StartVisual_1_RPM, rpm) l0 32.5 * - 0 max (&gt;L:Lovis_StartVisual_1_RPM, rpm)
+                        }
+                        l1 ! (A:SIM ON GROUND, bool) ! (A:GROUND VELOCITY, knots) 5 &gt; or and if{
+                            0 (&gt;L:Lovis_StartVisual_1_Proxy, bool)
+                        }
+                    }
+                    (A:GENERAL ENG COMBUSTION:1, bool) (L:Lovis_StartVisual_1_Catch, seconds) 2 &gt;= and if{
+                        (A:PROP RPM:1, rpm) 143 &gt;= if{
+                            0 (&gt;L:Lovis_StartVisual_1_Proxy, bool)
+                        } els{
+                            (A:PROP ROTATION ANGLE:1, degrees)
+                            (L:Lovis_StartVisual_1_NativeLast, degrees) - 540 + 360 % 180 - sp2
+                            (L:Lovis_StartVisual_1_Angle, degrees) l2 + 360 + 360 % sp3
+                            (A:PROP ROTATION ANGLE:1, degrees) l3 - 540 + 360 % 180 - sp4
+                            l0 270 * sp5
+                            l3 l4 l5 /-/ max l5 min + 360 + 360 % (&gt;L:Lovis_StartVisual_1_Angle, degrees)
+                            (A:PROP RPM:1, rpm) (&gt;L:Lovis_StartVisual_1_RPM, rpm)
+                            l4 abs l5 &lt;= l0 0 &gt; and if{ 0 (&gt;L:Lovis_StartVisual_1_Proxy, bool) }
+                        }
+                    } els{
+                        (L:Lovis_StartVisual_1_Angle, degrees) (L:Lovis_StartVisual_1_RPM, rpm) 6 * l0 * + 360 % (&gt;L:Lovis_StartVisual_1_Angle, degrees)
+                    }
+                }
+                (A:PROP ROTATION ANGLE:1, degrees) (&gt;L:Lovis_StartVisual_1_NativeLast, degrees)
+                (A:IS USER SIM, bool) ! if{ 0 (&gt;L:Lovis_StartVisual_1_Proxy, bool) }
+            </UPDATE_CODE>
+        </UseTemplate>
+    </Component>
 
-    <UseTemplate Name="ASOBO_ENGINE_Propeller_Template">
-        <ID>2</ID>
-        <ANIM_NODE_ID>Prop2</ANIM_NODE_ID>
-        <ANIM_NAME>prop2_anim</ANIM_NAME>
-        <STILL_NODE_ID>prop2_still</STILL_NODE_ID>
-        <SLOW_NODE_ID>prop2_slow</SLOW_NODE_ID>
-        <PROP_BLURRED_NODE_ID>prop2_blurred</PROP_BLURRED_NODE_ID>
-        <PROP_SIDE_BLURRED_NODE_ID>PROP2_SIDE_BLUR</PROP_SIDE_BLURRED_NODE_ID>
+    <Component ID="Prop2">
+        <UseTemplate Name="ASOBO_GT_Anim_Code">
+            <ANIM_NAME>prop2_anim</ANIM_NAME>
+            <ANIM_CODE>
+                (A:IS USER SIM, bool) (L:Lovis_StartVisual_2_Proxy, bool) and if{
+                    (L:Lovis_StartVisual_2_Angle, degrees) (L:Lovis_StartVisual_2_Angle, degrees) 0.05235987755982989 * sin
+                    14.4 * (L:Lovis_PropEarly_2_Weight, number) * + 360 + 360 %
+                } els{ (A:PROP ROTATION ANGLE:2, degrees) }
+            </ANIM_CODE>
+            <ANIM_LENGTH>360</ANIM_LENGTH>
+        </UseTemplate>
+    </Component>
+    <UseTemplate Name="ASOBO_ENGINE_Propeller_Visibility_Base_Template">
+        <ID>2</ID><STATE>Still</STATE>
+        <NODE_ID>prop2_still</NODE_ID>
+        <NODE_ID2>ENGINE_Propeller_Still_2_Frost</NODE_ID2>
+        <MIN_RPM_FOR_SLOW>(A:IS USER SIM, bool) (L:Lovis_StartVisual_2_Proxy, bool) and if{ 100000 } els{ 143 }</MIN_RPM_FOR_SLOW>
+        <MIN_RPM_FOR_BLUR>(A:IS USER SIM, bool) (L:Lovis_StartVisual_2_Proxy, bool) and if{ 100000 } els{ 287.5 }</MIN_RPM_FOR_BLUR>
     </UseTemplate>
+    <UseTemplate Name="ASOBO_ENGINE_Propeller_Visibility_Base_Template">
+        <ID>2</ID><STATE>Slow</STATE>
+        <NODE_ID>prop2_slow</NODE_ID>
+        <NODE_ID2>ENGINE_Propeller_Slow_2_Frost</NODE_ID2>
+        <MIN_RPM_FOR_SLOW>(A:IS USER SIM, bool) (L:Lovis_StartVisual_2_Proxy, bool) and if{ 100000 } els{ 143 }</MIN_RPM_FOR_SLOW>
+        <MIN_RPM_FOR_BLUR>(A:IS USER SIM, bool) (L:Lovis_StartVisual_2_Proxy, bool) and if{ 100000 } els{ 287.5 }</MIN_RPM_FOR_BLUR>
+    </UseTemplate>
+    <UseTemplate Name="ASOBO_ENGINE_Propeller_Visibility_Base_Template">
+        <ID>2</ID><STATE>Blurred</STATE>
+        <NODE_ID>ENGINE_Propeller_Blurred_2_Cone</NODE_ID>
+        <NODE_ID2>prop2_blurred</NODE_ID2>
+        <NODE_ID3>ENGINE_Propeller_Blurred_2_Cone_Frost</NODE_ID3>
+        <MIN_RPM_FOR_SLOW>(A:IS USER SIM, bool) (L:Lovis_StartVisual_2_Proxy, bool) and if{ 100000 } els{ 143 }</MIN_RPM_FOR_SLOW>
+        <MIN_RPM_FOR_BLUR>(A:IS USER SIM, bool) (L:Lovis_StartVisual_2_Proxy, bool) and if{ 100000 } els{ 287.5 }</MIN_RPM_FOR_BLUR>
+    </UseTemplate>
+    <UseTemplate Name="ASOBO_ENGINE_Propeller_Visibility_Base_Template">
+        <ID>2</ID><STATE>Blurred</STATE>
+        <NODE_ID>PROP2_SIDE_BLUR</NODE_ID>
+        <MIN_RPM_FOR_SLOW>(A:IS USER SIM, bool) (L:Lovis_StartVisual_2_Proxy, bool) and if{ 100000 } els{ 143 }</MIN_RPM_FOR_SLOW>
+        <MIN_RPM_FOR_BLUR>(A:IS USER SIM, bool) (L:Lovis_StartVisual_2_Proxy, bool) and if{ 100000 } els{ 287.5 }</MIN_RPM_FOR_BLUR>
+    </UseTemplate>
+    <Component ID="Lovis_StartVisual_2">
+        <UseTemplate Name="ASOBO_GT_Update">
+            <FREQUENCY>60</FREQUENCY>
+            <UPDATE_CODE>
+                (L:Lovis_StartVisual_2_Last, seconds) 0 &gt; if{
+                    (E:SIMULATION TIME, seconds) (L:Lovis_StartVisual_2_Last, seconds) - 0 max 0.1 min
+                } els{ 0 } sp0
+                (E:SIMULATION TIME, seconds) (&gt;L:Lovis_StartVisual_2_Last, seconds)
+                (A:IS USER SIM, bool)
+                (L:1:Lovis_Starter_Load_Armed, bool) and
+                (L:SWITCH_Starter, number) 2 == and
+                (L:mesh_Starter, number) 2 == and
+                (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 15.5 &gt; and
+                (A:GENERAL ENG COMBUSTION:2, bool) ! and sp1
+                l1 (L:Lovis_StartVisual_2_Proxy, bool) ! and if{
+                    (A:PROP ROTATION ANGLE:2, degrees) 360 + 360 % (&gt;L:Lovis_StartVisual_2_Angle, degrees)
+                    1 (&gt;L:Lovis_StartVisual_2_Proxy, bool)
+                }
+                (L:Lovis_StartVisual_2_Proxy, bool) if{
+                    (A:GENERAL ENG COMBUSTION:2, bool) if{
+                        (L:Lovis_StartVisual_2_Catch, seconds) l0 + 2 min (&gt;L:Lovis_StartVisual_2_Catch, seconds)
+                        32.5 (L:Lovis_StartVisual_2_Catch, seconds) 40 * + (&gt;L:Lovis_StartVisual_2_RPM, rpm)
+                    } els{
+                        0 (&gt;L:Lovis_StartVisual_2_Catch, seconds)
+                        l1 if{
+                            32.5 -10 (A:GENERAL ENG OIL TEMPERATURE:2, celsius) - 0 max 0.2 * - 22.5 max
+                            (&gt;L:Lovis_StartVisual_2_RPM, rpm)
+                        } els{
+                            (L:Lovis_StartVisual_2_RPM, rpm) l0 32.5 * - 0 max (&gt;L:Lovis_StartVisual_2_RPM, rpm)
+                        }
+                        l1 ! (A:SIM ON GROUND, bool) ! (A:GROUND VELOCITY, knots) 5 &gt; or and if{
+                            0 (&gt;L:Lovis_StartVisual_2_Proxy, bool)
+                        }
+                    }
+                    (A:GENERAL ENG COMBUSTION:2, bool) (L:Lovis_StartVisual_2_Catch, seconds) 2 &gt;= and if{
+                        (A:PROP RPM:2, rpm) 143 &gt;= if{
+                            0 (&gt;L:Lovis_StartVisual_2_Proxy, bool)
+                        } els{
+                            (A:PROP ROTATION ANGLE:2, degrees)
+                            (L:Lovis_StartVisual_2_NativeLast, degrees) - 540 + 360 % 180 - sp2
+                            (L:Lovis_StartVisual_2_Angle, degrees) l2 + 360 + 360 % sp3
+                            (A:PROP ROTATION ANGLE:2, degrees) l3 - 540 + 360 % 180 - sp4
+                            l0 270 * sp5
+                            l3 l4 l5 /-/ max l5 min + 360 + 360 % (&gt;L:Lovis_StartVisual_2_Angle, degrees)
+                            (A:PROP RPM:2, rpm) (&gt;L:Lovis_StartVisual_2_RPM, rpm)
+                            l4 abs l5 &lt;= l0 0 &gt; and if{ 0 (&gt;L:Lovis_StartVisual_2_Proxy, bool) }
+                        }
+                    } els{
+                        (L:Lovis_StartVisual_2_Angle, degrees) (L:Lovis_StartVisual_2_RPM, rpm) 6 * l0 * + 360 % (&gt;L:Lovis_StartVisual_2_Angle, degrees)
+                    }
+                }
+                (A:PROP ROTATION ANGLE:2, degrees) (&gt;L:Lovis_StartVisual_2_NativeLast, degrees)
+                (A:IS USER SIM, bool) ! if{ 0 (&gt;L:Lovis_StartVisual_2_Proxy, bool) }
+            </UPDATE_CODE>
+        </UseTemplate>
+    </Component>
 
     <UseTemplate Name="ASOBO_GT_Anim_Code">
         <ANIM_NAME>Custom_prop_0</ANIM_NAME>
         <ANIM_CODE>
             (A:IS USER SIM, bool) if{
-                (L:Custom_prop_0, number) 100 %
-                (L:Custom_prop_0, number) 100 % 0.18849555921538758 * sin
-                4 * (L:Lovis_PropEarly_1_Weight, number) * + 100 + 100 %
+                0
             } els{ (L:Custom_prop_0, number) 100 % }
         </ANIM_CODE>
         <ANIM_LENGTH>100</ANIM_LENGTH>
@@ -362,10 +534,21 @@
                     0 max 0.1 min
                 } els{ 0 } sp0
                 (E:SIMULATION TIME, seconds) (&gt;L:Lovis_PropEarly_1_LastTime, seconds)
+                (L:Lovis_PropEarly_1_FireTail, seconds) l0 - 0 max
+                (&gt;L:Lovis_PropEarly_1_FireTail, seconds)
                 (A:IS USER SIM, bool)
-                (L:SWITCH_Starter, number) 0 == and
-                (L:mesh_Starter, number) 0 == and
-                (A:GENERAL ENG COMBUSTION:1, bool) ! and if{
+                (A:GENERAL ENG COMBUSTION:1, bool) and
+                (L:Lovis_StartVisual_1_Proxy, bool) and
+                (L:Lovis_StartVisual_1_Catch, seconds) 0.1 &lt; and sp1
+                l1 if{ 2 (&gt;L:Lovis_PropEarly_1_FireTail, seconds) }
+                (A:GENERAL ENG COMBUSTION:1, bool)
+                (L:Lovis_PropEarly_1_FireTail, seconds) 0 &gt; and if{
+                    (L:Lovis_PropEarly_1_SmokeTime, seconds) l0 + 5 min
+                } els{ 0 }
+                (&gt;L:Lovis_PropEarly_1_SmokeTime, seconds)
+                l1 (A:GENERAL ENG COMBUSTION:1, bool)
+                (L:Lovis_PropEarly_1_FireTail, seconds) 0 &gt; and or
+                (A:IS USER SIM, bool) and if{
                     (L:Lovis_PropEarly_1_Weight, number) l0 4 * + 1 min
                 } els{
                     (L:Lovis_PropEarly_1_Weight, number) l0 4 * - 0 max
@@ -379,9 +562,7 @@
         <ANIM_NAME>Custom_prop_1</ANIM_NAME>
         <ANIM_CODE>
             (A:IS USER SIM, bool) if{
-                (L:Custom_prop_1, number) 100 %
-                (L:Custom_prop_1, number) 100 % 0.18849555921538758 * sin
-                4 * (L:Lovis_PropEarly_2_Weight, number) * + 100 + 100 %
+                0
             } els{ (L:Custom_prop_1, number) 100 % }
         </ANIM_CODE>
         <ANIM_LENGTH>100</ANIM_LENGTH>
@@ -395,10 +576,21 @@
                     0 max 0.1 min
                 } els{ 0 } sp0
                 (E:SIMULATION TIME, seconds) (&gt;L:Lovis_PropEarly_2_LastTime, seconds)
+                (L:Lovis_PropEarly_2_FireTail, seconds) l0 - 0 max
+                (&gt;L:Lovis_PropEarly_2_FireTail, seconds)
                 (A:IS USER SIM, bool)
-                (L:SWITCH_Starter, number) 2 == and
-                (L:mesh_Starter, number) 2 == and
-                (A:GENERAL ENG COMBUSTION:2, bool) ! and if{
+                (A:GENERAL ENG COMBUSTION:2, bool) and
+                (L:Lovis_StartVisual_2_Proxy, bool) and
+                (L:Lovis_StartVisual_2_Catch, seconds) 0.1 &lt; and sp1
+                l1 if{ 2 (&gt;L:Lovis_PropEarly_2_FireTail, seconds) }
+                (A:GENERAL ENG COMBUSTION:2, bool)
+                (L:Lovis_PropEarly_2_FireTail, seconds) 0 &gt; and if{
+                    (L:Lovis_PropEarly_2_SmokeTime, seconds) l0 + 5 min
+                } els{ 0 }
+                (&gt;L:Lovis_PropEarly_2_SmokeTime, seconds)
+                l1 (A:GENERAL ENG COMBUSTION:2, bool)
+                (L:Lovis_PropEarly_2_FireTail, seconds) 0 &gt; and or
+                (A:IS USER SIM, bool) and if{
                     (L:Lovis_PropEarly_2_Weight, number) l0 4 * + 1 min
                 } els{
                     (L:Lovis_PropEarly_2_Weight, number) l0 4 * - 0 max
@@ -430,7 +622,7 @@
         </UseTemplate>
         <UseTemplate Name="ASOBO_GT_Component_Emissive_Gauge">
             <NODE_ID>light_ah_white</NODE_ID>
-            <EMISSIVE_CODE>(L:LIGHTING_NAV_2) 1 == if{ 5000 } els{ 100 }</EMISSIVE_CODE>
+            <EMISSIVE_CODE>(A:CIRCUIT ON:'Nav_Light_2'_n, Bool) if{ (A:LIGHT POTENTIOMETER:24, percent over 100) 5000 * } els{ 0 }</EMISSIVE_CODE>
         </UseTemplate>
         <!-- Nav lights -->
         <UseTemplate Name="Duckworks_NAVLIGHTS_EMISSIVE_Template">

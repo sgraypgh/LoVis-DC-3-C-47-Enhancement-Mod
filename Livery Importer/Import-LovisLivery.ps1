@@ -1,13 +1,19 @@
 param(
     [string]$LiveryPath,
     [string]$DestinationRoot,
-    [ValidateSet('DC3','C47')][string]$Airframe,
+    [ValidateSet('DST','DC3','DC-3','C47','C-47','C53','C-53','R4D','Dakota')][string]$Airframe,
     [ValidateSet('Auto','Pax','PaxRight','PaxCargo','Cargo')][string]$Body = 'Auto',
     [ValidateSet('Auto','Classic','Retrofit')][string]$Cockpit = 'Auto',
-    [ValidateSet('Standard','VIP','Cargo','Troop','21-Seat','28-Seat','Sleeper')][string]$Configuration = 'Standard'
+    [Alias('Configuration')]
+    [ValidateSet('Standard','VIP','Cargo','Troop','21-Seat','28-Seat','Sleeper')][string[]]$Configurations = @('Standard'),
+    [switch]$Install,
+    [string]$BasePackagePath,
+    [string]$BackupRoot,
+    [string]$ThumbnailPath
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'Livery-Common.ps1')
 $interactive = -not $LiveryPath -or -not $Airframe
 
 function Get-Hash([string]$Text) {
@@ -67,10 +73,19 @@ function Write-Utf8([string]$Path, [string]$Text) {
     [IO.File]::WriteAllText($Path, $Text, (New-Object Text.UTF8Encoding($false)))
 }
 
-function Copy-LiveryThumbnails([string]$Source, [string]$Target) {
-    $files = @(Get-ChildItem -LiteralPath $Source -File | Where-Object {
-        $_.Name -match '^thumbnail(?:_[a-z0-9]+)?\.(?:png|jpe?g)$'
-    })
+function Copy-LiveryThumbnails([string]$Source, [string]$Target, [string[]]$FallbackSource) {
+    $files = @()
+    $names = @{}
+    foreach ($directory in @($Source) + @($FallbackSource) | Where-Object { $_ } | Select-Object -Unique) {
+        foreach ($file in Get-ChildItem -LiteralPath $directory -File | Where-Object {
+            $_.Name -match '^thumbnail(?:_[a-z0-9]+)?\.(?:png|jpe?g)$'
+        }) {
+            if (-not $names.ContainsKey($file.Name)) {
+                $names[$file.Name] = $true
+                $files += $file
+            }
+        }
+    }
     foreach ($file in $files) {
         if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) {
             throw "Linked thumbnail assets are not supported: $($file.FullName)"
@@ -90,6 +105,34 @@ function Copy-LiveryThumbnails([string]$Source, [string]$Target) {
             try { $image.Save($main, [Drawing.Imaging.ImageFormat]::Png) }
             finally { $image.Dispose() }
         }
+    }
+    if (-not (Test-Path -LiteralPath $main -PathType Leaf) -and $Install) {
+        if (-not $ThumbnailPath -and $interactive) {
+            $dialog = New-Object System.Windows.Forms.OpenFileDialog
+            $dialog.Title = 'This livery has no thumbnail. Choose its preview picture.'
+            $dialog.Filter = 'Preview pictures (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg'
+            try {
+                if ($dialog.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) {
+                    throw 'Livery import cancelled: a thumbnail is required.'
+                }
+                $script:ThumbnailPath = $dialog.FileName
+            } finally { $dialog.Dispose() }
+        }
+        if (-not $ThumbnailPath -or -not (Test-Path -LiteralPath $ThumbnailPath -PathType Leaf)) {
+            throw "No thumbnail found for $Source. Select a PNG or JPG preview with -ThumbnailPath."
+        }
+        $preview = Get-Item -LiteralPath $ThumbnailPath
+        if ($preview.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw "Linked thumbnail assets are not supported: $ThumbnailPath"
+        }
+        if ($preview.Extension -ieq '.png') {
+            Copy-Item -LiteralPath $preview.FullName -Destination $main
+        } elseif ($preview.Extension -match '^(?i)\.jpe?g$') {
+            Add-Type -AssemblyName System.Drawing
+            $image = [Drawing.Image]::FromFile($preview.FullName)
+            try { $image.Save($main, [Drawing.Imaging.ImageFormat]::Png) }
+            finally { $image.Dispose() }
+        } else { throw 'The selected thumbnail must be a PNG or JPG picture.' }
     }
     foreach ($name in @('thumbnail_button.png','thumbnail_side.png')) {
         $preview = Join-Path $Target $name
@@ -284,6 +327,53 @@ function Get-ModelInfo($Section, [string]$Container) {
 
 if ($MyInvocation.InvocationName -eq '.') { return }
 
+if ($Install) {
+    if (@(Get-Process -Name FlightSimulator2024,FlightSimulator -ErrorAction SilentlyContinue).Count) {
+        throw 'Close MSFS before importing liveries.'
+    }
+    if ($PSBoundParameters.ContainsKey('DestinationRoot')) {
+        throw 'The guided installer manages its temporary working folder automatically.'
+    }
+    if (-not $BasePackagePath) {
+        $BasePackagePath = Split-Path $PSScriptRoot -Parent
+        if (-not (Test-Path -LiteralPath (Join-Path $BasePackagePath 'SimObjects\Airplanes\lovis-dc3\aircraft.cfg') -PathType Leaf)) {
+            Add-Type -AssemblyName System.Windows.Forms
+            $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
+            $dialog.Description = 'Select your installed LoVis aircraft package folder'
+            try {
+                if ($dialog.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { return }
+                $BasePackagePath = $dialog.SelectedPath
+            } finally { $dialog.Dispose() }
+        }
+    }
+    $BasePackagePath = (Resolve-Path -LiteralPath $BasePackagePath).ProviderPath.TrimEnd('\')
+    $explorerRoots = @($BasePackagePath)
+    $explorerExactPaths = @()
+    $communityRoot = Split-Path $BasePackagePath -Parent
+    if ((Split-Path $communityRoot -Leaf) -ieq 'Community') { $explorerExactPaths += $communityRoot }
+    $baseDirectory = Get-Item -LiteralPath $BasePackagePath
+    if ($baseDirectory.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        $targets = @($baseDirectory.Target)
+        if ($targets.Count -ne 1 -or -not $targets[0]) {
+            throw 'Cannot resolve the LoVis package shortcut. Select its real folder.'
+        }
+        $BasePackagePath = (Resolve-Path -LiteralPath $targets[0]).ProviderPath.TrimEnd('\')
+    }
+    $explorerRoots += $BasePackagePath
+    if (-not (Test-Path -LiteralPath (Join-Path $BasePackagePath 'SimObjects\Airplanes\lovis-dc3\aircraft.cfg') -PathType Leaf) -or
+        -not (Test-Path -LiteralPath (Join-Path $BasePackagePath 'manifest.json') -PathType Leaf)) {
+        throw 'Select the installed LoVis aircraft package, not Community or a livery folder.'
+    }
+    if (-not $BackupRoot) {
+        $documents = [Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments)
+        if (-not $documents) { throw 'Windows could not locate your Documents folder for backups.' }
+        $BackupRoot = Join-Path $documents 'LoVis Livery Backups'
+    }
+    $DestinationRoot = Join-Path ([IO.Path]::GetTempPath()) ('lovis-guided-import-' + [Guid]::NewGuid().ToString('N'))
+    Write-Host 'LoVis livery import: choose the paint, aircraft and loading configuration.'
+    Write-Host 'Thumbnails, installation and backups are handled automatically.'
+}
+
 if (-not $LiveryPath -or -not $Airframe) {
     Add-Type -AssemblyName System.Windows.Forms
     if (-not $LiveryPath) {
@@ -293,13 +383,41 @@ if (-not $LiveryPath -or -not $Airframe) {
         $LiveryPath = $dialog.SelectedPath
     }
     if (-not $Airframe) {
-        $choice = [System.Windows.Forms.MessageBox]::Show(
-            'Import for the C-47? Choose No for the DC-3.', 'LoVis livery import',
-            [System.Windows.Forms.MessageBoxButtons]::YesNoCancel)
-        if ($choice -eq [System.Windows.Forms.DialogResult]::Cancel) { return }
-        $Airframe = if ($choice -eq [System.Windows.Forms.DialogResult]::Yes) { 'C47' } else { 'DC3' }
+        $form = New-Object System.Windows.Forms.Form
+        $form.Text = 'LoVis aircraft designation'
+        $form.Width = 380; $form.Height = 150
+        $form.StartPosition = 'CenterScreen'
+        $list = New-Object System.Windows.Forms.ComboBox
+        $list.DropDownStyle = [System.Windows.Forms.ComboBoxStyle]::DropDownList
+        $list.Left = 15; $list.Top = 15; $list.Width = 330
+        [void]$list.Items.AddRange(@('DST','DC-3','C-47','C-53','R4D','Dakota'))
+        $list.SelectedIndex = 1
+        $ok = New-Object System.Windows.Forms.Button
+        $ok.Text = 'Next'; $ok.Left = 180; $ok.Top = 55
+        $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
+        $cancel = New-Object System.Windows.Forms.Button
+        $cancel.Text = 'Cancel'; $cancel.Left = 270; $cancel.Top = 55
+        $cancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+        $form.Controls.AddRange(@($list,$ok,$cancel))
+        $form.AcceptButton = $ok; $form.CancelButton = $cancel
+        try {
+            if ($form.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { return }
+            $Airframe = ([string]$list.SelectedItem).Replace('-', '')
+        } finally { $form.Dispose() }
     }
 }
+$designation = switch ($Airframe.Replace('-', '').ToUpperInvariant()) {
+    'DST' { 'DST' }
+    'DC3' { 'DC-3' }
+    'C47' { 'C-47' }
+    'C53' { 'C-53' }
+    'R4D' { 'R4D' }
+    'DAKOTA' { 'Dakota' }
+    default { throw "Unsupported aircraft designation: $Airframe" }
+}
+$Airframe = if ($designation -in @('DST','DC-3')) { 'DC3' } else { 'C47' }
+$familyType = if ($Airframe -eq 'C47') { 'LoVis C-47' } else { 'LoVis DC-3' }
+$uiType = 'LoVis ' + $designation
 if (-not $DestinationRoot) {
     if (-not $interactive) { throw 'Specify -DestinationRoot as an inactive livery staging directory.' }
     Add-Type -AssemblyName System.Windows.Forms
@@ -308,47 +426,81 @@ if (-not $DestinationRoot) {
     if ($dialog.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { return }
     $DestinationRoot = $dialog.SelectedPath
 }
-if (($Airframe -eq 'DC3' -and $Configuration -in @('VIP','Troop')) -or
-    ($Airframe -eq 'C47' -and $Configuration -in @('21-Seat','28-Seat','Sleeper'))) {
-    throw "Configuration $Configuration is not available for $Airframe."
-}
-if ($interactive -and -not $PSBoundParameters.ContainsKey('Configuration')) {
+if ($interactive -and -not $PSBoundParameters.ContainsKey('Configurations')) {
     Add-Type -AssemblyName System.Windows.Forms
     $form = New-Object System.Windows.Forms.Form
-    $form.Text = "LoVis $Airframe loading configuration"
-    $form.Width = 380; $form.Height = 150
+    $form.Text = "LoVis $Airframe loading configurations"
+    $form.Width = 380; $form.Height = 245
     $form.StartPosition = 'CenterScreen'
-    $list = New-Object System.Windows.Forms.ComboBox
-    $list.DropDownStyle = [System.Windows.Forms.ComboBoxStyle]::DropDownList
-    $list.Left = 15; $list.Top = 15; $list.Width = 330
+    $label = New-Object System.Windows.Forms.Label
+    $label.Text = 'Check one or more configurations:'
+    $label.Left = 15; $label.Top = 15; $label.Width = 330
+    $list = New-Object System.Windows.Forms.CheckedListBox
+    $list.CheckOnClick = $true
+    $list.Left = 15; $list.Top = 38; $list.Width = 330; $list.Height = 125
     $options = if ($Airframe -eq 'C47') { @('VIP','Cargo','Troop') } else { @('Standard','Cargo','21-Seat','28-Seat','Sleeper') }
     [void]$list.Items.AddRange($options)
-    $list.SelectedIndex = 0
+    $list.SetItemChecked(0, $true)
     $ok = New-Object System.Windows.Forms.Button
-    $ok.Text = 'Import'; $ok.Left = 180; $ok.Top = 55
+    $ok.Text = 'Import'; $ok.Left = 180; $ok.Top = 170
     $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
     $cancel = New-Object System.Windows.Forms.Button
-    $cancel.Text = 'Cancel'; $cancel.Left = 270; $cancel.Top = 55
+    $cancel.Text = 'Cancel'; $cancel.Left = 270; $cancel.Top = 170
     $cancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-    $form.Controls.AddRange(@($list,$ok,$cancel))
+    $form.Controls.AddRange(@($label,$list,$ok,$cancel))
     $form.AcceptButton = $ok; $form.CancelButton = $cancel
+    $form.Add_FormClosing({
+        param($sender, $eventArgs)
+        if ($sender.DialogResult -eq [System.Windows.Forms.DialogResult]::OK -and $list.CheckedItems.Count -eq 0) {
+            [void][System.Windows.Forms.MessageBox]::Show('Select at least one loading configuration.', 'LoVis livery import')
+            $eventArgs.Cancel = $true
+        }
+    })
     try {
         if ($form.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { return }
-        $Configuration = [string]$list.SelectedItem
+        $Configurations = @($list.CheckedItems | ForEach-Object { [string]$_ })
     } finally { $form.Dispose() }
 }
-if ($Airframe -eq 'C47' -and $Configuration -eq 'Standard') { $Configuration = 'VIP' }
-if ($Airframe -eq 'C47' -and $Configuration -eq 'VIP' -and $Body -notin @('Auto','PaxCargo')) {
-    throw 'The C-47 VIP configuration requires the passenger-capable PaxCargo model.'
+if ($Configurations.Count -eq 0) { throw 'Select at least one loading configuration.' }
+$selectedConfigurations = @()
+foreach ($configuration in $Configurations) {
+    if (($Airframe -eq 'DC3' -and $configuration -in @('VIP','Troop')) -or
+        ($Airframe -eq 'C47' -and $configuration -in @('21-Seat','28-Seat','Sleeper'))) {
+        throw "Configuration $configuration is not available for $Airframe."
+    }
+    if ($Airframe -eq 'C47' -and $configuration -eq 'Standard') { $configuration = 'VIP' }
+    if ($Airframe -eq 'C47' -and $configuration -eq 'VIP' -and $Body -notin @('Auto','PaxCargo')) {
+        throw 'The C-47 VIP configuration requires the passenger-capable PaxCargo model.'
+    }
+    if ($configuration -in $selectedConfigurations) {
+        throw "Duplicate loading configuration: $configuration"
+    }
+    $selectedConfigurations += $configuration
 }
 
 $sourceRoot = (Resolve-Path -LiteralPath $LiveryPath).ProviderPath
-$outputRoot = (Resolve-Path -LiteralPath $DestinationRoot).ProviderPath
+$outputRoot = if ($Install) { [IO.Path]::GetFullPath($DestinationRoot) }
+    else { (Resolve-Path -LiteralPath $DestinationRoot).ProviderPath }
 if (-not (Test-Path -LiteralPath $sourceRoot -PathType Container) -or
-    -not (Test-Path -LiteralPath $outputRoot -PathType Container)) { throw 'Source and destination must be directories.' }
+    (-not $Install -and -not (Test-Path -LiteralPath $outputRoot -PathType Container))) { throw 'Source and destination must be directories.' }
 if ($outputRoot.StartsWith($sourceRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or
     $outputRoot.Equals($sourceRoot, [StringComparison]::OrdinalIgnoreCase)) {
     throw 'The destination must not be inside the original livery package.'
+}
+if (-not (Test-Path -LiteralPath (Join-Path $sourceRoot 'SimObjects\Airplanes') -PathType Container) -and
+    -not (Test-Path -LiteralPath (Join-Path $sourceRoot 'aircraft.cfg') -PathType Leaf)) {
+    $candidates = @(Get-ChildItem -LiteralPath $sourceRoot -Directory -Force | Where-Object {
+        -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -and
+        ((Test-Path -LiteralPath (Join-Path $_.FullName 'SimObjects\Airplanes') -PathType Container) -or
+         (Test-Path -LiteralPath (Join-Path $_.FullName 'aircraft.cfg') -PathType Leaf))
+    })
+    if ($candidates.Count -gt 1) {
+        throw "Multiple livery packages found in $sourceRoot. Select the specific package folder."
+    }
+    if ($candidates.Count -eq 1) {
+        $sourceRoot = $candidates[0].FullName
+        Write-Host "Using nested livery package: $sourceRoot"
+    }
 }
 $airplanes = Join-Path $sourceRoot 'SimObjects\Airplanes'
 if (Test-Path -LiteralPath $airplanes -PathType Container) {
@@ -359,12 +511,13 @@ if (Test-Path -LiteralPath $airplanes -PathType Container) {
 } elseif (Test-Path -LiteralPath (Join-Path $sourceRoot 'aircraft.cfg') -PathType Leaf) {
     $configs = @(Get-Item -LiteralPath (Join-Path $sourceRoot 'aircraft.cfg'))
 } else {
-    throw 'Select a livery package containing SimObjects\Airplanes or a root aircraft.cfg.'
+    throw "No livery package found in $sourceRoot. Select the folder containing SimObjects\Airplanes or aircraft.cfg."
 }
 if ($configs.Count -eq 0) { throw 'No livery aircraft.cfg files were found.' }
 $packageName = 'lovis-livery-' + $Airframe.ToLowerInvariant()
 $destination = Join-Path $outputRoot $packageName
 $staging = Join-Path $outputRoot ('.lovis-import-' + [Guid]::NewGuid().ToString('N'))
+if ($Install) { New-Item -ItemType Directory -Path $outputRoot | Out-Null }
 New-Item -ItemType Directory -Path $staging | Out-Null
 try {
     if (Test-Path -LiteralPath $destination) {
@@ -405,90 +558,94 @@ try {
         $sections = @($allSections | Where-Object { $_.Name -match '^FLTSIM\.\d+$' })
         if ($sections.Count -eq 0) { throw "No livery variations in $($cfg.FullName)." }
         foreach ($section in $sections) {
-            $originalTitle = Get-Value $section 'title'
-            $texture = Get-Value $section 'texture'
-            if (-not $originalTitle -or $originalTitle -match '[\x00-\x1f"]' -or
-                $texture -match '[\\/:*?"<>|\x00-\x1f]' -or $texture -in @('.', '..')) {
-                throw "Invalid title or texture in $($cfg.FullName) [$($section.Name)]."
-            }
-            $model = Get-ModelInfo $section $cfg.DirectoryName
-            $identityParts = @('LoVis import v1', $Airframe, $model.Cockpit, $originalTitle)
-            if ($Configuration -ne 'Standard') { $identityParts += $Configuration }
-            $hash = Get-Hash ($identityParts | ConvertTo-Json -Compress)
-            $textureDir = if ($texture) { 'texture.' + $texture } else { 'texture' }
-            $texturePath = Join-Path $cfg.DirectoryName $textureDir
-            if (-not (Test-Path -LiteralPath $texturePath -PathType Container)) {
-                throw "Missing livery texture directory: $texturePath"
-            }
-            $modelName = 'Lovis' + $model.Body
-            if ($model.Cockpit -eq 'Retrofit') { $modelName += 'Retrofit' }
-            $panel = if ($model.Cockpit -eq 'Retrofit') { 'panel.retrofit' } else { 'panel' }
-            $base = if ($Airframe -eq 'C47') { 'lovis-c47' } else { 'lovis-dc3' }
-            $uiType = if ($Airframe -eq 'C47') { 'LoVis C-47' } else { 'LoVis DC-3' }
-            $variation = Get-Value $section 'ui_variation'
-            if (-not $variation) { $variation = $originalTitle }
-            $variation = $variation.Replace('"', '').Replace("`r", ' ').Replace("`n", ' ')
-            if ($variation -notmatch ('(?i)\b' + $model.Cockpit + '\b')) {
-                $variation += ' - ' + $model.Cockpit
-            }
-            $titleName = ($variation -replace '(?i)\s*(?:-\s*)?\b(classic|retrofit)\s*$','').Trim()
-            if (-not $titleName -or $titleName -match '[\x00-\x1f]') {
-                throw "Invalid readable livery name: $originalTitle"
-            }
-            if ($titleName -match '(?i) - (Cargo|Troop|21-Seat|28-Seat|Sleeper) Configuration$') {
-                throw "Livery name uses a reserved loading configuration marker: $titleName"
-            }
-            if ($Airframe -eq 'C47' -and $Configuration -eq 'VIP') {
-                $base = 'lovis-c47'
-                $modelName = 'LovisPaxCargo'
-                if ($model.Cockpit -eq 'Retrofit') { $modelName += 'Retrofit' }
-                $variation = "$titleName - VIP - $($model.Cockpit)"
-                $title = "$uiType - $titleName - $($model.Cockpit)"
-            } elseif ($Configuration -ne 'Standard') {
-                $base = 'lovis-' + $Airframe.ToLowerInvariant() + '-' + $Configuration.ToLowerInvariant()
+            foreach ($Configuration in $selectedConfigurations) {
+                $originalTitle = Get-Value $section 'title'
+                $texture = Get-Value $section 'texture'
+                if (-not $originalTitle -or $originalTitle -match '[\x00-\x1f"]' -or
+                    $texture -match '[\\/:*?"<>|\x00-\x1f]' -or $texture -in @('.', '..')) {
+                    throw "Invalid title or texture in $($cfg.FullName) [$($section.Name)]."
+                }
+                $model = Get-ModelInfo $section $cfg.DirectoryName
+                $identityParts = @('LoVis import v1', $Airframe, $model.Cockpit, $originalTitle)
+                if ($uiType -ne $familyType) { $identityParts += $designation }
+                if ($Configuration -ne 'Standard') { $identityParts += $Configuration }
+                $hash = Get-Hash ($identityParts | ConvertTo-Json -Compress)
+                $textureDir = if ($texture) { 'texture.' + $texture } else { 'texture' }
+                $texturePath = Join-Path $cfg.DirectoryName $textureDir
+                if (-not (Test-Path -LiteralPath $texturePath -PathType Container)) {
+                    throw "Missing livery texture directory: $texturePath"
+                }
                 $modelName = 'Lovis' + $model.Body
                 if ($model.Cockpit -eq 'Retrofit') { $modelName += 'Retrofit' }
-                $variation = "$titleName - $Configuration - $($model.Cockpit)"
-                $title = "$uiType - $titleName - $Configuration Configuration - $($model.Cockpit)"
-            } else {
-                $title = "$uiType - $titleName - $($model.Cockpit)"
+                $panel = if ($model.Cockpit -eq 'Retrofit') { 'panel.retrofit' } else { 'panel' }
+                $base = if ($Airframe -eq 'C47') { 'lovis-c47' } else { 'lovis-dc3' }
+                $variation = Get-Value $section 'ui_variation'
+                if (-not $variation) { $variation = $originalTitle }
+                $variation = $variation.Replace('"', '').Replace("`r", ' ').Replace("`n", ' ')
+                if ($variation -notmatch ('(?i)\b' + $model.Cockpit + '\b')) {
+                    $variation += ' - ' + $model.Cockpit
+                }
+                $titleName = ($variation -replace '(?i)\s*(?:-\s*)?\b(classic|retrofit)\s*$','').Trim()
+                if (-not $titleName -or $titleName -match '[\x00-\x1f]') {
+                    throw "Invalid readable livery name: $originalTitle"
+                }
+                if ($titleName -match '(?i) - (Cargo|Troop|21-Seat|28-Seat|Sleeper) Configuration$') {
+                    throw "Livery name uses a reserved loading configuration marker: $titleName"
+                }
+                if ($Airframe -eq 'C47' -and $Configuration -eq 'VIP') {
+                    $base = 'lovis-c47'
+                    $modelName = 'LovisPaxCargo'
+                    if ($model.Cockpit -eq 'Retrofit') { $modelName += 'Retrofit' }
+                    $variation = "$titleName - VIP - $($model.Cockpit)"
+                    $title = "$uiType - $titleName - $($model.Cockpit)"
+                } elseif ($Configuration -ne 'Standard') {
+                    $base = 'lovis-' + $Airframe.ToLowerInvariant() + '-' + $Configuration.ToLowerInvariant()
+                    $modelName = 'Lovis' + $model.Body
+                    if ($model.Cockpit -eq 'Retrofit') { $modelName += 'Retrofit' }
+                    $variation = "$titleName - $Configuration - $($model.Cockpit)"
+                    $title = "$uiType - $titleName - $Configuration Configuration - $($model.Cockpit)"
+                } else {
+                    $title = "$uiType - $titleName - $($model.Cockpit)"
+                }
+                if ([Text.Encoding]::UTF8.GetByteCount($title) -gt 1024) {
+                    throw "Livery title is too long: $title"
+                }
+                if ($titles.ContainsKey($title)) { throw "Duplicate livery title: $title" }
+                $titles[$title] = $true
+                $container = Join-Path $staging ('SimObjects\Airplanes\lovis-paint-' + (Get-Slug $title))
+                if (Test-Path -LiteralPath $container) { throw "Duplicate livery container name: $title" }
+                New-Item -ItemType Directory -Path $container | Out-Null
+                if (-not $Install -and (Test-Path -LiteralPath $airplanes -PathType Container)) {
+                    Link-Textures $texturePath $container $sourceRoot
+                } else {
+                    Copy-Textures $texturePath $container $sourceRoot
+                    if (-not (Test-Path -LiteralPath $airplanes -PathType Container)) {
+                        Write-Warning "Root-layout livery textures were copied because they have no standard aircraft VFS path: $sourceRoot"
+                    }
+                }
+                Copy-LiveryThumbnails $texturePath (Join-Path $container 'texture.Lovis') @($cfg.DirectoryName, $sourceRoot)
+                $lines = @('[VERSION]', 'major=1', 'minor=0', '', '[VARIATION]',
+                    "base_container=`"..\$base`"", '', '[FLTSIM.0]',
+                    "title=`"$title`"", "model=`"\..\..\lovis-dc3\model.$modelName`"",
+                    "panel=`"\..\..\lovis-dc3\$panel`"", 'sound="\..\..\douglas-dc3\sound"',
+                    'texture="Lovis"', 'ui_manufacturer="Douglas"', "ui_type=`"$uiType`"",
+                    "ui_variation=`"$variation`"", 'ui_typerole="Twin Engine Prop"',
+                    'ui_createdby="LoVis"', 'isUserSelectable=1', 'isFlyable=1')
+                foreach ($key in @('atc_id','atc_id_enable','atc_airline','atc_flight_number','icao_airline')) {
+                    $value = Get-Value $section $key
+                    if ($value -and $value -notmatch '[\x00-\x1f"]') { $lines += "$key=`"$value`"" }
+                }
+                Write-Utf8 (Join-Path $container 'aircraft.cfg') (($lines -join "`r`n") + "`r`n")
+                $names = Join-Path $staging 'html_ui\efb_ui\efb_apps\LovisDC3Logbook\Liveries'
+                New-Item -ItemType Directory -Path $names -Force | Out-Null
+                $namePath = Join-Path $names ($hash + '.json')
+                if (Test-Path -LiteralPath $namePath) { throw "Duplicate livery identity metadata: $originalTitle" }
+                Write-Utf8 $namePath ((@{
+                    title = $title
+                    displayName = $originalTitle
+                } | ConvertTo-Json) + "`n")
+                $count++
             }
-            if ([Text.Encoding]::UTF8.GetByteCount($title) -gt 1024) {
-                throw "Livery title is too long: $title"
-            }
-            if ($titles.ContainsKey($title)) { throw "Duplicate livery title: $title" }
-            $titles[$title] = $true
-            $container = Join-Path $staging ('SimObjects\Airplanes\lovis-paint-' + (Get-Slug $title))
-            if (Test-Path -LiteralPath $container) { throw "Duplicate livery container name: $title" }
-            New-Item -ItemType Directory -Path $container | Out-Null
-            if (Test-Path -LiteralPath $airplanes -PathType Container) {
-                Link-Textures $texturePath $container $sourceRoot
-            } else {
-                Copy-Textures $texturePath $container $sourceRoot
-                Write-Warning "Root-layout livery textures were copied because they have no standard aircraft VFS path: $sourceRoot"
-            }
-            Copy-LiveryThumbnails $texturePath (Join-Path $container 'texture.Lovis')
-            $lines = @('[VERSION]', 'major=1', 'minor=0', '', '[VARIATION]',
-                "base_container=`"..\$base`"", '', '[FLTSIM.0]',
-                "title=`"$title`"", "model=`"\..\..\lovis-dc3\model.$modelName`"",
-                "panel=`"\..\..\lovis-dc3\$panel`"", 'sound="\..\..\douglas-dc3\sound"',
-                'texture="Lovis"', 'ui_manufacturer="Douglas"', "ui_type=`"$uiType`"",
-                "ui_variation=`"$variation`"", 'ui_typerole="Twin Engine Prop"',
-                'ui_createdby="LoVis"', 'isUserSelectable=1', 'isFlyable=1')
-            foreach ($key in @('atc_id','atc_id_enable','atc_airline','atc_flight_number','icao_airline')) {
-                $value = Get-Value $section $key
-                if ($value -and $value -notmatch '[\x00-\x1f"]') { $lines += "$key=`"$value`"" }
-            }
-            Write-Utf8 (Join-Path $container 'aircraft.cfg') (($lines -join "`r`n") + "`r`n")
-            $names = Join-Path $staging 'html_ui\efb_ui\efb_apps\LovisDC3Logbook\Liveries'
-            New-Item -ItemType Directory -Path $names -Force | Out-Null
-            $namePath = Join-Path $names ($hash + '.json')
-            if (Test-Path -LiteralPath $namePath) { throw "Duplicate livery identity metadata: $originalTitle" }
-            Write-Utf8 $namePath ((@{
-                title = $title
-                displayName = $originalTitle
-            } | ConvertTo-Json) + "`n")
-            $count++
         }
     }
     if ($count -eq 0) { throw 'No compatible Duckworks DC-3 livery variations were found.' }
@@ -523,7 +680,34 @@ try {
         throw
     }
     if ($replacing) { Remove-Item -LiteralPath $rollback -Recurse -Force }
-    Write-Output "Imported $count variation(s) to $destination. The original package and maintenance records were not changed."
+    if ($Install) {
+        if (-not (Test-Path -LiteralPath $BackupRoot -PathType Container)) {
+            New-Item -ItemType Directory -Path $BackupRoot -Force | Out-Null
+        }
+        if ($interactive) { Close-PackageExplorerWindows $explorerRoots $explorerExactPaths }
+        & (Join-Path $PSScriptRoot 'Install-LovisLiveries.ps1') -BasePackagePath $BasePackagePath `
+            -LiveryPackagePath $destination -BackupRoot $BackupRoot
+        Write-Output "Import complete. Thumbnails included; backups saved in $BackupRoot. Original livery and existing maintenance records preserved."
+        if ($interactive) {
+            [void][System.Windows.Forms.MessageBox]::Show(
+                "Import complete. Start MSFS and select the paint under LoVis.`n`nBackups: $BackupRoot",
+                'LoVis livery import')
+        }
+    } else {
+        Write-Output "Imported $count variation(s) to $destination. The original package and maintenance records were not changed."
+    }
+} catch {
+    if ($Install -and $interactive) {
+        [void][System.Windows.Forms.MessageBox]::Show($_.Exception.Message, 'LoVis livery import failed')
+    }
+    throw
 } finally {
     if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
+    if ($Install -and (Test-Path -LiteralPath $destination)) {
+        Remove-Item -LiteralPath $destination -Recurse -Force
+    }
+    if ($Install -and (Test-Path -LiteralPath $outputRoot) -and
+        @(Get-ChildItem -LiteralPath $outputRoot -Force).Count -eq 0) {
+        Remove-Item -LiteralPath $outputRoot
+    }
 }

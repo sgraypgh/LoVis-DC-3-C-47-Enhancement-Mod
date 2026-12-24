@@ -1,0 +1,14 @@
+.lovis-tester-only .lovis-tabs,
+.lovis-tester-only .lovis-meta,
+.lovis-tester-only #btn-view-mechanic-reports,
+.lovis-tester-only #btn-support-open,
+.lovis-tester-only #tab-settings > .lovis-planning-tabs {
+    display: none;
+}
+
+.lovis-tester-only #settings-fault-tests > #testing-content-diagnostics:not([hidden]) {
+    min-height: 310px;
+}
+.lovis-tester-only #testing-content-diagnostics > #diagnostics-scroll {
+    min-height: 130px;
+}

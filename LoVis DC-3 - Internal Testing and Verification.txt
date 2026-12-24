@@ -5,6 +5,454 @@ This mod was developed using VS Code Studio with GitHub and AI.
 Version x.x.x - 11/24/2026
 ================================================================================
 
+DECEMBER 23 - GENERATOR BREAKER REDESIGN (WORKSPACE)
+The earlier custom >100 A / three-second trip was removed from Classic and
+Retrofit maintenance callbacks. Each native V2 generator feeder now has a
+100 A IEC_Einv breaker. The simulator formula falls within the published
+6752-100 windows at 200% and 500%, but predicts 0.81 seconds at 1000% against
+the published 1-4 second window. Supplied MIL-C-5809G / SAE AS58091 data says
+hold at 105-115% depending on series and trip within one hour at 138-145%;
+Klixon 6752-100 data gives a +25 C ultimate-trip range of 105-138% and a 100%
+minimum endpoint at +71 C. IEC_Einv instead predicts 780.5 seconds at 105%
+and 88.5-72.6 seconds at 138-145%, so the latter's one-hour ceiling alone
+does not prove calibration-envelope compliance. At 110-115% it predicts
+about 4-6 minutes, not the supplied 15-60 minute estimate; at 300 A it
+predicts 10 seconds, not a sub-0.5-second short-circuit trip. The 129 A
+duration is an unvalidated interpolation. This is a provisional simulator
+proxy, not the aircraft's verified breaker curve or calibrated generator
+output.
+
+The existing persisted trip flags now follow native feeder-breaker pull
+readback. RESET clears the saved flag; shared generator model behavior sends
+one `ELECTRICAL_ALTERNATOR_BREAKER_TOGGLE` on a new RESET entry only when the
+feeder readback is pulled, targeting bus/alternator pairs 5/1 and 6/2. If the
+breaker remains pulled after RESET is released, the saved latch returns.
+Offline validation is complete: the maintenance-only build, eight focused
+generator/isolation tests, EFB breaker diagnostics, electrical preflight
+guards and diff check passed. The pilot confirmed the candidate was deployed
+for a CART ground check. After one RESET per engine, both saved flags cleared;
+at 1,252/1,257 RPM both sources reported about 51 A at 28 V with connected
+lines. A 60-second stationary sample held 28 V, showed zero SHIP draw, and
+increased reserve from 23.766% to 24.702%.
+
+The later taxi/run-up phase failed. At the post-event sample (18:48:54Z), the
+aircraft was stopped and parked with both trip flags set, both generator
+lines disconnected, generator source voltage at 28 V but bus amps at zero,
+and both native pull readbacks clear. RPM was 1,694/1,762, bus 21.185 V,
+SHIP draw 39.546 A, and reserve 22.881%. The preceding clean sample was
+18:44:22Z. Since the RPN latches trip flags from a pulled native readback, a
+transient trip likely occurred in between; its timing and load were missed.
+Avionics was on in the observed snapshots but was not isolated, so no cause
+is established. The candidate is not accepted for taxi/flight. Do not reset
+or retry until the pilot approves a new instrumented test with high-rate
+read-only capture active before movement.
+Follow-up read-only telemetry at 18:59:44Z showed the aircraft parked with
+brake set at 965/771 RPM; both generator lines remained disconnected and
+trip flags set, while native pull readbacks were clear. Main bus was 20.774 V
+and the SHIP battery was at 14.899%, supplying 38.779 A with SHIP master on
+and CART off. New trip-snapshot LVars were zero because this loaded candidate
+predates the diagnostic addition, so the original cause remains unknown.
+The pilot later reported a possible accidental RESET during shutdown; there
+was no post-action sample, so final relay/native-breaker state is unknown.
+The workspace now captures a first-observed-pull snapshot of electrical and
+operating conditions, exposed by `Read-MsfsTelemetry.ps1 -ElectricalDetail`;
+the maintenance-only build includes it. After MSFS was closed and the pilot
+approved deployment, only the generated runtime and EFB were copied into the
+installed package. Their installed hashes match the build and `layout.json`
+is unchanged; no liveries, baggage, native WASM or other aircraft files were
+copied. The diagnostic is deployed but remains unvalidated in MSFS.
+
+DECEMBER 23 - R4D CLASSIC SWITCH RELOAD
+After the pilot set the switches, three pre-restart read-only samples were
+captured. Following a full restart of the same R4D NATS Cargo Classic title,
+the pilot reported the switches appeared correct. All 99 sampled cockpit and
+generator readings matched the final pre-restart sample within 0.02 units;
+three post-restart samples showed Ready=2, StopReason=0 and restore complete.
+Both previously tripped generator relays remained latched. This is a
+same-title check, not acceptance for every aircraft or cockpit variant.
+Captures: session files\switch-reload-before-20261223-1005.jsonl and
+switch-reload-after-20261223-1011.jsonl. No controls were changed by assistant.
+
+DECEMBER 23 - GENERATOR GROUND CUT-IN FAILURE
+During pilot-operated R4D NATS Cargo Classic taxi/run-up, left generator
+connected at about 1,202 RPM and indicated 83.5 A; its relay tripped three
+seconds later. Right connected at about 1,213 RPM and indicated 84.0 A; its
+relay also tripped after the three-second overcurrent timer. Each was the
+only connected generator at its cut-in. Afterward both lines were open,
+output was zero and SHIP was supplying roughly 43 A at about 23 V. Battery
+reserve declined from 58.5% at the first sample to below 50%. No generator
+or regulator failure flags were set. Normal two-generator ground recovery
+previously passed under different conditions, but this sequential cut-in
+case is not accepted. The protection response is observed; the source of
+the indicated 84 A and the appropriate correction still require analysis.
+No controls or aircraft state were changed by the assistant. Capture:
+session files\beta-flight-electrical-20261223.jsonl.
+
+After this observation, the pilot approved matching protection to the
+provisional 100 A simulator generator rating. The workspace candidate trips
+only above 100 A for three continuous seconds, independently per generator.
+Saved trips, RESET priority, cut-in/dropout and native loads are unchanged.
+Focused runtime/owner tests passed for both variants and both generators,
+including the observed 84 A and the 100 A boundary. Eight checks passed;
+three staged tester-diagnostic checks also passed. A wider selection had
+85 passes and one pre-existing public/tester EFB mismatch in the test fixture.
+After MSFS closed, the correction was installed and both installed layouts
+were rebuilt. Other installed files, including liveries, were unchanged.
+At installation, ground recovery and overload response remained unverified
+in MSFS; saved trips and battery reserve were not cleared or serviced.
+
+DECEMBER 23 - GENERATOR GROUND CUT-IN RETEST
+After pilot-operated CART startup, transfer to SHIP and relay RESET, the
+left generator connected at about 1,208 RPM and briefly carried about 82.6 A
+without tripping. Both generators then remained connected and online for
+241 seconds, each carrying approximately 40.3-41.3 A at 28 V. Battery
+reserve rose from 46.396% to 49.134%, and neither relay tripped. This
+read-only ground result does not verify flight behavior or an actual
+overload above 100 A. Capture:
+session files\generator-100a-ground-retest-20261223.jsonl.
+
+Later in the same ground test, both generators dropped offline below cut-in
+without tripping. With SHIP supplying the aircraft, battery load increased
+from approximately 37 A to 72 A when both landing-light switches came on.
+During the subsequent RPM increase, each generator connected alone and
+indicated approximately 129 A; both relays tripped in sequence. At 10:33,
+both remained tripped and battery reserve had fallen to about 46%. The
+landing lights are a strong contributor to the observed load; the appropriate
+modeled load and protection behavior require further investigation.
+Captures: the ground-retest file above and session files\
+generator-flight-retest-20261223.jsonl. No deliberate overload was induced
+by the assistant and no aircraft controls were changed by the assistant.
+
+DECEMBER 23 - CABIN HEAT ON/OFF
+Both airframes use a single ON/OFF heat control. Legacy saved mix percentages
+are retained for compatibility but no longer limit heat delivery; the saved
+ON/OFF state remains authoritative. Spill and lamp-test controls are unchanged.
+Cold-cabin consequences are deferred to post-beta evaluation. Thirty-five
+focused heating/cold-weather tests, the generated public heater-page test
+and two staged tester-page tests passed. After MSFS closed, the updated base
+files and tester EFB were installed with layouts rebuilt from installed
+files; 1,449 other base files and two other tester files were unchanged.
+On December 23, the pilot reported that the heater buttons and functions
+check out. The report did not specify aircraft variants or flight conditions.
+
+PRIMER / OIL DILUTION SWITCH CORRECTION - INITIAL PILOT FEEDBACK
+The pilot reported the prior switch directions and mouse actions were wrong.
+Primer now uses left-click hold; wheel up latches dilution and wheel down
+cancels. The Asobo animation template previously inverted the explicit
+animation positions; that inversion has been removed. Lock and unlock events
+support the SDK's left-hold interaction path. On December 23, the pilot
+reported that the switch function seems correct; the report did not identify
+which cockpit variants or engines were checked. Fifteen focused
+primer, dilution and related engine integration tests passed. On December 23,
+the correction was installed with MSFS closed. Both installed cockpit files
+retained their existing window controls; the installed layout was rebuilt and
+verified with all 1,451 entries, including 1,132 livery-related entries.
+
+DECEMBER 23 - PROPELLER-DOME COLD OIL CANDIDATE
+Each engine now has persisted dome temperature, normalized dilution and
+last-update time. Lever movement with the engine running exchanges dome oil
+with the engine oil; retained temperature drifts toward ambient and oil
+temperature. Reopening a parked record estimates elapsed cooling from the
+current ambient temperature, not past weather. The index, thermal constants,
+restriction and wear thresholds are simulator assumptions.
+Sustained high-power operation with a cold dome adds propeller wear and logs
+a cold-oil event. At severe restriction, engine failure effects can block the
+cockpit feather command; the failed command also leaves the existing
+windmilling effect eligible. Release and retry after warming or exercising.
+External feather events are not intercepted. The native governor remains in
+control: no cold pitch lag, pump current or breaker trip is modeled.
+The Testing app shows each dome's temperature, dilution index, restriction
+and cold feather failure. Archive v14 migration and checkpoint/reopen passed;
+15 focused owner tests, four engine/switch tests and 190 EFB tests passed
+(one EFB test skipped), plus two tests against the installed tester.
+With MSFS closed, the runtime, native owner and EFB were installed. The two
+installed cockpit files received only the feather and windmill changes;
+their different installed window controls were preserved. Both installed
+layouts were rebuilt and verified, retaining all 1,451 base entries and both
+tester entries. Pilot-operated in-simulator verification remains pending.
+
+DECEMBER 22 - EFB ROUNDING AND PRIMER INTERACTION CANDIDATE
+The public Logbook rounds displayed readings to whole numbers except Hobbs,
+manifold pressure and saved coordinates. Engine oil and estimated hydraulic
+sight level display in quarter gallons. The separate Testing app retains
+diagnostic precision; calculations, warnings and stored values are unchanged.
+The primer/dilution switch now handles mouse events directly, with right-click
+hold for primer, wheel up for dilution and wheel down to cancel. A separate
+held flag defaults off and is cleared on release, leave and unlock.
+EFB source-variant and tester-package tests passed (190 passed, one skipped);
+eight focused switch, dilution and oil-burn tests passed. The staged tester's
+diagnostic precision was also checked. Four installed files were hash-verified
+with MSFS closed, and both layouts were rebuilt without replacing liveries or
+records. The revised mouse delivery and lever movement still require pilot
+verification in MSFS; offline event tests do not establish simulator delivery.
+
+DECEMBER 22 - DILUTION SELECTED-TANK CANDIDATE
+Each dilution cycle now draws from the engine's selected native fuel tank,
+limited by available fuel. OFF cannot supply fuel. Only observed tank
+decreases are credited to the oil model. If the tank write cannot be
+immediately confirmed, the cycle cancels and logs an unconfirmed-write
+warning; the simulator could nevertheless apply that small debit later.
+The parked owner now accepts proportionate changes to diluted oil during
+seepage. Eleven focused switch, fuel, oil, checkpoint/reopen, overflow and
+parked tests passed. With MSFS closed, three changed base files were installed
+and hash-verified; all 1,451 preexisting layout entries were preserved.
+The installed tester EFB is unchanged. Live simulator write/readback and
+two-engine shared-tank behavior remain unverified and require pilot testing.
+
+DECEMBER 22 - OIL BURN AND DILUTION VOLUME
+Running oil burn now uses the approved RPM exponent, 0.1 gal/hour baseline
+minimum and 1.5x/2x wear bands. Dilution adds 3.5 quarts/minute of fuel;
+with the assumed aeration margin, liquid above 29 gallons vents as a mixed
+oil/fuel overflow and logs a caution. Retained fuel boils off with warm oil;
+lost oil does not return. Overflow does not start fires or create puddles.
+Older dilution indications are preserved without inventing unknown fuel volume.
+Focused oil tests, v2-v13 migration tests, native checkpoint/reopen and warm-up
+tests passed; EFB tests passed with one skip. With MSFS closed, matching base
+and tester files were installed and hash-verified; installed layouts were
+rebuilt without replacing liveries or maintenance records. Live behavior and
+the physical assumptions remain unvalidated.
+
+DECEMBER 22 - PRIMER AND DILUTION CONTROL REVISION
+The pilot confirmed the panel lettering is fine. Primer now uses right-click
+hold; wheel up latches dilution for two simulated minutes and wheel down
+cancels. Selecting primer cancels dilution, but pointer leave does not.
+Focused control, owner and persistence tests passed. The three changed
+installed files were hash-verified with MSFS closed, preserving installed
+window behavior and rebuilding the layout from all installed package files.
+The revised controls still require pilot verification in MSFS.
+
+DECEMBER 22 - PRIMER AND OIL DILUTION
+Both primer switches gained an oil-dilution position; panel labels were
+relocated and dilution accumulates independently per engine and persists.
+Cold-start benefit and oil-related wear are approximations, not measured fuel
+percentages. The checklist records the differing source procedures and model
+limits. Focused switch, owner, migration and EFB tests passed; the combined
+full owner/EFB run exhausted WebAssembly memory and is not a full-suite pass.
+With MSFS closed, seven files were selectively installed and hash-verified.
+Installed cockpit door tooltips, liveries and other files were preserved;
+the layout was rebuilt for all 1,451 installed package files. The separate
+tester app's matching metadata was also updated; its behavior was unchanged.
+In-simulator mouse delivery, spring return, animations, labels and operating
+effects still need pilot verification. No aircraft controls were operated.
+
+DECEMBER 22 - TESTER-ONLY APP LAYOUT
+The separate LoVis Testing app now opens directly to its test pages, without
+the public Logbook navigation, realism or support controls. Its owner status
+explicitly directs record issues to the Logbook or test recovery. Test guards
+and Diagnostics remain available; the public EFB itself was not changed.
+Offline tester navigation, owner-not-ready, Diagnostics and package tests
+passed. Browser preview confirmed both scrolling areas work and the tester
+view makes no aircraft writes. The updated package was installed with MSFS
+closed; 1,451 other base-package files remained unchanged and both installed
+layouts were rebuilt from their own files. Handbook navigation was updated
+without overwriting its other edits. The pilot confirmed the tester-only
+layout and Diagnostics scrolling look correct in MSFS.
+
+DECEMBER 22 - SEPARATE TESTER EFB
+The public LoVis Logbook build omits the Testing and Diagnostics pages and
+tester-only controls. A separately installed LoVis Testing EFB app provides
+SETTINGS > TESTING > DIAGNOSTICS and the existing guarded test controls.
+The tester add-on requires the matching LoVis base package; it is not an
+authentication or security boundary. Normal servicing, frost, reports,
+wear settings and persistence remain in the public app.
+The installed tester bundle and package tests passed (189 tests); 33 targeted
+public-app tests passed. The broader engine suite retained one pre-existing
+aircraft-directory assertion failure caused by the default livery folders.
+With MSFS closed, three base files and the separate tester package were
+installed. The installed layout was rebuilt from its own files; 1,449 other
+files were unchanged. User liveries and aircraft records were preserved.
+The pilot subsequently reported: "Both apps and Diagnostics work; no stray
+lines". This confirms the reported UI observation, not fault-injection or
+flight behavior. The assistant did not operate aircraft controls.
+The handbook and Quick Start navigation were updated without overwriting
+their other existing changes. Pre-update deployment and document backups
+remain in the session.
+
+DECEMBER 22 - GUIDED LIVERY IMPORT
+Double-click launcher now uses the -Install wizard in its own Livery Importer
+folder. It walks through paint, aircraft and loading choices, automatically
+stages conversion, invokes the existing verified same-package installer and
+saves backups in Windows Documents\LoVis Livery Backups. No manual folders
+or PowerShell commands are needed. Normal Community junction targets resolve
+to the actual installed package; a separately copied tool folder asks for it.
+Guided imports copy paint and internal fallback textures rather than requiring
+the original source package to remain active. Source files remain unchanged.
+Thumbnails are found in texture/aircraft/package directories. JPGs convert to
+PNG; missing button/side previews use the main image. Missing main thumbnails
+require a selected PNG/JPG and cannot produce a successful unattended import.
+Importer, same-package installer and consolidation suites all passed.
+Focused cases verify chosen DC-3/C-47 installation, automatic backup creation,
+copied/fallback textures, PNG/JPG/selected thumbnails, valid layout dates/sizes,
+duplicate rejection, preservation of native/existing paints and MSFS guard.
+Temporary work is removed after success/failure. Advanced non-install command
+usage is retained. PowerShell parser and scoped whitespace checks passed.
+Updated importer README, package readme, combined Word handbook and Quick Start;
+all 43 original documents and 102 retained media assets remain intact.
+Deployed only the launcher, importer and two readmes while MSFS was closed.
+All four target hashes match; 1,448 other installed files are unchanged.
+Installed layout has 1,451 valid entries and no BOM; it was not copied from
+the repository. Deployment backup is retained in the session. No aircraft
+controls, records or real livery registrations were changed during testing.
+
+DECEMBER 22 - SHARED DC-3/C-47 CABIN HEATER
+Removed civilian exclusions from the existing heater thermal calculations,
+mixing/spill controls, powered warnings and lamp tests. Both Classic and
+Retrofit DC-3 model definitions already include the heater template.
+Heater controls now persist on either airframe; oxygen and fitted blower
+restrictions are retained. Native protocol/WASM is unchanged.
+EFB HEATER shows both airframes' live readings without control writes.
+Unknown aircraft or invalid readings show N/A; oxygen remains C-47-only.
+Cold-weather diagnostics also report DC-3 heater/duct temperatures.
+Verification: 602 EFB/engine tests and two native restoration tests passed.
+The known unrelated selectable-aircraft-directory assertion was excluded.
+Regenerated only maintenance runtime/EFB, not model geometry or audio.
+Updated all three OneDrive Word deliverables, including heater operating,
+warning/emergency, persistence and applicability text. Verified 19 shared
+Real Aircraft sections, 19 wear/failure tables, all 102 retained media
+assets, unchanged cover geometry, 43 untouched originals and output hashes.
+Selective installation completed with MSFS closed: CabinHeat.xml, runtime
+JS, EFB JS and readme. Both package layouts were updated without BOM;
+installed layout was rebuilt from the installed tree, not the repo layout.
+Verified all four installed target hashes and 1,448 other installed files
+unchanged; installed layout has 1,451 valid entries. Backups are retained
+in the session. No experimental baggage was reinstalled; no liveries,
+records, aircraft controls or state were altered by testing.
+Live heater/EFB acceptance, final flight/generator climbout, screenshots
+and visual Word pagination remain pending pilot tasks.
+
+DECEMBER 21 - SHARED AIRCRAFT MANUAL REVISION
+Revised the combined OneDrive handbook so common DC-3/C-47 systems are
+the primary explanation throughout, including all 19 Real Aircraft sections.
+Rewrote Introduction and Aircraft Variants for both families. Installation,
+cabin/loading, cockpit and livery-import differences are explicit callouts;
+source captions remain specific to the photographed aircraft. Real heating
+and oxygen installation variation is separate from LoVis C-47-only fit.
+Removed the separate DC-3 supplemental blocks, retained diagrams inline,
+and consolidated project credits in the front matter. Preserved the previous
+generated handbook in the session before changing the published document.
+Verification passed: 19 shared Real Aircraft sections, 19 wear/failure
+tables, 102 retained media assets, exact cover geometry, all 43 untouched
+original source hashes and three persistent deliverable hashes. Compared
+Chapter 19 with the prior combined edition: all 339 procedure paragraphs
+are unchanged. Document XML, media relationships and contents links pass.
+No aircraft state, records, installed packages or source chapters changed.
+Replacement pictures, Word visual pagination and final flight remain pending.
+
+DECEMBER 21 - COMBINED WORD DOCUMENTATION
+Created OneDrive Lovis Mod deliverables:
+  LoVis DC-3 and C-47 - Combined Pilot Handbook.docx
+  LoVis DC-3 and C-47 - Quick Start Guide.docx
+  LoVis DC-3 and C-47 - EFB Screenshot Retake Checklist.docx
+Pilot selected one combined manual, Word-only Quick Start and the existing
+LoVis Manual Cover.docx. Original cover and all 42 chapter sources remain
+hash-identical. Combined handbook has 19 chapters, five appendices, current
+Chapter 14 workflow, per-chapter wear/impact/failure tables and 34 inline
+DC-3/C-47 Flight Operations differences. C-47 heater/oxygen applicability
+and civilian LOW-blower restriction are explicit.
+Verified all document XML and internal relationships, unique bookmarks and
+contents targets, 102 distinct retained media hashes, exact cover dimensions,
+19 main chapter headings, absence of old release realism/navigation wording,
+and all three persistent OneDrive output hashes. Two body illustrations
+were fitted to their section widths while retaining their original media.
+No simulator operation, reset, deployment or livery/record change performed.
+Replacement EFB screenshots and pilot final-flight/generator-climbout/live-UI
+acceptance remain pending. No launchable Word/Writer app was discovered;
+visual pagination remains unverified and must be reviewed with the pictures.
+
+DECEMBER 21 - RELEASE SQUAWKS AND REALISM
+Implemented one squawk form with open reports below; Dispatch remains the
+maintenance-report home. Global FAILURES and WEAR & TEAR switches replace
+the release per-system/rate/preset controls. Wear off freezes condition and
+new fouling, without restoring damage or stopping normal supplies/hours.
+Starting condition is new-record-only in UI, client and native transaction.
+Version 12 appends wear-enabled; legacy versions 2-11 preserve prior values
+and enable wear by default. Existing-record presets are refused.
+Optional system reset requires wear off, renewed 15-second confirmation,
+safe parking and power off. Managed condition/faults reset; supplies,
+hours/cycles, logs, open squawks and aircraft controls remain.
+Native WASM builds; maintenance-only runtime generation completes.
+157 focused tests pass, including native setting/reset persistence.
+All 290 native-owner declarations passed in isolated batches, 308 reported
+passes. A single-process run exceeded WASM memory; isolated runs resolved
+that limitation. The broad EFB/engine/window run reported 610 passes and
+one unrelated aircraft-folder assertion against existing default paints.
+Browser checks at CSS 468 x 696 and 800 x 600 validate picker bounds,
+single-page submission, scrollable open reports/settings and first-run menu.
+Five exact deployment targets staged, shared EFB code and CSS scope checked.
+Installed at 19:37 after pilot-confirmed closure and verified simulator absence.
+Five targets plus rebuilt no-BOM layout changed; all 1447 other installed
+files hash-identical. All 1451 layout entries and staged hashes verified.
+No simulator operation, fault injection, record reset, livery replacement
+or accepted model/audio change performed.
+Generator climbout and pilot UI acceptance remain outstanding.
+
+DECEMBER 21 - DISPATCH MAINTENANCE REPORTS
+Moved the report panel to DISPATCH > MAINTENANCE REPORTS as requested.
+Unread reports select this starting screen on admission; reports arriving
+after user interaction do not interrupt the active task. The report banner
+opens Dispatch directly. No unread reports leaves saved parking as default.
+Removed the duplicate mechanic subtab from Flight; new squawks and unresolved
+follow-up remain there. Report content, acknowledgment and history are intact.
+Twelve targeted tests pass. Browser checks at 468 x 696 and 800 x 600 verify
+Dispatch navigation, single report home, visible actions and no outer overflow.
+Installed at 18:53 with simulator absence verified: only EFB JS/CSS, readme
+and rebuilt layout changed, all 1449 other installed files hash-identical.
+All 1451 layout entries verified. Records and aircraft behavior unchanged.
+Live placement acceptance remains pending.
+
+DECEMBER 21 - SIMPLIFIED REPORT / HISTORY UI - OFFLINE CANDIDATE
+At the pilot's request, limited changes to the mechanic and continuous-log
+screens. Each mechanic report stays together with its finding first and
+one acknowledgment action. Report navigation appears only for multiple
+reports; routine refresh does not reset scroll or keyboard focus.
+History shows ten whole entries per group, with visible filter buttons and
+NEWER / OLDER controls. ACK entries are explicitly ACKNOWLEDGED, not red
+OPEN SQUAWK. Debug export and guarded clearing remain under ADVANCED.
+Eleven focused EFB tests pass, including unchanged saved history, long
+reports, report selection, acknowledgment, source timestamps, filtering,
+group boundaries, legacy copying and initialization. Offline browser checks
+at 468 x 696 and 800 x 600 verify layout bounds, accessible actions, filter
+operation, scroll/focus retention and acknowledgment preserving the report.
+No aircraft state, native module, maintenance rules or stored log changed.
+Installed at 16:41 after pilot-confirmed full simulator exit. EFB JS/CSS,
+readme and rebuilt no-BOM layout are the only changed installed files;
+all 1,449 others are hash-identical. All 1,451 layout entries verified.
+Window audio, cage fixes, aircraft runtime, native module and liveries
+remain unchanged. Saved records were not accessed or rewritten.
+Live UI acceptance is pending; use the existing saved history instead of
+repeating the squawk/restart test. Earlier screenshots document the old UI.
+At 17:17 the pilot's live screenshot shows the updated visible history filter
+buttons, 1-10 / 52 entry range and whole entries. The saved no-finding report,
+automatic close, return-to-service and inspection records remain, with the
+ACK row green and signed ACKNOWLEDGED. History rendering and retained report
+after acknowledgment/reload pass. The screenshot does not establish filter
+click behavior or the new unread-report layout; both were checked offline.
+
+DECEMBER 21 - NO-FINDING MECHANIC REPORT LIVE CHECK
+The pilot submitted ENGINE 1 / OTHER with the explicit workflow-test remark
+and no abnormal engine operation observed. Screenshots at 14:36-14:39 show
+the resulting unacknowledged mechanic report across five pages. Outcome:
+NO FINDINGS FOUND; engine, propeller, fuel pump, ignition/plugs,
+generator/regulator and starter each show NO FAULT. The reported system was
+returned to service without any reported repair or overhaul. Submission,
+automatic inspection and the no-finding result pass for this case.
+At 14:57, after the pilot reported full MSFS exit and reloaded the same NATS
+Cargo Classic, a screenshot confirms the matching five-page report and
+NEW MECHANIC REPORT banner restored, still awaiting acknowledgment.
+Persistence across this simulator restart passes. At 14:58 the screenshot
+after pilot acknowledgment shows 0 / 0, NO NEW MECHANIC REPORTS and no
+new-report banner; acknowledgment clearing passes. Visual confirmation of
+report retention in the continuous history remains pending.
+
+DECEMBER 21 - SLIDING-WINDOW CLOSING AUDIO ACCEPTED
+At 14:06 the pilot accepted the installed 0.5-second total closing-cue offset.
+The closing cue starts with 50 percent travel remaining during a full close;
+the original one-second glass motion is unchanged. Eight focused window tests
+passed before installation. Only Windows.xml and the installed layout changed;
+all 1,451 other installed files were hash-identical, including liveries,
+sound XML and the Sperry cage tooltip corrections. Closing-sound alignment
+is accepted for the pilot's live check; no further audio adjustment requested.
+
 DECEMBER 18 - RUNNING PROPELLER TRANSPARENCY CORRECTION
 The pilot confirmed the requested appearance is a mostly transparent blurred
 disc with faint blade traces and supplied the original PROP_BLUR and PROBODY
@@ -1259,6 +1707,11 @@ C-47 Classic/Retrofit normal crew oxygen candidate - December 7, 2026
   or physiological effects are added. Offline tests use synthetic records;
   no installed maintenance records are edited by the assistant.
   This is implemented/offline tested, not yet accepted in the cockpit.
+- December 20 follow-up supersedes the LINE SERVICING and refill-button
+  description above: crew oxygen is listed with last-inspected records and
+  serviced automatically at scheduled inspections. Service waits for the
+  parked/stopped conditions and both supply and emergency valves closed;
+  it does not operate cockpit controls. DC-3 oxygen remains NOT FITTED.
 - Offline validation: 288 focused engine/integration, EFB and equipment
   tests pass with the morning additions. Earlier broader maintenance-owner
   validation passed 126/134; the same
@@ -1499,7 +1952,7 @@ both indexed altitudes read 27.12 ft on the ground.
 
 Importing a livery:
 1. Close MSFS. Install LoVis and Duckworks, and keep the original livery.
-2. Double-click Import-LovisLivery.cmd in the LoVis package. Select the
+2. Double-click Livery Importer\Import-LovisLivery.cmd in the LoVis package. Select the
    original livery package folder containing SimObjects\Airplanes (or a root
    aircraft.cfg), then select C-47 or DC-3. Answer any model or cockpit
    questions shown by the importer. Select an inactive staging directory
@@ -1514,7 +1967,7 @@ Importing a livery:
    the main preview. Root-layout imports without a normal
    aircraft VFS path copy the required textures instead. The source livery is
    not edited; LoVis supplies the selected aircraft model.
-4. With MSFS closed, run Install-LovisLiveries.ps1 using the paths described
+4. With MSFS closed, run Livery Importer\Install-LovisLiveries.ps1 using the paths described
    below to integrate the generated package into the main LoVis package.
    Then select the imported paint under LoVis DC-3 or LoVis C-47. Its title and
    maintenance record are separate from the original livery. An existing
@@ -2114,8 +2567,8 @@ provisional simulator assumptions, not maintenance limits or documented lives:
   multiplied by (1 + applicable brake percent / 50), plus 0.25/0.1 point per
   observed landing. Tread below 25% displays CHECK; exhausted tread can rupture
   a loaded rolling tire as described above.
-- Water estimate gains 0.5 mL/hour times estimated humidity fraction times
-  tank headspace fraction. Observed positive fuel additions add 0.1 mL water
+- Water estimate gains 0.005 mL/hour times estimated humidity fraction times
+  tank headspace fraction. Observed positive fuel additions add 0.001 mL water
   and 0.02 mL sediment per gallon; initial/restored fuel is not a refuel.
   Running engines transfer proportional estimates from their selected tank
   into their own strainer using fuel flow, conserving the modeled contents.
@@ -3703,6 +4156,10 @@ practical modeling choices, not physical or historical certification.
 
 The candidate bounds confirmation age to two seconds, with a 10 ms allowance
 for EFB/native clock skew; the read-only clock probe reported available in MSFS.
+A later beta candidate raises only the native allowance to 50 ms after
+offline testing observed 13 ms skew. It was installed with approval, but
+simulator behavior remains unverified. JavaScript-side confirmation checks
+retain their 10 ms allowance.
 Check the test clock read-only before any separately approved trial. Do not
 pause during a trial: a pause and resume between observations can be missed.
 Cancellation cannot recall an already dispatched request. If an outcome is
@@ -4620,8 +5077,8 @@ corrected before the later shared-pressure trial described in Modification 6.
     HIGH output was stable over four one-second samples per side; this does
     not validate faster transients or other power settings.
 
-* SINGLE OIL-CONSUMPTION OWNER
-  - LovisPersistence.js owns oil consumption: 0.30 US gal/hr per running
+* SINGLE OIL-CONSUMPTION OWNER (HISTORICAL RATE; SUPERSEDED DECEMBER 22)
+  - At the time, LovisPersistence.js used 0.30 US gal/hr per running
     engine at 2000 RPM, proportional to RPM, doubled below 75% engine health.
     The duplicate XML oil-consumption loop was removed.
   - This restores the intended existing rate; it is not a newly validated
@@ -6481,7 +6938,7 @@ new fault or squawk. The EFB shows boot condition only (no use-hours line).
   - Degrades at 0.08%/hr normal runtime, plus modeled wear from > 35" MP with
     cold oil (< 30°C), closed-throttle dives (> 2,450 RPM / < 15" MP), or
     native CHT > 260°C. Rates and thresholds are unvalidated.
-    Doubles oil burn below 75%;
+    Current oil burn is 1.5x at health <= 50%, 2x at health <= 25%;
     triggers an engine fire at <= 15% health if CHT exceeds 260°C.
 
 * L:Lovis_Wear_Prop1_Health / L:Lovis_Wear_Prop2_Health (10.0 - 100.0)

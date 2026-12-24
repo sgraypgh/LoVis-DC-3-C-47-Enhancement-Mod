@@ -8,7 +8,7 @@ const binary = {
     and: (a,b) => +!!(a&&b), or: (a,b) => +!!(a||b),
     "&&": (a,b) => +!!(a&&b), "||": (a,b) => +!!(a||b)
 };
-const unary = { "!": a => +!a, "++": a => a+1, "--": a => a-1, abs: Math.abs, int: Math.trunc,
+const unary = { "!": a => +!a, "++": a => a+1, "--": a => a-1, abs: Math.abs, int: Math.trunc, flr: Math.floor,
     "/-/": a => -a, sin: Math.sin, cos: Math.cos };
 const decode = s => s.replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/&amp;/g, "&");
 function parse(code) {

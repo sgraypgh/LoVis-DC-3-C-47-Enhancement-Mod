@@ -21,7 +21,7 @@
 namespace {
 const char* requestEvent="LOVIS_AUTOMATIC_OWNER_20261122_REQUEST_V1";
 const char* responseEvent="LOVIS_AUTOMATIC_OWNER_20261122_RESPONSE_V1";
-constexpr uint64_t generatorDispatchMaxAgeMs=2000,generatorClockSkewMs=10;
+constexpr uint64_t generatorDispatchMaxAgeMs=2000,generatorClockSkewMs=50;
 lovis::StateStore store("\\work\\LovisAutomaticOwner20261122_");
 lovis::StateStore fuelJournal("\\work\\LovisFuelRestoreJournalV1_","\\work\\LovisAutomaticOwner20261122_",false);
 lovis::StateStore fuelLegacyReview("\\work\\LovisFuelLegacyReviewV1_","\\work\\LovisAutomaticOwner20261122_",false);
@@ -107,9 +107,9 @@ const NativeControl* nativeControl(const std::string& name) {
 struct Output {
     std::string name;FsUnitId unit;int id;double value;bool event;bool battery=false;
     bool guardedControl=false;double previous=0;int guardId=-1;
-    bool shipSwitch=false;bool avionicsSwitch=false;bool generatorSwitch=false;
+    bool shipSwitch=false;bool avionicsSwitch=false;bool generatorSwitch=false;bool externalSwitch=false;
     double switchPrevious=0;bool inputEvent=false;bool nativeGuard=false;double nativePrevious=0;
-    bool fuelGuard=false;bool fuelLocalGuard=false;int fuelEngine=0;
+    bool fuelGuard=false;bool fuelLocalGuard=false;bool deadBusGuard=false;int fuelEngine=0;
     const NativeControl* nativeControl=nullptr;
     bool nativeWrite=false;
 };
@@ -120,6 +120,8 @@ int keyId(const std::string& name) {
         {"K:COWLFLAP1_SET",KEY_COWLFLAP1_SET},{"K:COWLFLAP2_SET",KEY_COWLFLAP2_SET},
         {"K:FLAPS_SET",KEY_FLAPS_SET},{"K:PITOT_HEAT_OFF",KEY_PITOT_HEAT_OFF},
         {"K:BATTERY1_SET",KEY_BATTERY1_SET},
+        {"K:LOVIS_MAINTENANCE_BATTERY_OFF",KEY_BATTERY1_SET},
+        {"K:TOGGLE_EXTERNAL_POWER",KEY_TOGGLE_EXTERNAL_POWER},
         {"K:AVIONICS_MASTER_SET",KEY_AVIONICS_MASTER_SET},
         {"K:ALTERNATOR_ON",KEY_ALTERNATOR_ON},{"K:ALTERNATOR_OFF",KEY_ALTERNATOR_OFF},
         {"K:TOGGLE_LEFT_BRAKE_FAILURE",KEY_TOGGLE_LEFT_BRAKE_FAILURE},
@@ -130,7 +132,8 @@ int keyId(const std::string& name) {
         {"K:LIGHT_POTENTIOMETER_7_SET",KEY_LIGHT_POTENTIOMETER_7_SET},
         {"K:LIGHT_POTENTIOMETER_8_SET",KEY_LIGHT_POTENTIOMETER_8_SET},
         {"K:LIGHT_POTENTIOMETER_9_SET",KEY_LIGHT_POTENTIOMETER_9_SET},
-        {"K:LIGHT_POTENTIOMETER_10_SET",KEY_LIGHT_POTENTIOMETER_10_SET}};
+        {"K:LIGHT_POTENTIOMETER_10_SET",KEY_LIGHT_POTENTIOMETER_10_SET},
+        {"K:LIGHT_POTENTIOMETER_24_SET",KEY_LIGHT_POTENTIOMETER_24_SET}};
     for(auto& key:keys)if(name==key.name)return key.id;
     if(auto control=nativeControl(name))return control->id;
     return FS_EVENT_INVALID_ID;
@@ -144,7 +147,8 @@ bool supported(const std::string& value) {
         "Douglas DC-3 JK_C-47_NATS","LoVis DC-3 Classic","LoVis DC-3 Retrofit",
         "LoVis C-47 Classic","LoVis C-47 Retrofit"};
     for(auto name:names)if(value==name)return true;
-    for(auto prefix:{"LoVis DC-3 - ","LoVis C-47 - "}) {
+    for(auto prefix:{"LoVis DST - ","LoVis DC-3 - ","LoVis C-47 - ","LoVis C-53 - ",
+                     "LoVis R4D - ","LoVis Dakota - "}) {
         const size_t length=std::strlen(prefix);
         if(value.compare(0,length,prefix)!=0)continue;
         for(auto suffix:{" - Classic"," - Retrofit"}) {
@@ -278,7 +282,7 @@ bool applyTirePull(Context& context,double requested) {
         (direction<0?leftLoad:rightLoad)>0.05) {
         if(requested*direction<=0)return false;
         const double baseline=rate-shimmyAppliedRate;
-        if(std::abs(baseline)>=tireMaximumYaw)status=3;
+        if(std::abs(baseline)>=tireMaximumYaw*(1-8*std::numeric_limits<double>::epsilon()))status=3;
         else {
             applied=std::max(-tireMaximumYaw,std::min(tireMaximumYaw,baseline+requested))-baseline;
             const double next=rate+applied;
@@ -488,15 +492,25 @@ bool writeShipCharge(Context& context,double value) {
 }
 bool batteryServiceConditions(Context& context) {
     if(!supported(context.title)||!ownerReady(context))return false;
-    const auto variable=fsVarsGetLVarId("Lovis_Service_Aircraft"),unit=fsVarsGetUnitId("bool");
+    const auto unit=fsVarsGetUnitId("bool");
     double value;
-    if(variable==FS_VAR_INVALID_ID||unit==FS_INVALID_UNIT||
-        fsVarsLVarGet(variable,unit,&value)!=FS_VAR_ERROR_NONE||value!=1)return false;
+    const auto variable=fsVarsGetLVarId("Lovis_Service_Aircraft");
+    if(unit==FS_INVALID_UNIT||variable==FS_VAR_INVALID_ID||
+        fsVarsLVarGet(variable,unit,&value)!=FS_VAR_ERROR_NONE)return false;
+    const bool individualService=value!=1;
+    if(individualService) {
+        const auto selected=fsVarsGetLVarId("Lovis_Cmd_Service_Battery");
+        if(selected==FS_VAR_INVALID_ID||
+            fsVarsLVarGet(selected,unit,&value)!=FS_VAR_ERROR_NONE||value!=1)return false;
+    }
     if(!readAVar("MOTION SIMULATION","bool",-1,-1,value)||value!=1||
         !readAVar("SIM ON GROUND","bool",-1,-1,value)||value!=1||
         !readAVar("BRAKE PARKING INDICATOR","bool",-1,-1,value)||value!=1)return false;
+    if(individualService&&(!readAVar("GROUND VELOCITY","knots",-1,-1,value)||value<0||value>=0.5))
+        return false;
     for(int engine=1;engine<=2;++engine) {
         if(!readAVar("GENERAL ENG RPM","rpm",engine,-1,value)||value<0||value>=50||
+            (individualService&&value!=0)||
             !readAVar("GENERAL ENG COMBUSTION","bool",engine,-1,value)||value!=0||
             !readAVar("GENERAL ENG STARTER","bool",engine,-1,value)||value!=0||
             !readAVar("GENERAL ENG STARTER ACTIVE","bool",engine,-1,value)||value!=0)return false;
@@ -508,7 +522,7 @@ bool fuelParkedConditions() {
     if(!readAVar("MOTION SIMULATION","bool",-1,-1,value)||value!=1||
        !readAVar("SIM ON GROUND","bool",-1,-1,value)||value!=1||
        !readAVar("BRAKE PARKING INDICATOR","bool",-1,-1,value)||value!=1||
-       !readAVar("GROUND VELOCITY","mph",-1,-1,value)||std::abs(value)>1)return false;
+       !readAVar("GPS GROUND SPEED","mph",-1,-1,value)||std::abs(value)>1)return false;
     for(int engine=1;engine<=2;++engine) {
         if(!readAVar("GENERAL ENG RPM","rpm",engine,-1,value)||value!=0||
            !readAVar("GENERAL ENG COMBUSTION","bool",engine,-1,value)||value!=0||
@@ -519,6 +533,17 @@ bool fuelParkedConditions() {
 }
 bool fuelRestoreConditions(Context& context) {
     return fuelParkedConditions()&&ownerReady(context);
+}
+bool mechanicDeadBusConditions(Context& context) {
+    double value;
+    if(!fuelRestoreConditions(context)||
+        !readAVar("GROUND VELOCITY","knots",-1,-1,value)||value<0||value>=0.5)return false;
+    for(int index=1;index<=2;++index)
+        if(!readAVar("ELECTRICAL MASTER BATTERY","bool",index,-1,value)||value!=0)return false;
+    if(!readAVar("EXTERNAL POWER ON","bool",1,-1,value)||value!=0||
+        !readAVar("ELECTRICAL BUS VOLTAGE","volts",1,-1,value)||!std::isfinite(value)||value<0||value>=1)
+        return false;
+    return current(&context);
 }
 const char* parkedTankNames[]={"FUEL TANK CENTER QUANTITY","FUEL TANK LEFT MAIN QUANTITY",
     "FUEL TANK RIGHT MAIN QUANTITY","FUEL TANK CENTER2 QUANTITY"};
@@ -533,7 +558,7 @@ bool parkedFuelMatches(const std::array<double,4>& expected) {
     return true;
 }
 bool parkedField(size_t i) {
-    return i<2||(i>=54&&i<=64&&i%2==0)||(i>=114&&i<139);
+    return i<2||(i>=54&&i<=64&&i%2==0)||(i>=114&&i<139)||(i>=189&&i<=192);
 }
 bool fuelRecoveryContext(Context& context) {
     std::string actual;
@@ -742,6 +767,10 @@ bool parseState(const rapidjson::Value& value,lovis::AircraftState& state) {
 bool output(Context& context,const std::string& name,const std::string& unit,double value,Output& result) {
     if(!current(&context)||!std::isfinite(value))return false;
     result={name,FS_INVALID_UNIT,-1,value,false};
+    if(name=="K:LOVIS_MAINTENANCE_DEAD_BUS_CHECK") {
+        result.deadBusGuard=true;
+        return unit=="number"&&value==0;
+    }
     if(name=="A:ELECTRICAL BATTERY LEVEL:Main_Battery") {
         if(!supported(context.title)||unit!="percent"||value<0||value>100)return false;
         result.battery=true;return true;
@@ -779,8 +808,12 @@ bool output(Context& context,const std::string& name,const std::string& unit,dou
     return result.id!=FS_VAR_INVALID_ID&&current(&context);
 }
 bool publish(Context& context,const std::vector<Output>& outputs) {
+    bool deadBusGuard=false;
     for(auto& item:outputs) {
         if(!current(&context))return false;
+        if(item.deadBusGuard)deadBusGuard=true;
+        if(deadBusGuard&&!mechanicDeadBusConditions(context))return false;
+        if(item.deadBusGuard)continue;
         if(item.fuelLocalGuard) {
             double actual,local;
             if(!fuelRestoreConditions(context)||
@@ -799,6 +832,11 @@ bool publish(Context& context,const std::vector<Output>& outputs) {
         if(item.guardedControl) {
             double actual;
             if(!fuelRestoreConditions(context))return false;
+            if(item.externalSwitch||item.name=="L:DUCKWORKS_SWITCH_BATCART_Position"||
+                item.name=="K:LOVIS_MAINTENANCE_BATTERY_OFF") {
+                double speed;
+                if(!readAVar("GROUND VELOCITY","knots",-1,-1,speed)||speed<0||speed>=0.5)return false;
+            }
             if(item.shipSwitch) {
                 const auto cart=fsVarsGetLVarId("DUCKWORKS_SWITCH_BATCART_Position");
                 const auto ship=fsVarsGetLVarId("DUCKWORKS_SWITCH_BAT_Position");
@@ -808,6 +846,8 @@ bool publish(Context& context,const std::vector<Output>& outputs) {
                     shipPosition!=item.switchPrevious||
                     selected!=1||!readAVar("ELECTRICAL MASTER BATTERY","bool",2,-1,connected)||
                     connected!=0||!readAVar("ELECTRICAL MASTER BATTERY","bool",1,-1,actual))return false;
+            } else if(item.externalSwitch) {
+                if(!readAVar("EXTERNAL POWER ON","bool",1,-1,actual))return false;
             } else if(item.generatorSwitch) {
                 const int engine=static_cast<int>(item.value);
                 const std::string name="DUCKWORKS_SWITCH_DC_GEN"+std::to_string(engine)+"_Position";
@@ -883,7 +923,7 @@ bool publish(Context& context,const std::vector<Output>& outputs) {
     }
     for(size_t i=0;i<outputs.size();++i) {
         auto& item=outputs[i];
-        if(item.event||item.battery)continue;
+        if(item.event||item.battery||item.deadBusGuard)continue;
         if(item.nativeWrite) {
             double actual;
             if(!current(&context)||!readNativeControl(*item.nativeControl,actual)||actual!=item.value)return false;
@@ -896,7 +936,7 @@ bool publish(Context& context,const std::vector<Output>& outputs) {
         if(!current(&context)||fsVarsLVarGet(item.id,item.unit,&actual)!=FS_VAR_ERROR_NONE||
             !std::isfinite(actual)||actual!=item.value||!current(&context))return false;
     }
-    return true;
+    return !deadBusGuard||mechanicDeadBusConditions(context);
 }
 void reply(const std::string& id,const std::string& t,const std::string& token,
            const std::string& operation,const char* result,bool checkpoint=false,
@@ -963,7 +1003,7 @@ void reply(const std::string& id,const std::string& t,const std::string& token,
     if(!fsCommBusCall(responseEvent,buffer.GetString(),buffer.GetSize(),FsCommBusBroadcast_JS)&&
         operation!="lifecycle_reset"&&operation!="driver_probe"&&operation!="driver_probe_answer"&&
         operation!="generator_prepare"&&operation!="generator_prepare_answer"&&operation!="checkpoint_read"&&
-        operation!="journal_review"&&operation!="fuel_journal_review"&&operation!="parked_review"&&
+        operation!="journal_review"&&operation!="record_probe"&&operation!="fuel_journal_review"&&operation!="parked_review"&&
         operation!="generator_clock_probe"&&operation!="parking_return")
         fenced=true;
 }
@@ -1111,6 +1151,26 @@ void receive(const char* raw,unsigned size,void*) {
             reply(id,t,token,op,"fuel_legacy_recovery_unknown",false,static_cast<int>(result));return;
         }
         reply(id,t,token,op,"fuel_legacy_recovered");return;
+    }
+    if(op=="record_probe"&&exact(body,{})) {
+        if(d["epoch"].GetUint()!=epoch||!current(&context)) {
+            reply(id,t,token,op,"record_probe_unavailable");return;
+        }
+        lovis::StoredState disk{};
+        lovis::StoreReadDiagnostic diagnostic{};
+        const auto result=store.probe(t,disk,&diagnostic,current,&context);
+        if(!current(&context)) {
+            reply(id,t,token,op,"record_probe_unavailable");return;
+        }
+        if(result==lovis::StoreResult::NotFound) {
+            reply(id,t,token,op,"record_missing");return;
+        }
+        if(result==lovis::StoreResult::Ok) {
+            reply(id,t,token,op,"record_exists");return;
+        }
+        reply(id,t,token,op,"record_probe_unavailable",false,static_cast<int>(result),false,
+            "","","",0,"","",nullptr,"",0,
+            result==lovis::StoreResult::IoError?&diagnostic:nullptr);return;
     }
     if(op=="journal_review"&&exact(body,{})) {
         std::string actual;
@@ -1318,7 +1378,10 @@ void receive(const char* raw,unsigned size,void*) {
         }
         reply(id,t,token,op,"parked_recovered");return;
     }
-    if(op=="initialize_record"&&exact(body,{"confirmNewAircraft"})&&
+    if(op=="initialize_record"&&(exact(body,{"confirmNewAircraft"})||
+        exact(body,{"confirmNewAircraft","preset"}))&&
+        (!body.HasMember("preset")||(body["preset"].IsInt()&&
+            body["preset"].GetInt()>=1&&body["preset"].GetInt()<=3))&&
         body["confirmNewAircraft"].IsBool()&&body["confirmNewAircraft"].GetBool()) {
         if(active||fenced||d["epoch"].GetUint()!=epoch||!current(&context)) {
             reply(id,t,token,op,"initialization_refused");return;
@@ -1329,6 +1392,32 @@ void receive(const char* raw,unsigned size,void*) {
         initial.values[0]=29;initial.values[1]=29;initial.values[2]=100;initial.values[3]=100;
         initial.values[41]=821.18855232;initial.values[42]=821.18855232*4;
         lovis::initializeExtendedMaintenance(initial,true);
+        if(body.HasMember("preset")) {
+            const int preset=body["preset"].GetInt()-1;
+            const double health[3][12]={
+                {95,95,96,96,95,95,98,98,98,98,95,95},
+                {75,72,80,82,80,78,77,76,80,75,72,70},
+                {45,50,55,52,48,50,58,55,50,48,55,45}};
+            const double age[]={100,6000,20000}, tires[]={95,70,50};
+            const char* components[]={"Eng1","Eng2","Prop1","Prop2","Gen1","Gen2",
+                "Flap","Gear","Hyd","Vac","Brakes","Boots"};
+            const char* accessories[]={"FuelPump1","FuelPump2","Magneto1","Magneto2","HydPump1","HydPump2",
+                "Gyro","Starter1","Starter2"};
+            for(size_t i=0;i<lovis::StateFieldCount;++i) {
+                const std::string name=lovis::StateFieldNames[i];
+                for(size_t j=0;j<12;++j)
+                    if(name=="L:Lovis_Wear_"+std::string(components[j])+"_Health")initial.values[i]=health[preset][j];
+                for(const char* component:accessories)
+                    if(name=="L:Lovis_Wear_"+std::string(component)+"_Health")initial.values[i]=health[preset][0];
+                if(name=="L:Lovis_Tire_Left_Health"||name=="L:Lovis_Tire_Right_Health"||
+                    name=="L:Lovis_Tire_Tail_Health")initial.values[i]=tires[preset];
+            }
+            initial.values[148]=age[preset];initial.values[155]=1;
+            for(size_t i=71;i<114;i+=3)initial.values[i]=0;
+            const char* labels[]={"LIGHT","MODERATE","HEAVY"};
+            initial.log.push_back(std::string("CONDITION PRESET ")+labels[preset]+
+                "; NEW RECORD; COMPONENT PRIOR HISTORY UNKNOWN");
+        }
         lovis::StoredState record{};
         auto result=store.create(t,initial,true,record,current,&context);
         if(result!=lovis::StoreResult::Ok||!current(&context)) {
@@ -1437,7 +1526,8 @@ void receive(const char* raw,unsigned size,void*) {
             reply(id,t,token,op,"invalid_parked_commit");return;
         }
         for(size_t i=0;i<lovis::StateFieldCount;++i)
-            if((((!parkedField(i)||!parked)&&i<114)||i>=139)&&next.values[i]!=working.values[i]) {
+            if((((!parkedField(i)||!parked)&&i<114)||(i>=139&&(!parked||!parkedField(i))))&&
+                next.values[i]!=working.values[i]) {
                 reply(id,t,token,op,"invalid_parked_commit");return;
             }
         std::array<double,4> before{},after{};
@@ -1840,7 +1930,9 @@ void receive(const char* raw,unsigned size,void*) {
             if(!guarded&&fuelEvent) {
                 fenced=true;reply(id,t,token,op,"invalid_fuel_selector_restore");return;
             }
-            if(!guarded&&(item.inputEvent||item.nativeWrite||item.name=="K:BATTERY1_SET"||item.name=="K:AVIONICS_MASTER_SET"||
+            if(!guarded&&(item.inputEvent||item.nativeWrite||item.name=="K:BATTERY1_SET"||
+                item.name=="K:LOVIS_MAINTENANCE_BATTERY_OFF"||
+                item.name=="K:TOGGLE_EXTERNAL_POWER"||item.name=="L:DUCKWORKS_SWITCH_BATCART_Position"||item.name=="K:AVIONICS_MASTER_SET"||
                 item.name=="K:ALTERNATOR_ON"||item.name=="K:ALTERNATOR_OFF"||
                 (nativeControl(item.name)&&item.name!="K:COWLFLAP1_SET"&&item.name!="K:COWLFLAP2_SET"&&
                     item.name!="K:LIGHT_POTENTIOMETER_6_SET"))) {
@@ -1878,7 +1970,9 @@ void receive(const char* raw,unsigned size,void*) {
                     fenced=true;reply(id,t,token,op,"invalid_cockpit_control_restore");return;
                 }
             } else if(guarded) {
-                const bool ship=item.name=="K:BATTERY1_SET";
+                const bool mechanicShip=item.name=="K:LOVIS_MAINTENANCE_BATTERY_OFF";
+                const bool ship=item.name=="K:BATTERY1_SET"||mechanicShip;
+                const bool external=item.name=="K:TOGGLE_EXTERNAL_POWER";
                 const bool avionics=item.name=="K:AVIONICS_MASTER_SET";
                 const bool generator=item.name=="K:ALTERNATOR_ON"||item.name=="K:ALTERNATOR_OFF";
                 const bool deice=item.name=="B:DEICE_Pitot_1_Set"||item.name=="B:DEICE_Propeller_1_Set"||
@@ -1890,7 +1984,7 @@ void receive(const char* raw,unsigned size,void*) {
                     item.name=="L:DUCKWORKS_WHIPER2_SWITCH_POS"||
                     item.name=="L:Lovis_CabinHeat_Mix_Pct"||
                     item.name=="L:DUCKWORKS_CARB_HEAT_HOLD1"||item.name=="L:DUCKWORKS_CARB_HEAT_HOLD2"||cowlCache;
-                const bool localBoolean=item.name=="L:APhydroValve"||
+                const bool localBoolean=item.name=="L:DUCKWORKS_SWITCH_BATCART_Position"||item.name=="L:APhydroValve"||
                     item.name=="L:Duckworks_Switch_AP_Emergency_Position"||
                     item.name=="L:CarbHeatLock"||item.name=="L:SWITCH_security"||
                     item.name=="L:DUCKWORKS_PARKING_BRAKE_SET"||item.name=="L:SWITCH_Doormain"||
@@ -1923,12 +2017,13 @@ void receive(const char* raw,unsigned size,void*) {
                     item.name=="L:Duckworks_Switch_COM_2_Control"||item.name=="L:FlapHandle"||
                     item.name=="L:Duckworks_Switch_NAV_1Sound"||item.name=="L:Duckworks_Switch_NAV_2Sound"||
                     item.name=="L:Duckworks_Switch_Audio_ADF_Sound"||item.name=="L:Duckworks_Switch_Audio_DME_Sound"||
-                    item.name=="L:Duckworks_Switch_Audio_MARKER_Sound"||item.name=="B:LIGHTING_CABIN_4_SET"?2:
+                    item.name=="L:Duckworks_Switch_Audio_MARKER_Sound"||item.name=="B:LIGHTING_CABIN_4_SET"||
+                    item.name=="B:LIGHTING_NAV_2_SET"?2:
                     item.name=="L:Duckworks_Pilot_sliding_window"||
                     item.name=="L:Duckworks_CoPilot_sliding_window"||item.name=="L:Lovis_CabinHeat_Mix_Pct"||
                     item.name=="L:DUCKWORKS_CARB_HEAT_HOLD1"||item.name=="L:DUCKWORKS_CARB_HEAT_HOLD2"?100:
                     cowlCache?16383:
-                    generator?2:localBoolean||fractional||ship||item.inputEvent||avionics?1:-1;
+                    generator?2:localBoolean||fractional||ship||external||item.inputEvent||avionics?1:-1;
                 // Legacy TRAIL caches could exceed command bounds; publication still requires an exact previous-value match.
                 if(maximum<0||text(value["unit"])!="number"||!value["previous"].IsNumber()||
                     !std::isfinite(value["previous"].GetDouble())||
@@ -1936,6 +2031,9 @@ void receive(const char* raw,unsigned size,void*) {
                     (!fractional&&std::floor(value["previous"].GetDouble())!=value["previous"].GetDouble())||
                     item.value<0||item.value>maximum||(!fractional&&std::floor(item.value)!=item.value)||
                     (generator&&item.value<1)||(item.name=="L:FlapHandle"&&item.value!=1)||
+                    (external&&(item.value!=1||value["previous"].GetDouble()!=1))||
+                    (mechanicShip&&item.value!=0)||
+                    (item.name=="L:DUCKWORKS_SWITCH_BATCART_Position"&&item.value!=1)||
                     (item.name=="L:XMLVAR_ADF_Mode"&&(item.value==3||value["previous"].GetDouble()==3))||
                     (ship||generator)!=paired||deice!=nativeGuard||
                     (paired&&(!value["switchPrevious"].IsNumber()||
@@ -1945,7 +2043,7 @@ void receive(const char* raw,unsigned size,void*) {
                     fenced=true;reply(id,t,token,op,"invalid_cockpit_control_restore");return;
                 }
                 item.guardedControl=true;item.previous=value["previous"].GetDouble();
-                item.shipSwitch=ship;item.generatorSwitch=generator;item.avionicsSwitch=avionics;
+                item.shipSwitch=ship;item.generatorSwitch=generator;item.avionicsSwitch=avionics;item.externalSwitch=external;
                 if(nativeGuard){item.nativeGuard=true;item.nativePrevious=value["nativePrevious"].GetDouble();}
                 if(item.inputEvent) {
                     const std::string local=item.name.substr(2,item.name.size()-6);
@@ -1954,7 +2052,7 @@ void receive(const char* raw,unsigned size,void*) {
                     if(item.guardId==FS_VAR_INVALID_ID||item.unit==FS_INVALID_UNIT) {
                         fenced=true;reply(id,t,token,op,"invalid_cockpit_control_restore");return;
                     }
-                } else if(ship||generator||avionics) {
+                } else if(ship||generator||avionics||external) {
                     if(paired)item.switchPrevious=value["switchPrevious"].GetDouble();
                     item.unit=fsVarsGetUnitId("number");
                     if(item.unit==FS_INVALID_UNIT) {

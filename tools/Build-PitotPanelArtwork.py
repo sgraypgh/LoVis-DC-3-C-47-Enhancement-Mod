@@ -6,6 +6,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from Move_OilDilutionLabels import relocate_labels
+
 
 WIDTH = 4096
 HEIGHT = 4096
@@ -79,7 +81,7 @@ def build(source: Path, output: Path) -> None:
         raise ValueError("Source panel texture metadata must enable compression and mipmaps")
 
     with Image.open(source) as source_image:
-        corrected = restore_labels(source_image)
+        corrected, _ = relocate_labels(restore_labels(source_image))
 
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(encode_mipmapped_dds(corrected))
@@ -90,7 +92,7 @@ def build(source: Path, output: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Build a LoVis-owned panel texture with PITOT HEATER FORWARD/AFT labels."
+        description="Build the LoVis overhead panel texture with corrected labels."
     )
     parser.add_argument("source", type=Path, help="Duckworks PANELSB_ALB.PNG.DDS input")
     parser.add_argument(

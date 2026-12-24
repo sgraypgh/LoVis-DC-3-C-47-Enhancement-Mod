@@ -5,57 +5,13 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'Livery-Common.ps1')
 
 function Assert-MsfsClosed {
     if (@(Get-Process -Name FlightSimulator2024,FlightSimulator -ErrorAction SilentlyContinue).Count) {
         throw 'Close MSFS before installing liveries into the LoVis aircraft package.'
     }
 }
-function Read-PackageFiles([string]$Package) {
-    $files = @{}
-    $listed = @{}
-    $layout = Get-Content -LiteralPath (Join-Path $Package 'layout.json') -Raw | ConvertFrom-Json
-    foreach ($entry in $layout.content) {
-        $relative = $entry.path.Replace('/', '\')
-        if (-not $relative -or [IO.Path]::IsPathRooted($relative) -or
-            $relative -match '(^|\\)\.\.(\\|$)' -or $listed.ContainsKey($relative) -or
-            $relative -in @('manifest.json','layout.json')) {
-            throw "Invalid or duplicate layout path: $Package - $relative"
-        }
-        $file = Get-Item -LiteralPath (Join-Path $Package $relative)
-        if ($file.PSIsContainer -or $file.Length -ne [long]$entry.size) {
-            throw "Invalid layout file: $($file.FullName)"
-        }
-        $listed[$relative] = $true
-    }
-    if ((Get-Item -LiteralPath $Package).Attributes -band [IO.FileAttributes]::ReparsePoint) {
-        throw "Use the real package directory, not its Community junction: $Package"
-    }
-    foreach ($item in Get-ChildItem -LiteralPath $Package -Recurse -Force) {
-        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-            throw "Linked package assets are not supported: $($item.FullName)"
-        }
-        if ($item.PSIsContainer) { continue }
-        $relative = $item.FullName.Substring($Package.Length + 1)
-        if ($relative -notin @('manifest.json','layout.json') -and -not $listed.ContainsKey($relative)) {
-            throw "File missing from layout: $($item.FullName)"
-        }
-        $files[$relative] = [pscustomobject]@{Path=$item.FullName; Hash=(Get-FileHash -LiteralPath $item.FullName).Hash}
-    }
-    return $files
-}
-function Verify-Files($Files, [string]$Directory) {
-    $actual = @(Get-ChildItem -LiteralPath $Directory -Recurse -File -Force)
-    if ($actual.Count -ne $Files.Count) { throw "File count mismatch: $Directory" }
-    foreach ($relative in $Files.Keys) {
-        $path = Join-Path $Directory $relative
-        if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or
-            (Get-FileHash -LiteralPath $path).Hash -cne $Files[$relative].Hash) {
-            throw "File hash mismatch: $path"
-        }
-    }
-}
-
 Assert-MsfsClosed
 $base = (Resolve-Path -LiteralPath $BasePackagePath).ProviderPath.TrimEnd('\')
 $backupParent = (Resolve-Path -LiteralPath $BackupRoot).ProviderPath.TrimEnd('\')
@@ -122,6 +78,7 @@ foreach ($package in @($base) + $sources) {
 $backup = Join-Path $backupParent ('lovis-same-package-backup-' + [guid]::NewGuid().ToString('N'))
 $stage = Join-Path (Split-Path $base -Parent) ('.lovis-livery-stage-' + [guid]::NewGuid().ToString('N'))
 $rollback = Join-Path (Split-Path $base -Parent) ('.lovis-livery-rollback-' + [guid]::NewGuid().ToString('N'))
+$failed = Join-Path (Split-Path $base -Parent) ('.lovis-livery-failed-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $backup,$stage | Out-Null
 try {
     Copy-Item -LiteralPath $base -Destination (Join-Path $backup 'base') -Recurse
@@ -158,17 +115,17 @@ try {
     Assert-MsfsClosed
     Verify-Files $baseFiles $base
     foreach ($name in $packages.Keys) { Verify-Files $packages[$name].Files $packages[$name].Path }
-    Move-Item -LiteralPath $base -Destination $rollback
+    [IO.Directory]::Move($base, $rollback)
     try {
-        Move-Item -LiteralPath $stage -Destination $base
+        [IO.Directory]::Move($stage, $base)
         Verify-Files $expected $base
         foreach ($name in $packages.Keys) {
             Remove-Item -LiteralPath $packages[$name].Path -Recurse -Force
         }
     } catch {
         $failure = $_
-        if (Test-Path -LiteralPath $base) { Move-Item -LiteralPath $base -Destination (Join-Path $backup 'failed-install') }
-        Move-Item -LiteralPath $rollback -Destination $base
+        if (Test-Path -LiteralPath $base) { [IO.Directory]::Move($base, $failed) }
+        [IO.Directory]::Move($rollback, $base)
         Verify-Files $baseFiles $base
         foreach ($name in $packages.Keys) {
             $source = $packages[$name].Path

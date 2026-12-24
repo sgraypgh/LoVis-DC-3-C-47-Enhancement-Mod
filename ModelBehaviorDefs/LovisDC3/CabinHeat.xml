@@ -4,7 +4,7 @@
             <Preset ID="Lovis_Heat_Tooltip_#NODE_ID#">
                 <Tooltip>
                     <TTDescription RPN="True">'#TOOLTIP#'</TTDescription>
-                    <TTValue RPN="True">(L:Lovis_Airframe_Civil, bool) if{ 'Not fitted' } els{ #VALUE# }</TTValue>
+                    <TTValue RPN="True">#VALUE#</TTValue>
                 </Tooltip>
                 <Set><Code>0 p</Code></Set>
             </Preset>
@@ -26,8 +26,7 @@
                         0 sp0
                     }
                     l1 sp2
-                    (L:Lovis_Airframe_Civil, bool) !
-                    (A:GENERAL ENG COMBUSTION:#ID#, bool) and if{
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool) if{
                         (A:GENERAL ENG EXHAUST GAS TEMPERATURE:#ID#, celsius) l1 - 0 max
                         0.42 * 1 (A:AIRSPEED INDICATED, knots) 0 max 100 / + /
                         (L:Lovis_CabinHeat_Spill, bool) if{ 0.15 * }
@@ -36,24 +35,20 @@
                     (L:Lovis_Heat#ID#_Duct_C, number) l2 (L:Lovis_Heat#ID#_Duct_C, number) -
                     l0 20 / * + (&gt;L:Lovis_Heat#ID#_Duct_C, number)
                     l1 sp2
-                    (L:Lovis_Airframe_Civil, bool) !
-                    (L:Lovis_CabinHeat_Enabled, bool) and (L:Lovis_CabinHeat_Spill, bool) ! and
+                    (L:Lovis_CabinHeat_Enabled, bool) (L:Lovis_CabinHeat_Spill, bool) ! and
                     (A:GENERAL ENG COMBUSTION:#ID#, bool) and if{
                         (L:Lovis_Heat#ID#_Duct_C, number) l1 - 0 max 0.35 *
-                        (L:Lovis_CabinHeat_Mix_Pct, number) 0 max 100 min 100 / *
                         (A:AIRSPEED INDICATED, knots) 0 max 75 / 1 min *
                         35 min 20 l1 - 0 max min l1 + sp2
                     }
                     (L:Lovis_Heat#ID#_Room_C, number) l2 (L:Lovis_Heat#ID#_Room_C, number) -
                     l0 #ROOM_TIME# / * + (&gt;L:Lovis_Heat#ID#_Room_C, number)
                     (L:Lovis_Heat#ID#_Duct_C, number) 232 &gt;
-                    (L:Lovis_Airframe_Civil, bool) ! and
                     (L:Lovis_Persistence_Ready, number) 2 == if{
                         (L:Lovis_Calc_Bus_Volts, number)
                     } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) }
                     6 &gt; and (&gt;L:Lovis_Heat#ID#_Warning, bool)
                     (L:Lovis_Heat#ID#_Warning, bool) (L:Lovis_Heat#ID#_Test, bool) or
-                    (L:Lovis_Airframe_Civil, bool) ! and
                     (L:Lovis_Persistence_Ready, number) 2 == if{
                         (L:Lovis_Calc_Bus_Volts, number)
                     } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) }
@@ -71,17 +66,15 @@
             <UseTemplate Name="ASOBO_GT_Interaction_Left_Timed_Code">
                 <LONG_CLICK_TIME>0.5</LONG_CLICK_TIME>
                 <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
-                <TOOLTIP_TITLE>(L:Lovis_Airframe_Civil, bool) if{ 'C-47 Heat Control Not Fitted' } els{ '#TITLE#' }</TOOLTIP_TITLE>
+                <TOOLTIP_TITLE>'#TITLE#'</TOOLTIP_TITLE>
                 <TOOLTIP_ENTRY_0>Lovis_Heat_Tooltip_#NODE_ID#</TOOLTIP_ENTRY_0>
                 <TOOLTIPID>#TOOLTIP#</TOOLTIPID>
                 <SHORT_CLICK_CODE>
-                    (L:Lovis_Airframe_Civil, bool) ! if{
-                        (L:#CONTROL#, bool) ! (&gt;L:#CONTROL#, bool)
-                        #SHORT_EXTRA#
-                    }
+                    (L:#CONTROL#, bool) ! (&gt;L:#CONTROL#, bool)
+                    #SHORT_EXTRA#
                 </SHORT_CLICK_CODE>
                 <LONG_CLICK_CODE>
-                    (L:Lovis_Airframe_Civil, bool) ! (&gt;L:Lovis_Heat#ID#_Test, bool)
+                    1 (&gt;L:Lovis_Heat#ID#_Test, bool)
                 </LONG_CLICK_CODE>
                 <LEFT_LEAVE_CODE>0 (&gt;L:Lovis_Heat#ID#_Test, bool)</LEFT_LEAVE_CODE>
             </UseTemplate>
@@ -102,12 +95,10 @@
         <UseTemplate Name="Lovis_Cabin_Heat_Duct"><ID>2</ID><ROOM_TIME>180</ROOM_TIME></UseTemplate>
         <UseTemplate Name="Lovis_Cabin_Heat_Lens">
             <NODE_ID>leftheatwarnOFF</NODE_ID><ID>1</ID>
-            <CONTROL>Lovis_CabinHeat_Enabled</CONTROL><TITLE>Cabin Heat - Both Mixing Controls</TITLE>
+            <CONTROL>Lovis_CabinHeat_Enabled</CONTROL><TITLE>Cabin Heat</TITLE>
             <SHORT_EXTRA>(L:Lovis_CabinHeat_Enabled, bool) 100 * (&gt;L:Lovis_CabinHeat_Mix_Pct, number)</SHORT_EXTRA>
-            <WHEEL_UP_CODE>(L:Lovis_Airframe_Civil, bool) ! if{ (L:Lovis_CabinHeat_Mix_Pct, number) 10 + 100 min (&gt;L:Lovis_CabinHeat_Mix_Pct, number) (L:Lovis_CabinHeat_Mix_Pct, number) 0 &gt; (&gt;L:Lovis_CabinHeat_Enabled, bool) }</WHEEL_UP_CODE>
-            <WHEEL_DOWN_CODE>(L:Lovis_Airframe_Civil, bool) ! if{ (L:Lovis_CabinHeat_Mix_Pct, number) 10 - 0 max (&gt;L:Lovis_CabinHeat_Mix_Pct, number) (L:Lovis_CabinHeat_Mix_Pct, number) 0 &gt; (&gt;L:Lovis_CabinHeat_Enabled, bool) }</WHEEL_DOWN_CODE>
-            <VALUE>(L:Lovis_CabinHeat_Mix_Pct, number) '%.0f%%' @sprintf</VALUE>
-            <TOOLTIP>Wheel adjusts both mixing controls; short click toggles full heat/OFF. Hold 0.5 seconds to test LEFT lamp.</TOOLTIP>
+            <VALUE>(L:Lovis_CabinHeat_Enabled, bool) if{ 'ON' } els{ 'OFF' }</VALUE>
+            <TOOLTIP>Short click toggles heat ON/OFF. Hold 0.5 seconds to test LEFT lamp.</TOOLTIP>
         </UseTemplate>
         <UseTemplate Name="Lovis_Cabin_Heat_Lamp">
             <NODE_ID>leftheatwarnON</NODE_ID><ID>1</ID>

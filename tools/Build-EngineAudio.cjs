@@ -37,7 +37,7 @@ function integrateEngineAudio(xml) {
             <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
             <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
             <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
-            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="${kind === "Backfire" ? 93.75 : 75}"/></VolumeCurve>
         </Sound>`);
         }
     }

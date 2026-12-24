@@ -19,6 +19,79 @@ Ground observations do not certify flight performance.
 Independent ammeter and Continuous Log display corrections are installed and
 hash-verified. Reload required; live indication checks remain pending.
 
+OIL DILUTION - SIMULATOR CANDIDATE, PILOT VERIFICATION PENDING
+The supplied T.O. 01-40NC-1 excerpt describes 800 RPM, oil below 50 C,
+four minutes of dilution, and holding the switch through propeller stop.
+The other supplied excerpt specifies 1,000-1,200 RPM and two minutes for
+anticipated temperatures of 4 to -12 C, four minutes for -12 to -29 C,
+or seven minutes for -29 to -46 C. It adds up to one minute while cycling
+the propeller controls, and calls for maintenance if 65 hours have passed
+since the last dilution or the prior dilution time is unknown.
+The Dakota IV notes separately specify two minutes. These procedures are
+not interchangeable without confirming the aircraft and installation.
+Both supplied excerpts describe oil dilution before shutdown, with the
+engine running and oil below 50 C. They also describe operating propeller
+controls to dilute the propeller domes. Oil above 50 C evaporates the
+introduced fuel and the first excerpt warns of a breather fire hazard.
+In LoVis, hold the left mouse button to prime; release to stop. Roll the
+wheel up to latch dilution for two simulated minutes; roll down to cancel.
+Selecting primer cancels dilution, and moving the pointer away does not
+cancel the latched dilution cycle. Repeat the cycle for longer schedules.
+Each engine retains its own simulated dilution. The timer runs whether or not
+conditions permit accumulation. Accumulation requires the engine running on
+the ground, at least 500 RPM, fuel pressure above 3 PSI, main bus above 22 V
+and oil below 50 C.
+Warmer running oil clears dilution gradually; severe cold without adequate
+dilution or excessive dilution can increase engine wear. The numerical
+quantity, cold-start benefit, clearing and wear rates are approximations,
+not measured fuel percentages or real-aircraft limits.
+User-supplied servicing guidance calls for 2-3 gallons of expansion space in
+each 29-gallon oil tank when dilution is planned. LoVis assumes 3.5 quarts
+of fuel per minute, a 32.5-gallon tank and 3.5 gallons reserved for aeration.
+Liquid above 29 gallons is vented as a well-mixed fuel/oil overflow; an
+overflow caution is logged. As the engine warms, retained fuel evaporates,
+but oil lost overboard does not return. These rates, tank geometry and mixing
+are approximations, not independently verified aircraft specifications.
+Fuel volume from dilution predating this update is unknown; the prior
+normalized dilution remains, but no historical fuel volume is invented.
+Fuel is drawn from the selected engine's tank; an empty or OFF-selected tank
+cannot supply dilution. The candidate checks the tank on a later update and
+uses a conservative engine-consumption estimate; native fuel changes cannot
+prove which operation caused a decrease. An uncertain write cancels the cycle
+and logs a warning, and may debit fuel without crediting the oil. Simulator
+verification remains pending. Overflow does not create a visible puddle. No automatic
+overflow fire, 65-hour maintenance restriction or
+dilution-specific pressure drop is modeled.
+Switch interaction, appearance and operating effects require pilot
+verification in the simulator. Do not use this as a real-aircraft procedure.
+
+PROPELLER-DOME COLD OIL - SIMULATOR CANDIDATE
+Each dome tracks its own temperature and a normalized dilution index. Moving
+the propeller lever while its engine runs exchanges modeled dome oil with the
+engine oil; preheat and warm-up also gradually warm the dome. On a later
+load, cooling during the elapsed interval is estimated using current ambient
+temperature, not historical weather. Older records start with unknown dome
+history, not invented dilution.
+With sufficiently cold, undiluted dome oil, sustained operation above 1,800
+RPM and 30 inHg increases propeller wear after 30 seconds. At the most severe
+modeled restriction, the cockpit feather button can fail to command feather
+when engine failure effects are enabled; release and retry after warming or
+cycling. The Testing app displays dome temperature, dilution index, restriction
+and failed feather command. The temperatures, exchange rates and wear are
+simulator assumptions. Native governor response remains unchanged; no
+cold-induced pitch lag, pump current or breaker trip is modeled. The
+feather restriction applies to these cockpit buttons, not external simulator
+events. This candidate requires pilot-operated simulator validation.
+
+OIL CONSUMPTION - SIMULATOR APPROXIMATION
+Each running engine burns max(0.1, 0.5 x (RPM / 2050)^2.2) US gal/hour
+before its wear multiplier. Engine health above 50% uses 1x; health at or
+below 50% uses 1.5x; health at or below 25% uses 2x. The running minimum
+is also multiplied by wear. The oil quantity model has a 5-gallon floor;
+parked seepage is calculated separately. The curve is not a validated
+R-1830-90C consumption specification and has no separate manifold-pressure
+or CHT multiplier.
+
 PRINCIPAL CHANGES FROM THE ORIGINAL
 1. CART is the normal startup source at all temperatures, not only below 0 C.
 2. Preserve BEFORE START battery/source checks and their original sequence.
@@ -62,6 +135,10 @@ BATTERY AND SOURCE VOLTAGE CHECKS - BEFORE START
 [RETAINED] Battery cart (OH) ................................... DEPLOY
 [CURRENT] Battery selector (OH) ............................... CART
           Deployment alone does not select CART as the electrical source.
+         The orange reminder beside the booster pumps follows the cart
+         deployment control, not the selected electrical source. It is an
+         independently powered simulator indication and does not prove that
+         the exterior cart is currently rendered.
 [CURRENT] Battery voltage (OH) ................................ ABOUT 28.5 V
           Replaces the original 29.5 V for the current electrical model.
 [RETAINED] Battery cart (OH) ................................... STOW
@@ -391,6 +468,7 @@ PARKING / SHUTDOWN
 [CURRENT] CHT before stopping ................................ BELOW 175 C
           Dakota IV guidance: idle at 800 RPM until below 175 C. EFB engine
           diagnostics show a reference caution; they do not prevent shutdown.
+          In LoVis, hotter ground shutdowns add small cumulative engine wear.
 [RETAINED] Avionics / generators ............................... OFF
 [RETAINED] Throttles / mixtures ................................ IDLE / CUT-OFF
 [CURRENT] Both engines ........................................ VERIFY STOPPED

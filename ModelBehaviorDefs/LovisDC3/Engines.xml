@@ -76,6 +76,11 @@
                 <FREQUENCY>10</FREQUENCY>
                 <UPDATE_CODE>
                     1 (&gt;L:1:Lovis_Starter_Sound_V2, bool)
+                    (L:1:Lovis_Starter_Load_Initialized, bool) ! if{
+                        1 (&gt;L:SWITCH_Starter, number)
+                        1 (&gt;L:mesh_Starter, number)
+                        1 (&gt;L:1:Lovis_Starter_Load_Initialized, bool)
+                    }
                     (L:1:Lovis_Starter_Load_Armed, bool) ! if{
                         0 (&gt;L:Lovis_Starter_Energizer_On, bool)
                         0 (&gt;L:Lovis_Starter_Energizer_Mode, number)
@@ -119,6 +124,82 @@
         </Component>
     </Template>
 
+    <Template Name="Lovis_Starter_Switch">
+        <DefaultTemplateParameters>
+            <ANIM_NAME>#NODE_ID#</ANIM_NAME>
+            <SWITCH_DIRECTION>Vertical</SWITCH_DIRECTION>
+        </DefaultTemplateParameters>
+        <Component ID="#NODE_ID#" Node="#NODE_ID#">
+            <UseTemplate Name="ASOBO_GT_Switch_3States">
+                <CODE_POS_0>0 (&gt;L:#SWITCH_VARIABLE#, number)</CODE_POS_0>
+                <CODE_POS_1>1 (&gt;L:#SWITCH_VARIABLE#, number)</CODE_POS_1>
+                <CODE_POS_2>2 (&gt;L:#SWITCH_VARIABLE#, number)</CODE_POS_2>
+                <STATE0_TEST>(L:#SWITCH_VARIABLE#, number) 0 ==</STATE0_TEST>
+                <STATE1_TEST>(L:#SWITCH_VARIABLE#, number) 1 ==</STATE1_TEST>
+                <STATE2_TEST>(L:#SWITCH_VARIABLE#, number) 2 ==</STATE2_TEST>
+                <ANIMTIP_0>#LEFT_TIP#</ANIMTIP_0>
+                <ANIMTIP_1>OFF</ANIMTIP_1>
+                <ANIMTIP_2>#RIGHT_TIP#</ANIMTIP_2>
+                <WWISE_EVENT_1/>
+                <WWISE_EVENT_2/>
+            </UseTemplate>
+        </Component>
+    </Template>
+
+    <Template Name="Lovis_Starter_Sequence">
+        <Component ID="Lovis_Starter_Sequence_#ID#">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (L:SWITCH_Starter, number) #SELECTION# ==
+                    (L:1:Lovis_Starter_Load_Armed, bool) and
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool) ! and
+                    (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 15.5 &gt; and if{
+                        (L:mesh_Starter, number) #SELECTION# == if{
+                            (A:GENERAL ENG FUEL VALVE:#ID#, bool) ! if{
+                            1 (&gt;K:TOGGLE_FUEL_VALVE_ENG#ID#)
+                            }
+                            1
+                        } els{ 0.4 }
+                        (L:Lovis_Persistence_Ready, number) 2 ==
+                        (L:Lovis_FailureEffects_Disabled, bool) ! and
+                        (L:Lovis_FailureEffects_Freeze, bool) ! and
+                        (L:Lovis_FaultEffects_Engines_Enabled, bool) and if{
+                            1 75 (L:Lovis_Wear_Starter#ID#_Health, number) - 0 max 65 min 0.6 * 65 / - *
+                        }
+                        (L:prop#INDEX#anim, number) + 100 min (&gt;L:prop#INDEX#anim, number)
+                    } els{
+                        0 (&gt;L:prop#INDEX#anim, number)
+                    }
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+
+    <Template Name="Lovis_Starter_Auto_Release">
+        <Component ID="Lovis_Starter_Auto_Release_#ID#">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (E:SIMULATION TIME, seconds) (L:Lovis_Starter_Release_#ID#_Last, seconds) - 0 max 0.2 min sp0
+                    (L:Lovis_Starter_Release_#ID#_Last, seconds) 0 &lt;= if{ 0 sp0 }
+                    (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Starter_Release_#ID#_Last, seconds)
+                    (L:SWITCH_Starter, number) #SELECTION# == (L:mesh_Starter, number) #SELECTION# == and
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool) and
+                    (L:DUCKWORKS_MIXTURE#ID#_SET, number) 0.75 &gt;= and if{
+                        (L:Lovis_Starter_Release_#ID#_Seconds, seconds) l0 + 2 min
+                    } els{ 0 }
+                    (&gt;L:Lovis_Starter_Release_#ID#_Seconds, seconds)
+                    (L:Lovis_Starter_Release_#ID#_Seconds, seconds) 2 &gt;= if{
+                        1 (&gt;L:SWITCH_Starter, number)
+                        1 (&gt;L:mesh_Starter, number)
+                        0 (&gt;L:Lovis_Starter_Release_#ID#_Seconds, seconds)
+                    }
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+
     <Template Name="Lovis_Starter_V2_Bridge">
         <Component ID="Lovis_Starter_V2_Bridge">
             <UseTemplate Name="ASOBO_GT_Update">
@@ -126,21 +207,51 @@
                 <UPDATE_CODE>
                     (L:SWITCH_Starter, number) 0 ==
                     (L:mesh_Starter, number) 0 == and
+                    (L:1:Lovis_Starter_Load_Armed, bool) and
                     (L:prop0anim, number) 70 &gt; and
                     (A:GENERAL ENG COMBUSTION:1, bool) ! and
                     (A:GENERAL ENG STARTER:1, bool) ! and
                     (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and
+                    (L:Lovis_Persistence_Ready, number) 2 ==
+                    (L:Lovis_Fail_Starter1, bool) and
+                    (L:Lovis_FailureEffects_Disabled, bool) ! and
+                    (L:Lovis_FailureEffects_Freeze, bool) ! and
+                    (L:Lovis_FaultEffects_Engines_Enabled, bool) and ! and
                     (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 22 &gt; and if{
                         1 (&gt;K:TOGGLE_STARTER1)
+                        1 (&gt;L:Lovis_Starter_Owns_Native_1, bool)
+                    }
+                    (L:Lovis_Starter_Owns_Native_1, bool)
+                    (L:SWITCH_Starter, number) 0 !=
+                    (L:mesh_Starter, number) 0 != or
+                    (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 15.5 &lt;= or
+                    (A:GENERAL ENG COMBUSTION:1, bool) or and if{
+                        (A:GENERAL ENG STARTER:1, bool) if{ 1 (&gt;K:TOGGLE_STARTER1) }
+                        0 (&gt;L:Lovis_Starter_Owns_Native_1, bool)
                     }
                     (L:SWITCH_Starter, number) 2 ==
                     (L:mesh_Starter, number) 2 == and
+                    (L:1:Lovis_Starter_Load_Armed, bool) and
                     (L:prop1anim, number) 70 &gt; and
                     (A:GENERAL ENG COMBUSTION:2, bool) ! and
                     (A:GENERAL ENG STARTER:2, bool) ! and
                     (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and
+                    (L:Lovis_Persistence_Ready, number) 2 ==
+                    (L:Lovis_Fail_Starter2, bool) and
+                    (L:Lovis_FailureEffects_Disabled, bool) ! and
+                    (L:Lovis_FailureEffects_Freeze, bool) ! and
+                    (L:Lovis_FaultEffects_Engines_Enabled, bool) and ! and
                     (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 22 &gt; and if{
                         1 (&gt;K:TOGGLE_STARTER2)
+                        1 (&gt;L:Lovis_Starter_Owns_Native_2, bool)
+                    }
+                    (L:Lovis_Starter_Owns_Native_2, bool)
+                    (L:SWITCH_Starter, number) 2 !=
+                    (L:mesh_Starter, number) 2 != or
+                    (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 15.5 &lt;= or
+                    (A:GENERAL ENG COMBUSTION:2, bool) or and if{
+                        (A:GENERAL ENG STARTER:2, bool) if{ 1 (&gt;K:TOGGLE_STARTER2) }
+                        0 (&gt;L:Lovis_Starter_Owns_Native_2, bool)
                     }
                 </UPDATE_CODE>
             </UseTemplate>
@@ -215,38 +326,255 @@
         </Component>
     </Template>
 
-    <!-- Duckworks rough-start logic retained; only the primer voltage source uses V2. -->
+    <Template Name="Lovis_Fuel_Mixture">
+        <DefaultTemplateParameters>
+            <NODE_ID>FUEL_Lever_Mixture_#ID#</NODE_ID>
+            <ANIM_NAME>FUEL_Lever_Mixture_#ID#</ANIM_NAME>
+            <TOOLTIPID>MIXTURE #ID#</TOOLTIPID>
+        </DefaultTemplateParameters>
+        <Component ID="#NODE_ID#" Node="#NODE_ID#">
+            <UseTemplate Name="ASOBO_GT_Interaction_DraggingYAxis_Code">
+                <UP_CODE>(L:DUCKWORKS_MIXTURE#ID#_SET) 0.01 + 1 min (&gt;L:DUCKWORKS_MIXTURE#ID#_SET)</UP_CODE>
+                <DOWN_CODE>(L:DUCKWORKS_MIXTURE#ID#_SET) 0.01 - 0 max (&gt;L:DUCKWORKS_MIXTURE#ID#_SET)</DOWN_CODE>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_Anim_Code">
+                <ANIM_LAG>400</ANIM_LAG>
+                <ANIM_CODE>
+                    (L:DUCKWORKS_MIXTURE#ID#_SET) 0.45 &lt; if{
+                        (L:DUCKWORKS_MIXTURE#ID#_SET) 100 *
+                    }
+                    (L:DUCKWORKS_MIXTURE#ID#_SET) 0.45 &gt;= (L:DUCKWORKS_MIXTURE#ID#_SET) 0.55 &lt; and if{ 50 }
+                    (L:DUCKWORKS_MIXTURE#ID#_SET) 0.55 &gt;= (L:DUCKWORKS_MIXTURE#ID#_SET) 0.80 &lt; and if{
+                        (L:DUCKWORKS_MIXTURE#ID#_SET) 100 *
+                    }
+                    (L:DUCKWORKS_MIXTURE#ID#_SET) 0.80 &gt;= (L:DUCKWORKS_MIXTURE#ID#_SET) 0.95 &lt; and if{ 90 }
+                    (L:DUCKWORKS_MIXTURE#ID#_SET) 0.95 &gt;= if{ (L:DUCKWORKS_MIXTURE#ID#_SET) 100 * }
+                </ANIM_CODE>
+            </UseTemplate>
+            <UseTemplate Name="Duckworks_Custom_Auto_Mixture"/>
+        </Component>
+    </Template>
+
+    <Template Name="Lovis_Primer_Oil_Dilution_Switch">
+        <DefaultTemplateParameters>
+            <ANIM_NAME>#NODE_ID#</ANIM_NAME>
+        </DefaultTemplateParameters>
+        <Component ID="#NODE_ID#" Node="#NODE_ID#">
+            <UseTemplate Name="ASOBO_GT_MouseRect">
+                <MOUSEFLAGS>LeftSingle+LeftRelease+WheelUp+WheelDown+Leave+Lock+Unlock</MOUSEFLAGS>
+                <CALLBACKCODE>
+                    (M:Event) 'LeftSingle' scmi 0 == (M:Event) 'Lock' scmi 0 == or if{
+                        0 (&gt;L:Lovis_OilDilutionSwitch_#ID#, bool)
+                        0 (&gt;L:Lovis_OilDilutionFinishing_#ID#, bool)
+                        0 (&gt;L:Lovis_OilDilutionQueued_#ID#, seconds)
+                        0 (&gt;L:Duckworks_Switch_Primer_#ID#)
+                        1 (&gt;L:Lovis_PrimerHeld_#ID#, bool)
+                    } els{ (M:Event) 'LeftRelease' scmi 0 == (M:Event) 'Leave' scmi 0 == or
+                           (M:Event) 'Unlock' scmi 0 == or if{
+                        1 (&gt;L:Duckworks_Switch_Primer_#ID#)
+                        0 (&gt;L:Lovis_PrimerHeld_#ID#, bool)
+                    } els{ (M:Event) 'WheelUp' scmi 0 == if{
+                        (L:Lovis_OilDilutionSwitch_#ID#, bool) !
+                        (L:Lovis_PrimerHeld_#ID#, bool) ! and
+                        (L:Lovis_OilDilutionPending_#ID#, bool) ! and
+                        (L:Lovis_OilDilutionFinishing_#ID#, bool) ! and if{
+                            1 (&gt;L:Duckworks_Switch_Primer_#ID#)
+                            (E:SIMULATION TIME, seconds) (&gt;L:Lovis_OilDilutionSwitchStart_#ID#, seconds)
+                            1 (&gt;L:Lovis_OilDilutionSwitch_#ID#, bool)
+                        }
+                    } els{ (M:Event) 'WheelDown' scmi 0 == if{
+                        0 (&gt;L:Lovis_OilDilutionSwitch_#ID#, bool)
+                        0 (&gt;L:Lovis_OilDilutionFinishing_#ID#, bool)
+                        0 (&gt;L:Lovis_OilDilutionQueued_#ID#, seconds)
+                    } } } }
+                </CALLBACKCODE>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_Anim_Code">
+                <ANIM_CODE>
+                    (L:Lovis_OilDilutionSwitch_#ID#, bool) if{ 100 } els{
+                        (L:Lovis_PrimerHeld_#ID#, bool) if{ 0 } els{ 50 }
+                    }
+                </ANIM_CODE>
+                <ANIM_LENGTH>100</ANIM_LENGTH>
+                <ANIM_LAG>400</ANIM_LAG>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>2</FREQUENCY>
+                <UPDATE_CODE>
+                    0 sp8
+                    (E:SIMULATION TIME, seconds) (L:Lovis_OilDilutionDeliveryClock_#ID#, seconds) - 0 max 2 min sp1
+                    (E:SIMULATION TIME, seconds) (&gt;L:Lovis_OilDilutionDeliveryClock_#ID#, seconds)
+                    (L:Lovis_OilDilutionPending_#ID#, bool) (A:MOTION SIMULATION, bool) and if{
+                        (L:Lovis_OilDilutionPendingTank_#ID#, number) sp3
+                        0 sp5
+                        l3 1 == if{ (A:FUEL TANK CENTER QUANTITY, gallons) sp5 }
+                        l3 2 == if{ (A:FUEL TANK LEFT MAIN QUANTITY, gallons) sp5 }
+                        l3 3 == if{ (A:FUEL TANK RIGHT MAIN QUANTITY, gallons) sp5 }
+                        l3 4 == if{ (A:FUEL TANK CENTER2 QUANTITY, gallons) sp5 }
+                        (L:Lovis_OilDilutionPendingAmount_#ID#, gallons) sp6
+                        (L:Lovis_OilDilutionPendingBefore_#ID#, gallons) l5 - 0 max sp7
+                        (E:SIMULATION TIME, seconds) (L:Lovis_OilDilutionPendingTime_#ID#, seconds) - sp9
+                        (A:ENG FUEL FLOW GPH:1, gallons per hour) 0 max
+                        (A:ENG FUEL FLOW GPH:2, gallons per hour) 0 max +
+                        (L:Lovis_OilDilutionPendingFlow_#ID#, gallons per hour) max
+                        2 * l9 0 max * 3600 / sp10
+                        l7 0.00005 + l6 &gt;= l7 l10 0.00005 + &gt; and
+                        l9 0 &gt; and l9 2 &lt;= and if{
+                            (L:Lovis_OilDilutionDelivered_#ID#, gallons) l6 +
+                            (&gt;L:Lovis_OilDilutionDelivered_#ID#, gallons)
+                        } els{
+                            l6 (&gt;L:Lovis_OilDilutionUnconfirmed_#ID#, gallons)
+                            0 (&gt;L:Lovis_OilDilutionSwitch_#ID#, bool)
+                            0 (&gt;L:Lovis_OilDilutionFinishing_#ID#, bool)
+                            0 (&gt;L:Lovis_OilDilutionQueued_#ID#, seconds)
+                        }
+                        0 (&gt;L:Lovis_OilDilutionPending_#ID#, bool)
+                        0 (&gt;L:Lovis_OilDilutionFuelLock, number)
+                        1 sp8
+                    }
+                    (L:Lovis_Persistence_Ready, number) 2 ==
+                    (L:Lovis_OilDilutionDeliveryReady_#ID#, bool) and
+                    (A:MOTION SIMULATION, bool) and (A:IS SLEW ACTIVE, bool) ! and
+                    (A:SIM ON GROUND, bool) and (A:GENERAL ENG COMBUSTION:#ID#, bool) and
+                    (A:GENERAL ENG RPM:#ID#, rpm) 500 &gt;= and
+                    (A:GENERAL ENG FUEL PRESSURE:#ID#, psi) 3 &gt; and
+                    (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 22 &gt; and
+                    (A:ENG OIL TEMPERATURE:#ID#, celsius) 50 &lt; and sp9
+                    (L:Lovis_OilDilutionSwitch_#ID#, bool) if{
+                        (E:SIMULATION TIME, seconds) (L:Lovis_OilDilutionSwitchStart_#ID#, seconds) - sp0
+                        l0 0 max 120 min l0 l1 - 0 max 120 min - sp2
+                        l9 l2 0 &gt; and if{
+                            (L:Lovis_OilDilutionQueued_#ID#, seconds) l2 +
+                            (&gt;L:Lovis_OilDilutionQueued_#ID#, seconds)
+                        }
+                        l0 0 &lt; if{
+                            0 (&gt;L:Lovis_OilDilutionSwitch_#ID#, bool)
+                            0 (&gt;L:Lovis_OilDilutionQueued_#ID#, seconds)
+                        }
+                        l0 120 &gt;= if{
+                            0 (&gt;L:Lovis_OilDilutionSwitch_#ID#, bool)
+                            1 (&gt;L:Lovis_OilDilutionFinishing_#ID#, bool)
+                        }
+                    }
+                    (L:Lovis_OilDilutionSwitch_#ID#, bool)
+                    (L:Lovis_OilDilutionFinishing_#ID#, bool) or
+                    (L:Lovis_OilDilutionPending_#ID#, bool) ! and
+                    l8 ! and
+                    (L:Lovis_OilDilutionFuelLock, number) 0 == and
+                    l9 and if{
+                        (L:Lovis_OilDilutionQueued_#ID#, seconds) 3.5 * 4 / 60 / sp4
+                        (A:FUEL TANK SELECTOR:#ID#, number) sp3
+                        0 sp5 0 sp7
+                        l3 4 == l3 6 == or if{ 1 sp7 (A:FUEL TANK CENTER QUANTITY, gallons) 0 max sp5 }
+                        l3 19 == l3 2 == or if{ 2 sp7 (A:FUEL TANK LEFT MAIN QUANTITY, gallons) 0 max sp5 }
+                        l3 20 == l3 3 == or if{ 3 sp7 (A:FUEL TANK RIGHT MAIN QUANTITY, gallons) 0 max sp5 }
+                        l3 5 == l3 7 == or if{ 4 sp7 (A:FUEL TANK CENTER2 QUANTITY, gallons) 0 max sp5 }
+                        l5 l4 min sp6
+                        l7 0 &gt; l6 0 &gt; and if{
+                            l5 (&gt;L:Lovis_OilDilutionPendingBefore_#ID#, gallons)
+                            l6 (&gt;L:Lovis_OilDilutionPendingAmount_#ID#, gallons)
+                            l7 (&gt;L:Lovis_OilDilutionPendingTank_#ID#, number)
+                            (E:SIMULATION TIME, seconds) (&gt;L:Lovis_OilDilutionPendingTime_#ID#, seconds)
+                            (A:ENG FUEL FLOW GPH:1, gallons per hour) 0 max
+                            (A:ENG FUEL FLOW GPH:2, gallons per hour) 0 max +
+                            (&gt;L:Lovis_OilDilutionPendingFlow_#ID#, gallons per hour)
+                            #ID# (&gt;L:Lovis_OilDilutionFuelLock, number)
+                            1 (&gt;L:Lovis_OilDilutionPending_#ID#, bool)
+                            l7 1 == if{ l5 l6 - (&gt;A:FUEL TANK CENTER QUANTITY, gallons) }
+                            l7 2 == if{ l5 l6 - (&gt;A:FUEL TANK LEFT MAIN QUANTITY, gallons) }
+                            l7 3 == if{ l5 l6 - (&gt;A:FUEL TANK RIGHT MAIN QUANTITY, gallons) }
+                            l7 4 == if{ l5 l6 - (&gt;A:FUEL TANK CENTER2 QUANTITY, gallons) }
+                        }
+                        0 (&gt;L:Lovis_OilDilutionQueued_#ID#, seconds)
+                    }
+                    l9 ! (A:MOTION SIMULATION, bool) and if{
+                        0 (&gt;L:Lovis_OilDilutionQueued_#ID#, seconds)
+                        0 (&gt;L:Lovis_OilDilutionFinishing_#ID#, bool)
+                    }
+                    (L:Lovis_OilDilutionFinishing_#ID#, bool)
+                    (L:Lovis_OilDilutionPending_#ID#, bool) ! and
+                    (L:Lovis_OilDilutionQueued_#ID#, seconds) 0 == and if{
+                        0 (&gt;L:Lovis_OilDilutionFinishing_#ID#, bool)
+                    }
+                    (L:Lovis_Persistence_Ready, number) 2 != if{
+                        0 (&gt;L:Lovis_OilDilutionDeliveryReady_#ID#, bool)
+                    }
+                    (L:Lovis_PrimerHeld_#ID#, bool) if{ 1 (&gt;K:TOGGLE_PRIMER#ID#) }
+                </UPDATE_CODE>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_Update">
+                <UPDATE_ONCE>True</UPDATE_ONCE>
+                <UPDATE_CODE>
+                    0 (&gt;L:Lovis_PrimerHeld_#ID#, bool)
+                    1 (&gt;L:Duckworks_Switch_Primer_#ID#)
+                    0 (&gt;L:Lovis_OilDilutionSwitch_#ID#, bool)
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+
+    <!-- One native-mixture writer owns normal mixture and finite primer fuel. -->
     <Template Name="Lovis_Ruff_Start_V2">
         <UseTemplate Name="ASOBO_GT_Update">
             <FREQUENCY>10</FREQUENCY>
             <UPDATE_CODE>
-                (A:RECIP ENG PRIMER:#ID#, bool) 0 &gt; (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 22 &gt; and if{
-                    (A:TOTAL AIR TEMPERATURE, celsius) 15 &gt;= if{
-                        (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) 0.0250 + (&gt;L:DUCKWORKS_PRIMER_COUNT_ENG#ID#)
+                (E:SIMULATION TIME, seconds) (L:Lovis_Primer#ID#_Clock, seconds) - sp0
+                (L:Lovis_Primer#ID#_Clock, seconds) 0 &lt;= l0 0 &lt; or l0 0.5 &gt; or if{ 0 sp0 }
+                l0 0.2 min sp0
+                (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Primer#ID#_Clock, seconds)
+                (A:RECIP ENG PRIMER:#ID#, bool) 0 &gt;
+                (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 22 &gt; and sp1
+                (A:RECIP ENG LEFT MAGNETO:#ID#, bool) (A:RECIP ENG RIGHT MAGNETO:#ID#, bool) or sp2
+                (L:SWITCH_Starter, number) #ID# 1 - 2 * ==
+                (L:mesh_Starter, number) #ID# 1 - 2 * == and
+                (L:1:Lovis_Starter_Load_Armed, bool) and
+                (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) 22 &gt; and sp3
+                l1 if{
+                    (A:TOTAL AIR TEMPERATURE, celsius) 15 &gt;= if{ 0.25 } els{
+                        (A:TOTAL AIR TEMPERATURE, celsius) 5 &gt;= if{ 0.125 } els{
+                            (A:TOTAL AIR TEMPERATURE, celsius) -10 &gt; if{ 0.075 } els{ 0.05 }
+                        }
                     }
-                    (A:TOTAL AIR TEMPERATURE, celsius) 5 &gt;= (A:TOTAL AIR TEMPERATURE, celsius) 15 &lt; and if{
-                        (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) 0.0125 + (&gt;L:DUCKWORKS_PRIMER_COUNT_ENG#ID#)
+                    l0 * (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) + 3 min
+                    (&gt;L:DUCKWORKS_PRIMER_COUNT_ENG#ID#)
+                }
+                (A:GENERAL ENG OIL TEMPERATURE:#ID#, celsius) 45 &gt;= if{
+                    (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) 0.5 min (&gt;L:DUCKWORKS_PRIMER_COUNT_ENG#ID#)
+                }
+                (L:Lovis_Primer#ID#_Handed, bool) (L:DUCKWORKS_MIXTURE#ID#_SET) 0 &lt;= and if{
+                    0 (&gt;L:DUCKWORKS_PRIMER_COUNT_ENG#ID#)
+                    0 (&gt;L:Lovis_Primer#ID#_Handed, bool)
+                }
+                l2 (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) 0 &gt; and
+                l3 (L:Lovis_Primer#ID#_Fired, bool) or and
+                (L:Lovis_Primer#ID#_Handed, bool) ! and sp4
+                l4 if{
+                    (L:Lovis_Primer#ID#_Active, bool) ! if{
+                        rand 3 * int 2 min 1 + (&gt;L:Lovis_Primer#ID#_Target, number)
+                        0 (&gt;L:Lovis_Primer#ID#_Turns, number)
+                        1 (&gt;L:Lovis_Primer#ID#_Active, bool)
+                    } els{
+                        (L:Lovis_Primer#ID#_Fired, bool) ! if{
+                            (L:Lovis_StartVisual_#ID#_Proxy, bool) if{
+                                (L:Lovis_StartVisual_#ID#_RPM, rpm)
+                            } els{ (A:PROP RPM:#ID#, rpm) }
+                            0 max l0 * 60 / (L:Lovis_Primer#ID#_Turns, number) +
+                            (L:Lovis_Primer#ID#_Target, number) min (&gt;L:Lovis_Primer#ID#_Turns, number)
+                        }
                     }
-                    (A:TOTAL AIR TEMPERATURE, celsius) -10 &gt;= (A:TOTAL AIR TEMPERATURE, celsius) 5 &lt; and if{
-                        (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) 0.0075 + (&gt;L:DUCKWORKS_PRIMER_COUNT_ENG#ID#)
-                    }
-                    (A:TOTAL AIR TEMPERATURE, celsius) -10 &lt;= if{
-                        (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) 0.0050 + (&gt;L:DUCKWORKS_PRIMER_COUNT_ENG#ID#)
-                    }
+                    (L:Lovis_Primer#ID#_Turns, number) (L:Lovis_Primer#ID#_Target, number) &gt;=
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool) and if{ 1 (&gt;L:Lovis_Primer#ID#_Fired, bool) }
+                } els{
+                    0 (&gt;L:Lovis_Primer#ID#_Active, bool)
+                    0 (&gt;L:Lovis_Primer#ID#_Fired, bool)
+                    0 (&gt;L:Lovis_Primer#ID#_Turns, number)
+                    0 (&gt;L:Lovis_Primer#ID#_Target, number)
                 }
-                (A:GENERAL ENG OIL TEMPERATURE:#ID#, celsius) 45 &gt;= (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) 0 &gt; and if{
-                    0.5 (&gt;L:DUCKWORKS_PRIMER_COUNT_ENG#ID#)
+                (L:Lovis_Primer#ID#_Fired, bool) (L:DUCKWORKS_MIXTURE#ID#_SET) 0.10 &gt;= and if{
+                    1 (&gt;L:Lovis_Primer#ID#_Handed, bool)
+                    0 (&gt;L:Lovis_Primer#ID#_Active, bool)
                 }
-                (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) 0.50 &gt; if{
-                    (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) 0.001 - (&gt;L:DUCKWORKS_PRIMER_COUNT_ENG#ID#)
-                }
-
-                (L:DUCKWORKS_RUFF_ENGINE#ID#_START) 1 == (L:DUCKWORKS_MIXTURE#ID#_SET) 0 &gt; and if{
-                    (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) (L:DUCKWORKS_OIL_TEMP_FACTOR#ID#) * (L:DUCKWORKS_OIL_TEMP_FACTOR#ID#) min (L:DUCKWORKS_START_MIXTURE_FACTOR#ID#) + (&gt;K:MIXTURE#ID#_SET)
-                }
-
                 (A:GENERAL ENG OIL TEMPERATURE:#ID#, celsius) 55 + 55 * @RandomNumber500 + (&gt;L:DUCKWORKS_OIL_TEMP_FACTOR#ID#)
-
                 (A:GENERAL ENG COMBUSTION:#ID#, bool) 1 == (L:DUCKWORKS_MIXTURE#ID#_SET, number) 0.75 &gt;= and if{
                     1000 (&gt;L:DUCKWORKS_START_MIXTURE_FACTOR#ID#)
                 }
@@ -256,6 +584,36 @@
                 (A:GENERAL ENG COMBUSTION:#ID#, bool) 0 == (L:DUCKWORKS_MIXTURE#ID#_SET, number) 0.75 &lt; and if{
                     0 (&gt;L:DUCKWORKS_START_MIXTURE_FACTOR#ID#)
                 }
+                0 sp6
+                (L:DUCKWORKS_MIXTURE#ID#_SET) 0 &gt; if{
+                    (L:DUCKWORKS_RUFF_ENGINE#ID#_START) 1 == (L:Lovis_Primer#ID#_Handed, bool) ! and if{
+                        (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) (L:DUCKWORKS_OIL_TEMP_FACTOR#ID#) *
+                        (L:DUCKWORKS_OIL_TEMP_FACTOR#ID#) min (L:DUCKWORKS_START_MIXTURE_FACTOR#ID#) + sp6
+                    } els{
+                        (A:SIGMA SQRT, number) (A:SIGMA SQRT, number) * sp5
+                        (L:DUCKWORKS_MIXTURE#ID#_SET) 0.10 &gt;= (L:DUCKWORKS_MIXTURE#ID#_SET) 0.75 &lt;= and if{
+                            l5 l5 * l5 * 46.13442 * l5 l5 * 50.55361 * - l5 39.55905 * + 0.5 - 163.83 * sp6
+                        }
+                        (L:DUCKWORKS_MIXTURE#ID#_SET) 0.75 &gt; (L:DUCKWORKS_MIXTURE#ID#_SET) 0.95 &lt;= and if{
+                            l5 l5 * l5 * 84.11033 * l5 l5 * 63.17016 * - l5 45.16123 * + 0.03497 - 163.83 * sp6
+                        }
+                        (L:DUCKWORKS_MIXTURE#ID#_SET) 0.95 &gt; if{ 99 163.83 * sp6 }
+                    }
+                }
+                (L:Lovis_Primer#ID#_Active, bool) if{
+                    (L:Lovis_Primer#ID#_Turns, number) (L:Lovis_Primer#ID#_Target, number) &lt; if{ 0 sp6 } els{
+                        (L:DUCKWORKS_MIXTURE#ID#_SET) 0.10 &lt; if{
+                            (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) (L:DUCKWORKS_OIL_TEMP_FACTOR#ID#) *
+                            (L:DUCKWORKS_OIL_TEMP_FACTOR#ID#) min sp6
+                        }
+                    }
+                }
+                l6 0 max 16383 min (&gt;L:Lovis_Primer#ID#_NativeMixture, number)
+                (L:Lovis_Primer#ID#_NativeMixture, number) (&gt;K:MIXTURE#ID#_SET)
+                (L:Lovis_Primer#ID#_Active, bool) l6 0 &gt; and
+                (L:DUCKWORKS_MIXTURE#ID#_SET) 0.10 &lt; and if{ 0.25 } els{ 0.01 }
+                l0 * sp7
+                (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#) l7 - 0 max (&gt;L:DUCKWORKS_PRIMER_COUNT_ENG#ID#)
             </UPDATE_CODE>
         </UseTemplate>
         <UseTemplate Name="Lovis_Engine_Audio_V1"/>
@@ -271,14 +629,34 @@
                 (L:1:Lovis_Eng#ID#_Audio_Clock, seconds) 0 &gt; and
                 l0 0 &gt; and l0 0.5 &lt;= and sp1
                 l1 if{
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool)
+                    (L:DUCKWORKS_MIXTURE#ID#_SET, number) 0.75 &gt;= and if{
+                        (L:1:Lovis_Eng#ID#_Audio_Stable_Seconds, seconds) l0 + 2 min
+                    } els{ 0 }
+                    (&gt;L:1:Lovis_Eng#ID#_Audio_Stable_Seconds, seconds)
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool) !
+                    (L:DUCKWORKS_MIXTURE#ID#_SET, number) 0 &lt;= or if{
+                        0 (&gt;L:1:Lovis_Eng#ID#_Audio_Full_Start, bool)
+                    }
+                    (L:1:Lovis_Eng#ID#_Audio_Stable_Seconds, seconds) 2 &gt;= if{
+                        1 (&gt;L:1:Lovis_Eng#ID#_Audio_Full_Start, bool)
+                    }
+                    (A:GENERAL ENG STARTER ACTIVE:#ID#, bool)
+                    (L:Lovis_Primer#ID#_Active, bool) or
+                    (L:Lovis_Primer#ID#_Fired, bool) or
+                    (L:1:Lovis_Eng#ID#_Audio_Full_Start, bool) ! and if{
+                        1 (&gt;L:1:Lovis_Eng#ID#_Audio_Startup_Active, bool)
+                    }
+                    (L:1:Lovis_Eng#ID#_Audio_Full_Start, bool)
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool) !
+                    (A:GENERAL ENG RPM:#ID#, rpm) 80 &lt;= and
+                    (A:GENERAL ENG STARTER ACTIVE:#ID#, bool) ! and
+                    (L:Lovis_Primer#ID#_Active, bool) ! and or if{
+                        0 (&gt;L:1:Lovis_Eng#ID#_Audio_Startup_Active, bool)
+                    }
                     (L:1:Lovis_Eng#ID#_Audio_Cooldown, seconds) l0 - 0 max (&gt;L:1:Lovis_Eng#ID#_Audio_Cooldown, seconds)
                     (L:1:Lovis_Eng#ID#_Audio_Pulse, seconds) l0 - 0 max (&gt;L:1:Lovis_Eng#ID#_Audio_Pulse, seconds)
                     (L:1:Lovis_Eng#ID#_Audio_Knock_Phase, seconds) l0 - 0 max (&gt;L:1:Lovis_Eng#ID#_Audio_Knock_Phase, seconds)
-                    (A:GENERAL ENG STARTER ACTIVE:#ID#, bool) if{
-                        2 (&gt;L:1:Lovis_Eng#ID#_Audio_Startup_Tail, seconds)
-                    } els{
-                        (L:1:Lovis_Eng#ID#_Audio_Startup_Tail, seconds) l0 - 0 max (&gt;L:1:Lovis_Eng#ID#_Audio_Startup_Tail, seconds)
-                    }
                     (L:1:Lovis_Eng#ID#_Audio_Knock_Phase, seconds) 0 &lt;= if{
                         8 (&gt;L:1:Lovis_Eng#ID#_Audio_Knock_Phase, seconds)
                     }
@@ -296,20 +674,12 @@
                         25 (&gt;L:1:Lovis_Eng#ID#_Audio_Cooldown, seconds)
                         0.5 (&gt;L:1:Lovis_Eng#ID#_Audio_Pulse, seconds)
                     }
-                    (L:1:Lovis_Eng#ID#_Audio_Pulse, seconds) 0 &gt; (&gt;L:Lovis_Eng#ID#_Backfire_Sound, bool)
-                    (A:GENERAL ENG STARTER ACTIVE:#ID#, bool)
-                    (L:DUCKWORKS_PRIMER_COUNT_ENG#ID#, number) 0 &gt; and
+                    (L:1:Lovis_Eng#ID#_Audio_Pulse, seconds) 0 &gt;
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool) and (&gt;L:Lovis_Eng#ID#_Backfire_Sound, bool)
                     (A:GENERAL ENG COMBUSTION:#ID#, bool)
-                    (L:1:Lovis_Eng#ID#_Audio_Startup_Tail, seconds) 0 &gt; and or
                     (A:GENERAL ENG RPM:#ID#, rpm) 80 &gt; and
-                    (A:GENERAL ENG RPM:#ID#, rpm) 800 &lt;
-                    (A:GENERAL ENG COMBUSTION:#ID#, bool) ! or and
-                    (A:RECIP ENG LEFT MAGNETO:#ID#, bool)
-                    (A:RECIP ENG RIGHT MAGNETO:#ID#, bool) or and
-                    (A:GENERAL ENG COMBUSTION:#ID#, bool)
-                    (A:GENERAL ENG STARTER ACTIVE:#ID#, bool) and
-                    (A:GENERAL ENG RPM:#ID#, rpm) 800 &lt; and
-                    (L:DUCKWORKS_RUFF_ENGINE#ID#_START, bool) and or
+                    (L:1:Lovis_Eng#ID#_Audio_Startup_Active, bool) and
+                    (L:1:Lovis_Eng#ID#_Audio_Full_Start, bool) ! and
                     (A:GENERAL ENG COMBUSTION:#ID#, bool)
                     (L:Lovis_FailureEffects_Disabled, bool) ! and
                     (L:Lovis_FailureEffects_Freeze, bool) ! and
@@ -319,7 +689,8 @@
                         (L:Lovis_Test_Carb_Ice_#ID#, number) 25 &gt;
                     } els{
                         (L:Lovis_Carb_Ice_#ID#, number) 25 &gt;
-                    } or and or (&gt;L:Lovis_Eng#ID#_Sputter_Sound, bool)
+                    } or and or
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool) and (&gt;L:Lovis_Eng#ID#_Sputter_Sound, bool)
                     (A:GENERAL ENG COMBUSTION:#ID#, bool)
                     (A:GENERAL ENG RPM:#ID#, rpm) 80 &gt; and
                     (L:Lovis_FailureEffects_Disabled, bool) ! and
@@ -336,7 +707,7 @@
                     0 (&gt;L:Lovis_Eng#ID#_Knock_Sound, bool)
                     0 (&gt;L:1:Lovis_Eng#ID#_Audio_Knock_Phase, seconds)
                     0 (&gt;L:1:Lovis_Eng#ID#_Audio_Pulse, seconds)
-                    0 (&gt;L:1:Lovis_Eng#ID#_Audio_Startup_Tail, seconds)
+                    0 (&gt;L:1:Lovis_Eng#ID#_Audio_Stable_Seconds, seconds)
                 }
                 (L:DUCKWORKS_THROTTLE#ID#_SET, number) (&gt;L:1:Lovis_Eng#ID#_Audio_Throttle, number)
                 (E:SIMULATION TIME, seconds) (&gt;L:1:Lovis_Eng#ID#_Audio_Clock, seconds)
@@ -470,6 +841,18 @@
                     (A:RECIP ENG LEFT MAGNETO:#ID#, bool) (A:RECIP ENG RIGHT MAGNETO:#ID#, bool) != and if{
                         0.82 *
                     }
+                    (L:Lovis_Eng#ID#_Sputter_Sound, bool)
+                    (L:Lovis_Persistence_Ready, number) 2 == and
+                    (A:MOTION SIMULATION, bool) and (A:IS SLEW ACTIVE, bool) ! and
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool) and
+                    (L:1:Lovis_Eng#ID#_Audio_Startup_Active, bool)
+                    (L:1:Lovis_Eng#ID#_Audio_Full_Start, bool) ! and
+                    (A:GENERAL ENG RPM:#ID#, rpm) 80 &gt; and
+                    (L:Lovis_FailureEffects_Disabled, bool) !
+                    (L:Lovis_FailureEffects_Freeze, bool) ! and
+                    (L:Lovis_FaultEffects_Engines_Enabled, bool) and or and if{
+                        1 (E:SIMULATION TIME, seconds) 5 * sin 1 + 0.03 * - *
+                    }
                     (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Engines_Enabled, bool) ! or ! if{
                         (L:Lovis_Persistence_Ready, number) 2 == if{
                             1 75 (L:Lovis_Wear_Eng#ID#_Health, number) - 0 max 65 min 0.2 * 65 / - *
@@ -563,18 +946,24 @@
             <UseTemplate Name="ASOBO_GT_Update">
                 <FREQUENCY>10</FREQUENCY>
                 <UPDATE_CODE>
-                    (L:SWITCH_Starter, number) 0 == (L:mesh_Starter, number) 0 == and
+                    (L:SWITCH_Starter, number) 0 ==
                     (A:GENERAL ENG COMBUSTION:1, bool) ! and
                     (A:GENERAL ENG OIL TEMPERATURE:1, celsius) -10 &lt; and
                     (L:prop0anim, number) 0 &gt; and if{
-                        (L:prop0anim, number) -10 (A:GENERAL ENG OIL TEMPERATURE:1, celsius) - 50 / 0.6 min - 0 max
+                        (L:prop0anim, number) -10 (A:GENERAL ENG OIL TEMPERATURE:1, celsius) - 50 / 0.6 min
+                        1 (L:Lovis_OilDilution_1, number) 0 max 6 min 14 *
+                        -10 (A:GENERAL ENG OIL TEMPERATURE:1, celsius) - / 1 min - *
+                        (L:mesh_Starter, number) 0 == if{ 1 } els{ 0.4 } * - 0 max
                         (&gt;L:prop0anim, number)
                     }
-                    (L:SWITCH_Starter, number) 2 == (L:mesh_Starter, number) 2 == and
+                    (L:SWITCH_Starter, number) 2 ==
                     (A:GENERAL ENG COMBUSTION:2, bool) ! and
                     (A:GENERAL ENG OIL TEMPERATURE:2, celsius) -10 &lt; and
                     (L:prop1anim, number) 0 &gt; and if{
-                        (L:prop1anim, number) -10 (A:GENERAL ENG OIL TEMPERATURE:2, celsius) - 50 / 0.6 min - 0 max
+                        (L:prop1anim, number) -10 (A:GENERAL ENG OIL TEMPERATURE:2, celsius) - 50 / 0.6 min
+                        1 (L:Lovis_OilDilution_2, number) 0 max 6 min 14 *
+                        -10 (A:GENERAL ENG OIL TEMPERATURE:2, celsius) - / 1 min - *
+                        (L:mesh_Starter, number) 2 == if{ 1 } els{ 0.4 } * - 0 max
                         (&gt;L:prop1anim, number)
                     }
                 </UPDATE_CODE>
@@ -670,10 +1059,65 @@
             </UseTemplate>
         </Component>
     </Template>
+    <Template Name="Lovis_Generator_Switch">
+        <DefaultTemplateParameters>
+            <ANIM_NAME>#NODE_ID#</ANIM_NAME>
+        </DefaultTemplateParameters>
+        <Component ID="#NODE_ID#" Node="#NODE_ID#">
+            <UseTemplate Name="ASOBO_GT_MouseRect">
+                <TOOLTIPID>Generator #ID#: left click ON/OFF; mouse wheel RESET</TOOLTIPID>
+                <MOUSEFLAGS>LeftSingle+WheelUp+WheelDown</MOUSEFLAGS>
+                <CALLBACKCODE>
+                    (M:Event) 'LeftSingle' scmi 0 == if{
+                        (L:DUCKWORKS_SWITCH_DC_GEN#ID#_Position, number) 2 != if{
+                            (A:GENERAL ENG MASTER ALTERNATOR:#ID#, bool) if{
+                                #ID# (&gt;K:ALTERNATOR_OFF)
+                                1 (&gt;L:DUCKWORKS_SWITCH_DC_GEN#ID#_Position, number)
+                            } els{
+                                #ID# (&gt;K:ALTERNATOR_ON)
+                                0 (&gt;L:DUCKWORKS_SWITCH_DC_GEN#ID#_Position, number)
+                            }
+                        }
+                    } els{
+                        (M:Event) 'WheelUp' scmi 0 == (M:Event) 'WheelDown' scmi 0 == or
+                        (L:DUCKWORKS_SWITCH_DC_GEN#ID#_Position, number) 2 != and if{
+                            #ID# (&gt;K:ALTERNATOR_OFF)
+                            (E:SIMULATION TIME, seconds) (&gt;O:Lovis_Generator_Reset_Start)
+                            2 (&gt;L:DUCKWORKS_SWITCH_DC_GEN#ID#_Position, number)
+                        }
+                    }
+                </CALLBACKCODE>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_Anim_Code">
+                <ANIM_CODE>200 (L:DUCKWORKS_SWITCH_DC_GEN#ID#_Position, number) 100 * -</ANIM_CODE>
+                <ANIM_LENGTH>200</ANIM_LENGTH>
+                <ANIM_LAG>400</ANIM_LAG>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (L:DUCKWORKS_SWITCH_DC_GEN#ID#_Position, number) 2 == if{
+                        (E:SIMULATION TIME, seconds) (O:Lovis_Generator_Reset_Start) - 0 &lt;
+                        (E:SIMULATION TIME, seconds) (O:Lovis_Generator_Reset_Start) - 1 &gt;= or if{
+                            1 (&gt;L:DUCKWORKS_SWITCH_DC_GEN#ID#_Position, number)
+                        }
+                    } els{
+                        (A:GENERAL ENG MASTER ALTERNATOR:#ID#, bool) if{
+                            0 (&gt;L:DUCKWORKS_SWITCH_DC_GEN#ID#_Position, number)
+                        } els{
+                            1 (&gt;L:DUCKWORKS_SWITCH_DC_GEN#ID#_Position, number)
+                        }
+                    }
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+
     <Template Name="Lovis_Generator_Isolation">
         <DefaultTemplateParameters>
             <GENERATOR>'LH_Alternator'_n</GENERATOR>
             <GENERATOR_INDEX>1</GENERATOR_INDEX>
+            <SOURCE_BUS_INDEX>5</SOURCE_BUS_INDEX>
             <LINE>'LH_Alternator_Line'_n</LINE>
             <CUT_IN_RPM>1200</CUT_IN_RPM>
             <DROP_RPM>1150</DROP_RPM>
@@ -684,6 +1128,20 @@
                 <UPDATE_CODE>
                     1 (&gt;L:1:Lovis_Gen#ID#_Isolation_Enabled, number)
                     (L:Lovis_Persistence_Ready, number) 2 == if{
+                        (L:1:Lovis_Gen#ID#_Breaker_Reset_Initialized, bool) ! if{
+                            (L:DUCKWORKS_SWITCH_DC_GEN#ID#_Position, number) 2 == (&gt;L:1:Lovis_Gen#ID#_Breaker_Reset_Active, bool)
+                            1 (&gt;L:1:Lovis_Gen#ID#_Breaker_Reset_Initialized, bool)
+                        }
+                        (L:DUCKWORKS_SWITCH_DC_GEN#ID#_Position, number) 2 == if{
+                            (L:1:Lovis_Gen#ID#_Breaker_Reset_Active, bool) ! if{
+                                1 (&gt;L:1:Lovis_Gen#ID#_Breaker_Reset_Active, bool)
+                                (A:LINE BREAKER PULLED:#LINE#, bool) if{
+                                    #GENERATOR_INDEX# #SOURCE_BUS_INDEX# (&gt;K:2:ELECTRICAL_ALTERNATOR_BREAKER_TOGGLE)
+                                }
+                            }
+                        } els{
+                            0 (&gt;L:1:Lovis_Gen#ID#_Breaker_Reset_Active, bool)
+                        }
                         (A:GENERAL ENG MASTER ALTERNATOR:#ID#, bool) ! if{
                             0 (&gt;L:1:Lovis_Gen#ID#_CutIn_Latched, bool)
                         } els{
@@ -746,6 +1204,8 @@
                             }
                         }
                     } els{
+                        0 (&gt;L:1:Lovis_Gen#ID#_Breaker_Reset_Initialized, bool)
+                        0 (&gt;L:1:Lovis_Gen#ID#_Breaker_Reset_Active, bool)
                         (L:1:Lovis_Gen#ID#_Isolation_State, number) 0 != if{
                             4 (&gt;L:1:Lovis_Gen#ID#_Isolation_State, number)
                         }

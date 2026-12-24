@@ -81,15 +81,27 @@ test("pan collection shares capacity and removal empties previous contents", () 
 
 test("parked water accumulation accounts for fuel headspace and open strainers", () => {
     const result = parkedOil.waterAccumulation([1, 0], [1, 100, 50, 0], [100, 100, 100, 100],
-        0, 100, 4, [0, 0, 0, 9999], [0, 5], [0, 0]);
+        0, 100, 4, [0, 0, 0, 9999.999], [0, 5], [0, 0]);
     assert.deepEqual(result.remainingFuel, [0, 100, 50, 0]);
-    assert.ok(Math.abs(result.tanks[0] - (2 - 1 / 300)) < 1e-10);
+    assert.ok(Math.abs(result.tanks[0] - (0.02 - 1 / 30000)) < 1e-10);
     assert.equal(result.tanks[1], 0);
-    assert.equal(result.tanks[2], 1);
+    assert.equal(result.tanks[2], 0.01);
     assert.equal(result.tanks[3], 10000);
     assert.deepEqual(result.strainers, [1, 5]);
     assert.throws(() => parkedOil.waterAccumulation([0, 0], [1, 0, 0, 0], [0, 100, 100, 100],
         0, 100, 4, [0, 0, 0, 0], [0, 0], [0, 0]));
+});
+
+test("ordinary overnight tank condensation stays below the visible water threshold", () => {
+    const fullNight = parkedOil.waterAccumulation([0, 0], [0, 50, 90, 100], [100, 100, 100, 100],
+        10, 100, 16, [0, 0, 0, 0], [0, 0], [0, 0]);
+    for (const [actual, expected] of fullNight.tanks.map((value, i) => [value, [0.08, 0.04, 0.008, 0][i]]))
+        assert.ok(Math.abs(actual - expected) < 1e-12);
+    const first = parkedOil.waterAccumulation([0, 0], [0, 50, 90, 100], [100, 100, 100, 100],
+        10, 100, 8, [0, 0, 0, 0], [0, 0], [0, 0]);
+    const second = parkedOil.waterAccumulation([0, 0], [0, 50, 90, 100], [100, 100, 100, 100],
+        10, 100, 8, first.tanks, [0, 0], [0, 0]);
+    assert.deepEqual(second.tanks, fullNight.tanks);
 });
 
 test("parked timeline collects only after pan placement and uses real elapsed time", () => {
@@ -185,6 +197,8 @@ test("parked owner plan starts without backdating and accepts changed fuel", () 
         set("Eng" + id + "_Oil_Gal", 29);
         set("Wear_Eng" + id + "_Health", 75);
     }
+    set("OilDilutionFuel_1", 1.75);
+    set("OilDilution_1", 1);
     const start = Date.parse("2026-12-01T10:00:00Z");
     const observed = {pansInstalled: false, selectors: [1, 0], tanks: [100, 100, 100, 100],
         capacities: [100, 100, 100, 100], temperature: 10, humidity: 50, nacelleRates: [0, 0]};
@@ -197,6 +211,9 @@ test("parked owner plan starts without backdating and accepts changed fuel", () 
     assert.equal(after.fuelBefore[0], 100);
     assert.equal(after.fuelAfter[0], 99.25);
     assert.ok(Math.abs(read(after, "Parked_Ground1_Oil_Gal") * 128 - 2.5) < 1e-10);
+    const fraction = read(after, "Eng1_Oil_Gal") / 29;
+    assert.ok(Math.abs(read(after, "OilDilutionFuel_1") - 1.75 * fraction) < 1e-10);
+    assert.ok(Math.abs(read(after, "OilDilution_1") - fraction) < 1e-10);
     assert.equal(read(after, "Parked_Pan1_Oil_Gal"), 0);
     const refueled = parkedOil.planOwner(fields, after.values, start + 7200000, observed);
     assert.equal(refueled.fuelAfter[0], 99.25);
@@ -305,7 +322,7 @@ test("Retrofit retains shared Classic system templates without adopting Classic-
     assert.equal((retrofit.match(/<UseTemplate Name="Lovis_Cold_Hydraulic_Fluid"\/>/g) || []).length, 1);
 });
 
-test("C-47 flight model derives only its approved variant references from the civilian model", () => {
+test("C-47 flight model retains its variant references and independent icing trial", () => {
     const aircraft = path.join(root, "SimObjects", "Airplanes");
     const civilian = fs.readFileSync(path.join(aircraft, "lovis-dc3", "flight_model.cfg"), "utf8");
     const c47 = fs.readFileSync(path.join(aircraft, "lovis-c47", "flight_model.cfg"), "utf8");
@@ -320,7 +337,9 @@ test("C-47 flight model derives only its approved variant references from the ci
     assert.ok(Math.abs(setting(c47, "max_indicated_speed") * 1.150779 - 200) < 0.001);
     assert.ok(Math.abs(setting(civilian, "approach_speed") * 1.150779 - 97.5) < 0.001);
     assert.ok(Math.abs(setting(c47, "approach_speed") * 1.150779 - 87.5) < 0.001);
-    const withoutVariantSettings = text => text.replace(/^(max_gross_weight|CG_aft_limit|max_indicated_speed|approach_speed)\s*=.*$/gm, "");
+    assert.equal(setting(civilian, "icing_scalar"), 3);
+    assert.equal(setting(c47, "icing_scalar"), 4);
+    const withoutVariantSettings = text => text.replace(/^(max_gross_weight|CG_aft_limit|max_indicated_speed|approach_speed|icing_scalar)\s*=.*$/gm, "");
     assert.equal(withoutVariantSettings(c47), withoutVariantSettings(civilian));
     const mapping = require("../src/maintenance/programs-template.json").metadata.mappings
         .find(item => item.title === "Douglas DC-3 JK_C-47_NATS");
@@ -349,7 +368,8 @@ test("LoVis DC-3 and C-47 have separate selectable aircraft and native flight mo
         /^SimObjects\/Airplanes\/(?:douglas-dc3-livery-PLmetal|JK_C-47_NATS)\//i.test(entry.path)), false);
     const sharedSound=layout.content.filter(entry=>/^SimObjects\/Airplanes\/douglas-dc3\//i.test(entry.path));
     assert.ok(sharedSound.some(entry=>entry.path==="SimObjects/Airplanes/douglas-dc3/sound/sound.xml"));
-    assert.ok(sharedSound.every(entry=>/^SimObjects\/Airplanes\/douglas-dc3\/sound\/(?:sound\.xml|LovisPreheaterEngine(?:Inside)?_[01]\.wav|LovisTire(?:Blow|Flat)(?:Inside)?\.wav|LovisEngine(?:Backfire|Sputter)(?:Inside)?\.wav)$/.test(entry.path) ||
+    assert.ok(sharedSound.every(entry=>/^SimObjects\/Airplanes\/douglas-dc3\/sound\/(?:sound\.xml|LovisPreheaterEngine(?:Inside)?_[01]\.wav|LovisTire(?:Blow|Flat)(?:Inside)?\.wav|LovisEngine(?:Backfire|Sputter|Knock)(?:Inside)?\.wav)$/.test(entry.path) ||
+        /^SimObjects\/Airplanes\/douglas-dc3\/texture\/PANELSB_ALB\.PNG\.DDS(?:\.json)?$/.test(entry.path) ||
         entry.path==="SimObjects/Airplanes/douglas-dc3/model.PaxCargo/dc3_PaxCargo.xml"));
     const dc3Cfg = fs.readFileSync(path.join(dc3, "aircraft.cfg"), "utf8");
     const c47Cfg = fs.readFileSync(path.join(c47, "aircraft.cfg"), "utf8");
@@ -532,6 +552,7 @@ function templateCode(name, engine, substitutions = {}, source = templates) {
     if (name === "Lovis_Generator_Isolation") {
         substitutions.GENERATOR = `'${generatorName(engine)}'_n`;
         substitutions.GENERATOR_INDEX = String(engine);
+        substitutions.SOURCE_BUS_INDEX = String(engine + 4);
         substitutions.LINE = `'${generatorLine(engine)}'_n`;
     }
     const body = source.match(new RegExp(`<Template Name="${name}">([\\s\\S]*?)</Template>`));
@@ -607,7 +628,7 @@ test("cabin heat needs running engines, separates cabin/cockpit, and spills both
     m.set("L:Lovis_CabinHeat_Enabled", 1);
     const civilian = m.get("L:Lovis_Heat1_Room_C");
     tick(60);
-    assert.ok(m.get("L:Lovis_Heat1_Room_C") < civilian, "Do not claim C-47 heating on civilian DC-3");
+    assert.ok(m.get("L:Lovis_Heat1_Room_C") > civilian, "The DC-3 uses the same running-engine cabin heater");
     assert.ok(m.writes.every(([name]) => !/L:Lovis_(Wear_|Fault_|Fail_|Cmd_|Service_)/.test(name)));
     assert.deepEqual(m.events, []);
 });
@@ -632,8 +653,9 @@ test("heat warnings are independent powered 232 C thermoswitches, not ON or fire
     m.set("L:Lovis_Calc_Bus_Volts", 28);
     m.set("L:Lovis_Airframe_Civil", 1);
     tick();
-    assert.equal(m.get("L:Lovis_Heat1_Warning"), 0);
+    assert.equal(m.get("L:Lovis_Heat1_Warning"), 1, "DC-3 retains powered heater warnings");
     assert.doesNotMatch(source, /Lovis_Fire_Test/);
+    assert.doesNotMatch(source, /Lovis_Airframe_Civil|Not Fitted|Not fitted/);
     const lens = source.match(/<Template Name="Lovis_Cabin_Heat_Lens">([\s\S]*?)<\/Template>/)[1];
     const click = parseStrictRpn(decode(lens.match(/<SHORT_CLICK_CODE>([\s\S]*?)<\/SHORT_CLICK_CODE>/)[1])
         .replaceAll("#CONTROL#", "Lovis_CabinHeat_Spill").replaceAll("#SHORT_EXTRA#", ""));
@@ -644,45 +666,37 @@ test("heat warnings are independent powered 232 C thermoswitches, not ON or fire
     assert.equal(control.get("L:Lovis_CabinHeat_Spill"), 0);
     control.set("L:Lovis_Airframe_Civil", 1);
     control.execute(click);
-    assert.equal(control.get("L:Lovis_CabinHeat_Spill"), 0);
+    assert.equal(control.get("L:Lovis_CabinHeat_Spill"), 1);
 });
 
-test("heat mixing wheel adjusts both zones in bounded steps and click sets full or off", () => {
-    const {machine: m, tick, source} = cabinHeatFixture();
+test("heat click toggles on or off and legacy mix settings do not limit either zone", () => {
+    const {machine: m, source} = cabinHeatFixture();
     const left = source.match(/<NODE_ID>leftheatwarnOFF<\/NODE_ID>([\s\S]*?)<\/UseTemplate>/)[1];
-    const code = tag => parseStrictRpn(decode(left.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`))[1]));
-    const up = code("WHEEL_UP_CODE"), down = code("WHEEL_DOWN_CODE");
-    m.set("L:Lovis_CabinHeat_Mix_Pct", 0);
-    m.execute(up);
-    assert.equal(m.get("L:Lovis_CabinHeat_Mix_Pct"), 10);
-    assert.equal(m.get("L:Lovis_CabinHeat_Enabled"), 1);
-    m.execute(down);
-    assert.equal(m.get("L:Lovis_CabinHeat_Mix_Pct"), 0);
-    assert.equal(m.get("L:Lovis_CabinHeat_Enabled"), 0);
-    m.execute(down);
-    assert.equal(m.get("L:Lovis_CabinHeat_Mix_Pct"), 0);
-    for (let i=0; i<12; i++) m.execute(up);
-    assert.equal(m.get("L:Lovis_CabinHeat_Mix_Pct"), 100);
-    m.set("L:Lovis_Airframe_Civil", 1);
-    m.execute(down);
-    assert.equal(m.get("L:Lovis_CabinHeat_Mix_Pct"), 100);
-    m.set("L:Lovis_Airframe_Civil", 0);
+    assert.doesNotMatch(left, /WHEEL_(?:UP|DOWN)_CODE/);
     const lens = source.match(/<Template Name="Lovis_Cabin_Heat_Lens">([\s\S]*?)<\/Template>/)[1];
     const short = parseStrictRpn(decode(lens.match(/<SHORT_CLICK_CODE>([\s\S]*?)<\/SHORT_CLICK_CODE>/)[1])
         .replaceAll("#CONTROL#", "Lovis_CabinHeat_Enabled")
         .replaceAll("#SHORT_EXTRA#", decode(left.match(/<SHORT_EXTRA>([\s\S]*?)<\/SHORT_EXTRA>/)[1])));
     m.execute(short);
-    assert.equal(m.get("L:Lovis_CabinHeat_Mix_Pct"), 0);
-    m.execute(short);
+    assert.equal(m.get("L:Lovis_CabinHeat_Enabled"), 1);
     assert.equal(m.get("L:Lovis_CabinHeat_Mix_Pct"), 100);
-    m.set("A:GENERAL ENG COMBUSTION:1", 1);
-    m.set("A:GENERAL ENG EXHAUST GAS TEMPERATURE:1", 500);
-    m.set("L:Lovis_CabinHeat_Mix_Pct", 30);
-    tick(1800);
-    const partial = m.get("L:Lovis_Heat1_Room_C");
-    m.set("L:Lovis_CabinHeat_Mix_Pct", 100);
-    tick(1800);
-    assert.ok(m.get("L:Lovis_Heat1_Room_C") > partial);
+    m.execute(short);
+    assert.equal(m.get("L:Lovis_CabinHeat_Enabled"), 0);
+    assert.equal(m.get("L:Lovis_CabinHeat_Mix_Pct"), 0);
+    const temperatures = [];
+    for (const mix of [0, 30, 70, 100]) {
+        const fixture = cabinHeatFixture();
+        fixture.machine.set("L:Lovis_CabinHeat_Enabled", 1);
+        fixture.machine.set("L:Lovis_CabinHeat_Mix_Pct", mix);
+        for (const id of [1, 2]) {
+            fixture.machine.set(`A:GENERAL ENG COMBUSTION:${id}`, 1);
+            fixture.machine.set(`A:GENERAL ENG EXHAUST GAS TEMPERATURE:${id}`, 500);
+        }
+        fixture.tick(180);
+        temperatures.push([1, 2].map(id => fixture.machine.get(`L:Lovis_Heat${id}_Room_C`)));
+    }
+    assert.ok(temperatures[0].every(value => value > -10));
+    for (const result of temperatures.slice(1)) assert.deepEqual(result, temperatures[0]);
 });
 
 test("heat lamp holds are independent, powered, release cleanly and never toggle the controls", () => {
@@ -712,6 +726,10 @@ test("heat lamp holds are independent, powered, release cleanly and never toggle
     }
     m.set("L:Lovis_Airframe_Civil", 1);
     m.execute(gesture("LONG_CLICK_CODE", 1));
+    tick();
+    assert.equal(m.get("L:Lovis_Heat1_Test"), 1);
+    assert.equal(m.get("L:Lovis_Heat1_Lamp"), 1);
+    m.execute(gesture("LEFT_LEAVE_CODE", 1));
     tick();
     assert.equal(m.get("L:Lovis_Heat1_Test"), 0);
     assert.equal(m.get("L:Lovis_Heat1_Lamp"), 0);
@@ -1192,6 +1210,24 @@ test("individual hydraulic pump and boot repairs preserve other components witho
     }
 });
 
+test("engine and propeller overhaul retains independent starter faults", () => {
+    const {instrument,values}=fixture();
+    for (const [name,value] of [["SIM ON GROUND",1],["BRAKE PARKING INDICATOR",1],
+        ["GENERAL ENG RPM:1",0],["GENERAL ENG RPM:2",0]]) values.set("A:"+name,value);
+    for (const id of [1,2]) {
+        values.set(`L:Lovis_Fault_Eng${id}`,4096|22);
+        values.set(`L:Lovis_Fail_Starter${id}`,1);
+        values.set(`L:Lovis_Wear_Starter${id}_Health`,9);
+    }
+    values.set("L:Lovis_Cmd_Overhaul_Eng",1);
+    instrument.checkCockpitActions(0);
+    for (const id of [1,2]) {
+        assert.equal(values.get(`L:Lovis_Fault_Eng${id}`),4096);
+        assert.equal(values.get(`L:Lovis_Fail_Starter${id}`),1);
+        assert.equal(values.get(`L:Lovis_Wear_Starter${id}_Health`),9);
+    }
+});
+
 test("extended maintenance tracks associated hours and landing cycles without inventing overhaul history", () => {
     const {instrument,values}=fixture();
     values.set("A:MOTION SIMULATION",1);
@@ -1310,16 +1346,16 @@ test("fuel estimates conserve selected-tank contamination and never count initia
     values.set("A:ENG FUEL FLOW GPH:1",20);
     values.set("L:LeftFuelSelector",1);
     instrument.updateExtendedMaintenance(3600);
-    assert.ok(Math.abs(values.get("L:Lovis_Fuel_Strainer1_Water_Ml")-2.05)<1e-10);
+    assert.ok(Math.abs(values.get("L:Lovis_Fuel_Strainer1_Water_Ml")-2.0005)<1e-10);
     assert.equal(values.get("L:Lovis_Fuel_Strainer1_Sediment_Ml"),1);
-    assert.equal(values.get("L:Lovis_Fuel_Center_Water_Ml")+values.get("L:Lovis_Fuel_Strainer1_Water_Ml"),10.25);
+    assert.equal(values.get("L:Lovis_Fuel_Center_Water_Ml")+values.get("L:Lovis_Fuel_Strainer1_Water_Ml"),10.0025);
     assert.equal(values.get("L:Lovis_Fuel_Strainer2_Water_Ml"),0);
     const prior=values.get("L:Lovis_Fuel_Center_Water_Ml");
     values.set("A:AMBIENT IN CLOUD",0);
     values.set("A:ENG FUEL FLOW GPH:1",0);
     values.set("A:FUEL TANK CENTER QUANTITY",150);
     instrument.updateExtendedMaintenance(1);
-    assert.ok(Math.abs(values.get("L:Lovis_Fuel_Center_Water_Ml")-(prior+5))<1e-4);
+    assert.ok(Math.abs(values.get("L:Lovis_Fuel_Center_Water_Ml")-(prior+0.05))<1e-4);
     assert.equal(values.get("A:FUEL TANK CENTER QUANTITY"),150);
 });
 
@@ -1417,6 +1453,160 @@ test("automatic inspections wait for a running cycle and safe shutdown and survi
     assert.equal(instrument.eventLog.length,count);
 });
 
+test("scheduled inspection repairs only modeled faults and retains minor engine stress", () => {
+    const {instrument,values}=fixture();
+    values.set("L:Lovis_Fault_Eng1",6|64);
+    values.set("L:Lovis_Wear_Eng1_Health",95);
+    values.set("L:Lovis_Plug_Foul_1",40);
+    values.set("L:Lovis_Wear_Brakes_Health",77);
+    instrument.performScheduledInspection(100,true);
+    assert.equal(values.get("L:Lovis_Wear_Eng1_Health"),95);
+    assert.equal(values.get("L:Lovis_Fault_Eng1")&6,6);
+    assert.equal(values.get("L:Lovis_Plug_Foul_1"),0);
+    assert.equal(values.get("L:Lovis_Wear_Brakes_Health"),77);
+    assert.ok(instrument.eventLog.some(line=>line.includes("FINDINGS REQUIRE REVIEW; NOT RELEASED")));
+});
+
+test("scheduled supply work waits for safe conditions then services and records all fitted items", () => {
+    const {instrument,values}=fixture(), writes=[];
+    const set=instrument._automaticOwner.set;
+    instrument._automaticOwner.set=(name,unit,value)=>{ writes.push([name,value]); set(name,unit,value); };
+    for (const [name,value] of [["SIM ON GROUND",1],["BRAKE PARKING INDICATOR",1],
+        ["MOTION SIMULATION",1],["GENERAL ENG RPM:1",0],["GENERAL ENG RPM:2",0],
+        ["ELECTRICAL MASTER BATTERY:Main_Battery",1],["ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",24],
+        ["PROP DEICE SWITCH:1",1],["WINDSHIELD DEICE SWITCH",1]])
+        values.set("A:"+name,value);
+    for (const [name,value] of [["Hyd_Fluid_Pct",30],["Battery_Charge_Pct",40],
+        ["Hyd_Accumulator_Precharge_Psi",100],["Prop_Alcohol_Pct",10],
+        ["Windshield_Alcohol_Pct",20],["Battery_Electrolyte_Pct",30],
+        ["Oxy1_Usable_L",100],["Oxy2_Usable_L",200],["Oxy1_Valve",1],
+        ["Hours_Since_Insp",25]]) values.set("L:Lovis_"+name,value);
+    values.set("A:GENERAL ENG COMBUSTION:1",1);
+    instrument.checkAutomaticInspection();
+    values.set("A:GENERAL ENG COMBUSTION:1",0);
+    instrument.checkAutomaticInspection();
+    assert.equal(values.get("L:Lovis_Hours_Since_Insp"),25);
+    assert.equal(values.get("L:Lovis_Hyd_Fluid_Pct"),30);
+    assert.ok(instrument.eventLog.some(line => /AUTO_INSP_SUPPLY_WAIT:.*DEAD BUS.*PROP DE-ICE OFF.*WINDSHIELD DE-ICE OFF.*OXYGEN VALVES CLOSED/.test(line)));
+    assert.ok(!instrument.eventLog.some(line => line.includes(" INSPECTION_SUPPLIES:")));
+    values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery",0);
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",0);
+    values.set("A:PROP DEICE SWITCH:1",0);
+    values.set("A:WINDSHIELD DEICE SWITCH",0);
+    instrument.checkAutomaticInspection();
+    assert.equal(values.get("L:Lovis_Hours_Since_Insp"),25);
+    values.set("L:Lovis_Oxy1_Valve",0);
+    instrument.checkAutomaticInspection();
+    assert.equal(values.get("L:Lovis_Cmd_Service_Battery"),1);
+    instrument.checkCockpitActions(2);
+    assert.equal(values.get("L:Lovis_Battery_Charge_Pct"),40);
+    for (let i=0;i<4;i++) {
+        instrument.checkCockpitActions(2);
+        instrument.checkAutomaticInspection();
+    }
+    for (const [name,value] of [["Hyd_Fluid_Pct",100],["Battery_Charge_Pct",100],
+        ["Hyd_Accumulator_Precharge_Psi",250],["Prop_Alcohol_Pct",100],
+        ["Windshield_Alcohol_Pct",100],["Battery_Electrolyte_Pct",100],
+        ["Oxy1_Usable_L",821.18855232],["Oxy2_Usable_L",821.18855232*4],
+        ["Hours_Since_Insp",0]]) assert.equal(values.get("L:Lovis_"+name),value,name);
+    assert.equal(values.get("A:ELECTRICAL BATTERY LEVEL:Main_Battery"),100);
+    assert.ok(instrument.eventLog.some(line => line.endsWith(" INSPECTION_SUPPLIES:C-47")));
+    assert.ok(!writes.some(([name]) => /SWITCH|_Valve|_Emergency|^K:/.test(name)));
+    for (let i=0;i<270;i++) instrument.recordLog("TEST RECORD "+i,true);
+    assert.ok(instrument.eventLog.some(line => line.endsWith(" INSPECTION_SUPPLIES:C-47")));
+});
+
+test("manual inspection records supply inspection without servicing; DC-3 does not refill oxygen", () => {
+    const {instrument,values}=fixture();
+    instrument.airframe="DC-3";
+    values.set("L:Lovis_Hyd_Fluid_Pct",20);
+    values.set("L:Lovis_Oxy1_Usable_L",10);
+    instrument.performScheduledInspection(25,false);
+    assert.equal(values.get("L:Lovis_Hyd_Fluid_Pct"),20);
+    assert.equal(values.get("L:Lovis_Oxy1_Usable_L"),10);
+    assert.ok(instrument.eventLog.some(line => line.endsWith(" INSPECTION_SUPPLIES:DC-3")));
+});
+
+test("scheduled electrical work waits for confirmed power-off and saves switch state", () => {
+    const {instrument,values}=fixture(), commands=[];
+    for (const [name,value] of [["SIM ON GROUND",1],["BRAKE PARKING INDICATOR",1],
+        ["MOTION SIMULATION",1],["GENERAL ENG RPM:1",0],["GENERAL ENG RPM:2",0],
+        ["ELECTRICAL MASTER BATTERY:Main_Battery",1],["ELECTRICAL MASTER BATTERY:Battery_Cart",1],
+        ["EXTERNAL POWER ON:External_Power",1],["ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",24]])
+        values.set("A:"+name,value);
+    values.set("L:DUCKWORKS_SWITCH_BAT_Position",0);
+    values.set("L:DUCKWORKS_SWITCH_BATCART_Position",0);
+    values.set("L:Lovis_Hours_Since_100Hr_Insp",101);
+    values.set("L:Lovis_Fault_Sys",256);
+    let saves=0;
+    instrument._automaticOwner.mechanicPowerCommand=(...command)=>commands.push(command);
+    instrument._automaticOwner.saveCockpitValves=()=>{saves++;return true;};
+    values.set("A:GENERAL ENG COMBUSTION:1",1);
+    instrument.checkAutomaticInspection();
+    values.set("A:GENERAL ENG COMBUSTION:1",0);
+    instrument.checkAutomaticInspection();
+    assert.deepEqual(commands,[]);
+    instrument.checkAutomaticInspection();
+    assert.deepEqual(commands[0],["L:DUCKWORKS_SWITCH_BATCART_Position",1,0]);
+    instrument.checkAutomaticInspection();
+    assert.equal(commands.length,1);
+    assert.equal(values.get("L:Lovis_Fault_Sys")&256,256);
+    values.set("A:BRAKE PARKING INDICATOR",0);
+    values.set("L:DUCKWORKS_SWITCH_BATCART_Position",1);
+    values.set("A:ELECTRICAL MASTER BATTERY:Battery_Cart",0);
+    instrument.checkAutomaticInspection();
+    assert.equal(commands.length,1);
+    values.set("A:BRAKE PARKING INDICATOR",1);
+    instrument.eventLog=instrument.eventLog.slice();
+    instrument.checkAutomaticInspection();
+    assert.deepEqual(commands[1],["K:LOVIS_MAINTENANCE_BATTERY_OFF",0,1,0]);
+    values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery",0);
+    values.set("L:DUCKWORKS_SWITCH_BAT_Position",1);
+    instrument.checkAutomaticInspection();
+    assert.deepEqual(commands[2],["K:TOGGLE_EXTERNAL_POWER",1,1]);
+    values.set("A:EXTERNAL POWER ON:External_Power",0);
+    values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",0);
+    instrument.checkAutomaticInspection();
+    assert.equal(saves,1);
+    assert.equal(values.get("L:Lovis_Fault_Sys")&256,0);
+    assert.equal(values.get("L:Lovis_Hours_Since_100Hr_Insp"),0);
+    assert.ok(instrument.eventLog.some(line=>line.includes("BUS OFF CONFIRMED; SWITCH STATE SAVED")));
+});
+
+test("electrical squawk power-off survives reload without replaying an unconfirmed command", () => {
+    const first=fixture(), report="a".repeat(32), commands=[];
+    for (const [name,value] of [["SIM ON GROUND",1],["BRAKE PARKING INDICATOR",1],
+        ["MOTION SIMULATION",1],["GENERAL ENG RPM:1",0],["GENERAL ENG RPM:2",0],
+        ["ELECTRICAL MASTER BATTERY:Main_Battery",1],["ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",24]])
+        first.values.set("A:"+name,value);
+    first.values.set("L:DUCKWORKS_SWITCH_BAT_Position",0);
+    first.values.set("L:Lovis_Fault_Sys",256);
+    first.instrument._automaticOwner.mechanicPowerCommand=(...command)=>commands.push(command);
+    first.instrument.applyPilotSquawk({id:report,action:"open",report,system:"ELECTRICAL",symptom:"SMOKE",remarks:""});
+    first.instrument.checkPilotSquawkWork();
+    first.instrument.checkPilotSquawkWork();
+    assert.deepEqual(commands,[["K:LOVIS_MAINTENANCE_BATTERY_OFF",0,1,0]]);
+    const resumed=fixture();
+    for (const [name,value] of first.values) resumed.values.set(name,value);
+    resumed.instrument.eventLog=first.instrument.eventLog.slice();
+    resumed.instrument._automaticOwner.mechanicPowerCommand=(...command)=>commands.push(command);
+    resumed.instrument.checkPilotSquawkWork();
+    assert.equal(commands.length,1);
+    assert.equal(resumed.values.get("L:Lovis_Fault_Sys")&256,256);
+    assert.ok(resumed.instrument.openPilotSquawks().some(entry=>entry.id===report));
+    resumed.values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery",0);
+    resumed.values.set("L:DUCKWORKS_SWITCH_BAT_Position",1);
+    resumed.values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",0);
+    let saved=0;
+    resumed.instrument._automaticOwner.saveCockpitValves=()=>{saved++;return true;};
+    resumed.instrument.checkPilotSquawkWork();
+    assert.equal(saved,1);
+    assert.equal(resumed.values.get("L:Lovis_Fault_Sys")&256,0);
+    assert.ok(resumed.instrument.eventLog.some(line=>line.includes("MECHANIC_REPORT:"+report+":REPAIRED:")));
+    assert.ok(decodeURIComponent(resumed.instrument.unreadMechanicReports()[0].entry)
+        .includes("BUS POWER OFF CONFIRMED; SWITCH STATE SAVED"));
+});
+
 test("inspection release notes reflect modeled findings and stay scoped", () => {
     const clean = fixture();
     clean.instrument.performScheduledInspection(25, false);
@@ -1477,6 +1667,22 @@ test("pilot reports persist through log trimming and require a matching parked i
     assert.equal(instrument.openPilotSquawks().length,0);
 });
 
+test("engine mechanic report identifies and overhauls only its worn starter", () => {
+    const {instrument,values}=fixture();
+    for (const [name,value] of [["SIM ON GROUND",1],["BRAKE PARKING INDICATOR",1],
+        ["MOTION SIMULATION",1],["GENERAL ENG RPM:1",0],["GENERAL ENG RPM:2",0]])
+        values.set("A:"+name,value);
+    values.set("L:Lovis_Wear_Starter1_Health",60);
+    values.set("L:Lovis_Wear_Starter2_Health",45);
+    const report="a".repeat(32);
+    instrument.applyPilotSquawk({id:"b".repeat(32),action:"open",report,system:"ENGINE_1",
+        symptom:"OTHER",remarks:"Slow starter"});
+    instrument.checkPilotSquawkWork();
+    assert.equal(values.get("L:Lovis_Wear_Starter1_Health"),100);
+    assert.equal(values.get("L:Lovis_Wear_Starter2_Health"),45);
+    assert.match(decodeURIComponent(instrument.unreadMechanicReports()[0].entry),/STARTER 1: FOUND STARTER WEAR; WORK ITEM OVERHAUL/);
+});
+
 test("mechanics wait for safe parking, repair only reported faults and retain unread results", () => {
     const {instrument,values}=fixture();
     for (const [name,value] of [["SIM ON GROUND",1],["BRAKE PARKING INDICATOR",0],
@@ -1508,6 +1714,157 @@ test("mechanics wait for safe parking, repair only reported faults and retain un
     assert.ok(instrument.eventLog.some(line=>line.includes(":REPAIRED:")));
 });
 
+test("mechanics resolve free-text engine squawks and retain results across reload", () => {
+    for (const engine of [1, 2]) for (const failed of [false, true]) {
+        const { instrument, values } = fixture();
+        for (const [name, value] of [["SIM ON GROUND", 1], ["BRAKE PARKING INDICATOR", 1],
+            ["MOTION SIMULATION", 1], ["GENERAL ENG RPM:1", 0], ["GENERAL ENG RPM:2", 0]])
+            values.set("A:" + name, value);
+        const report = "a".repeat(32);
+        values.set(`L:Lovis_Fault_Eng${engine}`, failed ? 2 : 0);
+        values.set(`L:Lovis_Wear_Eng${3 - engine}_Health`, 37);
+        instrument.applyPilotSquawk({ id: report, action: "open", report,
+            system: `ENGINE_${engine}`, symptom: "OTHER", remarks: "backfiring" });
+        instrument.checkPilotSquawkWork();
+        assert.equal(instrument.openPilotSquawks().length, 0);
+        assert.equal(values.get(`L:Lovis_Wear_Eng${3 - engine}_Health`), 37);
+        const outcome = failed ? "INSPECTED" : "NO_FINDINGS";
+        assert.ok(instrument.eventLog.some(line => line.includes(`MECHANIC_REPORT:${report}:${outcome}:`)));
+        const result = decodeURIComponent(instrument.unreadMechanicReports()[0].entry);
+        if (failed) {
+            assert.match(result, /FOUND OIL\/MECHANICAL STRESS; INSPECTED; CONDITION AND STRESS RETAINED; NO OVERHAUL/);
+            assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`) & 2, 2);
+            assert.ok(!instrument.eventLog.some(line => line.includes("ITEM OVERHAUL")));
+            assert.doesNotMatch(result, /RETURNED TO SERVICE/);
+        }
+        else {
+            assert.doesNotMatch(result, /OVERHAUL/);
+            assert.ok(!instrument.eventLog.some(line => line.includes("ITEM OVERHAUL")));
+        }
+        const reloaded = fixture().instrument;
+        reloaded.eventLog = instrument.eventLog.slice();
+        assert.equal(reloaded.openPilotSquawks().length, 0);
+        assert.equal(reloaded.unreadMechanicReports().length, 1);
+        reloaded.applyPilotSquawk({ id: report + "-1", action: "ack", report });
+        assert.equal(reloaded.unreadMechanicReports().length, 0);
+        assert.ok(reloaded.eventLog.some(line => line.includes(`MECHANIC_REPORT:${report}:${outcome}:`)));
+    }
+});
+
+test("minor engine stress is inspected without renewing wear; severe wear and failures still get work", () => {
+    for (const engine of [1, 2]) for (const [health, failed, expected] of [
+        [100, 0, "INSPECTED"], [75, 0, "INSPECTED"], [74.9, 0, "REPAIRED"], [99, 1, "REPAIRED"]
+    ]) {
+        const { instrument, values } = fixture();
+        for (const [name, value] of [["SIM ON GROUND", 1], ["BRAKE PARKING INDICATOR", 1],
+            ["MOTION SIMULATION", 1], ["GENERAL ENG RPM:1", 0], ["GENERAL ENG RPM:2", 0]])
+            values.set("A:" + name, value);
+        const report = "a".repeat(32);
+        values.set(`L:Lovis_Fault_Eng${engine}`, 6);
+        values.set(`L:Lovis_Wear_Eng${engine}_Health`, health);
+        values.set(`L:Lovis_Fail_Eng${engine}`, failed);
+        values.set(`L:eng${engine}failcount`, 180);
+        values.set(`L:eng${3 - engine}failcount`, 37);
+        instrument.applyPilotSquawk({ id: report, action: "open", report,
+            system: `ENGINE_${engine}`, symptom: "OTHER", remarks: "rough" });
+        instrument.checkPilotSquawkWork();
+        assert.equal(instrument.openPilotSquawks().length, 0);
+        assert.match(instrument.unreadMechanicReports()[0].entry, new RegExp(`:${expected}:`));
+        assert.equal(values.get(`L:eng${engine}failcount`), expected === "INSPECTED" ? 180 : 0);
+        assert.equal(values.get(`L:eng${3 - engine}failcount`), 37);
+        if (expected === "INSPECTED") {
+            assert.equal(values.get(`L:Lovis_Wear_Eng${engine}_Health`), health);
+            assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`) & 6, 6);
+            assert.equal(values.get(`L:Lovis_Inspected_Eng${engine}`), health);
+            assert.ok(!instrument.eventLog.some(line => line.includes("ITEM OVERHAUL ENGINE")));
+        } else {
+            assert.equal(values.get(`L:Lovis_Wear_Eng${engine}_Health`), 100);
+            assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`) & 6, 0);
+        }
+    }
+});
+
+test("minor engine stress remains recorded alongside other work or an open supply finding", () => {
+    for (const engine of [1, 2]) for (const lowOil of [false, true]) {
+        const { instrument, values } = fixture();
+        for (const [name, value] of [["SIM ON GROUND", 1], ["BRAKE PARKING INDICATOR", 1],
+            ["MOTION SIMULATION", 1], ["GENERAL ENG RPM:1", 0], ["GENERAL ENG RPM:2", 0]])
+            values.set("A:" + name, value);
+        const report = "a".repeat(32);
+        values.set(`L:Lovis_Fault_Eng${engine}`, 3);
+        values.set(`L:Lovis_Wear_Eng${engine}_Health`, 95);
+        values.set(`L:Lovis_Wear_Prop${engine}_Health`, 50);
+        values.set(`L:Lovis_Eng${engine}_Oil_Gal`, lowOil ? 10 : 25);
+        instrument.applyPilotSquawk({ id: report, action: "open", report,
+            system: `ENGINE_${engine}`, symptom: "OTHER", remarks: "rough" });
+        instrument.checkPilotSquawkWork();
+        const result = decodeURIComponent(instrument.unreadMechanicReports()[0].entry);
+        assert.match(result, new RegExp(lowOil ? ":OPEN:" : ":REPAIRED:"));
+        assert.match(result, /INSPECTED; CONDITION AND STRESS RETAINED; NO OVERHAUL/);
+        assert.doesNotMatch(result, /RETURNED TO SERVICE/);
+        assert.equal(values.get(`L:Lovis_Wear_Eng${engine}_Health`), 95);
+        assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`) & 3, 2);
+        assert.equal(values.get(`L:Lovis_Wear_Prop${engine}_Health`), 100);
+        assert.equal(instrument.openPilotSquawks().length, lowOil ? 1 : 0);
+    }
+});
+
+test("mechanic repair details fit the saved report limit with multiple engine findings", () => {
+    for (const engine of [1, 2]) {
+        const { instrument, values } = fixture();
+        for (const [name, value] of [["SIM ON GROUND", 1], ["BRAKE PARKING INDICATOR", 1],
+            ["MOTION SIMULATION", 1], ["GENERAL ENG RPM:1", 0], ["GENERAL ENG RPM:2", 0]])
+            values.set("A:" + name, value);
+        const report = "a".repeat(32);
+        values.set(`L:Lovis_Fault_Eng${engine}`, 3071);
+        values.set(`L:Lovis_Fail_Eng${engine}`, 1);
+        values.set(`L:Lovis_Fire_Eng${engine}`, 1);
+        values.set(`L:Lovis_Wear_Eng${engine}_Health`, 10);
+        values.set(`L:Lovis_Plug_Foul_${engine}`, 100);
+        values.set(`L:Lovis_Eng${engine}_Oil_Gal`, 5);
+        values.set(`L:Lovis_Fuel_Strainer${engine}_Water_Ml`, 10000);
+        values.set(`L:Lovis_Fuel_Strainer${engine}_Sediment_Ml`, 10000);
+        values.set(`A:ENG FAILED:${engine}`, 1);
+        instrument.applyPilotSquawk({ id: report, action: "open", report,
+            system: `ENGINE_${engine}`, symptom: "OTHER", remarks: "backfiring" });
+        instrument.checkPilotSquawkWork();
+        const result = instrument.unreadMechanicReports()[0].entry;
+        const details = result.slice(result.lastIndexOf(":") + 1);
+        assert.ok(details.length <= 800);
+        assert.ok(Buffer.byteLength(result) <= 1024);
+        assert.match(decodeURIComponent(details), /FOUND .*THERMAL STRESS.*SEVERE WEAR; WORK ENGINE OVERHAUL/);
+        assert.match(decodeURIComponent(details), /FOULED PLUGS; WORK IGNITION\/PLUG OVERHAUL/);
+        assert.match(decodeURIComponent(details), /NATIVE FAILURE REQUIRES REVIEW/);
+        assert.match(result, /:OPEN:/);
+    }
+});
+
+test("minor stress with multiple repairs and unresolved supplies fits the saved report", () => {
+    for (const engine of [1, 2]) {
+        const { instrument, values } = fixture();
+        for (const [name, value] of [["SIM ON GROUND", 1], ["BRAKE PARKING INDICATOR", 1],
+            ["MOTION SIMULATION", 1], ["GENERAL ENG RPM:1", 0], ["GENERAL ENG RPM:2", 0]])
+            values.set("A:" + name, value);
+        const report = "a".repeat(32);
+        values.set(`L:Lovis_Fault_Eng${engine}`, 3071 & ~16);
+        values.set(`L:Lovis_Wear_Eng${engine}_Health`, 95);
+        values.set(`L:Lovis_Plug_Foul_${engine}`, 100);
+        values.set(`L:Lovis_Eng${engine}_Oil_Gal`, 5);
+        values.set(`L:Lovis_Fuel_Strainer${engine}_Water_Ml`, 10000);
+        values.set(`L:Lovis_Fuel_Strainer${engine}_Sediment_Ml`, 10000);
+        instrument.applyPilotSquawk({ id: report, action: "open", report,
+            system: `ENGINE_${engine}`, symptom: "OTHER", remarks: "rough" });
+        instrument.checkPilotSquawkWork();
+        const result = instrument.unreadMechanicReports()[0].entry;
+        const details = result.slice(result.lastIndexOf(":") + 1);
+        assert.match(result, /:OPEN:/);
+        assert.match(decodeURIComponent(details), /INSPECTED; CONDITION AND STRESS RETAINED; NO OVERHAUL/);
+        assert.ok(details.length <= 800);
+        assert.ok(Buffer.byteLength(result) <= 1024);
+        assert.equal(values.get(`L:Lovis_Wear_Eng${engine}_Health`), 95);
+    }
+});
+
 test("mechanics close supported clean reports but leave unsupported, unsafe and unowned findings open", () => {
     const {instrument,values}=fixture();
     for (const [name,value] of [["SIM ON GROUND",1],["BRAKE PARKING INDICATOR",1],
@@ -1530,22 +1887,30 @@ test("mechanics close supported clean reports but leave unsupported, unsafe and 
     assert.equal(values.get("L:Lovis_Fault_Sys")&256,256);
     instrument.applyPilotSquawk({id:"e".repeat(32),action:"close",report:electrical});
     assert.ok(instrument.openPilotSquawks().some(report=>report.id===electrical));
-    instrument.applyPilotSquawk({id:"e".repeat(32)+"-1",action:"ack",report:electrical});
     values.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS",0);
-    instrument.applyPilotSquawk({id:"e".repeat(32)+"-2",action:"recheck",report:electrical});
     instrument.checkPilotSquawkWork();
     assert.equal(values.get("L:Lovis_Fault_Sys")&256,0);
     assert.ok(!instrument.openPilotSquawks().some(report=>report.id===electrical));
     assert.ok(instrument.eventLog.some(line=>line.includes("MECHANIC_REPORT:"+electrical+":REPAIRED:")));
     values.set("A:ENG FAILED:1",1);
-    const engine=open("d","ENGINE_1","NOISE");
+    const engine=open("d","ENGINE_1","OTHER");
     assert.ok(instrument.openPilotSquawks().some(report=>report.id===engine));
     assert.ok(instrument.eventLog.some(line=>line.includes("MECHANIC_REPORT:"+engine+":OPEN:")));
+    instrument.recordLog("ITEM INSP ENGINE 1: CONDITION 100%",true);
+    instrument.applyPilotSquawk({id:"e".repeat(32)+"-3",action:"close",report:engine});
+    assert.ok(instrument.openPilotSquawks().some(report=>report.id===engine));
+    instrument.applyPilotSquawk({id:"e".repeat(32)+"-4",action:"ack",report:engine});
+    values.set("A:ENG FAILED:1",0);
+    instrument.applyPilotSquawk({id:"e".repeat(32)+"-5",action:"recheck",report:engine});
+    instrument.checkPilotSquawkWork();
+    assert.ok(!instrument.openPilotSquawks().some(report=>report.id===engine));
     instrument.elecFire={seconds:1,deadSeconds:0,damaged:false};
     const activeFire=open("f","ELECTRICAL","SMOKE");
     assert.ok(instrument.openPilotSquawks().some(report=>report.id===activeFire));
-    assert.ok(instrument.eventLog.some(line=>line.includes("MECHANIC_REPORT:"+activeFire+":OPEN:") &&
-        decodeURIComponent(line).includes("ELECTRICAL FIRE STILL ACTIVE")));
+    assert.ok(!instrument.eventLog.some(line=>line.includes("MECHANIC_REPORT:"+activeFire+":")));
+    instrument.elecFire=null;
+    instrument.checkPilotSquawkWork();
+    assert.ok(instrument.eventLog.some(line=>line.includes("MECHANIC_REPORT:"+activeFire+":")));
 });
 
 test("oxygen tooltip values follow each control and distinguish civilian installations", () => {
@@ -1584,21 +1949,25 @@ test("oxygen tooltip values follow each control and distinguish civilian install
     }
 });
 
-test("heater tooltip values report mixing and spill settings with the lamp overlay emissive", () => {
+test("heater tooltip values report on/off and spill settings with the lamp overlay emissive", () => {
     const {source} = cabinHeatFixture();
     const lens = source.match(/<Template Name="Lovis_Cabin_Heat_Lens">([\s\S]*?)<\/Template>/)[1];
     assert.match(lens, /<UseInputEvent ID="Lovis_Heat_Tooltip"\s*\/>/);
     assert.match(lens, /<TOOLTIP_ENTRY_0>Lovis_Heat_Tooltip_#NODE_ID#<\/TOOLTIP_ENTRY_0>/);
     assert.doesNotMatch(lens.match(/<TOOLTIP_TITLE>([\s\S]*?)<\/TOOLTIP_TITLE>/)[1], /Lovis_CabinHeat/);
     assert.match(source, /<Preset ID="Lovis_Heat_Tooltip_#NODE_ID#">/);
-    assert.match(source, /<TTValue RPN="True">\(L:Lovis_Airframe_Civil, bool\) if\{ 'Not fitted' \} els\{ #VALUE# \}<\/TTValue>/);
+    assert.match(source, /<TTValue RPN="True">#VALUE#<\/TTValue>/);
     const left = source.match(/<NODE_ID>leftheatwarnOFF<\/NODE_ID>([\s\S]*?)<\/UseTemplate>/)[1];
     const right = source.match(/<NODE_ID>rightheatwarnOFF<\/NODE_ID>([\s\S]*?)<\/UseTemplate>/)[1];
-    assert.match(left, /<VALUE>\(L:Lovis_CabinHeat_Mix_Pct, number\) '%.0f%%' @sprintf<\/VALUE>/);
+    const heat = left.match(/<VALUE>([\s\S]*?)<\/VALUE>/)[1];
+    const heatProgram = parseStrictRpn(heat.replace("'ON'", "1").replace("'OFF'", "0"));
     const spill = right.match(/<VALUE>([\s\S]*?)<\/VALUE>/)[1];
     const program = parseStrictRpn(spill.replace("'OPEN'", "1").replace("'CLOSED'", "0"));
     const m = new StrictRpnMachine();
     for (const setting of [0, 1]) {
+        m.set("L:Lovis_CabinHeat_Enabled", setting);
+        m.execute(heatProgram);
+        assert.equal(m.pop(), setting);
         m.set("L:Lovis_CabinHeat_Spill", setting);
         m.execute(program);
         assert.equal(m.pop(), setting);
@@ -1956,11 +2325,295 @@ test("windshield de-icer pump and engine primers have tooltips in both cockpit v
         assert.match(description, /^\(A:WINDSHIELD DEICE SWITCH, bool\) if\{ 'ON - [^']+' \} els\{ 'OFF - [^']+' \}$/, name);
         for (const engine of [1, 2]) {
             const primer = block(`SWITCH_Engine_primer${engine}`);
-            assert.match(primer, new RegExp(`<TOOLTIP_TITLE>'Engine ${engine} Primer'</TOOLTIP_TITLE>`), name);
+            assert.match(cockpit, new RegExp(
+                `<UseTemplate Name="Lovis_Primer_Oil_Dilution_Switch">\\s*<NODE_ID>SWITCH_Engine_primer${engine}</NODE_ID>[\\s\\S]*?<ID>${engine}</ID>\\s*</UseTemplate>`), name);
+            assert.match(primer, new RegExp(`<TOOLTIP_TITLE>'Engine ${engine} Primer / Oil Dilution'</TOOLTIP_TITLE>`), name);
+            assert.match(primer, /<TT_DESCRIPTION>'Hold left to prime; wheel up for dilution, down to stop'<\/TT_DESCRIPTION>/, name);
             assert.match(primer, /<TOOLTIP_TITLE_IS_DYNAMIC>True<\/TOOLTIP_TITLE_IS_DYNAMIC>/, name);
             assert.match(primer, /<TT_DESCRIPTION_ID\/>/, name);
         }
     }
+});
+
+test("left-held primer and timed wheel-latched dilution operate independently", () => {
+    const body = templates.match(/<Template Name="Lovis_Primer_Oil_Dilution_Switch">([\s\S]*?)<\/Template>/)[1];
+    assert.match(body, /<UseTemplate Name="ASOBO_GT_MouseRect">/);
+    assert.match(body, /<MOUSEFLAGS>[^<]*LeftSingle[^<]*LeftRelease[^<]*WheelUp[^<]*WheelDown[^<]*Leave[^<]*Lock[^<]*Unlock/);
+    assert.doesNotMatch(body, /<INVERT_ANIM>/);
+    for (const engine of [1, 2]) {
+        const other = engine === 1 ? 2 : 1;
+        const values = new Map([
+            [`L:Duckworks_Switch_Primer_${engine}`, 1],
+            [`L:Lovis_OilDilutionSwitch_${engine}`, 0],
+            [`L:Lovis_PrimerHeld_${other}`, 1],
+            [`L:Lovis_OilDilutionSwitch_${other}`, 1]
+        ]);
+        const code = name => decode(body.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`))[1])
+            .replace(/#ID#/g, engine);
+        const mouse = code("CALLBACKCODE");
+        const event = name => { values.set("M:Event", name); return runRpn(mouse, values); };
+        const animation = () => {
+            runRpn(`${code("ANIM_CODE")} (>L:TestAnimation)`, values);
+            return values.get("L:TestAnimation");
+        };
+        assert.equal(animation(), 50);
+        event("RightSingle");
+        assert.equal(values.get(`L:Lovis_PrimerHeld_${engine}`) || 0, 0);
+        assert.equal(values.get(`L:Lovis_OilDilutionSwitch_${engine}`), 0);
+        values.set(`L:Duckworks_Switch_Primer_${engine}`, 0);
+        assert.deepEqual(runRpn(code("UPDATE_CODE"), values), [], "uninitialized active-low variable does not prime");
+        event("LeftSingle");
+        assert.equal(values.get(`L:Duckworks_Switch_Primer_${engine}`), 0);
+        assert.equal(values.get(`L:Lovis_PrimerHeld_${engine}`), 1);
+        assert.equal(animation(), 0, "primer moves to the down animation endpoint");
+        event("WheelUp");
+        assert.equal(values.get(`L:Lovis_PrimerHeld_${engine}`), 1);
+        assert.equal(values.get(`L:Lovis_OilDilutionSwitch_${engine}`), 0);
+        assert.deepEqual(runRpn(code("UPDATE_CODE"), values),
+            [{name: `K:TOGGLE_PRIMER${engine}`, value: 1}]);
+        event("LeftRelease");
+        assert.equal(values.get(`L:Duckworks_Switch_Primer_${engine}`), 1);
+        assert.equal(values.get(`L:Lovis_PrimerHeld_${engine}`), 0);
+        assert.deepEqual(runRpn(code("UPDATE_CODE"), values), []);
+        event("Lock");
+        assert.equal(values.get(`L:Lovis_PrimerHeld_${engine}`), 1);
+        assert.equal(animation(), 0);
+        event("Unlock");
+        assert.equal(values.get(`L:Duckworks_Switch_Primer_${engine}`), 1);
+        assert.equal(animation(), 50);
+
+        values.set("E:SIMULATION TIME", 100);
+        event("WheelUp");
+        assert.equal(values.get(`L:Lovis_OilDilutionSwitch_${engine}`), 1);
+        assert.equal(animation(), 100, "dilution moves to the up animation endpoint");
+        event("Leave");
+        assert.equal(values.get(`L:Lovis_OilDilutionSwitch_${engine}`), 1);
+        values.set("E:SIMULATION TIME", 200);
+        event("WheelUp");
+        assert.equal(values.get(`L:Lovis_OilDilutionSwitchStart_${engine}`), 100);
+        values.set("E:SIMULATION TIME", 219);
+        runRpn(code("UPDATE_CODE"), values);
+        assert.equal(values.get(`L:Lovis_OilDilutionSwitch_${engine}`), 1);
+        values.set("E:SIMULATION TIME", 220);
+        runRpn(code("UPDATE_CODE"), values);
+        assert.equal(values.get(`L:Lovis_OilDilutionSwitch_${engine}`), 0);
+
+        event("WheelUp");
+        event("WheelDown");
+        assert.equal(values.get(`L:Lovis_OilDilutionSwitch_${engine}`), 0);
+        event("WheelUp");
+        event("LeftSingle");
+        assert.equal(values.get(`L:Lovis_OilDilutionSwitch_${engine}`), 0);
+        event("Leave");
+        assert.equal(values.get(`L:Duckworks_Switch_Primer_${engine}`), 1);
+        assert.equal(values.get(`L:Lovis_PrimerHeld_${engine}`), 0);
+        event("WheelUp");
+        values.set("E:SIMULATION TIME", 219);
+        runRpn(code("UPDATE_CODE"), values);
+        assert.equal(values.get(`L:Lovis_OilDilutionSwitch_${engine}`), 0);
+        assert.equal(values.get(`L:Lovis_PrimerHeld_${other}`), 1);
+        assert.equal(values.get(`L:Lovis_OilDilutionSwitch_${other}`), 1);
+    }
+});
+
+test("dilution draws only available fuel from the selected tank", () => {
+    const body = templates.match(/<Template Name="Lovis_Primer_Oil_Dilution_Switch">([\s\S]*?)<\/Template>/)[1];
+    assert.doesNotMatch(body.match(/<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/)[1], /<!--/);
+    const code = engine => decode(body.match(/<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/)[1]).replace(/#ID#/g, engine);
+    const tanks = ["CENTER", "LEFT MAIN", "RIGHT MAIN", "CENTER2"];
+    function setup(engine, selector, quantity = 100) {
+        const values = new Map([
+            ["E:SIMULATION TIME", 100], ["L:Lovis_Persistence_Ready", 2],
+            [`L:Lovis_OilDilutionDeliveryReady_${engine}`, 1],
+            [`L:Lovis_OilDilutionSwitch_${engine}`, 1],
+            [`L:Lovis_OilDilutionSwitchStart_${engine}`, 100],
+            [`L:Lovis_OilDilutionDeliveryClock_${engine}`, 100],
+            [`L:Duckworks_Switch_Primer_${engine}`, 1],
+            ["A:MOTION SIMULATION", 1], ["A:SIM ON GROUND", 1],
+            ["A:ENG FUEL FLOW GPH:1", 6], ["A:ENG FUEL FLOW GPH:2", 6],
+            [`A:GENERAL ENG COMBUSTION:${engine}`, 1], [`A:GENERAL ENG RPM:${engine}`, 800],
+            [`A:GENERAL ENG FUEL PRESSURE:${engine}`, 14],
+            ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 28],
+            [`A:ENG OIL TEMPERATURE:${engine}`, 30],
+            [`A:FUEL TANK SELECTOR:${engine}`, selector],
+            ...tanks.map(name => [`A:FUEL TANK ${name} QUANTITY`, quantity])
+        ]);
+        return values;
+    }
+    const strictCode = parseStrictRpn(code(1).replace(/<!--[\s\S]*?-->/g, ""));
+    for (const rejectWrite of [false, true]) {
+        const strict = new StrictRpnMachine(Object.fromEntries(setup(1, 19)),
+            (machine, name) => {
+                if (rejectWrite && name === "A:FUEL TANK LEFT MAIN QUANTITY") machine.set(name, 100);
+            });
+        for (const time of [101, 101.5]) {
+            strict.set("E:SIMULATION TIME", time);
+            strict.execute(strictCode);
+            assert.deepEqual(strict.stack, []);
+        }
+        assert.equal(strict.get("L:Lovis_OilDilutionSwitch_1"), rejectWrite ? 0 : 1);
+    }
+    for (const engine of [1, 2]) for (const [selector, tank] of [
+        [4, 0], [6, 0], [2, 1], [19, 1], [3, 2], [20, 2], [5, 3], [7, 3]
+    ]) {
+        const values = setup(engine, selector);
+        for (let i = 1; i <= 244; i++) {
+            values.set("E:SIMULATION TIME", 100 + i / 2);
+            runRpn(code(engine), values);
+        }
+        for (const [index, name] of tanks.entries())
+            assert.ok(Math.abs(values.get(`A:FUEL TANK ${name} QUANTITY`) - (index === tank ? 98.25 : 100)) < 1e-8);
+        assert.ok(Math.abs(values.get(`L:Lovis_OilDilutionDelivered_${engine}`) - 1.75) < 1e-8);
+        assert.equal(values.get(`L:Lovis_OilDilutionSwitch_${engine}`), 0);
+    }
+    for (const selector of [0, 1]) {
+        const values = setup(1, selector);
+        values.set("E:SIMULATION TIME", 101);
+        runRpn(code(1), values);
+        assert.equal(values.get("L:Lovis_OilDilutionDelivered_1") || 0, 0);
+    }
+    const empty = setup(1, 19, 0.01);
+    empty.set("E:SIMULATION TIME", 102);
+    runRpn(code(1), empty);
+    empty.set("E:SIMULATION TIME", 102.5);
+    runRpn(code(1), empty);
+    assert.equal(empty.get("A:FUEL TANK LEFT MAIN QUANTITY"), 0);
+    assert.ok(Math.abs(empty.get("L:Lovis_OilDilutionDelivered_1") - 0.01) < 1e-10);
+    const shared = setup(1, 19);
+    for (const [name, value] of setup(2, 19)) shared.set(name, value);
+    shared.set("E:SIMULATION TIME", 102);
+    runRpn(code(1), shared);
+    runRpn(code(2), shared);
+    for (const engine of [1, 2]) {
+        shared.set(`L:Lovis_OilDilutionSwitch_${engine}`, 0);
+        shared.set(`L:Lovis_OilDilutionFinishing_${engine}`, 1);
+    }
+    for (let i = 1; i <= 5; i++) {
+        shared.set("E:SIMULATION TIME", 102 + i / 2);
+        runRpn(code(1), shared);
+        runRpn(code(2), shared);
+    }
+    assert.ok(Math.abs(shared.get("A:FUEL TANK LEFT MAIN QUANTITY") - (100 - 3.5 / 4 / 60 * 4)) < 1e-10);
+    assert.equal(shared.get("L:Lovis_OilDilutionDelivered_1"), shared.get("L:Lovis_OilDilutionDelivered_2"));
+    const sharedCycle = setup(1, 19);
+    for (const [name, value] of setup(2, 19)) sharedCycle.set(name, value);
+    for (let i = 1; i <= 248; i++) {
+        sharedCycle.set("E:SIMULATION TIME", 100 + i / 2);
+        runRpn(code(1), sharedCycle);
+        runRpn(code(2), sharedCycle);
+    }
+    for (const engine of [1, 2])
+        assert.ok(Math.abs(sharedCycle.get(`L:Lovis_OilDilutionDelivered_${engine}`) - 1.75) < 1e-8);
+    assert.ok(Math.abs(sharedCycle.get("A:FUEL TANK LEFT MAIN QUANTITY") - 96.5) < 1e-8);
+    for (const [name, value] of [
+        ["A:GENERAL ENG FUEL PRESSURE:1", 3], ["A:ENG OIL TEMPERATURE:1", 50],
+        ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 22], ["A:SIM ON GROUND", 0],
+        ["L:Lovis_OilDilutionDeliveryReady_1", 0]
+    ]) {
+        const blocked = setup(1, 19);
+        blocked.set(name, value);
+        blocked.set("E:SIMULATION TIME", 101);
+        runRpn(code(1), blocked);
+        assert.equal(blocked.get("A:FUEL TANK LEFT MAIN QUANTITY"), 100, name);
+    }
+    const paused = setup(1, 19);
+    paused.set("A:MOTION SIMULATION", 0);
+    paused.set("E:SIMULATION TIME", 101);
+    runRpn(code(1), paused);
+    assert.equal(paused.get("A:FUEL TANK LEFT MAIN QUANTITY"), 100);
+    const delayed = setup(1, 19);
+    let pendingWrite;
+    delayed.set = function(name, value) {
+        if (name === "A:FUEL TANK LEFT MAIN QUANTITY") pendingWrite = value;
+        else Map.prototype.set.call(this, name, value);
+        return this;
+    };
+    delayed.set("E:SIMULATION TIME", 101);
+    runRpn(code(1), delayed);
+    assert.equal(delayed.get("L:Lovis_OilDilutionSwitch_1"), 1);
+    assert.equal(delayed.get("L:Lovis_OilDilutionDelivered_1") || 0, 0);
+    Map.prototype.set.call(delayed, "A:FUEL TANK LEFT MAIN QUANTITY", pendingWrite - 0.0008);
+    delayed.set("E:SIMULATION TIME", 101.5);
+    runRpn(code(1), delayed);
+    assert.ok(Math.abs(delayed.get("L:Lovis_OilDilutionDelivered_1") - 3.5 / 4 / 60) < 1e-10);
+
+    const quantized = setup(1, 19, Math.fround(300.17));
+    quantized.set = function(name, value) {
+        Map.prototype.set.call(this, name,
+            name === "A:FUEL TANK LEFT MAIN QUANTITY" ? Math.fround(value) : value);
+        return this;
+    };
+    quantized.set("E:SIMULATION TIME", 100.5);
+    runRpn(code(1), quantized);
+    quantized.set("E:SIMULATION TIME", 101);
+    runRpn(code(1), quantized);
+    assert.equal(quantized.get("L:Lovis_OilDilutionSwitch_1"), 1);
+    assert.ok(quantized.get("L:Lovis_OilDilutionDelivered_1") > 0);
+
+    const pendingPause = setup(1, 19);
+    pendingPause.set("E:SIMULATION TIME", 101);
+    runRpn(code(1), pendingPause);
+    pendingPause.set("A:MOTION SIMULATION", 0);
+    runRpn(code(1), pendingPause);
+    assert.equal(pendingPause.get("L:Lovis_OilDilutionPending_1"), 1);
+    assert.equal(pendingPause.get("L:Lovis_OilDilutionDelivered_1") || 0, 0);
+    pendingPause.set("A:MOTION SIMULATION", 1);
+    pendingPause.set("E:SIMULATION TIME", 101.5);
+    runRpn(code(1), pendingPause);
+    assert.ok(pendingPause.get("L:Lovis_OilDilutionDelivered_1") > 0);
+
+    const canceled = setup(1, 19);
+    canceled.set("E:SIMULATION TIME", 101);
+    runRpn(code(1), canceled);
+    canceled.set("M:Event", "WheelDown");
+    const mouse = decode(body.match(/<CALLBACKCODE>([\s\S]*?)<\/CALLBACKCODE>/)[1]).replace(/#ID#/g, 1);
+    runRpn(mouse, canceled);
+    canceled.set("E:SIMULATION TIME", 101.5);
+    runRpn(code(1), canceled);
+    assert.ok(canceled.get("L:Lovis_OilDilutionDelivered_1") > 0);
+    assert.equal(canceled.get("L:Lovis_OilDilutionSwitch_1"), 0);
+    assert.equal(canceled.get("L:Lovis_OilDilutionPending_1"), 0);
+    assert.equal(canceled.get("L:Lovis_OilDilutionQueued_1"), 0);
+
+    const warmed = setup(1, 19);
+    warmed.set("E:SIMULATION TIME", 101);
+    runRpn(code(1), warmed);
+    warmed.set("A:ENG OIL TEMPERATURE:1", 50);
+    warmed.set("E:SIMULATION TIME", 101.5);
+    runRpn(code(1), warmed);
+    assert.ok(warmed.get("L:Lovis_OilDilutionDelivered_1") > 0);
+    assert.equal(warmed.get("L:Lovis_OilDilutionQueued_1"), 0);
+    const afterWarmup = warmed.get("A:FUEL TANK LEFT MAIN QUANTITY");
+    warmed.set("E:SIMULATION TIME", 102);
+    runRpn(code(1), warmed);
+    assert.equal(warmed.get("A:FUEL TANK LEFT MAIN QUANTITY"), afterWarmup);
+
+    const rejected = setup(1, 19);
+    rejected.set = function(name, value) {
+        if (name !== "A:FUEL TANK LEFT MAIN QUANTITY") Map.prototype.set.call(this, name, value);
+        return this;
+    };
+    rejected.set("E:SIMULATION TIME", 101);
+    runRpn(code(1), rejected);
+    rejected.set("E:SIMULATION TIME", 101.5);
+    runRpn(code(1), rejected);
+    assert.equal(rejected.get("L:Lovis_OilDilutionSwitch_1"), 0);
+    assert.ok(rejected.get("L:Lovis_OilDilutionUnconfirmed_1") > 0);
+    assert.equal(rejected.get("L:Lovis_OilDilutionDelivered_1") || 0, 0);
+
+    const consumed = setup(1, 19);
+    consumed.set("A:ENG FUEL FLOW GPH:1", 100);
+    consumed.set = function(name, value) {
+        if (name !== "A:FUEL TANK LEFT MAIN QUANTITY") Map.prototype.set.call(this, name, value);
+        return this;
+    };
+    consumed.set("E:SIMULATION TIME", 101);
+    runRpn(code(1), consumed);
+    Map.prototype.set.call(consumed, "A:FUEL TANK LEFT MAIN QUANTITY", 99.98);
+    consumed.set("E:SIMULATION TIME", 101.5);
+    runRpn(code(1), consumed);
+    assert.equal(consumed.get("L:Lovis_OilDilutionSwitch_1"), 0);
+    assert.equal(consumed.get("L:Lovis_OilDilutionDelivered_1") || 0, 0);
 });
 
 test("manifold selectors route each sensed engine line in both cockpit variants", () => {
@@ -2093,6 +2746,191 @@ test("battery cart is ground-only, disconnects in flight and requires reselectio
     }
 });
 
+test("latched LoVis starter switches have no unconditional timer release", () => {
+    const switchTemplate = templates.match(/<Template Name="Lovis_Starter_Switch">([\s\S]*?)<\/Template>/)[1];
+    assert.match(switchTemplate, /ASOBO_GT_Switch_3States/);
+    assert.doesNotMatch(switchTemplate, /TIMER|CODE_RELEASE|MOMENTARY/i);
+    for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const cockpit = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "lovis-dc3", "model.common", name), "utf8");
+        assert.equal((cockpit.match(/<UseTemplate Name="Lovis_Starter_Switch">/g) || []).length, 2);
+        assert.equal((cockpit.match(/<UseTemplate Name="Lovis_Starter_Sequence">/g) || []).length, 2);
+        assert.equal((cockpit.match(/<UseTemplate Name="Lovis_Starter_Auto_Release">/g) || []).length, 2);
+        assert.doesNotMatch(cockpit, /UseTemplate Name="Duckworks_Starter_(?:Start|Switch)/);
+    }
+});
+
+test("starter initialization neutralizes stale selections before any cranking", () => {
+    const sequence = parseStrictRpn(templateCode("Lovis_Starter_Sequence", 1, { SELECTION: "0", INDEX: "0" }));
+    const bridge = parseStrictRpn(templateCode("Lovis_Starter_V2_Bridge", 1));
+    const load = parseStrictRpn(templateCode("Lovis_Starter_Load_V2", 1));
+    const m = new StrictRpnMachine({
+        "L:SWITCH_Starter": 0, "L:mesh_Starter": 0, "L:prop0anim": 99,
+        "A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS": 28,
+    });
+    m.execute(bridge);
+    m.execute(sequence);
+    assert.deepEqual(m.events, []);
+    assert.equal(m.get("L:prop0anim"), 0);
+    m.execute(load);
+    assert.equal(m.get("L:SWITCH_Starter"), 1);
+    assert.equal(m.get("L:mesh_Starter"), 1);
+    assert.equal(m.get("L:1:Lovis_Starter_Load_Armed"), 1);
+    m.execute(sequence);
+    m.execute(bridge);
+    assert.deepEqual(m.events, []);
+});
+
+test("starter auto-release requires two continuous seconds of combustion and Auto Rich", () => {
+    for (const [engine, selection] of [[1, 0], [2, 2]]) {
+        const codes = [1, 2].map(id => parseStrictRpn(templateCode("Lovis_Starter_Auto_Release", id,
+            { SELECTION: String((id - 1) * 2) })));
+        const sequence = parseStrictRpn(templateCode("Lovis_Starter_Sequence", engine,
+            { SELECTION: String(selection), INDEX: String(engine - 1) }));
+        const m = new StrictRpnMachine({
+            "L:SWITCH_Starter": selection, "L:mesh_Starter": selection,
+            "L:1:Lovis_Starter_Load_Armed": 1,
+            "A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS": 28,
+            [`A:GENERAL ENG FUEL VALVE:${engine}`]: 1,
+            [`L:DUCKWORKS_MIXTURE${engine}_SET`]: 1,
+        });
+        const tick = time => {
+            m.set("E:SIMULATION TIME", time);
+            m.execute(sequence);
+            for (const code of codes) m.execute(code);
+            assert.deepEqual(m.stack, []);
+        };
+        for (let i = 0; i <= 600; i++) tick(100 + i / 10);
+        assert.equal(m.get("L:SWITCH_Starter"), selection);
+        assert.equal(m.get("L:mesh_Starter"), selection);
+        assert.equal(m.get(`L:prop${engine - 1}anim`), 100);
+        m.set(`A:GENERAL ENG COMBUSTION:${engine}`, 1);
+        m.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0);
+        for (let i = 1; i <= 50; i++) tick(160 + i / 10);
+        assert.equal(m.get("L:SWITCH_Starter"), selection);
+        m.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0.75);
+        for (let i = 1; i <= 10; i++) tick(165 + i / 10);
+        assert.equal(m.get("L:SWITCH_Starter"), selection);
+        m.set("L:mesh_Starter", 1);
+        tick(166.1);
+        assert.equal(m.get(`L:Lovis_Starter_Release_${engine}_Seconds`), 0);
+        m.set("L:mesh_Starter", selection);
+        tick(166.2);
+        tick(166.2);
+        const beforeJump = m.get(`L:Lovis_Starter_Release_${engine}_Seconds`);
+        tick(200);
+        assert.ok(m.get(`L:Lovis_Starter_Release_${engine}_Seconds`) - beforeJump <= 0.2000001);
+        tick(190);
+        for (let i = 1; i <= 25 && m.get("L:SWITCH_Starter") === selection; i++) tick(190 + i / 10);
+        assert.equal(m.get("L:SWITCH_Starter"), 1);
+        assert.equal(m.get("L:mesh_Starter"), 1);
+        assert.equal(m.get(`L:Lovis_Starter_Release_${3 - engine}_Seconds`), 0);
+    }
+});
+
+test("energize-only builds starter readiness before the pilot selects mesh", () => {
+    for (const [engine, selection] of [[1, 0], [2, 2]]) {
+        const sequence = parseStrictRpn(templateCode("Lovis_Starter_Sequence", engine,
+            { SELECTION: String(selection), INDEX: String(engine - 1) }));
+        const bridge = parseStrictRpn(templateCode("Lovis_Starter_V2_Bridge", 1));
+        const visual = `L:prop${engine - 1}anim`;
+        const m = new StrictRpnMachine({
+            "L:SWITCH_Starter": selection, "L:mesh_Starter": 1,
+            "L:1:Lovis_Starter_Load_Armed": 1,
+            "A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS": 28,
+            [`A:GENERAL ENG FUEL VALVE:${engine}`]: 1,
+        });
+        for (let i = 0; i < 150; i++) { m.execute(sequence); m.execute(bridge); }
+        assert.ok(m.get(visual) > 59 && m.get(visual) < 61);
+        assert.deepEqual(m.events, []);
+        for (let i = 0; i < 30; i++) { m.execute(sequence); m.execute(bridge); }
+        assert.ok(m.get(visual) > 70);
+        assert.deepEqual(m.events, []);
+        m.set("L:mesh_Starter", selection);
+        m.execute(sequence);
+        m.execute(bridge);
+        assert.deepEqual(m.events, [[`K:TOGGLE_STARTER${engine}`, 1]]);
+        m.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 0);
+        m.execute(sequence);
+        assert.equal(m.get(visual), 0);
+    }
+});
+
+test("starter wear slows readiness and blocks only new owned starts when effects are enabled", () => {
+    const bridge = parseStrictRpn(templateCode("Lovis_Starter_V2_Bridge", 1));
+    for (const [engine, selection] of [[1, 0], [2, 2]]) {
+        const sequence = parseStrictRpn(templateCode("Lovis_Starter_Sequence", engine,
+            { SELECTION: String(selection), INDEX: String(engine - 1) }));
+        const initial = {
+            "L:SWITCH_Starter": selection, "L:mesh_Starter": 1,
+            "L:1:Lovis_Starter_Load_Armed": 1, "L:Lovis_Persistence_Ready": 2,
+            "L:Lovis_FaultEffects_Engines_Enabled": 1,
+            "A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS": 28,
+            [`A:GENERAL ENG FUEL VALVE:${engine}`]: 1,
+            [`L:Lovis_Wear_Starter${engine}_Health`]: 42.5
+        };
+        const m = new StrictRpnMachine(initial);
+        for (let i = 0; i < 100; i++) m.execute(sequence);
+        assert.ok(Math.abs(m.get(`L:prop${engine - 1}anim`) - 28) < 1e-8);
+        m.set("L:Lovis_FailureEffects_Disabled", 1);
+        m.set(`L:prop${engine - 1}anim`, 0);
+        for (let i = 0; i < 100; i++) m.execute(sequence);
+        assert.ok(Math.abs(m.get(`L:prop${engine - 1}anim`) - 40) < 1e-8);
+        for (const gate of ["enabled", "track-only", "engine-effects-off", "frozen", "owner-not-ready"]) {
+            const attempt = new StrictRpnMachine({...initial, "L:mesh_Starter": selection,
+                [`L:prop${engine - 1}anim`]: 71, [`L:Lovis_Fail_Starter${engine}`]: 1,
+                "L:Lovis_FailureEffects_Disabled": gate === "track-only" ? 1 : 0,
+                "L:Lovis_FaultEffects_Engines_Enabled": gate === "engine-effects-off" ? 0 : 1,
+                "L:Lovis_FailureEffects_Freeze": gate === "frozen" ? 1 : 0,
+                "L:Lovis_Persistence_Ready": gate === "owner-not-ready" ? 0 : 2});
+            attempt.execute(bridge);
+            assert.deepEqual(attempt.events, gate === "enabled" ? [] : [[`K:TOGGLE_STARTER${engine}`, 1]], gate);
+        }
+        const active = new StrictRpnMachine({...initial, "L:mesh_Starter": selection,
+            [`L:prop${engine - 1}anim`]: 71, [`L:Lovis_Fail_Starter${engine}`]: 1,
+            [`L:Lovis_Starter_Owns_Native_${engine}`]: 1,
+            [`A:GENERAL ENG STARTER:${engine}`]: 1});
+        active.execute(bridge);
+        assert.deepEqual(active.events, [], "A newly failed starter does not toggle an active starter");
+        active.set(`L:Lovis_Starter_Owns_Native_${engine}`, 0);
+        active.set("L:mesh_Starter", 1);
+        active.execute(bridge);
+        assert.deepEqual(active.events, [], "An unowned native starter is never stopped");
+    }
+});
+
+test("manual release, loss of power, and catch stop only an owned native starter", () => {
+    const code = parseStrictRpn(templateCode("Lovis_Starter_V2_Bridge", 1));
+    for (const [engine, position] of [[1, 0], [2, 2]]) {
+        for (const reason of ["switch", "power", "catch"]) {
+            const m = new StrictRpnMachine({
+                "L:SWITCH_Starter": position, "L:mesh_Starter": position,
+                "L:1:Lovis_Starter_Load_Armed": 1,
+                [`L:prop${engine - 1}anim`]: 71, "A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS": 28,
+            });
+            m.execute(code);
+            assert.deepEqual(m.events, [[`K:TOGGLE_STARTER${engine}`, 1]]);
+            assert.equal(m.get(`L:Lovis_Starter_Owns_Native_${engine}`), 1);
+            m.set(`A:GENERAL ENG STARTER:${engine}`, 1);
+            m.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 21);
+            m.execute(code);
+            assert.equal(m.events.length, 1, "starter remains engaged during normal loaded-bus sag");
+            if (reason === "switch") m.set("L:mesh_Starter", 1);
+            if (reason === "power") m.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 0);
+            if (reason === "catch") m.set(`A:GENERAL ENG COMBUSTION:${engine}`, 1);
+            m.execute(code);
+            assert.deepEqual(m.events, [[`K:TOGGLE_STARTER${engine}`, 1], [`K:TOGGLE_STARTER${engine}`, 1]]);
+            assert.equal(m.get(`L:Lovis_Starter_Owns_Native_${engine}`), 0);
+            m.execute(code);
+            assert.equal(m.events.length, 2);
+        }
+        const external = new StrictRpnMachine({
+            "L:SWITCH_Starter": 1, "L:mesh_Starter": 1, [`A:GENERAL ENG STARTER:${engine}`]: 1,
+        });
+        external.execute(code);
+        assert.deepEqual(external.events, []);
+    }
+});
+
 test("v2 starter bridge uses the indexed bus and correct selector for each engine", () => {
     for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
         const cockpit = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "lovis-dc3", "model.common", name), "utf8");
@@ -2107,6 +2945,7 @@ test("v2 starter bridge uses the indexed bus and correct selector for each engin
 
         const values = new Map([
             ["L:SWITCH_Starter", position], ["L:mesh_Starter", position],
+            ["L:1:Lovis_Starter_Load_Armed", 1],
             ["L:prop0anim", engine === 1 ? 71 : 0],
             ["L:prop1anim", engine === 2 ? 71 : 0],
             ["A:GENERAL ENG COMBUSTION:1", 0], ["A:GENERAL ENG COMBUSTION:2", 0],
@@ -2152,11 +2991,8 @@ test("starter auxiliary load follows selectors and stops at native cranking", ()
         startup.execute(code);
         assert.equal(startup.get("L:Lovis_Starter_Energizer_Mode"), 0, "clear stale state on initialization");
         assert.equal(startup.get("L:Lovis_Starter_Mesh_Load"), 0);
-        startup.execute(code);
-        assert.equal(startup.get("L:Lovis_Starter_Energizer_Mode"), 0, "wait for neutral selectors");
-        startup.set("L:SWITCH_Starter", 1);
-        startup.set("L:mesh_Starter", 1);
-        startup.execute(code);
+        assert.equal(startup.get("L:SWITCH_Starter"), 1, "initialize energize neutral");
+        assert.equal(startup.get("L:mesh_Starter"), 1, "initialize mesh neutral");
         startup.set("L:SWITCH_Starter", position);
         startup.execute(code);
         assert.equal(startup.get("L:Lovis_Starter_Energizer_Mode"), 1, "arm after both selectors are neutral");
@@ -2233,52 +3069,210 @@ test("starter auxiliary consumers are connected to the main bus with provisional
     }
 });
 
-test("V2 cold-start priming uses bus power despite zero legacy voltage and feeds the matching native mixture", () => {
+function primerFixture(engine, draw = 0) {
+    const code = parseStrictRpn(templateCode("Lovis_Ruff_Start_V2", engine)
+        .replace("@RandomNumber500", "0").replace(/\brand\b/g, String(draw)));
+    const m = new StrictRpnMachine({
+        "A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS": 29.62,
+        "A:TOTAL AIR TEMPERATURE": 18, "A:SIGMA SQRT": 1,
+        "L:1:Lovis_Starter_Load_Armed": 1,
+        "L:SWITCH_Starter": (engine - 1) * 2, "L:mesh_Starter": (engine - 1) * 2,
+        [`A:RECIP ENG LEFT MAGNETO:${engine}`]: 1,
+        [`A:GENERAL ENG OIL TEMPERATURE:${engine}`]: 20,
+        [`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`]: 1.5,
+        [`L:DUCKWORKS_RUFF_ENGINE${engine}_START`]: 1,
+        [`L:Lovis_StartVisual_${engine}_Proxy`]: 1,
+        [`L:Lovis_StartVisual_${engine}_RPM`]: 32.5,
+        [`L:Lovis_Primer${engine}_Clock`]: 100,
+        "E:SIMULATION TIME": 100
+    });
+    const tick = (dt = 0.1) => {
+        m.events = [];
+        m.set("E:SIMULATION TIME", m.get("E:SIMULATION TIME") + dt);
+        m.execute(code);
+        assert.deepEqual(m.stack, []);
+        assert.equal(m.events.length, 1, "one native mixture writer per engine update");
+        assert.equal(m.events[0][0], `K:MIXTURE${engine}_SET`);
+        return m.events[0][1];
+    };
+    return {m, tick};
+}
+
+test("V2 primer starts hold native fuel for a random one, two or three visible revolutions", () => {
     for (const name of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
         const cockpit = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "lovis-dc3", "model.common", name), "utf8");
         assert.doesNotMatch(cockpit, /<UseTemplate Name="Duckworks_Ruff_Start">/);
+        assert.doesNotMatch(cockpit, /<UseTemplate Name="Duckworks_FUEL_Mixture_Template">/);
+        assert.deepEqual([...cockpit.matchAll(/<UseTemplate Name="Lovis_Fuel_Mixture">\s*<ID>([12])<\/ID>/g)]
+            .map(match => Number(match[1])), [1, 2]);
         assert.deepEqual([...cockpit.matchAll(/<UseTemplate Name="Lovis_Ruff_Start_V2">\s*<ID>([12])<\/ID>/g)]
             .map(match => Number(match[1])), [1, 2]);
     }
-    for (const engine of [1, 2]) {
-        const code = templateCode("Lovis_Ruff_Start_V2", engine).replace("@RandomNumber500", "0");
-        const values = new Map([
-            ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 29.619949340820313],
-            ["A:ELECTRICAL MAIN BUS VOLTAGE", 0],
-            [`A:RECIP ENG PRIMER:${engine}`, 1], ["A:TOTAL AIR TEMPERATURE", 18],
-            [`A:GENERAL ENG OIL TEMPERATURE:${engine}`, 29],
-            [`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`, 0],
-            [`L:DUCKWORKS_RUFF_ENGINE${engine}_START`, 1],
-            [`L:DUCKWORKS_MIXTURE${engine}_SET`, 0.522971630096436],
-            [`L:DUCKWORKS_OIL_TEMP_FACTOR${engine}`, 4800],
-            [`L:DUCKWORKS_START_MIXTURE_FACTOR${engine}`, 0]
-        ]);
-        assert.deepEqual(runRpn(code, values), [{name: `K:MIXTURE${engine}_SET`, value: 120}]);
-        assert.equal(values.get(`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`), 0.025);
-        assert.equal(values.has(`L:DUCKWORKS_PRIMER_COUNT_ENG${3 - engine}`), false);
-        assert.doesNotMatch(code, /ELECTRICAL MAIN BUS VOLTAGE/);
+    for (const engine of [1, 2]) for (const [draw, target] of [[0, 1], [0.4, 2], [1, 3]]) {
+        for (const dt of [0.1, 1 / 30, 1 / 60]) {
+            const {m, tick} = primerFixture(engine, draw);
+            assert.equal(tick(dt), 0);
+            assert.equal(m.get(`L:Lovis_Primer${engine}_Target`), target);
+            let elapsed = 0, fuel = 0;
+            while (fuel === 0 && elapsed < 8) {
+                fuel = tick(dt);
+                elapsed += dt;
+                if (fuel === 0) assert.ok(m.get(`L:Lovis_Primer${engine}_Turns`) < target);
+            }
+            assert.ok(fuel > 0, "primer supplies native fuel at cutoff");
+            assert.ok(elapsed >= target * 60 / 32.5 - 1e-9);
+            assert.ok(elapsed <= target * 60 / 32.5 + dt + 1e-9);
+            assert.equal(m.get(`L:DUCKWORKS_MIXTURE${engine}_SET`), 0);
+            assert.equal(m.get(`A:GENERAL ENG COMBUSTION:${engine}`), 0, "never fabricate combustion");
+            assert.equal(m.get(`L:Lovis_Primer${3 - engine}_Active`), 0);
+        }
     }
 });
 
 test("V2 priming retains the strict 22 V gate, primer-off behavior and cold temperature rates", () => {
     for (const engine of [1, 2]) {
-        const code = templateCode("Lovis_Ruff_Start_V2", engine).replace("@RandomNumber500", "0");
         for (const [volts, primer, temp, expected] of [
             [0, 1, 18, 0], [22, 1, 18, 0], [22.01, 1, 18, 0.025],
             [29.62, 0, 18, 0], [29.62, 1, 10, 0.0125],
+            [29.62, 0.75, 18, 0.025], [29.62, 0.01, 18, 0.025],
             [29.62, 1, 0, 0.0075], [29.62, 1, -20, 0.005]
         ]) {
-            const values = new Map([
-                ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", volts],
-                ["A:ELECTRICAL MAIN BUS VOLTAGE", 29.62],
-                [`A:RECIP ENG PRIMER:${engine}`, primer],
-                ["A:TOTAL AIR TEMPERATURE", temp],
-                [`A:GENERAL ENG OIL TEMPERATURE:${engine}`, 29],
-                [`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`, 0],
-                [`L:DUCKWORKS_MIXTURE${engine}_SET`, 0]
-            ]);
-            assert.deepEqual(runRpn(code, values), []);
-            assert.equal(values.get(`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`), expected);
+            const {m, tick} = primerFixture(engine);
+            m.set("A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", volts);
+            m.set(`A:RECIP ENG PRIMER:${engine}`, primer);
+            m.set("A:TOTAL AIR TEMPERATURE", temp);
+            m.set(`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`, 0);
+            assert.equal(tick(), 0);
+            assert.ok(Math.abs(m.get(`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`) - Math.max(0, expected - 0.001)) < 1e-9);
+        }
+    }
+});
+
+test("primer firing is finite, survives starter release, and hands immediately to selected mixture", () => {
+    for (const engine of [1, 2]) for (const handoff of [false, true]) {
+        const {m, tick} = primerFixture(engine);
+        let fuel = 0;
+        for (let i = 0; i < 25 && fuel === 0; i++) fuel = tick();
+        assert.ok(fuel > 0);
+        m.set(`A:GENERAL ENG COMBUSTION:${engine}`, 1);
+        tick();
+        m.set("L:SWITCH_Starter", 1);
+        m.set("L:mesh_Starter", 1);
+        assert.ok(tick() > 0, "primer continues after native starter releases");
+        if (handoff) {
+            m.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0.85);
+            assert.ok(Math.abs(tick() - (84.11033 - 63.17016 + 45.16123 - 0.03497) * 163.83) < 1e-8);
+            assert.equal(m.get(`L:Lovis_Primer${engine}_Active`), 0);
+            m.set(`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`, 0);
+            assert.ok(tick() > 0, "normal mixture needs no primer");
+            m.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0);
+            assert.equal(tick(), 0, "cutoff never reopens residual primer fuel");
+        } else {
+            let elapsed = 0;
+            while (fuel > 0 && elapsed < 15) { fuel = tick(); elapsed += 0.1; }
+            assert.equal(fuel, 0);
+            assert.equal(m.get(`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`), 0);
+            assert.equal(tick(), 0, "no hot-engine half-count refill");
+        }
+    }
+});
+
+test("primer fuel bridges the mixture lever's below-schedule travel without a zero-fuel handoff", () => {
+    for (const engine of [1, 2]) for (const oil of [20, 80]) {
+        const {m, tick} = primerFixture(engine);
+        m.set(`A:GENERAL ENG OIL TEMPERATURE:${engine}`, oil);
+        m.set(`L:DUCKWORKS_RUFF_ENGINE${engine}_START`, +(oil < 45));
+        let fuel = 0;
+        for (let i = 0; i < 25 && fuel === 0; i++) fuel = tick();
+        assert.ok(fuel > 0);
+        m.set(`A:GENERAL ENG COMBUSTION:${engine}`, 1);
+        tick();
+        m.set("L:SWITCH_Starter", 1);
+        m.set("L:mesh_Starter", 1);
+        for (const selector of [0.005, 0.03, 0.08, 0.095]) {
+            m.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, selector);
+            assert.ok(tick() > 0, `fuel must not disappear at selector ${selector}`);
+            assert.equal(m.get(`L:Lovis_Primer${engine}_Active`), 1);
+            assert.equal(m.get(`L:Lovis_Primer${engine}_Handed`), 0);
+        }
+        m.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0.10);
+        assert.ok(tick() > 0);
+        assert.equal(m.get(`L:Lovis_Primer${engine}_Handed`), 1);
+        assert.equal(m.get(`L:Lovis_Primer${engine}_Active`), 0);
+        m.set(`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`, 0);
+        m.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0.85);
+        assert.ok(tick() > 0);
+        m.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0);
+        assert.equal(tick(), 0);
+    }
+});
+
+test("primer delay resets on lost prerequisites and cannot be bypassed by advancing mixture", () => {
+    for (const engine of [1, 2]) {
+        for (const [field, value] of [
+            [`A:RECIP ENG LEFT MAGNETO:${engine}`, 0],
+            ["L:mesh_Starter", 1], ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 22],
+            [`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`, 0]
+        ]) {
+            const {m, tick} = primerFixture(engine, 0.4);
+            tick(); tick();
+            m.set(field, value);
+            assert.equal(tick(), 0);
+            assert.equal(m.get(`L:Lovis_Primer${engine}_Active`), 0);
+            assert.equal(m.get(`L:Lovis_Primer${engine}_Turns`), 0);
+        }
+        const {m, tick} = primerFixture(engine, 1);
+        m.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0.85);
+        assert.equal(tick(), 0);
+        for (let i = 0; i < 40; i++) assert.equal(tick(), 0);
+        assert.equal(tick(10), 0, "clock discontinuity cannot finish the delay");
+        m.set(`A:RECIP ENG PRIMER:${engine}`, 1);
+        for (let i = 0; i < 150; i++) tick();
+        assert.ok(m.get(`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`) <= 3);
+    }
+});
+
+test("normal mixture retains Duckworks schedules and hot primer fuel cannot refill itself", () => {
+    for (const engine of [1, 2]) {
+        const {m, tick} = primerFixture(engine);
+        m.set("L:SWITCH_Starter", 1);
+        m.set("L:mesh_Starter", 1);
+        m.set(`L:DUCKWORKS_RUFF_ENGINE${engine}_START`, 0);
+        m.set(`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`, 0);
+        for (const [selector, expected] of [
+            [0, 0], [0.5, (46.13442 - 50.55361 + 39.55905 - 0.5) * 163.83],
+            [0.85, (84.11033 - 63.17016 + 45.16123 - 0.03497) * 163.83],
+            [1, 99 * 163.83]
+        ]) {
+            m.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, selector);
+            assert.ok(Math.abs(tick() - expected) < 1e-8);
+        }
+        m.set(`A:GENERAL ENG OIL TEMPERATURE:${engine}`, 80);
+        m.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0);
+        for (let i = 0; i < 10; i++) {
+            assert.equal(tick(), 0);
+            assert.equal(m.get(`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`), 0);
+        }
+    }
+});
+
+test("fractional live primer readings sustain bounded fuel through native boolean coercion", () => {
+    for (const engine of [1, 2]) {
+        const code = parseStrictRpn(templateCode("Lovis_Ruff_Start_V2", engine)
+            .replace("@RandomNumber500", "0").replace(/\brand\b/g, "0")
+            .replace(/\band\b/g, "int sp8 int l8 and"));
+        const {m} = primerFixture(engine);
+        for (let i = 0; i < 200; i++) {
+            m.set(`A:RECIP ENG PRIMER:${engine}`, [0.56, 0.74, 0.97, 1][i % 4]);
+            m.set("E:SIMULATION TIME", 100 + i / 10);
+            m.execute(code);
+            assert.deepEqual(m.stack, []);
+            if (i > 25) {
+                assert.ok(m.get(`L:Lovis_Primer${engine}_NativeMixture`) > 0);
+                assert.ok(m.get(`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`) > 0);
+                m.set(`A:GENERAL ENG COMBUSTION:${engine}`, 1);
+            }
+            assert.ok(m.get(`L:DUCKWORKS_PRIMER_COUNT_ENG${engine}`) <= 3);
         }
     }
 });
@@ -2547,6 +3541,7 @@ function runRpn(code, values) {
         ">=": (a, b) => Number(a >= b), "<=": (a, b) => Number(a <= b),
         "==": (a, b) => Number(a === b), "!=": (a, b) => Number(a !== b),
         "scmp": (a, b) => a === b ? 0 : a < b ? -1 : 1,
+        "scmi": (a, b) => String(a).toLowerCase() === String(b).toLowerCase() ? 0 : 1,
         "sstr": (haystack, needle) => haystack.indexOf(needle),
         "|": (a, b) => a | b,
         "and": (a, b) => Number(Boolean(a) && Boolean(b)),
@@ -2578,11 +3573,11 @@ function runRpn(code, values) {
                         events.push({ name, value });
                         values.set(name, value);
                     } else {
-                        assert.ok(name.startsWith("L:"));
+                        assert.ok(name.startsWith("L:") || name.startsWith("O:"));
                         values.set(name, value);
                     }
                 } else {
-                    assert.match(variable, /^[ALE]:/);
+                    assert.match(variable, /^[ALEMO]:/);
                     const namedComponent = variable.match(/^(.*):'([^']+)'_n$/);
                     const normalizedVariable = namedComponent
                         ? `${namedComponent[1]}:${namedComponent[2]}` : variable;
@@ -2639,6 +3634,12 @@ test("mapped civilian airframes lock both blowers LOW while C-47 and unknown tit
         ["LOVIS_IMPORT_V1_DC3_CLASSIC_" + "a".repeat(64), 1],
         ["LOVIS_IMPORT_V1_DC3_RETROFIT_" + "a".repeat(64), 1],
         ["LoVis DC-3 - Pennsylvania Central NC25693 - Pax - Classic", 1],
+        ["LoVis DC-3 - Blue Stripe - Classic", 1],
+        ["LoVis DC-3 - Red Yellow - Cargo Configuration - Retrofit", 1],
+        ["LoVis DST - Example - Sleeper Configuration - Classic", 1],
+        ["LoVis R4D - NATS - Classic", 0],
+        ["LoVis C-53 - Example - Classic", 0],
+        ["LoVis Dakota - Example - Retrofit", 0],
         ["LoVis C-47 - NATS - Classic", 0],
         ["not LoVis DC-3 - misleading - Classic", 0],
         ["prefix_LOVIS_IMPORT_V1_DC3_CLASSIC_" + "a".repeat(64), 0],
@@ -2697,6 +3698,9 @@ function fixture(random = () => 1) {
             classicShipBatteryCapacityAh: shipBatteryCapacityAh },
         get: name => values.get(key(name)) || 0,
         set: (name, _unit, value) => values.set(key(name), value),
+        mechanicPowerCommand: (name, value) => values.set(key(name), value),
+        mechanicDeadBusGuard: () => {},
+        saveCockpitValves: () => true,
         log: () => {}
     };
     instrument.querySelector = () => null;
@@ -2717,9 +3721,372 @@ function fixture(random = () => 1) {
         values.set(`L:DC3_lever_cowl_flaps${engine - 1}`, 2);
     }
     values.set("A:AMBIENT TEMPERATURE", 20);
+    values.set("L:DUCKWORKS_SWITCH_BAT_Position", 1);
+    values.set("L:DUCKWORKS_SWITCH_BATCART_Position", 1);
     values.set("E:ABSOLUTE TIME",(Date.parse("2026-12-07T16:25:08.000Z")-Date.parse("0001-01-01T00:00:00.000Z"))/1000);
     return { values, instrument };
 }
+
+test("oil dilution accounts only fuel delivered to the selected engine", () => {
+    const { values, instrument } = fixture();
+    values.set("L:Lovis_Eng1_Oil_Gal", 20);
+    values.set("A:MOTION SIMULATION", 1);
+    values.set("A:SIM ON GROUND", 1);
+    values.set("A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n", 28);
+    for (const engine of [1, 2]) {
+        values.set(`A:GENERAL ENG COMBUSTION:${engine}`, 1);
+        values.set(`A:GENERAL ENG RPM:${engine}`, 800);
+        values.set(`A:GENERAL ENG FUEL PRESSURE:${engine}`, 14);
+        values.set(`A:ENG OIL TEMPERATURE:${engine}`, 40);
+    }
+    values.set("L:Lovis_OilDilutionSwitch_1", 1);
+    instrument.updateOilDilution(0.1);
+    values.set("L:Lovis_OilDilutionDelivered_1", 1.75);
+    instrument.updateOilDilution(120);
+    assert.equal(values.get("L:Lovis_OilDilution_1"), 1);
+    assert.equal(values.get("L:Lovis_OilDilution_2") || 0, 0);
+    values.set("L:Lovis_OilDilutionDelivered_1", 6.125);
+    instrument.updateOilDilution(300);
+    assert.equal(values.get("L:Lovis_OilDilution_1"), 3.5);
+    values.set("L:Lovis_OilDilutionDelivered_1", 7);
+    instrument.updateOilDilution(60);
+    assert.equal(values.get("L:Lovis_OilDilution_1"), 4);
+    values.set("A:ENG OIL TEMPERATURE:1", 50);
+    instrument.updateOilDilution(120);
+    assert.ok(values.get("L:Lovis_OilDilution_1") < 4);
+    const before = values.get("L:Lovis_OilDilution_1");
+    values.set("A:ENG OIL TEMPERATURE:1", 40);
+    values.set("A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n", 22);
+    instrument.updateOilDilution(120);
+    assert.equal(values.get("L:Lovis_OilDilution_1"), before);
+    values.set("A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n", 28);
+    values.set("A:IS SLEW ACTIVE", 1);
+    instrument.updateOilDilution(120);
+    assert.equal(values.get("L:Lovis_OilDilution_1"), before);
+});
+
+test("dilution adds fuel volume, vents a mixed overflow and boils off only retained fuel", () => {
+    function setup(oil) {
+        const result = fixture();
+        const { values } = result;
+        for (const [name, value] of [
+            ["L:Lovis_Eng1_Oil_Gal", oil], ["A:MOTION SIMULATION", 1],
+            ["A:SIM ON GROUND", 1], ["A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n", 28],
+            ["A:GENERAL ENG COMBUSTION:1", 1], ["A:GENERAL ENG RPM:1", 800],
+            ["A:GENERAL ENG FUEL PRESSURE:1", 14], ["A:ENG OIL TEMPERATURE:1", 30],
+            ["L:Lovis_OilDilutionSwitch_1", 1]
+        ]) values.set(name, value);
+        return result;
+    }
+    const roomy = setup(27);
+    roomy.instrument.updateOilDilution(0.1);
+    roomy.values.set("L:Lovis_OilDilutionDelivered_1", 1.75);
+    roomy.instrument.updateOilDilution(120);
+    assert.equal(roomy.values.get("L:Lovis_Eng1_Oil_Gal"), 28.75);
+    assert.equal(roomy.values.get("L:Lovis_OilDilutionFuel_1"), 1.75);
+    assert.equal(roomy.values.get("L:Lovis_Eng2_Oil_Gal"), 29);
+    roomy.values.set("A:ENG OIL TEMPERATURE:1", 60);
+    roomy.instrument.updateOilDilution(1200);
+    assert.equal(roomy.values.get("L:Lovis_Eng1_Oil_Gal"), 27);
+    assert.equal(roomy.values.get("L:Lovis_OilDilutionFuel_1"), 0);
+
+    const full = setup(29), stepped = setup(29);
+    full.instrument.updateOilDilution(0.1);
+    stepped.instrument.updateOilDilution(0.1);
+    full.values.set("L:Lovis_OilDilutionDelivered_1", 1.75);
+    full.instrument.updateOilDilution(120);
+    for (let i = 0; i < 60; i++) {
+        stepped.values.set("L:Lovis_OilDilutionDelivered_1", 1.75 * (i + 1) / 60);
+        stepped.instrument.updateOilDilution(2);
+    }
+    const retained = 29 * (1 - Math.exp(-1.75 / 29));
+    assert.equal(full.values.get("L:Lovis_Eng1_Oil_Gal"), 29);
+    assert.ok(Math.abs(full.values.get("L:Lovis_OilDilutionFuel_1") - retained) < 1e-10);
+    assert.ok(Math.abs(stepped.values.get("L:Lovis_OilDilutionFuel_1") - retained) < 1e-10);
+    assert.equal(full.instrument.eventLog.filter(entry => entry.includes("ENG1_OIL_FUEL_OVERFLOW")).length, 1);
+    assert.equal(stepped.instrument.eventLog.filter(entry => entry.includes("ENG1_OIL_FUEL_OVERFLOW")).length, 1);
+    assert.equal(full.values.get("L:Lovis_Fire_Eng1") || 0, 0);
+    full.values.set("A:ENG OIL TEMPERATURE:1", 60);
+    full.instrument.updateOilDilution(1200);
+    assert.ok(Math.abs(full.values.get("L:Lovis_Eng1_Oil_Gal") - (29 - retained)) < 1e-10);
+    assert.equal(full.values.get("L:Lovis_OilDilutionFuel_1"), 0);
+
+    const legacy = setup(24);
+    legacy.values.set("L:Lovis_OilDilution_1", 1.5);
+    legacy.values.set("A:ENG OIL TEMPERATURE:1", 60);
+    legacy.instrument.updateOilDilution(120);
+    assert.equal(legacy.values.get("L:Lovis_Eng1_Oil_Gal"), 24);
+    assert.ok(Math.abs(legacy.values.get("L:Lovis_OilDilution_1") - 1.4) < 1e-10);
+});
+
+test("oil dilution wear distinguishes documented duration from excess and respects wear settings", () => {
+    const { values, instrument } = fixture();
+    values.set("A:MOTION SIMULATION", 1);
+    values.set("L:Lovis_Wear_Enabled", 1);
+    values.set("L:Lovis_WearRate_Global", 1);
+    values.set("L:Lovis_OilDilution_1", 4);
+    instrument.updateOilDilutionWear(1, true, 50, 60);
+    assert.equal(values.get("L:Lovis_Wear_Eng1_Health"), 100);
+    values.set("L:Lovis_OilDilution_1", 5);
+    instrument.updateOilDilutionWear(1, true, 50, 40);
+    assert.ok(values.get("L:Lovis_Wear_Eng1_Health") < 100);
+    assert.equal(values.get("L:Lovis_Wear_Eng2_Health"), 100);
+    const worn = values.get("L:Lovis_Wear_Eng1_Health");
+    values.set("L:Lovis_Wear_Enabled", 0);
+    instrument.updateOilDilutionWear(1, true, 50, 60);
+    assert.equal(values.get("L:Lovis_Wear_Eng1_Health"), worn);
+    values.set("L:Lovis_Wear_Enabled", 1);
+    values.set("A:IS SLEW ACTIVE", 1);
+    instrument.updateOilDilutionWear(1, true, 50, 60);
+    assert.equal(values.get("L:Lovis_Wear_Eng1_Health"), worn);
+});
+
+test("propeller dome follows cycling, dilution, parked cooling and independent wear", () => {
+    const { values, instrument } = fixture();
+    values.set("A:MOTION SIMULATION", 1);
+    values.set("A:AMBIENT TEMPERATURE", -30);
+    values.set("A:ENG OIL TEMPERATURE:1", -30);
+    values.set("A:ENG OIL TEMPERATURE:2", -30);
+    values.set("A:GENERAL ENG COMBUSTION:1", 1);
+    values.set("A:GENERAL ENG RPM:1", 2000);
+    values.set("A:RECIP ENG MANIFOLD PRESSURE:1", 35);
+    values.set("A:GENERAL ENG PROPELLER LEVER POSITION:1", 100);
+    values.set("L:Lovis_OilDilution_1", 4);
+    instrument.updatePropDome(1);
+    assert.equal(values.get("L:Lovis_PropDomeBlock_1"), 1);
+    assert.equal(values.get("L:Lovis_PropDomeDilution_1"), 0);
+    instrument.updatePropDome(60);
+    assert.ok(values.get("L:Lovis_Wear_Prop1_Health") < 100);
+    assert.equal(values.get("L:Lovis_Wear_Prop2_Health"), 100);
+    assert.ok(instrument.eventLog.some(entry => entry.includes("PROP1_COLD_OIL")));
+    const worn = values.get("L:Lovis_Wear_Prop1_Health");
+    values.set("L:Lovis_Wear_Enabled", 0);
+    instrument.updatePropDome(60);
+    assert.equal(values.get("L:Lovis_Wear_Prop1_Health"), worn);
+    values.set("A:ENG OIL TEMPERATURE:1", 45);
+    values.set("A:GENERAL ENG PROPELLER LEVER POSITION:1", 50);
+    instrument.updatePropDome(1);
+    assert.ok(values.get("L:Lovis_PropDomeDilution_1") > 0.8);
+    assert.ok(values.get("L:Lovis_PropDomeTempK_1") > 280);
+    assert.equal(values.get("L:Lovis_PropDomeBlock_1"), 0);
+    assert.equal(values.get("L:Lovis_PropDomeDilution_2"), 0);
+    const before = values.get("L:Lovis_PropDomeTempK_1");
+    values.set("L:Lovis_PropDomeTime_1", Date.now() / 1000 - 12 * 3600);
+    values.set("A:GENERAL ENG COMBUSTION:1", 0);
+    instrument.propDomeLever[0] = null;
+    instrument.updatePropDome(1);
+    assert.ok(values.get("L:Lovis_PropDomeTempK_1") < before - 20);
+    assert.ok(values.get("L:Lovis_PropDomeDilution_1") > 0.8);
+});
+
+test("propeller dome accepts reverse RPM during shutdown without accepting invalid RPM", () => {
+    const { values, instrument } = fixture();
+    values.set("A:MOTION SIMULATION", 1);
+    values.set("A:GENERAL ENG COMBUSTION:1", 0);
+    values.set("A:GENERAL ENG RPM:1", -63.47);
+    instrument.updatePropDome(1);
+    assert.ok(values.get("L:Lovis_PropDomeTempK_1") > 0);
+    assert.equal(values.get("L:Lovis_Wear_Prop1_Health"), 100);
+    values.set("A:GENERAL ENG RPM:1", Infinity);
+    assert.throws(() => instrument.updatePropDome(1), /invalid_prop_dome_input:1/);
+});
+
+test("cold dome blocks only the affected cockpit feather command when effects are enabled", () => {
+    for (const filename of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const cockpit = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "lovis-dc3", "model.common", filename), "utf8");
+        for (const engine of [1, 2]) {
+            const block = cockpit.match(new RegExp(`<NODE_ID>DC3_propfeather${engine}</NODE_ID>[\\s\\S]*?</UseTemplate>`))[0];
+            const on = decode(block.match(/<ONVAR>([\s\S]*?)<\/ONVAR>/)[1]);
+            const off = decode(block.match(/<OFFVAR>([\s\S]*?)<\/OFFVAR>/)[1]);
+            const values = new Map([
+                [`L:Lovis_Eng${engine}_Oil_Gal`, 20],
+                [`L:Lovis_PropDomeBlock_${engine}`, 1],
+                ["L:Lovis_Persistence_Ready", 2]
+            ]);
+            assert.deepEqual(runRpn(on, values), []);
+            assert.equal(values.get(`L:Lovis_PropFeatherColdFailed_${engine}`), 1);
+            assert.deepEqual(runRpn(off, values), [{name: `K:PROP_PITCH${engine}_SET`, value: 16383}]);
+            assert.equal(values.get(`L:Lovis_PropFeatherColdFailed_${engine}`), 0);
+            values.set("L:Lovis_FailureEffects_Disabled", 0);
+            values.set("L:Lovis_FailureEffects_Freeze", 1);
+            assert.deepEqual(runRpn(on, values), [{name: `K:PROP_PITCH${engine}_SET`, value: 0}]);
+            values.set("L:Lovis_FailureEffects_Disabled", 1);
+            assert.deepEqual(runRpn(on, values), [{name: `K:PROP_PITCH${engine}_SET`, value: 0}]);
+            assert.equal(values.get(`L:Lovis_PropFeatherColdFailed_${engine}`), 0);
+        }
+    }
+});
+
+test("flight log records engine cycles persistently and preserves interrupted legs", () => {
+    const stored = new Map(), values = new Map([
+        ["TITLE", "LoVis DC-3 Classic"], ["MOTION SIMULATION", 1], ["SIM ON GROUND", 1],
+        ["GENERAL ENG COMBUSTION:1", 0], ["GENERAL ENG COMBUSTION:2", 0],
+        ["PLANE LATITUDE", 40], ["PLANE LONGITUDE", -80],
+        ["E:ABSOLUTE TIME", (Date.parse("2026-12-20T12:00:00Z") - Date.parse("0001-01-01T00:00:00Z")) / 1000]
+    ]);
+    let Instrument;
+    const errors = [];
+    const context = {
+        window: { localStorage: {
+            getItem: key => stored.has(key) ? stored.get(key) : null,
+            setItem: (key, value) => stored.set(key, value)
+        } },
+        BaseInstrument: class {},
+        registerInstrument: (_name, constructor) => { Instrument = constructor; },
+        SimVar: {
+            GetSimVarValue: name => values.has(name) ? values.get(name) : 0,
+            SetSimVarValue: (name, _unit, value) => values.set(name, value)
+        },
+        console: { error: (...args) => errors.push(args) }
+    };
+    vm.runInNewContext(fs.readFileSync(path.join(root,"src","maintenance","LovisFlightLog20261220.js"),"utf8") + "\n" + persistence, context);
+    const make = () => {
+        const instrument = new Instrument();
+        instrument._automaticOwner = { owner: { phase: "ready", title: "LoVis DC-3 Classic",
+            meta: { fields: ["L:Lovis_Wear_Eng1_Health", "L:Lovis_Eng1_Oil_Gal"] },
+            state: { values: [98, 20], log: [] } }, time: 0 };
+        return instrument;
+    };
+    const tick = (instrument, time) => {
+        instrument._automaticOwner.time = time;
+        instrument.updateFlightLog(0.5);
+        instrument.updateFlightLog(0.5);
+    };
+    const instrument = make();
+    tick(instrument, 1);
+    values.set("GENERAL ENG COMBUSTION:1", 1);
+    tick(instrument, 2);
+    instrument._automaticOwner.owner.state.values[0] = 97;
+    instrument._automaticOwner.owner.state.log.unshift("H1 C0 2026-12-20T12:00:10.000Z ENG1_LOW_OIL_PRESSURE: observed");
+    tick(instrument, 62);
+    values.set("PLANE LATITUDE", 41);
+    values.set("GENERAL ENG COMBUSTION:1", 0);
+    tick(instrument, 63);
+    const key = "LOVIS_FLIGHT_LOG_V1_" + encodeURIComponent("LoVis DC-3 Classic");
+    let data = JSON.parse(stored.get(key));
+    assert.equal(data.flights.length, 1);
+    assert.equal(data.flights[0].seconds, 60);
+    assert.equal(data.flights[0].departure.latitude, 40);
+    assert.equal(data.flights[0].destination.latitude, 41);
+    assert.equal(data.flights[0].airborne, false);
+    assert.equal(data.flights[0].summary.start[0], 98);
+    assert.equal(data.flights[0].summary.end[0], 97);
+    assert.equal(data.flights[0].summary.start[1], null);
+    assert.match(data.flights[0].summary.events[0], /LOW_OIL_PRESSURE/);
+    assert.equal(data.flights[0].summary.incomplete, false);
+    values.set("GENERAL ENG COMBUSTION:1", 1);
+    tick(instrument, 64);
+    tick(instrument, 124);
+    const reloaded = make();
+    values.set("GENERAL ENG COMBUSTION:1", 0);
+    tick(reloaded, 1);
+    data = JSON.parse(stored.get(key));
+    assert.equal(data.flights.length, 2);
+    assert.equal(data.flights[0].interrupted, true);
+    assert.equal(data.flights[0].summary.incomplete, true);
+    assert.equal(data.flights[0].summary.end, null);
+    assert.equal(data.flights[0].destination, null);
+    assert.equal(data.flights[0].airborne, null);
+    assert.equal(data.flights[1].seconds, 60);
+    values.set("GENERAL ENG COMBUSTION:1", 1);
+    tick(reloaded, 2);
+    values.set("SIM ON GROUND", 0);
+    tick(reloaded, 3);
+    data = JSON.parse(stored.get(key));
+    assert.equal(data.active.airborne, true, "airborne state is checkpointed immediately");
+    values.set("SIM ON GROUND", 1);
+    const resumedFlight = make();
+    tick(resumedFlight, 1);
+    values.set("GENERAL ENG COMBUSTION:1", 0);
+    tick(resumedFlight, 2);
+    data = JSON.parse(stored.get(key));
+    assert.equal(data.flights[0].airborne, true);
+    assert.equal(data.flights[0].interrupted, true);
+
+    stored.delete(key);
+    values.set("GENERAL ENG COMBUSTION:1", 1);
+    const startedRunning = make();
+    tick(startedRunning, 1);
+    values.set("GENERAL ENG COMBUSTION:1", 0);
+    tick(startedRunning, 2);
+    data = JSON.parse(stored.get(key));
+    assert.equal(data.flights[0].airborne, null, "unobserved engine start is not classified as maintenance");
+
+    data.active = { date: "2026-12-20T12:00:00.000Z", departure: null, seconds: 42 };
+    data.flights.push({ date: "2026-12-19T12:00:00.000Z", departure: null, destination: null,
+        seconds: 50, interrupted: false });
+    stored.set(key, JSON.stringify(data));
+    const legacy = make();
+    tick(legacy, 1);
+    data = JSON.parse(stored.get(key));
+    assert.equal(data.flights[0].airborne, null);
+    assert.equal(data.flights[2].airborne, undefined);
+    assert.equal(legacy.flightLogFailed, false);
+
+    stored.delete(key);
+    values.set("SIM ON GROUND", 0);
+    values.set("GENERAL ENG COMBUSTION:1", 1);
+    const airborneStart = make();
+    tick(airborneStart, 1);
+    values.set("SIM ON GROUND", 1);
+    tick(airborneStart, 2);
+    values.set("GENERAL ENG COMBUSTION:1", 0);
+    tick(airborneStart, 3);
+    data = JSON.parse(stored.get(key));
+    assert.equal(data.flights[0].airborne, true, "an airborne start is a flight");
+    assert.equal(data.flights[0].interrupted, false);
+
+    values.set("GENERAL ENG COMBUSTION:1", 1);
+    tick(airborneStart, 4);
+    tick(airborneStart, 125);
+    values.set("GENERAL ENG COMBUSTION:1", 0);
+    tick(airborneStart, 126);
+    data = JSON.parse(stored.get(key));
+    assert.equal(data.flights[0].airborne, null, "an unobserved time gap cannot prove a ground run");
+    assert.equal(data.flights[0].summary.incomplete, true, "time gaps mark summary incomplete");
+
+    values.set("GENERAL ENG COMBUSTION:1", 1);
+    tick(airborneStart, 127);
+    airborneStart._automaticOwner.owner.state.log = Array.from({ length: 101 }, (_, index) =>
+        "H1 C0 2026-12-20T12:00:10.000Z ENG1_LOW_OIL_PRESSURE: " + index);
+    tick(airborneStart, 128);
+    values.set("GENERAL ENG COMBUSTION:1", 0);
+    tick(airborneStart, 129);
+    data = JSON.parse(stored.get(key));
+    assert.equal(data.flights[0].summary.events.length, 100);
+    assert.equal(data.flights[0].summary.truncated, true);
+
+    stored.set(key, "{bad json");
+    const corrupt = make();
+    tick(corrupt, 1);
+    assert.equal(corrupt.flightLogFailed, true);
+    assert.equal(values.get("L:Lovis_FlightLog_Status"), 5);
+    assert.equal(stored.get(key), "{bad json");
+    assert.ok(errors.length);
+});
+
+test("individual line service changes only the requested item and stops on unsafe conditions", () => {
+    for (const [id, field, target] of [
+        ["Oil1", "Eng1_Oil_Gal", 25], ["Oil2", "Eng2_Oil_Gal", 25],
+        ["Hyd", "Hyd_Fluid_Pct", 85], ["Battery", "Battery_Charge_Pct", 85]
+    ]) {
+        const { values, instrument } = fixture();
+        for (const name of ["SIM ON GROUND", "BRAKE PARKING INDICATOR", "MOTION SIMULATION"])
+            values.set("A:" + name, 1);
+        for (const engine of [1, 2]) values.set("A:GENERAL ENG RPM:" + engine, 0);
+        for (const name of ["Eng1_Oil_Gal", "Eng2_Oil_Gal", "Hyd_Fluid_Pct", "Battery_Charge_Pct"])
+            values.set("L:Lovis_" + name, name.includes("Oil") ? 20 : 70);
+        values.set("L:Lovis_Cmd_Service_" + id, 1);
+        instrument.checkCockpitActions(1);
+        assert.equal(values.get("L:Lovis_" + field), target, id);
+        for (const name of ["Eng1_Oil_Gal", "Eng2_Oil_Gal", "Hyd_Fluid_Pct", "Battery_Charge_Pct"])
+            if (name !== field) assert.equal(values.get("L:Lovis_" + name), name.includes("Oil") ? 20 : 70, id);
+        values.set("A:BRAKE PARKING INDICATOR", 0);
+        instrument.checkCockpitActions(1);
+        assert.equal(values.get("L:Lovis_Cmd_Service_" + id), 0);
+        assert.equal(values.get("L:Lovis_" + field), target);
+    }
+});
 
 function tireFixture() {
     const f=fixture();
@@ -2771,8 +4138,8 @@ test("parked left tire visual follows the owner from healthy through blowout and
     const cfg=fs.readFileSync(path.join(root,"SimObjects","Airplanes","lovis-dc3","model.LovisPaxCargo","model.cfg"),"utf8");
     const lods=[120,80,50,20,10,3,0.5].map((size,index)=>
         `<LOD minSize="${size}" ModelFile="dc3_PaxCargo_LOD0${index}.gltf"/>`).join("");
-    const {originalFor}=require("../tools/Build-PropEarlyCrankingPrototype.cjs");
-    const visual=build(cfg,`<ModelInfo><LODS>${lods}</LODS><Behaviors>${originalFor(1)}${originalFor(2)}</Behaviors></ModelInfo>`);
+    const {originalFor,nativePropellerFor}=require("../tools/Build-PropEarlyCrankingPrototype.cjs");
+    const visual=build(cfg,`<ModelInfo><LODS>${lods}</LODS><Behaviors>${originalFor(1)}${originalFor(2)}${nativePropellerFor(1)}${nativePropellerFor(2)}</Behaviors></ModelInfo>`);
     const native=visual.exteriorXml.match(/<VISIBILITY_CODE>([\s\S]*?)<\/VISIBILITY_CODE>/)[1];
     const flat=visual.xml.match(/<VISIBILITY_CODE>([\s\S]*?)<\/VISIBILITY_CODE>/)[1];
     const update=visual.xml.match(/<Update Frequency="10">([\s\S]*?)<\/Update>/)[1];
@@ -2916,6 +4283,7 @@ test("engine audio observes per-engine starting and fault conditions without cha
         const m = new StrictRpnMachine({"E:SIMULATION TIME":100, "A:MOTION SIMULATION":1,
             "L:Lovis_Persistence_Ready":2, "L:Lovis_FaultEffects_Engines_Enabled":1,
             [`A:GENERAL ENG RPM:${id}`]:150, [`A:GENERAL ENG STARTER ACTIVE:${id}`]:1,
+            [`A:RECIP ENG PRIMER:${id}`]:0.75,
             [`L:DUCKWORKS_PRIMER_COUNT_ENG${id}`]:1.3});
         const tick = () => {
             m.set("E:SIMULATION TIME", m.get("E:SIMULATION TIME") + 0.1);
@@ -2925,6 +4293,9 @@ test("engine audio observes per-engine starting and fault conditions without cha
         tick(); tick();
         assert.equal(m.get(`L:Lovis_Eng${id}_Backfire_Sound`), 0, "no backfire with both magnetos off");
         m.set(`A:RECIP ENG ${id === 1 ? "LEFT" : "RIGHT"} MAGNETO:${id}`, 1);
+        tick();
+        assert.equal(m.get(`L:Lovis_Eng${id}_Backfire_Sound`), 0, "no firing sound before native combustion");
+        m.set(`A:GENERAL ENG COMBUSTION:${id}`, 1);
         tick();
         assert.equal(m.get(`L:Lovis_Eng${id}_Backfire_Sound`), 1);
         assert.equal(m.get(`L:Lovis_Eng${3-id}_Backfire_Sound`), 0);
@@ -2936,7 +4307,9 @@ test("engine audio observes per-engine starting and fault conditions without cha
         assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 1);
         m.set(`A:GENERAL ENG STARTER ACTIVE:${id}`, 0);
         m.set(`A:GENERAL ENG RPM:${id}`, 1000);
-        tick();
+        m.set(`L:Duckworks_Switch_Primer_${id}`, 1);
+        m.set(`L:DUCKWORKS_MIXTURE${id}_SET`, 0.85);
+        for (let i = 0; i < 21; i++) tick();
         assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 0);
         m.set(`L:Lovis_Carb_Ice_${id}`, 26); tick();
         assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 1);
@@ -2953,41 +4326,130 @@ test("engine audio observes per-engine starting and fault conditions without cha
     }
 });
 
-test("primed startup firing bridges into running sound without playing with magnetos off", () => {
+test("startup and fault sputter vary only the affected engine power", () => {
+    for (const id of [1, 2]) {
+        const other = 3 - id;
+        const audio = parseStrictRpn(templateCode("Lovis_Engine_Audio_V1", id));
+        const throttle = parseStrictRpn(templateCode("Lovis_Engine_Throttle", id));
+        const otherThrottle = parseStrictRpn(templateCode("Lovis_Engine_Throttle", other));
+        const m = new StrictRpnMachine({
+            "E:SIMULATION TIME": 100, "A:MOTION SIMULATION": 1,
+            "L:Lovis_Persistence_Ready": 2, "L:Lovis_FaultEffects_Engines_Enabled": 1,
+            [`A:GENERAL ENG COMBUSTION:${id}`]: 1, [`A:GENERAL ENG RPM:${id}`]: 1000,
+            [`A:GENERAL ENG STARTER ACTIVE:${id}`]: 1,
+            [`L:DUCKWORKS_THROTTLE${id}_SET`]: 0.8, [`L:C47_supercharger_eng${id}`]: 1,
+            [`L:Lovis_Wear_Eng${id}_Health`]: 100,
+            [`L:DUCKWORKS_THROTTLE${other}_SET`]: 0.7, [`L:C47_supercharger_eng${other}`]: 1,
+            [`L:Lovis_Wear_Eng${other}_Health`]: 100
+        });
+        const tick = () => {
+            m.set("E:SIMULATION TIME", m.get("E:SIMULATION TIME") + 0.1);
+            m.execute(audio);
+            assert.deepEqual(m.stack, []);
+        };
+        const output = code => {
+            m.execute(code);
+            assert.deepEqual(m.stack, []);
+            return m.events.pop()[1];
+        };
+        tick(); tick();
+        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 1);
+        const startupFactor = 1 - (Math.sin(m.get("E:SIMULATION TIME") * 5) + 1) * 0.03;
+        assert.ok(Math.abs(output(throttle) - 0.8 * 16384 * startupFactor) < 1e-8);
+        m.set("L:Lovis_FailureEffects_Disabled", 1);
+        assert.ok(Math.abs(output(throttle) - 0.8 * 16384 * startupFactor) < 1e-8);
+        m.set("L:Lovis_FailureEffects_Disabled", 0);
+        m.set(`L:1:Lovis_Eng${id}_Audio_Full_Start`, 1);
+        m.set(`A:GENERAL ENG STARTER ACTIVE:${id}`, 0);
+        m.set(`L:DUCKWORKS_MIXTURE${id}_SET`, 0.85);
+        m.set(`L:Lovis_Plug_Foul_${id}`, 46);
+        tick();
+        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 1);
+        m.set("E:SIMULATION TIME", Math.PI / 10);
+        assert.ok(Math.abs(output(throttle) - 0.8 * 16384 * 0.94) < 1e-8);
+        m.set("E:SIMULATION TIME", 3 * Math.PI / 10);
+        assert.ok(Math.abs(output(throttle) - 0.8 * 16384) < 1e-8);
+        assert.equal(output(otherThrottle), 0.7 * 16384);
+        for (const [name, value] of [["A:MOTION SIMULATION", 0], ["A:IS SLEW ACTIVE", 1],
+            ["L:Lovis_Persistence_Ready", 1], ["L:Lovis_FailureEffects_Disabled", 1],
+            ["L:Lovis_FailureEffects_Freeze", 1], ["L:Lovis_FaultEffects_Engines_Enabled", 0],
+            [`A:GENERAL ENG COMBUSTION:${id}`, 0]]) {
+            const previous = m.get(name);
+            m.set(name, value);
+            m.set("E:SIMULATION TIME", Math.PI / 10);
+            assert.equal(output(throttle), 0.8 * 16384, name);
+            m.set(name, previous);
+        }
+    }
+});
+
+test("startup sputter continues after primer release until combustion and Auto Rich are stable", () => {
     for (const id of [1, 2]) {
         const code = parseStrictRpn(templateCode("Lovis_Engine_Audio_V1", id));
         const m = new StrictRpnMachine({"E:SIMULATION TIME":100, "A:MOTION SIMULATION":1,
             "L:Lovis_Persistence_Ready":2, [`A:GENERAL ENG RPM:${id}`]:150,
+            [`A:RECIP ENG PRIMER:${id}`]:0.75,
             [`A:GENERAL ENG STARTER ACTIVE:${id}`]:1});
         const tick = () => { m.set("E:SIMULATION TIME", m.get("E:SIMULATION TIME") + 0.1); m.execute(code); };
         tick(); tick();
         m.set(`L:DUCKWORKS_PRIMER_COUNT_ENG${id}`, 0.5); tick();
         assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 0, "magnetos off");
         m.set(`A:RECIP ENG LEFT MAGNETO:${id}`, 1); tick();
-        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 1, "primed firing");
+        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 0, "priming is not combustion");
         m.set(`A:GENERAL ENG RPM:${id}`, 900); tick();
-        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 1, "keep firing cue while cranking above 800 RPM without combustion");
+        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 0, "fast cranking is not combustion");
         m.set(`A:GENERAL ENG RPM:${id}`, 150);
         m.set(`A:GENERAL ENG COMBUSTION:${id}`, 1); tick();
         assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 1, "engine catching");
         m.set(`A:GENERAL ENG STARTER ACTIVE:${id}`, 0); tick();
         assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 1, "handoff after starter release");
-        for (let i=0; i<21; i++) tick();
-        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 0, "running below 800 RPM does not sputter indefinitely");
-        m.set(`A:GENERAL ENG STARTER ACTIVE:${id}`, 1); tick();
-        m.set(`A:GENERAL ENG RPM:${id}`, 800); tick();
-        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 0, "normal running handoff");
+        m.set(`L:Duckworks_Switch_Primer_${id}`, 1);
+        m.set(`A:RECIP ENG PRIMER:${id}`, 0); tick();
+        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 1, "primer release alone does not mean full start");
+        m.set(`L:DUCKWORKS_MIXTURE${id}_SET`, 0.85);
+        m.set(`A:GENERAL ENG RPM:${id}`, 1000); tick();
+        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 1, "mixture handoff alone is not a full start");
+        for (let i=0; i<16; i++) tick();
+        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 1, "not yet two stable seconds");
+        for (let i=0; i<5; i++) tick();
+        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 0, "full start ends the startup cue");
+        m.set(`L:DUCKWORKS_MIXTURE${id}_SET`, 0.5); tick();
+        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 0, "normal mixture changes do not restart the cue");
         m.set(`A:GENERAL ENG COMBUSTION:${id}`, 0);
         m.set(`A:GENERAL ENG RPM:${id}`, 150);
         m.set(`A:GENERAL ENG STARTER ACTIVE:${id}`, 0); tick();
         assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 0, "starter released without catching");
         m.set(`A:GENERAL ENG STARTER ACTIVE:${id}`, 1);
+        m.set(`L:Duckworks_Switch_Primer_${id}`, 0);
         m.set(`A:RECIP ENG LEFT MAGNETO:${id}`, 0);
         m.set(`A:RECIP ENG RIGHT MAGNETO:${id}`, 1); tick();
-        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 1, "either magneto");
+        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 0, "either magneto without combustion is silent");
         m.set(`L:DUCKWORKS_PRIMER_COUNT_ENG${id}`, 0); tick();
         assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 0, "no priming or combustion");
         assert.ok(m.writes.every(([name]) => /^L:(?:1:)?Lovis_Eng[12]_(?:Audio_|Backfire_Sound|Sputter_Sound|Knock_Sound)/i.test(name)));
+        assert.deepEqual(m.events, []);
+    }
+});
+
+test("startup sputter stops on combustion loss and requires a fresh continuous full-start interval", () => {
+    for (const id of [1, 2]) {
+        const code = parseStrictRpn(templateCode("Lovis_Engine_Audio_V1", id));
+        const m = new StrictRpnMachine({"E:SIMULATION TIME":100, "A:MOTION SIMULATION":1,
+            "L:Lovis_Persistence_Ready":2, [`A:GENERAL ENG RPM:${id}`]:600,
+            [`A:GENERAL ENG STARTER ACTIVE:${id}`]:1,
+            [`A:GENERAL ENG COMBUSTION:${id}`]:1, [`L:DUCKWORKS_MIXTURE${id}_SET`]:0.85});
+        const tick = () => { m.set("E:SIMULATION TIME", m.get("E:SIMULATION TIME") + 0.1); m.execute(code); assert.deepEqual(m.stack, []); };
+        for (let i=0; i<12; i++) tick();
+        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 1);
+        m.set(`A:GENERAL ENG COMBUSTION:${id}`, 0); tick();
+        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 0);
+        assert.equal(m.get(`L:1:Lovis_Eng${id}_Audio_Stable_Seconds`), 0);
+        m.set(`A:GENERAL ENG COMBUSTION:${id}`, 1);
+        for (let i=0; i<12; i++) tick();
+        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 1);
+        for (let i=0; i<10; i++) tick();
+        assert.equal(m.get(`L:Lovis_Eng${id}_Sputter_Sound`), 0);
+        assert.equal(m.get(`L:1:Lovis_Eng${id}_Audio_Full_Start`), 1);
         assert.deepEqual(m.events, []);
     }
 });
@@ -3075,6 +4537,24 @@ test("sputter WAV preparation downmixes, limits level and fades loop boundaries"
     assert.ok(inside.readInt16LE(44 + 500 * 2) > 0);
 });
 
+test("maintenance-only generation preserves package sound configuration", () => {
+    const soundPath=path.join(root,"SimObjects","Airplanes","douglas-dc3","sound","sound.xml");
+    const filename=path.join(root,"tools","Build-MaintenancePackage.cjs");
+    const writes=[];
+    const filesystem={...fs,mkdirSync:()=>{},
+        writeFileSync:(name)=>writes.push(name)};
+    const localRequire=require("node:module").createRequire(filename);
+    const execute=require("node:vm").runInNewContext(
+        require("node:module").wrap(fs.readFileSync(filename,"utf8")),
+        {Buffer,process:{...process,argv:[process.execPath,filename,"--maintenance-only"]},
+            console:{log:()=>{}}});
+    execute({},name=>name==="node:fs"?filesystem:localRequire(name),
+        {exports:{}},filename,path.dirname(filename));
+    assert.equal(writes.includes(soundPath),false,"Maintenance builds must not rewrite audio");
+    assert.ok(writes.includes(path.join(root,"html_ui","Pages","VCockpit","Instruments",
+        "LovisDC3","LovisPersistence.js")),"Maintenance runtime is generated");
+});
+
 test("engine WAV integration preserves existing sound events and separates engine viewpoints", () => {
     const soundPath = path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "sound", "sound.xml");
     const xml = fs.readFileSync(soundPath, "utf8"), builder = require("../tools/Build-EngineAudio.cjs");
@@ -3103,6 +4583,23 @@ test("engine WAV integration preserves existing sound events and separates engin
         for (let offset = 44; offset < inside.length; offset += 2)
             assert.equal(inside.readInt16LE(offset), previous.readInt16LE(offset) * 3);
     }
+});
+
+test("backfire emitters gain 20-30 percent without changing other sound settings", () => {
+    const soundPath = path.join(root, "SimObjects", "Airplanes", "douglas-dc3", "sound", "sound.xml");
+    const xml = fs.readFileSync(soundPath, "utf8").replace(/\r\n/g, "\n");
+    const pattern = /<Sound\b[^>]*FileName="LovisEngineBackfire(?:Inside)?"[^>]*>[\s\S]*?<\/Sound>/g;
+    const backfires = xml.match(pattern) || [];
+    assert.equal(backfires.length, 4);
+    for (const sound of backfires) {
+        const output = Number(sound.match(/<Point SimValue="1" Output="([^"]+)"/)[1]);
+        assert.ok(output / 75 >= 1.2 && output / 75 <= 1.3);
+        assert.ok(output <= 100);
+        assert.ok(sound.includes('<Point SimValue="0" Output="0"/>'));
+    }
+    const legacy = xml.replace(pattern, sound => sound.replace(
+        /(<Point SimValue="1" Output=")[^"]+/, (_, prefix) => prefix + "75"));
+    assert.equal(require("../tools/Build-EngineAudio.cjs").integrateEngineAudio(legacy), xml);
 });
 
 test("tire WAV integration preserves other sounds and uses spatial one-shots plus quiet rolling loops",()=>{
@@ -3288,6 +4785,17 @@ function preheatFixture(withoutPromiseFinally = false, options = {}) {
     return { values, writes, errors, instrument, storage,
         fail: name => { failName = name; }, after: callback => { afterWrite = callback; } };
 }
+
+test("safety devices are published only after initialization completes", async () => {
+    const f = preheatFixture();
+    const observed = [];
+    f.after(() => observed.push(f.instrument.gustLocks));
+    await f.instrument.runGustLocks();
+    assert.ok(observed.length > 0);
+    assert.ok(observed.every(state => state === null));
+    assert.equal(f.instrument.gustLocks.Oil_Pans.installed, 0);
+    assert.equal(f.instrument.gustLocks.Engine_Covers.installed, 0);
+});
 
 test("classic engine covers migrate removed, gate preheat, persist and cannot be removed while connected", async () => {
     const f = preheatFixture(false, { variant: "classic" });
@@ -4798,6 +6306,47 @@ test("Classic selector isolates gear feed and return in neutral and reconnects i
     }
 });
 
+test("severely worn gear isolates its actuator only when hydraulic effects are enabled", () => {
+    const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const selector = xml.match(/<Template Name="Lovis_Landing_Gear_Selector">([\s\S]*?)<\/Template>/);
+    const code = decode(selector[1].match(/<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/)[1]);
+    const values = new Map([
+        ["A:GEAR HANDLE POSITION", 1], ["L:Lovis_GearSelector_Initialized", 1],
+        ["L:Lovis_GearSelector_PreviousHandle", 1], ["L:Lovis_GearSelector", 2],
+        ["L:Lovis_Persistence_Ready", 2], ["L:Lovis_Wear_Gear_Health", 39],
+        ["L:Lovis_FaultEffects_Hydraulics_Enabled", 1],
+        ["A:HYDRAULIC VALVE TARGET POS:GearSelectorValve", 1],
+        ["A:HYDRAULIC VALVE TARGET POS:GearReturnValve", 1]
+    ]);
+    assert.deepEqual(runRpn(code, values), [
+        { name: "K:HYDRAULIC_VALVE_CLOSE", value: "GearSelectorValve" },
+        { name: "K:HYDRAULIC_VALVE_CLOSE", value: "GearReturnValve" }
+    ]);
+    values.set("A:HYDRAULIC VALVE TARGET POS:GearSelectorValve", 0);
+    values.set("A:HYDRAULIC VALVE TARGET POS:GearReturnValve", 0);
+    for (const [name, value] of [
+        ["L:Lovis_FailureEffects_Disabled", 1],
+        ["L:Lovis_Wear_Gear_Health", 40],
+        ["L:Lovis_Persistence_Ready", 0],
+        ["L:Lovis_FaultEffects_Hydraulics_Enabled", 0]
+    ]) {
+        const normal = new Map(values);
+        normal.set(name, value);
+        assert.deepEqual(runRpn(code, normal), [
+            { name: "K:HYDRAULIC_VALVE_OPEN", value: "GearSelectorValve" },
+            { name: "K:HYDRAULIC_VALVE_OPEN", value: "GearReturnValve" }
+        ], name);
+    }
+    const { values: health, instrument } = fixture();
+    const item = instrument._automaticOwner.meta.maintenanceItems.find(entry => entry.health === "Gear");
+    health.set("L:Lovis_Wear_Gear_Health", 40);
+    assert.equal(instrument.inspectionFault(item).fault, false);
+    health.set("L:Lovis_Wear_Gear_Health", 39);
+    const finding = instrument.inspectionFault(item);
+    assert.equal(finding.fault, true);
+    assert.ok(finding.findings.includes("SEVERE WEAR"));
+});
+
 test("installed gear pins isolate the native gear actuator on up commands", () => {
     const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
     const selector = xml.match(/<Template Name="Lovis_Landing_Gear_Selector">([\s\S]*?)<\/Template>/);
@@ -4885,6 +6434,294 @@ test("hydraulic failure tests close and restore only the selected pump delivery 
         events = runRpn(code, values).filter(event => event.value === valve || event.value === otherValve);
         assert.deepEqual(events, [{ name: "K:HYDRAULIC_VALVE_OPEN", value: valve }]);
         assert.equal(values.get(`L:Lovis_Hyd_Pump${engine}_Failed`), 0);
+    }
+});
+
+function generatorProtectionFixture(variant, engine) {
+    const source = fs.readFileSync(path.join(root, "src", "maintenance", variant + "-rpn.xml"), "utf8");
+    const program = parseStrictRpn(source.match(/<Update Id="electrical"[^>]*>([\s\S]*?)<\/Update>/)[1]);
+    const {execute} = require("../src/maintenance/LovisAutomaticOwner20261122-rpn.js");
+    const line = generatorLine(engine);
+    const values = new Map([
+        ["L:Lovis_Persistence_Ready", 2], ["L:Lovis_FaultEffects_Electrical_Enabled", 1],
+        [`A:GENERAL ENG MASTER ALTERNATOR:${engine}`, 1],
+        [`A:GENERAL ENG RPM:${engine}`, 1207], [`A:GENERAL ENG PCT MAX RPM:${engine}`, 1207 / 2700 * 100],
+        [`A:ELECTRICAL GENERATOR SWITCH:${generatorName(engine)}`, 1],
+        [`A:ELECTRICAL GENERATOR VOLTAGE:${generatorName(engine)}`, 28],
+        [`A:ELECTRICAL GENERATOR AMPS:${generatorName(engine)}`, 110],
+        ["A:ELECTRICAL BUS VOLTAGE:MAIN_DC_BUS", 27.8],
+        ["A:ELECTRICAL BATTERY LOAD:Main_Battery", 12.5],
+        ["A:GROUND VELOCITY", 4.8],
+        ["A:SIM ON GROUND", 1],
+        ["A:AVIONICS MASTER SWITCH", 1],
+        ["A:LIGHT NAV ON", 1],
+        ["A:LIGHT BEACON ON", 1],
+        ["A:LIGHT LANDING ON", 0],
+        ["A:PITOT HEAT", 0],
+        [`A:GENERAL ENG FUEL PUMP SWITCH:${engine}`, 1],
+        ["A:ELECTRICAL MASTER BATTERY:1", 1],
+        ["A:ELECTRICAL MASTER BATTERY:2", 0],
+        [`A:LINE CONNECTION ON:${line}`, 1],
+        [`A:LINE BREAKER PULLED:${line}`, 0],
+        [`L:1:Lovis_Gen${engine}_CutIn_Latched`, 1],
+        ["L:Lovis_Gen1_Relay_Tripped", 0], ["L:Lovis_Gen2_Relay_Tripped", 0]
+    ]);
+    const owner = {
+        get: name => values.get(name.replace(/'([^']+)'_n/g, "$1")) || 0,
+        set: (name, _unit, value) => values.set(name, value)
+    };
+    return {values, program, owner,
+        tick(time) {
+            values.set("E:SIMULATION TIME", time);
+            return execute(program, owner);
+        },
+        relay: `L:Lovis_Gen${engine}_Relay_Tripped`,
+        lineBreaker: `A:LINE BREAKER PULLED:${line}`,
+        amps: `A:ELECTRICAL GENERATOR AMPS:${generatorName(engine)}`
+    };
+}
+
+test("generator protection captures first native feeder-breaker trip conditions, not amp thresholds", () => {
+    for (const variant of ["classic", "retrofit"]) for (const engine of [1, 2]) {
+        const f = generatorProtectionFixture(variant, engine);
+        f.tick(100);
+        f.values.set(f.amps, 129);
+        for (let i = 1; i <= 40; i++) f.tick(100 + i / 10);
+        assert.equal(f.values.get(f.relay), 0,
+            `${variant}/${engine}: a source-current reading alone cannot trigger the old three-second trip`);
+        f.values.set(f.lineBreaker, 1);
+        f.tick(104.1);
+        assert.equal(f.values.get(f.relay), 1, `${variant}/${engine}: native pulled state is saved`);
+        assert.equal(f.values.get(`L:Lovis_Gen${engine}_Trip_Time`), 104.1);
+        assert.equal(f.values.get(`L:Lovis_Gen${engine}_Trip_RPM`), 1207);
+        assert.equal(f.values.get(`L:Lovis_Gen${engine}_Trip_Generator_Amps`), 129);
+        assert.equal(f.values.get(`L:Lovis_Gen${engine}_Trip_Generator_Volts`), 28);
+        assert.equal(f.values.get(`L:Lovis_Gen${engine}_Trip_Bus_Volts`), 27.8);
+        assert.equal(f.values.get(`L:Lovis_Gen${engine}_Trip_Battery_Amps`), 12.5);
+        assert.equal(f.values.get(`L:Lovis_Gen${engine}_Trip_Ground_Velocity`), 4.8);
+        assert.equal(f.values.get(`L:Lovis_Gen${engine}_Trip_On_Ground`), 1);
+        assert.equal(f.values.get(`L:Lovis_Gen${engine}_Trip_Line_Connected`), 1);
+        assert.equal(f.values.get(`L:Lovis_Gen${engine}_Trip_Avionics`), 1);
+        assert.equal(f.values.get(`L:Lovis_Gen${engine}_Trip_Nav_Lights`), 1);
+        assert.equal(f.values.get(`L:Lovis_Gen${engine}_Trip_Boost_Pump`), 1);
+        assert.equal(f.values.get(`L:Lovis_Gen${engine}_Trip_Ship_Master`), 1);
+        assert.equal(f.values.get(`L:Lovis_Gen${engine}_Trip_Cart_Master`), 0);
+        f.values.set(f.lineBreaker, 0);
+        f.values.set(f.amps, 40);
+        f.tick(104.2);
+        assert.equal(f.values.get(f.relay), 1, "A cleared native breaker does not clear the saved trip");
+        assert.equal(f.values.get(`L:Lovis_Gen${engine}_Trip_Time`), 104.1,
+            "A later clear readback does not overwrite the first-trip snapshot");
+        assert.equal(f.values.get(`L:Lovis_Gen${engine}_Trip_Generator_Amps`), 129);
+    }
+});
+
+test("V2 electrical builder installs 100 A inverse-time breakers in generator feeder lines", () => {
+    const buses = ["MAIN_DC_BUS", "MAIN_AC_BUS", "Battery_BUS", "Avionics_BUS", "LH_Eng_BUS", "RH_Eng_BUS"];
+    const lines = [
+        "[ELECTRICAL]",
+        ...buses.map((name, index) => `bus.${index + 1}=Name:${name}`),
+        "battery.1=Name:Main_Battery#Capacity:88.8",
+        "battery.2=Name:Battery_Cart#Capacity:50",
+        "externalpower.1=Name:External_Power#RatedVoltage:28#Load:400",
+        "alternator.1=Name:LH_Alternator#Connections:bus.5#IEng:0#RatedVoltage:28",
+        "alternator.2=Name:RH_Alternator#Connections:bus.6#IEng:1#RatedVoltage:28",
+        ...Array.from({length: 56}, (_, index) =>
+            `circuit.${index + 1}=Name:Test_Circuit_${index + 1}#Type:CIRCUIT_XML#Connections:bus.1#Power:1,2,10`)
+    ];
+    const section = require("../tools/Build-ElectricalV2.cjs").buildElectricalSection(lines.join("\n"));
+    assert.match(section, /^breaker\.2=Name:LH_Generator_Feeder_Breaker#RatedCurrent:100#TripCurveType:IEC_Einv$/m);
+    assert.match(section, /^breaker\.3=Name:RH_Generator_Feeder_Breaker#RatedCurrent:100#TripCurveType:IEC_Einv$/m);
+    assert.match(section, /^line\.4=Name:LH_Alternator_Line#Components:LH_Generator_Diode,LH_Generator_Feeder_Breaker#/m);
+    assert.match(section, /^line\.6=Name:RH_Alternator_Line#Components:RH_Generator_Diode,RH_Generator_Feeder_Breaker#/m);
+});
+
+test("IEC_Einv generator feeder curve is a provisional 6752-100 proxy with known timing gaps", () => {
+    const seconds = current => 80 / ((current / 100) ** 2 - 1);
+    for (const [current, minimum, maximum] of [[200, 15, 65], [500, 2, 10]]) {
+        assert.ok(seconds(current) >= minimum && seconds(current) <= maximum,
+            `${current}% current must remain inside the published trip-time window`);
+    }
+    assert.equal(Number(seconds(110).toFixed(1)), 381.0,
+        "The simulator curve does not reproduce the supplied 15-60 minute 110% estimate");
+    assert.equal(Number(seconds(115).toFixed(1)), 248.1,
+        "The simulator curve does not reproduce the supplied 15-60 minute 115% estimate");
+    assert.equal(Number(seconds(105).toFixed(1)), 780.5,
+        "The IEC proxy predicts a finite trip instead of the supplied 105-115% hold behavior");
+    assert.ok(seconds(138) < 3600 && seconds(145) < 3600,
+        "The IEC estimates at 138-145% are below the cited one-hour trip maximum");
+    assert.equal(Number(seconds(138).toFixed(1)), 88.5);
+    assert.equal(Number(seconds(145).toFixed(1)), 72.6);
+    assert.equal(Number(seconds(300).toFixed(1)), 10.0,
+        "The IEC proxy does not model a sub-0.5-second trip at 300 A");
+    assert.equal(Number(seconds(1000).toFixed(2)), 0.81,
+        "The IEC estimate at 1000% is below the published 1-4 second 6752-100 window");
+    assert.equal(Number(seconds(129).toFixed(1)), 120.5,
+        "The simulator curve estimates about 120.5 s at 129 A; this is not a manufacturer calibration point");
+
+    const aircraft = [
+        "lovis-dc3", "lovis-dc3-21-seat", "lovis-dc3-28-seat", "lovis-dc3-cargo",
+        "lovis-dc3-sleeper", "lovis-c47", "lovis-c47-cargo", "lovis-c47-troop"
+    ];
+    for (const folder of aircraft) {
+        const config = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", folder, "systems.cfg"), "utf8");
+        assert.match(config, /^breaker\.2=Name:LH_Generator_Feeder_Breaker#RatedCurrent:100#TripCurveType:IEC_Einv$/m, folder);
+        assert.match(config, /^breaker\.3=Name:RH_Generator_Feeder_Breaker#RatedCurrent:100#TripCurveType:IEC_Einv$/m, folder);
+        assert.match(config, /^bus\.5=Name:LH_Eng_BUS$/m, folder);
+        assert.match(config, /^bus\.6=Name:RH_Eng_BUS$/m, folder);
+        assert.match(config, /^generator\.1=Name:LH_Alternator#SupplierCfg:LH_Generator_Supplier$/m, folder);
+        assert.match(config, /^generator\.2=Name:RH_Alternator#SupplierCfg:RH_Generator_Supplier$/m, folder);
+        assert.match(config, /^line\.4=Name:LH_Alternator_Line#Components:LH_Generator_Diode,LH_Generator_Feeder_Breaker#Connection:LH_Alternator,LH_Eng_BUS$/m, folder);
+        assert.match(config, /^line\.6=Name:RH_Alternator_Line#Components:RH_Generator_Diode,RH_Generator_Feeder_Breaker#Connection:RH_Alternator,RH_Eng_BUS$/m, folder);
+    }
+});
+
+test("generator click toggles ON/OFF and either wheel direction briefly resets to OFF", () => {
+    const body = templates.match(/<Template Name="Lovis_Generator_Switch">([\s\S]*?)<\/Template>/)[1];
+    assert.match(body, /<MOUSEFLAGS>LeftSingle\+WheelUp\+WheelDown<\/MOUSEFLAGS>/);
+    for (const cockpit of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const interior = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "lovis-dc3",
+            "model.common", cockpit), "utf8");
+        for (const engine of [1, 2])
+            assert.match(interior, new RegExp(`<UseTemplate Name="Lovis_Generator_Switch">\\s*<NODE_ID>[^<]+</NODE_ID>\\s*<ID>${engine}</ID>`));
+    }
+    for (const engine of [1, 2]) {
+        const code = name => decode(body.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`))[1])
+            .replace(/#ID#/g, engine);
+        const position = `L:DUCKWORKS_SWITCH_DC_GEN${engine}_Position`;
+        const master = `A:GENERAL ENG MASTER ALTERNATOR:${engine}`;
+        const values = new Map([[position, 1], [master, 0], ["E:SIMULATION TIME", 100]]);
+        const event = name => {
+            values.set("M:Event", name);
+            return runRpn(code("CALLBACKCODE"), values);
+        };
+        assert.deepEqual(event("LeftSingle"), [{name: "K:ALTERNATOR_ON", value: engine}]);
+        assert.equal(values.get(position), 0);
+        values.set(master, 1);
+        assert.deepEqual(event("LeftSingle"), [{name: "K:ALTERNATOR_OFF", value: engine}]);
+        assert.equal(values.get(position), 1);
+        values.set(master, 0);
+        for (const wheel of ["WheelUp", "WheelDown"]) {
+            assert.deepEqual(event(wheel), [{name: "K:ALTERNATOR_OFF", value: engine}]);
+            assert.equal(values.get(position), 2);
+            assert.deepEqual(event("LeftSingle"), [], "click cannot latch or interrupt RESET");
+            values.set("E:SIMULATION TIME", 100.5);
+            assert.deepEqual(event(wheel), [], "repeated wheel input does not extend RESET");
+            runRpn(code("UPDATE_CODE"), values);
+            assert.equal(values.get(position), 2);
+            values.set("E:SIMULATION TIME", 101);
+            runRpn(code("UPDATE_CODE"), values);
+            assert.equal(values.get(position), 1);
+            values.set("E:SIMULATION TIME", 100);
+        }
+        event("WheelUp");
+        values.set("E:SIMULATION TIME", 99);
+        runRpn(code("UPDATE_CODE"), values);
+        assert.equal(values.get(position), 1, "time reversal cannot leave RESET latched");
+        values.set(master, 1);
+        runRpn(code("UPDATE_CODE"), values);
+        assert.equal(values.get(position), 0, "external master changes stay synchronized");
+    }
+});
+
+test("generator RESET clears the saved trip; an uncleared native breaker relatches it on release", () => {
+    for (const variant of ["classic", "retrofit"]) for (const engine of [1, 2]) {
+        const f = generatorProtectionFixture(variant, engine);
+        const position = `L:DUCKWORKS_SWITCH_DC_GEN${engine}_Position`;
+        f.values.set(f.relay, 1);
+        f.values.set(f.lineBreaker, 1);
+        f.values.set(position, 2);
+        f.tick(100);
+        assert.equal(f.values.get(f.relay), 0, "RESET clears the saved relay trip");
+        f.tick(100.1);
+        assert.equal(f.values.get(f.relay), 0, "A held RESET keeps the saved trip cleared");
+        f.values.set(position, 1);
+        f.tick(100.2);
+        assert.equal(f.values.get(f.relay), 1, "A breaker still pulled after RESET relatches the saved trip");
+
+        const legacyTrip = generatorProtectionFixture(variant, engine);
+        legacyTrip.values.set(legacyTrip.relay, 1);
+        legacyTrip.values.set(position, 2);
+        legacyTrip.tick(100);
+        assert.equal(legacyTrip.values.get(legacyTrip.relay), 0);
+    }
+});
+
+test("wheel RESET reaches the relay and feeder breaker before returning to OFF", () => {
+    const body = templates.match(/<Template Name="Lovis_Generator_Switch">([\s\S]*?)<\/Template>/)[1];
+    for (const variant of ["classic", "retrofit"]) for (const engine of [1, 2]) {
+        const f = generatorProtectionFixture(variant, engine);
+        const code = name => decode(body.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`))[1])
+            .replace(/#ID#/g, engine);
+        const position = `L:DUCKWORKS_SWITCH_DC_GEN${engine}_Position`;
+        f.values.set(position, 1);
+        f.values.set(`A:GENERAL ENG MASTER ALTERNATOR:${engine}`, 0);
+        f.values.set("E:SIMULATION TIME", 100);
+        runRpn(templateCode("Lovis_Generator_Isolation", engine), f.values);
+        f.values.set(f.relay, 1);
+        f.values.set(f.lineBreaker, 1);
+        f.values.set("M:Event", "WheelUp");
+        runRpn(code("CALLBACKCODE"), f.values);
+        const events = runRpn(templateCode("Lovis_Generator_Isolation", engine), f.values);
+        assert.deepEqual(events.filter(event => event.name === "K:ELECTRICAL_ALTERNATOR_BREAKER_TOGGLE"),
+            [{name: "K:ELECTRICAL_ALTERNATOR_BREAKER_TOGGLE", parameters: [engine + 4, engine]}]);
+        f.tick(100.1);
+        assert.equal(f.values.get(f.relay), 0);
+        f.values.set(f.lineBreaker, 0);
+        f.values.set("E:SIMULATION TIME", 101);
+        runRpn(code("UPDATE_CODE"), f.values);
+        f.tick(101.1);
+        assert.equal(f.values.get(position), 1);
+        assert.equal(f.values.get(f.relay), 0);
+    }
+});
+
+test("generator RESET toggles a pulled native feeder breaker once per switch entry", () => {
+    for (const cockpit of ["dc3_interior.xml", "dc3_interior_retrofit.xml"]) {
+        const interior = fs.readFileSync(path.join(root, "SimObjects", "Airplanes", "lovis-dc3",
+            "model.common", cockpit), "utf8");
+        for (const engine of [1, 2]) {
+            const use = interior.match(new RegExp(`<UseTemplate Name="Lovis_Generator_Isolation">\\s*<ID>${engine}</ID>([\\s\\S]*?)</UseTemplate>`));
+            assert.ok(use, `${cockpit}: generator ${engine} isolation template is missing`);
+            assert.match(use[1], new RegExp(`<SOURCE_BUS_INDEX>${engine + 4}</SOURCE_BUS_INDEX>`),
+                `${cockpit}: generator ${engine} breaker must use its electrical source bus`);
+        }
+    }
+
+    for (const engine of [1, 2]) {
+        const code = templateCode("Lovis_Generator_Isolation", engine);
+        const position = `L:DUCKWORKS_SWITCH_DC_GEN${engine}_Position`;
+        const line = generatorLine(engine);
+        const breaker = `A:LINE BREAKER PULLED:${line}`;
+        const active = `L:1:Lovis_Gen${engine}_Breaker_Reset_Active`;
+        const initialized = `L:1:Lovis_Gen${engine}_Breaker_Reset_Initialized`;
+        const event = {
+            name: "K:ELECTRICAL_ALTERNATOR_BREAKER_TOGGLE",
+            parameters: [engine + 4, engine]
+        };
+        const values = new Map([
+            ["L:Lovis_Persistence_Ready", 2], [position, 1], [breaker, 1],
+            [`A:GENERAL ENG MASTER ALTERNATOR:${engine}`, 1],
+            [`A:ELECTRICAL GENERATOR SWITCH:${generatorName(engine)}`, 1],
+            [`A:GENERAL ENG RPM:${engine}`, 1300],
+            [`A:LINE CONNECTION ON:${line}`, 1]
+        ]);
+
+        assert.deepEqual(runRpn(code, values), [],
+            "Initialization must not trigger a breaker reset before a new pilot action");
+        assert.equal(values.get(initialized), 1);
+        assert.equal(values.get(active), 0);
+        values.set(position, 2);
+        assert.deepEqual(runRpn(code, values), [event]);
+        assert.deepEqual(runRpn(code, values), [], "Holding RESET must not toggle repeatedly");
+        values.set(breaker, 0);
+        assert.deepEqual(runRpn(code, values), []);
+        values.set(breaker, 1);
+        assert.deepEqual(runRpn(code, values), [], "A trip while RESET is held is not reset again");
+        values.set(position, 1);
+        assert.deepEqual(runRpn(code, values), []);
+        values.set(position, 2);
+        assert.deepEqual(runRpn(code, values), [event], "A fresh RESET entry may retry once");
     }
 });
 
@@ -5206,6 +7043,7 @@ function sperryHarness(initial = {}) {
         "L:Lovis_Sperry_Blue_Lever_Position": 0,
         "L:Lovis_Hyd_Effective_Reservoir_Pct": 80, "SUCTION PRESSURE": 4.9,
         "L:SPERRY_dgcage": 0, "L:sperrycomplock": 0, "CIRCUIT ON:43": 1,
+        "L:Lovis_Gyro_Wear":0, "L:Lovis_Gyro_Effects_Enabled":0, "L:Lovis_Gyro_Seized":0,
         ...initial
     }));
     const outputs = [], errors = [];
@@ -5262,6 +7100,183 @@ function sperryHarness(initial = {}) {
     };
     return {controller, values, outputs, errors, frame, forward, engage};
 }
+
+test("Sperry cold gyros drift, erect with suction and do not silently realign heading", () => {
+    const h = sperryHarness({"GENERAL ENG RPM:1":0,"SUCTION PRESSURE":0,
+        "PLANE HEADING DEGREES TRUE":0,"PLANE HEADING DEGREES MAGNETIC":0,
+        "PLANE PITCH DEGREES":0});
+    h.frame();
+    assert.ok(h.values.get("L:Lovis_Sperry_Dg") > 10);
+    assert.ok(h.values.get("L:Lovis_Sperry_Gyro_Pitch") > 10);
+    assert.ok(h.values.get("L:Lovis_Sperry_Gyro_Bank") < -10);
+    const initialDg=h.values.get("L:Lovis_Sperry_Dg");
+    for(let i=0;i<600;i++)h.frame();
+    assert.ok(h.values.get("L:Lovis_Sperry_Dg") > initialDg);
+    const fallenDg=h.values.get("L:Lovis_Sperry_Dg");
+    for(let i=0;i<700;i++)h.frame({"GENERAL ENG RPM:1":1200,"SUCTION PRESSURE":4.9});
+    assert.ok(Math.abs(h.values.get("L:Lovis_Sperry_Gyro_Pitch")) < 0.2);
+    assert.ok(Math.abs(h.values.get("L:Lovis_Sperry_Gyro_Bank")) < 0.2);
+    assert.equal(h.values.get("L:Lovis_Sperry_Dg"),fallenDg);
+    assert.equal(h.values.get("L:Lovis_Sperry_Engaged"),0);
+    const afterPower=h.values.get("L:Lovis_Sperry_Gyro_Bank");
+    for(let i=0;i<900;i++)h.frame({"GENERAL ENG RPM:1":0,"SUCTION PRESSURE":0});
+    assert.ok(h.values.get("L:Lovis_Sperry_Gyro_Bank") < afterPower-5);
+    assert.ok(h.values.get("L:Lovis_Sperry_Dg") > fallenDg+5);
+});
+
+test("Sperry gyro wear produces bounded progressive drift and lag only with effects enabled", () => {
+    const drift = (wear, enabled = 1) => {
+        const h=sperryHarness({"L:Lovis_Gyro_Wear":wear,"L:Lovis_Gyro_Effects_Enabled":enabled,
+            "PLANE HEADING DEGREES TRUE":0,"PLANE HEADING DEGREES MAGNETIC":0});
+        h.frame();
+        h.controller.spin=1;
+        for(let i=0;i<9000;i++)h.frame();
+        return h.values.get("L:Lovis_Sperry_Dg");
+    };
+    assert.ok(Math.abs(drift(0)-1.5)<0.001,"Healthy baseline: 1.5 degrees in 15 minutes");
+    assert.ok(Math.abs(drift(40)-5.5)<0.001,"Worn gyro: measurable accelerated precession");
+    assert.equal(drift(89,0),0,"TRACK ONLY adds neither wear drift nor lag");
+    const h=sperryHarness({"L:Lovis_Gyro_Wear":70,"L:Lovis_Gyro_Effects_Enabled":1});
+    h.frame();h.controller.spin=1;
+    h.frame({"PLANE HEADING DEGREES TRUE":9,"PLANE HEADING DEGREES MAGNETIC":9,
+        "PLANE BANK DEGREES":-20});
+    assert.ok(h.values.get("L:Lovis_Sperry_Dg")>359 || h.values.get("L:Lovis_Sperry_Dg")<2,
+        "Worn card lags a heading step");
+    assert.ok(h.values.get("L:Lovis_Sperry_Gyro_Bank")>0 &&
+        h.values.get("L:Lovis_Sperry_Gyro_Bank")<5,"Worn attitude indication lags bank");
+    for(let i=0;i<2000;i++)h.frame();
+    assert.ok(Math.abs(h.values.get("L:Lovis_Sperry_Gyro_Bank")-22.4)<0.01,
+        "Prolonged-turn error remains within the modeled 3-degree bound");
+});
+
+test("Sperry gyro wear hunting is bounded and seizure releases without centering", () => {
+    const h=sperryHarness();
+    h.engage();
+    h.frame({"L:Lovis_Gyro_Wear":89,"L:Lovis_Gyro_Effects_Enabled":1});
+    let maximum=0;
+    for(let i=0;i<600;i++) {
+        h.frame();
+        maximum=Math.max(maximum,Math.abs(h.values.get("L:Lovis_Gyro_Hunting_Reference")));
+    }
+    assert.ok(maximum>2.7 && maximum<=3,"Reference hunting remains within +/-3 degrees");
+    const before=["L:Lovis_Sperry_Dg","L:Lovis_Sperry_Gyro_Pitch","L:Lovis_Sperry_Gyro_Bank"]
+        .map(name=>h.values.get(name));
+    const controls=["RUDDER POSITION","AILERON POSITION","ELEVATOR POSITION"].map(name=>h.values.get(name));
+    assert.deepEqual(h.frame({"L:Lovis_Gyro_Wear":90}),[]);
+    assert.equal(h.controller.owned,false);
+    assert.equal(h.values.get("L:Lovis_Sperry_Status"),14);
+    assert.deepEqual(["L:Lovis_Sperry_Dg","L:Lovis_Sperry_Gyro_Pitch","L:Lovis_Sperry_Gyro_Bank"]
+        .map(name=>h.values.get(name)),before);
+    assert.deepEqual(["RUDDER POSITION","AILERON POSITION","ELEVATOR POSITION"].map(name=>h.values.get(name)),controls);
+    h.frame({"L:HydPumpSelectorHandle":0});h.forward();
+    assert.equal(h.controller.owned,false,"Seized gyros refuse re-engagement");
+    h.frame({"L:HydPumpSelectorHandle":0,"L:Lovis_Gyro_Effects_Enabled":0});
+    h.forward();
+    assert.notEqual(h.values.get("L:Lovis_Sperry_Status"),14,"Disabling effects removes seizure consequence");
+});
+
+test("Sperry gyro coast-down takes three to four minutes to five percent rotor speed", () => {
+    const h=sperryHarness({"L:SPERRY_dgcage":1,"L:sperrycomplock":1});
+    h.frame();h.controller.spin=1;
+    let elapsed=0;
+    do {h.frame({"GENERAL ENG RPM:1":0,"SUCTION PRESSURE":0});elapsed+=0.1;}
+    while(h.values.get("L:Lovis_Gyro_SpinRPM")>600);
+    assert.ok(elapsed>=180 && elapsed<=240,"Measured coast-down: "+elapsed);
+    assert.equal(h.values.get("L:Lovis_Gyro_Caged_HDG"),1);
+    assert.equal(h.values.get("L:Lovis_Gyro_Caged_ATT"),1);
+});
+
+test("main attitude inertia honors the cage without changing uncaged suction behavior", () => {
+    const component = cockpits[0].match(/<Component ID="Lovis_Gyro_Inertia_Overrides">([\s\S]*?)<\/Component>/);
+    assert.ok(component);
+    for (const [name, native, expected] of [
+        ["Pitch", "PITCH", [30, 45, 62]],
+        ["Bank", "BANK", [198, 189, 188]]
+    ]) {
+        const animation = component[1].match(new RegExp(
+            "<ANIM_NAME>GAUGE_Attitude_" + name + "<\\/ANIM_NAME>\\s*<ANIM_CODE>([\\s\\S]*?)<\\/ANIM_CODE>"));
+        assert.ok(animation, name);
+        const code = parseStrictRpn(decode(animation[1]));
+        for (const [suction, cage, result] of [
+            [0, 0, expected[0]], [1.5, 0, expected[1]], [4, 0, expected[2]],
+            [0, 1, expected[2]], [1.5, 1, expected[2]]
+        ]) {
+            const machine = new StrictRpnMachine();
+            machine.set("A:SUCTION PRESSURE", suction);
+            machine.set("A:ATTITUDE CAGE", cage);
+            machine.set("A:ATTITUDE INDICATOR " + native + " DEGREES", native === "PITCH" ? 4 : 8);
+            machine.execute(code);
+            assert.equal(machine.stack.length, 1);
+            assert.equal(machine.pop(), result, `${name}: suction=${suction}, cage=${cage}`);
+        }
+    }
+});
+
+test("main attitude cage tooltip follows native cage state rather than cached input state", () => {
+    for (const cockpit of cockpits) {
+        const control=cockpit.match(/<NODE_ID>SWITCH_Att_cage<\/NODE_ID>([\s\S]*?)<\/UseTemplate>/);
+        assert.ok(control);
+        assert.match(control[1],/<SIMVAR_TO_WATCH_0>ATTITUDE CAGE<\/SIMVAR_TO_WATCH_0>/);
+        const value=control[1].match(/<TT_VALUE>([\s\S]*?)<\/TT_VALUE>/);
+        assert.ok(value);
+        // The numeric evaluator substitutes only the two display strings.
+        const code=parseStrictRpn(decode(value[1]).replace("'Caged'","1").replace("'Uncaged'","0"));
+        for (const cage of [0,1]) {
+            const machine=new StrictRpnMachine();
+            machine.set("A:ATTITUDE CAGE",cage);
+            machine.execute(code);
+            assert.equal(machine.pop(),cage);
+            assert.equal(machine.stack.length,0);
+            assert.deepEqual(machine.events,[],"Reading the tooltip must not change the cage");
+        }
+    }
+});
+
+test("Sperry cage tooltips follow each actual cage state independently", () => {
+    for (const [node, variable, other] of [
+        ["SPERRY_Switch_dgcage", "L:SPERRY_dgcage", "L:sperrycomplock"],
+        ["SPERRY_Switch_heading_cage", "L:sperrycomplock", "L:SPERRY_dgcage"]
+    ]) {
+        const control=cockpits[0].match(new RegExp(
+            "<NODE_ID>"+node+"<\\/NODE_ID>([\\s\\S]*?)<\\/UseTemplate>"));
+        assert.ok(control, node);
+        assert.match(control[1],/<TT_VALUE_IS_DYNAMIC>True<\/TT_VALUE_IS_DYNAMIC>/);
+        const value=control[1].match(/<TT_VALUE>([\s\S]*?)<\/TT_VALUE>/);
+        assert.ok(value, node);
+        const code=parseStrictRpn(decode(value[1]).replace("'Caged'","1").replace("'Uncaged'","0"));
+        const machine=new StrictRpnMachine();
+        for (const cage of [1,0,1,0]) {
+            machine.set(variable,cage);
+            machine.set(other,1-cage);
+            machine.execute(code);
+            assert.equal(machine.pop(),cage,node+": cage="+cage);
+            assert.equal(machine.stack.length,0);
+            assert.deepEqual(machine.events,[],"Reading the tooltip must not change the cage");
+            assert.equal(machine.get(variable),cage);
+            assert.equal(machine.get(other),1-cage);
+        }
+    }
+});
+
+test("Sperry cold heading offset is applied only when its cage is off", () => {
+    for (const [caged, expected] of [[0, 14], [1, 359]]) {
+        const h = sperryHarness({"GENERAL ENG RPM:1":0, "SUCTION PRESSURE":0,
+            "L:sperrycomplock":caged});
+        h.frame();
+        assert.equal(h.values.get("L:Lovis_Sperry_Dg"), expected);
+    }
+});
+
+test("Sperry caging holds both gyros despite loss of vacuum", () => {
+    const h=sperryHarness({"GENERAL ENG RPM:1":0,"SUCTION PRESSURE":0,
+        "L:SPERRY_dgcage":1,"L:sperrycomplock":1});
+    h.frame();
+    const heading=h.values.get("L:Lovis_Sperry_Dg");
+    for(let i=0;i<1000;i++)h.frame();
+    assert.equal(h.values.get("L:Lovis_Sperry_Dg"),heading);
+    assert.equal(h.values.get("L:Lovis_Sperry_Gyro_Pitch"),0);
+    assert.equal(h.values.get("L:Lovis_Sperry_Gyro_Bank"),0);
+});
 
 test("Sperry lever owns three surfaces without native modes and respects bypass, override and load state", () => {
     const h = sperryHarness();
@@ -5539,7 +7554,7 @@ test("Sperry servo bypass respects isolation but not electricity and gyro coast 
     assert.equal(boundary.values.get("L:Lovis_Sperry_Vacuum"), 3.75);
     boundary.frame({"SUCTION PRESSURE":0});
     assert.equal(boundary.controller.owned, true, "Gyro coasts rather than instantaneously stopping");
-    for (let i=0;i<200;++i) boundary.frame();
+    for (let i=0;i<600;++i) boundary.frame();
     assert.equal(boundary.controller.owned, false);
 });
 
@@ -5858,8 +7873,15 @@ test("Sperry gauge retires Classic inputs before creating a new controller after
     });
     const gauge=new Instrument();
     gauge.failureEffectsPhase="ready";
-    gauge._automaticOwner={pump(){}};
+    gauge._automaticOwner={controlReady:false,owner:{phase:"ready",pending:false},pump(){}};
     gauge.aircraftVariant="classic";
+    gauge.Update();
+    assert.equal(created,0,"Sperry waits for cockpit cage restoration");
+    gauge._automaticOwner.controlReady=true;
+    gauge._automaticOwner.owner.pending=true;
+    gauge.Update();
+    assert.equal(created,0,"Sperry waits for the restoring frame to commit");
+    gauge._automaticOwner.owner.pending=false;
     gauge.Update();
     const old=gauge._sperry;
     gauge.aircraftVariant="retrofit";
@@ -5880,7 +7902,7 @@ test("Sperry gauge retires Classic inputs before creating a new controller after
     assert.equal(gauge._sperry,null);
 });
 
-test("failure-effects profiles default to tracking only and gate changes on parking and confirmation", async () => {
+test("saved tracking-only profiles gate changes on parking and confirmation", async () => {
     let Instrument;
     const values = new Map([["SIM ON GROUND",1],["BRAKE PARKING INDICATOR",1],
         ["MOTION SIMULATION",1],["L:Lovis_Persistence_Ready",2]]), storage = new Map(), writes = [];
@@ -5902,7 +7924,7 @@ test("failure-effects profiles default to tracking only and gate changes on park
         console
     });
     const gauge = new Instrument();
-    storage.set("LOVIS_FAILURE_EFFECTS_DISABLED","0");
+    storage.set("LOVIS_FAULT_EFFECTS_V3",JSON.stringify({version:3,disabled:1,mask:31}));
     await gauge.initializeFailureEffects();
     assert.equal(values.get("L:Lovis_FailureEffects_Status"), 2);
     assert.equal(values.get("L:Lovis_FailureEffects_Disabled"),1);
@@ -5923,7 +7945,7 @@ test("failure-effects profiles default to tracking only and gate changes on park
     assert.equal(values.get("L:Lovis_FailureEffects_Status"), 1);
     assert.equal(values.get("L:Lovis_FailureEffects_Disabled"), 0);
     assert.equal(values.get("L:Lovis_FaultEffects_EnabledMask"),31);
-    assert.equal(JSON.parse(storage.get("LOVIS_FAULT_EFFECTS_V1")).mask,31);
+    assert.equal(JSON.parse(storage.get("LOVIS_FAULT_EFFECTS_V3")).mask,31);
     values.set("L:Lovis_Fail_BrakeL_Applied",1);
     await gauge.beginFailureEffectsChange(1,false);
     for (const name of ["Eng1", "Eng2", "Maintenance"])
@@ -5948,17 +7970,17 @@ test("failure-effects profiles default to tracking only and gate changes on park
     values.set("L:Lovis_FailureEffects_Eng2_Ack", 1);
     await restored.finishFailureEffectsChange();
     assert.equal(values.get("L:Lovis_FailureEffects_Disabled"), 0);
-    assert.equal(values.get("L:Lovis_FaultEffects_EnabledMask"),2);
+    assert.equal(values.get("L:Lovis_FaultEffects_EnabledMask"),63);
     assert.equal(restored.failureEffectsPhase, "ready");
     await restored.beginFailureEffectsChange(1, false);
     for (const name of ["Eng1", "Eng2", "Maintenance"])
         values.set("L:Lovis_FailureEffects_" + name + "_Ack", 1);
     rejectDisable = true;
     await restored.finishFailureEffectsChange();
-    assert.equal(JSON.parse(storage.get("LOVIS_FAULT_EFFECTS_V1")).disabled,0);
+    assert.equal(JSON.parse(storage.get("LOVIS_FAULT_EFFECTS_V3")).disabled,0);
     assert.equal(values.get("L:Lovis_FailureEffects_Status"), 5);
     rejectDisable = false;
-    storage.set("LOVIS_FAULT_EFFECTS_V1", "invalid");
+    storage.set("LOVIS_FAULT_EFFECTS_V3", "invalid");
     const invalid = new Instrument();
     await invalid.initializeFailureEffects();
     assert.equal(invalid.failureEffectsPhase, "failed");
@@ -5966,7 +7988,7 @@ test("failure-effects profiles default to tracking only and gate changes on park
     assert.equal(values.get("L:Lovis_FailureEffects_Status"), 5);
 });
 
-test("confirmed tire profiles use extended requests and restore without overwriting legacy preferences",async()=>{
+test("all effects default on for legacy setups and later choices persist",async()=>{
     const legacy=JSON.stringify({version:1,disabled:0,mask:31});
     const f=preheatFixture(false,{storage:new Map([["LOVIS_FAULT_EFFECTS_V1",legacy]])});
     const finish=async candidate=>{
@@ -5975,32 +7997,146 @@ test("confirmed tire profiles use extended requests and restore without overwrit
         await candidate.instrument.finishFailureEffectsChange();
     };
     await f.instrument.initializeFailureEffects();await finish(f);
-    assert.equal(f.values.get("L:Lovis_FaultEffects_Tires_Enabled"),0);
-    await f.instrument.beginFailureEffectsChange(0,false,63,false);
-    assert.equal(f.values.get("L:Lovis_FailureEffects_Status"),6);
-    assert.equal(f.storage.has("LOVIS_FAULT_EFFECTS_V2"),false);
-    f.values.set("L:Lovis_FailureEffects_Request",555);
-    f.instrument.updateFailureEffects();
-    await new Promise(resolve=>setImmediate(resolve));
-    await finish(f);
     assert.equal(f.values.get("L:Lovis_FaultEffects_Tires_Enabled"),1);
-    assert.deepEqual(JSON.parse(f.storage.get("LOVIS_FAULT_EFFECTS_V2")),{version:2,disabled:0,mask:63});
+    assert.equal(f.values.get("L:Lovis_FaultEffects_EnabledMask"),63);
+    assert.equal(f.storage.has("LOVIS_FAULT_EFFECTS_V3"),false);
+    assert.equal(f.storage.get("LOVIS_FAULT_EFFECTS_V1"),legacy);
+    const oldExtended=JSON.stringify({version:2,disabled:1,mask:0});
+    const extended=preheatFixture(false,{storage:new Map([["LOVIS_FAULT_EFFECTS_V2",oldExtended]])});
+    await extended.instrument.initializeFailureEffects();await finish(extended);
+    assert.equal(extended.values.get("L:Lovis_FaultEffects_EnabledMask"),63);
+    assert.equal(extended.storage.get("LOVIS_FAULT_EFFECTS_V2"),oldExtended);
+    await f.instrument.beginFailureEffectsChange(0,false,31,false);await finish(f);
+    assert.equal(f.values.get("L:Lovis_FaultEffects_Tires_Enabled"),0);
+    assert.deepEqual(JSON.parse(f.storage.get("LOVIS_FAULT_EFFECTS_V3")),{version:3,disabled:0,mask:31});
     assert.equal(f.storage.get("LOVIS_FAULT_EFFECTS_V1"),legacy);
     const restored=preheatFixture(false,{storage:f.storage});
     await restored.instrument.initializeFailureEffects();await finish(restored);
     assert.equal(restored.values.get("L:Lovis_FaultEffects_EnabledMask"),63);
-    await restored.instrument.beginFailureEffectsChange(0,false,31,false);await finish(restored);
-    assert.equal(restored.values.get("L:Lovis_FaultEffects_Tires_Enabled"),0);
-    assert.equal(JSON.parse(f.storage.get("LOVIS_FAULT_EFFECTS_V2")).mask,31);
-    assert.equal(f.storage.get("LOVIS_FAULT_EFFECTS_V1"),legacy);
-    const invalid=preheatFixture(false,{storage:new Map([["LOVIS_FAULT_EFFECTS_V1",
-        JSON.stringify({version:1,disabled:0,mask:32})]])});
+    const invalid=preheatFixture(false,{storage:new Map([["LOVIS_FAULT_EFFECTS_V3",
+        JSON.stringify({version:3,disabled:0,mask:64})]])});
     await invalid.instrument.initializeFailureEffects();
-    assert.equal(invalid.instrument.failureEffectsPhase,"failed","An invalid legacy mask must not silently activate TIRES");
+    assert.equal(invalid.instrument.failureEffectsPhase,"failed","An invalid active profile must not silently enable effects");
+    const unsafe=preheatFixture();
+    unsafe.values.set("SIM ON GROUND",0);
+    await unsafe.instrument.initializeFailureEffects();
+    assert.equal(unsafe.values.get("L:Lovis_FailureEffects_Disabled"),1);
+    assert.equal(unsafe.values.get("L:Lovis_FaultEffects_EnabledMask"),0);
+    assert.equal(unsafe.values.get("L:Lovis_FailureEffects_Status"),9);
+});
+
+test("saved enabled effects retry safely and restore all groups without overriding OFF", async () => {
+    const saved = new Map([["LOVIS_FAULT_EFFECTS_V3", JSON.stringify({version:3, disabled:0, mask:2})]]);
+    const f = preheatFixture(false, {storage:saved});
+    f.values.set("BRAKE PARKING INDICATOR", 0);
+    await f.instrument.initializeFailureEffects();
+    assert.equal(f.instrument.failureEffectsPhase, "ready");
+    assert.equal(f.values.get("L:Lovis_FailureEffects_Status"),9);
+    f.instrument.updateFailureEffects();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(f.values.get("L:Lovis_FaultEffects_EnabledMask"),0);
+    f.values.set("BRAKE PARKING INDICATOR",1);
+    f.instrument.updateFailureEffects();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(f.instrument.failureEffectsPhase,"initial-change");
+    for (const name of ["Eng1","Eng2"]) f.values.set("L:Lovis_FailureEffects_"+name+"_Ack",1);
+    f.values.set("GENERAL ENG RPM:1",100);
+    await f.instrument.finishFailureEffectsChange();
+    assert.equal(f.values.get("L:Lovis_FailureEffects_Status"),9);
+    assert.equal(f.values.get("L:Lovis_FaultEffects_EnabledMask"),0);
+    f.values.set("GENERAL ENG RPM:1",0);
+    f.instrument.updateFailureEffects();
+    await new Promise(resolve => setImmediate(resolve));
+    for (const name of ["Eng1","Eng2"]) f.values.set("L:Lovis_FailureEffects_"+name+"_Ack",1);
+    await f.instrument.finishFailureEffectsChange();
+    assert.equal(f.values.get("L:Lovis_FaultEffects_EnabledMask"),63);
+    assert.equal(f.values.get("L:Lovis_FailureEffects_Status"),1);
+    assert.equal(f.instrument.failureEffectsAutoRestore,false);
+
+    const off = preheatFixture(false, {storage:new Map([["LOVIS_FAULT_EFFECTS_V3",
+        JSON.stringify({version:3, disabled:1, mask:2})]])});
+    await off.instrument.initializeFailureEffects();
+    off.instrument.updateFailureEffects();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(off.values.get("L:Lovis_FaultEffects_EnabledMask"),0);
+    assert.equal(off.values.get("L:Lovis_FailureEffects_Status"),2);
+    assert.equal(off.instrument.failureEffectsAutoRestore,false);
+});
+
+test("manual OFF cancels a pending automatic restore and survives reload", async () => {
+    const f = preheatFixture(false, {storage:new Map([["LOVIS_FAULT_EFFECTS_V3",
+        JSON.stringify({version:3, disabled:0, mask:31})]])});
+    f.values.set("BRAKE PARKING INDICATOR",0);
+    await f.instrument.initializeFailureEffects();
+    f.values.set("BRAKE PARKING INDICATOR",1);
+    f.values.set("L:Lovis_FailureEffects_Request",2);
+    f.instrument.updateFailureEffects();
+    await new Promise(resolve => setImmediate(resolve));
+    for (const name of ["Eng1","Eng2","Maintenance"])
+        f.values.set("L:Lovis_FailureEffects_"+name+"_Ack",1);
+    await f.instrument.finishFailureEffectsChange();
+    assert.deepEqual(JSON.parse(f.storage.get("LOVIS_FAULT_EFFECTS_V3")),{version:3, disabled:1, mask:63});
+    assert.equal(f.instrument.failureEffectsAutoRestore,false);
+    const restored = preheatFixture(false,{storage:f.storage});
+    await restored.instrument.initializeFailureEffects();
+    restored.instrument.updateFailureEffects();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(restored.values.get("L:Lovis_FaultEffects_EnabledMask"),0);
+    assert.equal(restored.values.get("L:Lovis_FailureEffects_Status"),2);
+});
+
+test("a safety change during initial start leaves restore pending without freezing the owner", async () => {
+    const f=preheatFixture();
+    const safe=f.instrument.failureEffectsSafe.bind(f.instrument);
+    let checks=0;
+    f.instrument.failureEffectsSafe = initial => ++checks === 2 ? false : safe(initial);
+    await f.instrument.initializeFailureEffects();
+    assert.equal(f.instrument.failureEffectsPhase,"ready");
+    assert.equal(f.values.get("L:Lovis_FailureEffects_Freeze"),0);
+    assert.equal(f.values.get("L:Lovis_FailureEffects_Status"),9);
+    f.instrument.updateFailureEffects();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(f.instrument.failureEffectsPhase,"initial-change");
+});
+
+test("automatic restore waits for every parked safety condition", async () => {
+    for (const [name, unsafe, safe] of [
+        ["SIM ON GROUND",0,1], ["BRAKE PARKING INDICATOR",0,1], ["MOTION SIMULATION",0,1],
+        ["GROUND VELOCITY",0.5,0], ["GENERAL ENG RPM:1",1,0],
+        ["GENERAL ENG COMBUSTION:2",1,0], ["GENERAL ENG STARTER:1",1,0],
+        ["GENERAL ENG STARTER ACTIVE:2",1,0]
+    ]) {
+        const f=preheatFixture();
+        f.values.set(name,unsafe);
+        await f.instrument.initializeFailureEffects();
+        f.instrument.updateFailureEffects();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(f.values.get("L:Lovis_FaultEffects_EnabledMask"),0,name);
+        assert.equal(f.values.get("L:Lovis_FailureEffects_Status"),9,name);
+        f.values.set(name,safe);
+        f.instrument.updateFailureEffects();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(f.instrument.failureEffectsPhase,"initial-change",name);
+    }
+});
+
+test("legacy group requests cannot enable a partial effects profile", async () => {
+    const f=preheatFixture(false,{storage:new Map([["LOVIS_FAULT_EFFECTS_V3",
+        JSON.stringify({version:3, disabled:1, mask:2})]])});
+    await f.instrument.initializeFailureEffects();
+    f.values.set("L:Lovis_FailureEffects_Request",300+2+64+128);
+    f.instrument.updateFailureEffects();
+    await new Promise(resolve => setImmediate(resolve));
+    for (const name of ["Eng1","Eng2","Maintenance"])
+        f.values.set("L:Lovis_FailureEffects_"+name+"_Ack",1);
+    await f.instrument.finishFailureEffectsChange();
+    assert.equal(f.values.get("L:Lovis_FaultEffects_EnabledMask"),63);
+    assert.deepEqual(JSON.parse(f.storage.get("LOVIS_FAULT_EFFECTS_V3")),{version:3,disabled:0,mask:63});
 });
 
 test("fault changes recheck parking after acknowledgements and report preference-save failures", async () => {
-    const f=preheatFixture();
+    const profile=JSON.stringify({version:3,disabled:1,mask:31});
+    const f=preheatFixture(false,{storage:new Map([["LOVIS_FAULT_EFFECTS_V3",profile]])});
     await f.instrument.initializeFailureEffects();
     await f.instrument.beginFailureEffectsChange(0,false,31,true);
     for (const name of ["Eng1","Eng2","Maintenance"]) f.values.set("L:Lovis_FailureEffects_"+name+"_Ack",1);
@@ -6008,8 +8144,8 @@ test("fault changes recheck parking after acknowledgements and report preference
     await f.instrument.finishFailureEffectsChange();
     assert.equal(f.values.get("L:Lovis_FailureEffects_Status"),8);
     assert.equal(f.values.get("L:Lovis_FaultEffects_EnabledMask"),0);
-    assert.equal(f.storage.has("LOVIS_FAULT_EFFECTS_V1"),false);
-    const failed=preheatFixture(false,{refuseStorage:true});
+    assert.equal(f.storage.get("LOVIS_FAULT_EFFECTS_V3"),profile);
+    const failed=preheatFixture(false,{refuseStorage:true,storage:new Map([["LOVIS_FAULT_EFFECTS_V3",profile]])});
     await failed.instrument.initializeFailureEffects();
     await failed.instrument.beginFailureEffectsChange(0,false,31,true);
     for (const name of ["Eng1","Eng2","Maintenance"]) failed.values.set("L:Lovis_FailureEffects_"+name+"_Ack",1);
@@ -6079,7 +8215,7 @@ test("master and each system gate isolate existing effects while fault and relay
             const events=runRpn(code,values).map(event=>event.name);
             assert.equal(events.filter(name=>name.includes("VACUUM_FAILURE")).length,selected==="Vacuum"?1:0);
             assert.equal(events.filter(name=>name.includes("BRAKE_FAILURE")).length,selected==="Brakes"?2:0);
-            assert.equal(events.filter(name=>name.includes("FLAPS_SET")).length,selected==="Hydraulics"?1:0);
+            assert.equal(events.filter(name=>name.includes("FLAPS_SET")).length,0);
             assert.equal(runRpn(templateCode("Lovis_Engine_Failure_Integration",1),values)
                 .filter(event=>event.name.includes("TOGGLE_ENGINE1_FAILURE")).length,selected==="Engines"?1:0);
             assert.equal(runRpn(templateCode("Lovis_Generator_Isolation",1),values)
@@ -6087,8 +8223,13 @@ test("master and each system gate isolate existing effects while fault and relay
         }
         const relay=new Map([["A:GENERAL ENG PCT MAX RPM:1",50],
             ["A:ELECTRICAL GENERATOR AMPS:LH_Alternator",100],
+            ["A:GENERAL ENG MASTER ALTERNATOR:1",1],["A:GENERAL ENG RPM:1",1350],
+            ["A:LINE CONNECTION ON:LH_Alternator_Line",1],
             ["L:Lovis_FailureEffects_Disabled",1],["L:Lovis_FaultEffects_Electrical_Enabled",0]]);
-        runRpn(electrical,relay);
+        for(let i=0;i<=30;i++) {
+            relay.set("E:SIMULATION TIME",100+i/10);
+            runRpn(electrical,relay);
+        }
         assert.equal(relay.get("L:Lovis_Gen1_Relay_Tripped"),1);
     }
     const {instrument,values}=fixture(()=>{throw new Error("unexpected_random_draw");});
@@ -7226,7 +9367,7 @@ test("TRAIL cowl targets and caches stay within command bounds in both variants"
     for(const variant of ["classic","retrofit"]) {
         const source=fs.readFileSync(path.join(root,"src","maintenance",`${variant}-rpn.xml`),"utf8");
         const start=source.indexOf("(L:DC3_lever_cowl_flaps0, number) 2 ==");
-        const end=source.indexOf("(L:ExtinguisherSelector, number)",start);
+        const end=source.indexOf("(L:APhydroValve, bool)",start);
         assert.ok(start>=0&&end>start);
         const code=decode(source.slice(start,end));
         for(const [wind,expected] of [[-6.449,16383],[0,16383],[100,10561],[400,0]]) {
@@ -7331,6 +9472,41 @@ test("cockpit flap lever commands continuous travel until neutral", () => {
     assert.equal(values.get("L:FlapHandle"), 1);
     values.set("A:FLAPS HANDLE PERCENT", 100);
     assert.deepEqual(runRpn(code, values), [], "Neutral does not override external commands at low speed");
+});
+
+test("severely worn flaps hold their current target for cockpit and external commands", () => {
+    const xml = fs.readFileSync(path.join(root, "ModelBehaviorDefs", "LovisDC3", "Hydraulics.xml"), "utf8");
+    const template = xml.match(/<Template Name="Lovis_Hydraulic_Flap_Control">([\s\S]*?)<\/Template>/)[1];
+    const update = decode(template.match(/<UPDATE_CODE>([\s\S]*?)<\/UPDATE_CODE>/)[1]);
+    const input = xml.match(/<InputEvent ID="LOVIS_HYDRAULIC_FLAPS">([\s\S]*?)<\/InputEvent>/)[1];
+    const external = decode(input.match(/<Set>\s*<Code>([\s\S]*?)<\/Code>/)[1])
+        .replace(/\bp([0-3])\b/g, (_, index) => String([3, 0, 100, 0][Number(index)]));
+    for (const position of [0, 25, 100]) {
+        const values = new Map([
+            ["L:flapfuncinit", 1], ["L:FlapSelector", 1], ["L:FlapHandle", 2],
+            ["L:Lovis_CockpitFlapPreviousHandle", 2], ["A:TRAILING EDGE FLAPS LEFT PERCENT", position],
+            ["A:FLAPS HANDLE PERCENT", position === 100 ? 0 : 100],
+            ["L:Lovis_Persistence_Ready", 2], ["L:Lovis_Wear_Flap_Health", 39],
+            ["L:Lovis_FaultEffects_Hydraulics_Enabled", 1]
+        ]);
+        assert.deepEqual(runRpn(update, values), [
+            { name: "K:FLAPS_CONTINUOUS_SET", value: position * 16383 / 100 }
+        ]);
+        assert.equal(values.get("L:FlapHandle"), 2);
+        assert.deepEqual(runRpn(external, values), [
+            { name: "K:FLAPS_CONTINUOUS_SET", value: position * 16383 / 100 }
+        ]);
+        for (const [name, value] of [
+            ["L:Lovis_FailureEffects_Disabled", 1], ["L:Lovis_Wear_Flap_Health", 40],
+            ["L:Lovis_Persistence_Ready", 0], ["L:Lovis_FaultEffects_Hydraulics_Enabled", 0]
+        ]) {
+            const normal = new Map(values);
+            normal.set(name, value);
+            assert.deepEqual(runRpn(external, normal), [
+                { name: "K:FLAPS_CONTINUOUS_SET", value: 16383 }
+            ], name);
+        }
+    }
 });
 
 function flapReliefLimit(speed) {
@@ -7718,6 +9894,71 @@ test("engine accessory and hydraulic pump wear latch independent, repairable fau
     assert.ok(values.get("L:Lovis_Wear_HydPump2_Health") < 99.995);
 });
 
+test("accessory stress wear requires sustained exposure and resets independently", () => {
+    for (const engine of [1, 2]) {
+        const { values, instrument } = fixture();
+        values.set("A:MOTION SIMULATION", 1);
+        const water = `L:Lovis_Fuel_Strainer${engine}_Water_Ml`;
+        const sediment = `L:Lovis_Fuel_Strainer${engine}_Sediment_Ml`;
+        const magneto = `L:Lovis_Wear_Magneto${engine}_Health`;
+        const pump = `L:Lovis_Wear_FuelPump${engine}_Health`;
+        values.set(water, 29.9);
+        values.set(sediment, 14.9);
+        instrument.updateAccessoryStress(engine, true, 240, 600);
+        assert.equal(values.get(magneto), 100);
+        assert.equal(values.get(pump), 100);
+        values.set(water, 30);
+        instrument.updateAccessoryStress(engine, true, 241, 120);
+        assert.equal(values.get(magneto), 100);
+        instrument.updateAccessoryStress(engine, true, 241, 180);
+        assert.ok(Math.abs(values.get(magneto) - 99.64) < 1e-8);
+        assert.equal(values.get(pump), 100);
+        instrument.updateAccessoryStress(engine, true, 241, 10);
+        assert.ok(Math.abs(values.get(magneto) - 99.62) < 1e-8);
+        assert.ok(Math.abs(values.get(pump) - 99.995) < 1e-8);
+        assert.equal(values.get(`L:Lovis_Wear_FuelPump${3 - engine}_Health`), 100);
+        assert.equal(values.get(`L:Lovis_Wear_Magneto${3 - engine}_Health`), 100);
+        values.set(water, 0);
+        instrument.updateAccessoryStress(engine, false, 241, 1);
+        values.set(sediment, 15);
+        instrument.updateAccessoryStress(engine, true, 241, 120);
+        assert.ok(Math.abs(values.get(magneto) - 99.62) < 1e-8);
+        assert.ok(Math.abs(values.get(pump) - 99.995) < 1e-8);
+    }
+});
+
+test("accessory stress honors wear rate, paused simulation, and existing fault thresholds", () => {
+    const { values, instrument } = fixture();
+    values.set("A:MOTION SIMULATION", 1);
+    values.set("L:Lovis_WearRate_Global", 1);
+    values.set("L:Lovis_Fuel_Strainer1_Sediment_Ml", 15);
+    values.set("L:Lovis_Wear_FuelPump1_Health", 25.0009);
+    instrument.updateAccessoryStress(1, true, 241, 300);
+    values.set("A:MOTION SIMULATION", 0);
+    instrument.updateAccessoryStress(1, true, 241, 60);
+    assert.equal(values.get("L:Lovis_Wear_FuelPump1_Health"), 25.0009);
+    values.set("A:MOTION SIMULATION", 1);
+    instrument.updateAccessoryStress(1, true, 241, 1);
+    assert.ok(Math.abs(values.get("L:Lovis_Wear_FuelPump1_Health") - 24.9999) < 1e-8);
+    instrument.updateAccessoryWear(1, 1 / 3600);
+    assert.equal(values.get("L:Lovis_Fault_Eng1") & 2048, 2048);
+    assert.ok(Math.abs(values.get("L:Lovis_Wear_Magneto1_Health") - (100 - 181 * 0.004 - 0.12 / 3600)) < 1e-8);
+});
+
+test("normal wear evaluation applies accessory stress to the running engine", () => {
+    const { values, instrument } = fixture();
+    values.set("A:MOTION SIMULATION", 1);
+    values.set("A:GENERAL ENG COMBUSTION:1", 1);
+    values.set("A:ENG CYLINDER HEAD TEMPERATURE:1", 241);
+    values.set("L:Lovis_Fuel_Strainer1_Water_Ml", 30);
+    instrument.evaluateWearAndBathtub(301);
+    assert.ok(Math.abs(values.get("L:Lovis_Wear_Magneto1_Health") -
+        (100 - 181 * 0.002 - 0.06 * 301 / 3600)) < 1e-8);
+    assert.ok(Math.abs(values.get("L:Lovis_Wear_FuelPump1_Health") -
+        (100 - 0.0005 - 0.075 * 301 / 3600)) < 1e-8);
+    assert.equal(values.get("L:Lovis_Wear_FuelPump2_Health"), 100);
+});
+
 test("worn fuel pump records a repairable leak before its failure", () => {
     const { values, instrument } = fixture();
     values.set("A:MOTION SIMULATION", 1);
@@ -7748,14 +9989,34 @@ test("rich ground idle fouls plugs only after exposure and uses engine wear acce
     const { values, instrument } = fixture();
     values.set("A:MOTION SIMULATION", 1);
     values.set("L:Lovis_WearRate_Global", 1);
-    instrument.updateRichIdleFouling(1, true, true, 1000, 0.9, 120);
+    instrument.updateRichIdleFouling(1, true, true, 1000, 0.9, 100, 120);
     assert.equal(values.get("L:Lovis_Plug_Foul_1"), 0);
-    instrument.updateRichIdleFouling(1, true, true, 1000, 0.9, 10);
-    assert.ok(Math.abs(values.get("L:Lovis_Plug_Foul_1") - 0.4) < 1e-10);
-    instrument.updateRichIdleFouling(1, true, true, 1000, 0.7, 5);
-    instrument.updateRichIdleFouling(1, true, true, 1000, 0.9, 120);
-    assert.ok(Math.abs(values.get("L:Lovis_Plug_Foul_1") - 0.4) < 1e-10);
+    instrument.updateRichIdleFouling(1, true, true, 1000, 0.9, 100, 10);
+    assert.ok(Math.abs(values.get("L:Lovis_Plug_Foul_1") - 0.1) < 1e-10);
+    instrument.updateRichIdleFouling(1, true, true, 1000, 0.7, 100, 5);
+    instrument.updateRichIdleFouling(1, true, true, 1000, 0.9, 100, 120);
+    assert.ok(Math.abs(values.get("L:Lovis_Plug_Foul_1") - 0.1) < 1e-10);
+    instrument.updateRichIdleFouling(1, true, true, 1000, 0.75, 100, 1);
+    instrument.updateRichIdleFouling(1, true, true, 1000, 0.845, 100, 121);
+    assert.ok(Math.abs(values.get("L:Lovis_Plug_Foul_1") - 0.11) < 1e-10);
+    instrument.updateRichIdleFouling(1, true, true, 1000, 0.75, 100, 130);
+    assert.ok(Math.abs(values.get("L:Lovis_Plug_Foul_1") - 0.11) < 1e-10);
     assert.equal(values.get("L:Lovis_Plug_Foul_2"), 0);
+    const normal = fixture();
+    normal.values.set("A:MOTION SIMULATION", 1);
+    normal.instrument.updateRichIdleFouling(1, true, true, 800, 0.9, 100, 720);
+    assert.ok(Math.abs(normal.values.get("L:Lovis_Plug_Foul_1") - 4) < 1e-10);
+});
+
+test("rich-idle fouling tapers with CHT and RPM and stops once warm", () => {
+    for (const [rpm, cht, expected] of [[800, 100, 4], [800, 125, 2],
+        [1200, 100, 2], [800, 150, 0], [1600, 100, 0]]) {
+        const { values, instrument } = fixture();
+        values.set("A:MOTION SIMULATION", 1);
+        instrument.updateRichIdleFouling(2, true, true, rpm, 0.9, cht, 720);
+        assert.ok(Math.abs(values.get("L:Lovis_Plug_Foul_2") - expected) < 1e-10);
+        assert.equal(values.get("L:Lovis_Plug_Foul_1"), 0);
+    }
 });
 
 test("underinflated tires accumulate more taxi wear without accelerating pressure loss", () => {
@@ -7787,7 +10048,7 @@ test("contaminated strainers restrict modeled power until drained", () => {
     assert.equal(values.get("L:Lovis_Eng1_Power_Factor"), 1);
 });
 
-test("condition presets require parked confirmation and retain faults and supplies", () => {
+test("existing records refuse condition presets without changing condition or history", () => {
     const { values, instrument } = fixture();
     values.set("L:Lovis_Cmd_Wear_Preset", 102);
     instrument.checkWearActions();
@@ -7800,16 +10061,80 @@ test("condition presets require parked confirmation and retain faults and suppli
         ["L:Lovis_Item_1_Cycles", 5], ["L:Lovis_Cmd_Wear_Preset", 102]])
         values.set(name, value);
     instrument.checkWearActions();
-    assert.equal(values.get("L:Lovis_Wear_Preset_Status"), 1);
-    assert.equal(values.get("L:Lovis_Wear_Eng1_Health"), 75);
-    assert.equal(values.get("L:Lovis_Airframe_Operating_Hours"), 6000);
-    assert.equal(values.get("L:Lovis_Airframe_History_Known"), 1);
-    assert.equal(values.get("L:Lovis_Item_1_History_Known"), 0);
-    assert.equal(values.get("L:Lovis_Item_1_Hours"), 0);
-    assert.equal(values.get("L:Lovis_Item_1_Cycles"), 0);
+    assert.equal(values.get("L:Lovis_Wear_Preset_Status"), -2);
+    assert.equal(values.get("L:Lovis_Wear_Eng1_Health"), 100);
+    assert.equal(values.get("L:Lovis_Airframe_Operating_Hours") || 0, 0);
+    assert.equal(values.get("L:Lovis_Item_1_History_Known"), 1);
+    assert.equal(values.get("L:Lovis_Item_1_Hours"), 25);
+    assert.equal(values.get("L:Lovis_Item_1_Cycles"), 5);
     assert.equal(values.get("L:Lovis_Fail_Eng1"), 1);
     assert.equal(values.get("L:Lovis_Fault_Eng1"), 2);
     assert.equal(values.get("L:Lovis_Eng1_Oil_Gal"), 12);
+});
+
+test("wear off freezes condition and fouling but retains supplies, hours and existing faults", () => {
+    const { values, instrument } = fixture();
+    values.set("A:MOTION SIMULATION", 1);
+    values.set("A:SIM ON GROUND", 1);
+    values.set("A:GROUND VELOCITY", 30);
+    values.set("L:Lovis_Wear_Enabled", 0);
+    values.set("L:Lovis_Wear_Eng1_Health", 45);
+    values.set("L:Lovis_Fault_Eng1", 66);
+    values.set("L:Lovis_Plug_Foul_1", 40);
+    values.set("L:Lovis_Wear_Eng2_Health", 0);
+    instrument.clampVar("L:Lovis_Wear_Eng2_Health", -10, 10, 100);
+    assert.equal(values.get("L:Lovis_Wear_Eng2_Health"), 0, "wear off must not repair condition below the wear floor");
+    instrument.clampVar("L:Lovis_Wear_Eng1_Health", -10, 10, 100);
+    instrument.updateExtendedMaintenance(3600);
+    instrument.updateRichIdleFouling(1, true, true, 800, 0.9, 100, 720);
+    assert.equal(values.get("L:Lovis_Wear_Eng1_Health"), 45);
+    assert.equal(values.get("L:Lovis_Tire_Left_Health"), 100);
+    assert.equal(values.get("L:Lovis_Plug_Foul_1"), 40);
+    assert.equal(values.get("L:Lovis_Fault_Eng1"), 66);
+    assert.ok(values.get("L:Lovis_Tire_Left_Psi") < 57.5, "normal supply use is not frozen");
+    assert.equal(instrument.wearMultiplier("Engines"), 0);
+    values.set("L:Lovis_Wear_Enabled", 1);
+    instrument.clampVar("L:Lovis_Wear_Eng1_Health", -1, 10, 100);
+    assert.equal(values.get("L:Lovis_Wear_Eng1_Health"), 44);
+});
+
+test("global wear commands and optional reset enforce parked safety and preserve supplies and history", () => {
+    const { values, instrument } = fixture();
+    values.set("L:Lovis_Cmd_Wear_Enabled", 1);
+    instrument.checkWearActions();
+    assert.equal(values.get("L:Lovis_Wear_Enabled_Status"), -1);
+    assert.equal(values.get("L:Lovis_Wear_Enabled"), 1);
+    for (const [name, value] of [["A:SIM ON GROUND", 1], ["A:BRAKE PARKING INDICATOR", 1],
+        ["A:MOTION SIMULATION", 1], ["A:GENERAL ENG RPM:1", 0], ["A:GENERAL ENG RPM:2", 0],
+        ["L:Lovis_Wear_Eng1_Health", 45], ["L:Lovis_Tire_Left_Health", 0],
+        ["L:Lovis_Fault_Eng1", 2], ["L:Lovis_Fail_Eng1", 1], ["L:Lovis_Eng1_Oil_Gal", 12],
+        ["L:Lovis_Item_1_Hours", 25], ["L:Lovis_Item_1_Cycles", 5],
+        ["L:Lovis_Airframe_Operating_Hours", 6000], ["L:Lovis_Battery_Charge_Pct", 42],
+        ["L:Lovis_Tire_Left_Psi", 0], ["L:Lovis_Cmd_Wear_Reset", 1]]) values.set(name, value);
+    instrument.checkWearActions();
+    assert.equal(values.get("L:Lovis_Wear_Reset_Status"), -2);
+    values.set("L:Lovis_Cmd_Wear_Enabled", 1);
+    instrument.checkWearActions();
+    assert.equal(values.get("L:Lovis_Wear_Enabled"), 0);
+    assert.equal(values.get("L:Lovis_Wear_Eng1_Health"), 45);
+    const history = instrument.eventLog.slice();
+    values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", 1);
+    values.set("L:Lovis_Cmd_Wear_Reset", 1);
+    instrument.checkWearActions();
+    assert.equal(values.get("L:Lovis_Wear_Reset_Status"), -2);
+    values.set("A:ELECTRICAL MASTER BATTERY:Main_Battery", 0);
+    values.set("L:Lovis_Cmd_Wear_Reset", 1);
+    instrument.checkWearActions();
+    assert.equal(values.get("L:Lovis_Wear_Reset_Status"), 1);
+    assert.equal(values.get("L:Lovis_Wear_Eng1_Health"), 100);
+    assert.equal(values.get("L:Lovis_Tire_Left_Health"), 100);
+    assert.equal(values.get("L:Lovis_Fault_Eng1"), 0);
+    assert.equal(values.get("L:Lovis_Fail_Eng1"), 0);
+    for (const [name, value] of [["Eng1_Oil_Gal", 12], ["Item_1_Hours", 25], ["Item_1_Cycles", 5],
+        ["Airframe_Operating_Hours", 6000], ["Battery_Charge_Pct", 42], ["Tire_Left_Psi", 0]])
+        assert.equal(values.get("L:Lovis_" + name), value, name);
+    assert.ok(history.every(entry => instrument.eventLog.includes(entry)));
+    assert.equal(values.get("L:Lovis_Wear_Enabled"), 0);
 });
 
 test("overheated, severely worn brakes record failure only on an applied side", () => {
@@ -8026,6 +10351,22 @@ test("cold-soaked oil slows the Duckworks starter energizer for the selected eng
     assert.equal(values.get("L:prop0anim"), 0);
 });
 
+test("diluted oil progressively reduces cold starter drag on only the selected engine", () => {
+    const code = templateCode("Lovis_Cold_Soak_Energizer", 1);
+    for (const [amount, expected] of [[0, 49.5], [1, 49.78], [2, 50]]) {
+        const values = new Map([
+            ["L:SWITCH_Starter", 0], ["L:mesh_Starter", 0],
+            ["L:prop0anim", 50], ["L:prop1anim", 50],
+            ["A:GENERAL ENG OIL TEMPERATURE:1", -35],
+            ["A:GENERAL ENG OIL TEMPERATURE:2", -35],
+            ["L:Lovis_OilDilution_1", amount]
+        ]);
+        runRpn(code, values);
+        assert.ok(Math.abs(values.get("L:prop0anim") - expected) < 1e-9);
+        assert.equal(values.get("L:prop1anim"), 50);
+    }
+});
+
 test("brake fade toggles one native failure, yields to a real brake failure and releases when gated off", () => {
     const code = templateCode("Lovis_Brake_Fade", 1);
     const left = [{name: "K:TOGGLE_LEFT_BRAKE_FAILURE", value: 1}];
@@ -8149,10 +10490,13 @@ test("long low-CHT descents foul plugs once per episode and frozen batteries are
         visibleMoist: false, precip: 0, humidity: 50};
     values.set("A:AMBIENT TEMPERATURE", 10);
     values.set("L:Lovis_Plug_Foul_1", 0);
-    instrument.updateColdWeather(301, s);
-    assert.ok(Math.abs(values.get("L:Lovis_Plug_Foul_1") - 15.05) < 1e-9);
+    instrument.updateColdWeather(299, s);
+    assert.equal(values.get("L:Lovis_Plug_Foul_1"), 0);
+    instrument.updateColdWeather(2, s);
+    assert.ok(Math.abs(values.get("L:Lovis_Plug_Foul_1") - 0.005) < 1e-9);
     assert.equal(values.get("L:Lovis_Plug_Foul_2") || 0, 0, "power keeps engine 2 out of the low-CHT regime");
-    instrument.updateColdWeather(300, s);
+    values.set("L:Lovis_Plug_Foul_1", 24.9);
+    instrument.updateColdWeather(21, s);
     assert.equal(values.get("L:Lovis_Fault_Eng1") & 64, 64);
     assert.equal(instrument.eventLog.filter(line => line.includes("ENG1 LOW CHT DESCENT")).length, 1);
 
@@ -8167,6 +10511,35 @@ test("long low-CHT descents foul plugs once per episode and frozen batteries are
     assert.equal(cold.values.get("L:Lovis_Fault_Sys") & 32, 32);
     assert.equal(cold.values.get("L:Lovis_Battery_Electrolyte_Pct"), 70);
     assert.ok(cold.instrument.eventLog.some(line => line.includes("SHIP BATTERY FROZEN")));
+});
+
+test("low-CHT fouling stops and its grace period resets when descent exposure ends", () => {
+    for (const change of [
+        {onGround: 1}, {comb: [0, 1]}, {mp: [20, 25]}, {cht: [120, 100]}
+    ]) {
+        const {instrument, values} = fixture();
+        const s = {onGround: 0, comb: [1, 1], mp: [15, 25], oilT: [60, 60], cht: [100, 100],
+            carbT: [20, 20], visibleMoist: false, precip: 0, humidity: 50};
+        instrument.updateColdWeather(310, s);
+        const before = values.get("L:Lovis_Plug_Foul_1");
+        instrument.updateColdWeather(60, {...s, ...change});
+        assert.equal(values.get("L:Lovis_Plug_Foul_1"), before);
+        instrument.updateColdWeather(300, s);
+        assert.equal(values.get("L:Lovis_Plug_Foul_1"), before);
+        instrument.updateColdWeather(1, s);
+        assert.ok(Math.abs(values.get("L:Lovis_Plug_Foul_1") - before - 0.005) < 1e-9);
+    }
+});
+
+test("low-CHT fouling uses the reduced rate and engine wear acceleration", () => {
+    for (const [setting, expected] of [[0, 0.3], [1, 0.6]]) {
+        const {instrument, values} = fixture();
+        const s = {onGround: 0, comb: [1, 0], mp: [15, 25], oilT: [60, 60], cht: [100, 100],
+            carbT: [20, 20], visibleMoist: false, precip: 0, humidity: 50};
+        values.set("L:Lovis_WearRate_Global", setting);
+        instrument.updateColdWeather(360, s);
+        assert.ok(Math.abs(values.get("L:Lovis_Plug_Foul_1") - expected) < 1e-9);
+    }
 });
 
 test("airframe frost accumulates while parked, is logged on takeoff and is removed by line service", () => {
@@ -9749,9 +12122,11 @@ test("zero engine health retains its degraded oil burn rate", () => {
     values.set("L:Lovis_Wear_Eng2_Health", 0);
     values.set("A:GENERAL ENG COMBUSTION:1", 1);
     values.set("A:GENERAL ENG COMBUSTION:2", 1);
+    values.set("A:GENERAL ENG RPM:1", 2050);
+    values.set("A:GENERAL ENG RPM:2", 2050);
     instrument.evaluateWearAndBathtub(3);
-    assert.ok(Math.abs(values.get("L:Lovis_Eng1_Oil_Gal") - 28.9995) < 1e-8);
-    assert.ok(Math.abs(values.get("L:Lovis_Eng2_Oil_Gal") - 28.9995) < 1e-8);
+    assert.ok(Math.abs(values.get("L:Lovis_Eng1_Oil_Gal") - (29 - 1 / 1200)) < 1e-8);
+    assert.ok(Math.abs(values.get("L:Lovis_Eng2_Oil_Gal") - (29 - 1 / 1200)) < 1e-8);
 });
 
 test("normal gear and flap motion does not consume maintenance reserve", () => {
@@ -9866,6 +12241,7 @@ test("hydraulic bypass wear follows the flap valve, not the mechanical gear latc
         const makeValues = () => new Map([
             ["E:SIMULATION TIME", 100.5], ["L:Lovis_Hyd_LastTime", 100],
             ["A:MOTION SIMULATION", 1],
+            ["L:Lovis_Wear_Enabled", 1],
             ["A:GENERAL ENG RPM:1", 1000], ["A:GENERAL ENG RPM:2", 0],
             ["L:Lovis_Hyd_Fluid_Pct", 80], ["L:Lovis_Wear_Hyd_Health", 60],
             ["L:Lovis_Fault_Sys", 0], ["L:Lovis_Hyd_BypassTimer", 16],
@@ -9902,6 +12278,15 @@ test("hydraulic bypass wear follows the flap valve, not the mechanical gear latc
         runRpn(code, accelerated);
         assert.ok(Math.abs(accelerated.get("L:Lovis_Wear_Hyd_Health") - 59.925) < 1e-8);
         assert.ok(Math.abs(accelerated.get("L:Lovis_Hyd_Fluid_Pct") - 79.99) < 1e-8);
+        const wearOff = makeValues();
+        wearOff.set("L:Lovis_Wear_Enabled", 0);
+        wearOff.set("L:FlapSelector", 1);
+        wearOff.set("L:FlapHandle", 2);
+        wearOff.set("A:TRAILING EDGE FLAPS LEFT PERCENT", 50);
+        wearOff.set("A:FLAPS HANDLE PERCENT", 50);
+        runRpn(code, wearOff);
+        assert.equal(wearOff.get("L:Lovis_Wear_Hyd_Health"), 60, `${variant}: wear disabled`);
+        assert.ok(Math.abs(wearOff.get("L:Lovis_Hyd_Fluid_Pct") - 79.99) < 1e-8);
         accelerated.set("A:MOTION SIMULATION", 0);
         accelerated.set("E:SIMULATION TIME", 101);
         runRpn(code, accelerated);
@@ -10109,18 +12494,35 @@ test("Retrofit wear does not add a separate charge or discharge integration", ()
     assert.equal(values.get("L:Lovis_Battery_Charge_Pct"), 60);
 });
 
-test("single oil owner consumes 0.30 gal/hr healthy, doubles when worn, and stops with combustion", () => {
-    const { values, instrument } = fixture();
-    values.set("A:GENERAL ENG COMBUSTION:1", 1);
-    values.set("A:GENERAL ENG COMBUSTION:2", 1);
-    values.set("L:Lovis_Wear_Eng2_Health", 70);
-    for (let seconds = 0; seconds < 3600; seconds += 3) instrument.evaluateWearAndBathtub(3);
-    assert.ok(Math.abs(values.get("L:Lovis_Eng1_Oil_Gal") - 28.7) < 1e-8);
-    assert.ok(Math.abs(values.get("L:Lovis_Eng2_Oil_Gal") - 28.4) < 1e-8);
-    const stoppedOil = values.get("L:Lovis_Eng1_Oil_Gal");
-    values.set("A:GENERAL ENG COMBUSTION:1", 0);
-    instrument.evaluateWearAndBathtub(3);
-    assert.equal(values.get("L:Lovis_Eng1_Oil_Gal"), stoppedOil);
+test("oil burn follows RPM curve, running minimum, wear thresholds and combustion", () => {
+    for (const [rpm, health, rate] of [
+        [0, 100, 0.1], [800, 100, 0.1], [2050, 100, 0.5],
+        [2550, 100, 0.5 * (2550 / 2050) ** 2.2],
+        [2700, 100, 0.5 * (2700 / 2050) ** 2.2],
+        [2050, 50.01, 0.5], [2050, 50, 0.75],
+        [2050, 25.01, 0.75], [2050, 25, 1], [800, 25, 0.2]
+    ]) {
+        const { values, instrument } = fixture();
+        values.set("A:GENERAL ENG COMBUSTION:1", 1);
+        values.set("A:GENERAL ENG RPM:1", rpm);
+        values.set("L:Lovis_Wear_Eng1_Health", health);
+        const otherOil = values.get("L:Lovis_Eng2_Oil_Gal");
+        instrument.evaluateWearAndBathtub(3);
+        assert.ok(Math.abs(values.get("L:Lovis_Eng1_Oil_Gal") - (29 - rate / 1200)) < 1e-8,
+            `rpm=${rpm}, health=${health}`);
+        assert.equal(values.get("L:Lovis_Eng2_Oil_Gal"), otherOil);
+        const stoppedOil = values.get("L:Lovis_Eng1_Oil_Gal");
+        values.set("A:GENERAL ENG COMBUSTION:1", 0);
+        instrument.evaluateWearAndBathtub(3);
+        assert.equal(values.get("L:Lovis_Eng1_Oil_Gal"), stoppedOil);
+    }
+    for (const rpm of [-1, NaN]) {
+        const { values, instrument } = fixture();
+        values.set("A:GENERAL ENG COMBUSTION:1", 1);
+        const get = instrument._automaticOwner.get;
+        instrument._automaticOwner.get = name => name === "GENERAL ENG RPM:1" ? rpm : get(name);
+        assert.throws(() => instrument.evaluateWearAndBathtub(3), /invalid_oil_burn_rpm/);
+    }
 });
 
 test("takeoff RPM tolerance does not wear props or clear existing squawks", () => {
@@ -10221,40 +12623,293 @@ test("startup and open-cowl low-power flight do not add fouling or PLG faults", 
     }
 });
 
-test("existing fouling cleanup keeps its conditions and preserves unrelated fault bits", () => {
-    for (const engine of [1, 2]) {
+test("Auto Lean idle prevents fouling without clearing it, and severe fouling is not cleared", () => {
+    for (const engine of [1, 2]) for (const rpm of [900, 1700, 2000]) {
         const { values, instrument } = fixture();
+        values.set("A:MOTION SIMULATION", 1);
+        values.set("A:SIM ON GROUND", 1);
         values.set(`L:Lovis_Plug_Foul_${engine}`, 50);
         values.set(`L:Lovis_Fault_Eng${engine}`, 65);
-        values.set(`A:GENERAL ENG RPM:${engine}`, 1700);
+        values.set(`A:GENERAL ENG RPM:${engine}`, rpm);
         values.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0.5);
-        instrument.evaluateWearAndBathtub(3);
-        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 50);
-        assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`), 65);
-
         values.set(`A:GENERAL ENG COMBUSTION:${engine}`, 1);
-        values.set("A:SIM ON GROUND", 0);
-        values.set(`L:DC3_lever_cowl_flaps${engine - 1}`, 3);
-        values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 17);
+        instrument.updateRichIdleFouling(engine, true, true, rpm, 0.5, 100, 600);
         instrument.evaluateWearAndBathtub(3);
         assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 50);
         assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`), 65);
+    }
+});
 
-        values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 18);
-        values.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0.75);
-        instrument.evaluateWearAndBathtub(3);
-        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 50);
-        values.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0.5);
-        values.set(`A:GENERAL ENG RPM:${engine}`, 1699);
-        instrument.evaluateWearAndBathtub(3);
-        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 50);
-        values.set(`A:GENERAL ENG RPM:${engine}`, 1700);
-        instrument.evaluateWearAndBathtub(3);
-        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 39.5);
+test("minor Auto Lean ground run-up gradually clears only the selected engine after a sustained warm run", () => {
+    for (const engine of [1, 2]) {
+        const { values, instrument } = fixture();
+        values.set("A:MOTION SIMULATION", 1);
+        values.set(`L:Lovis_Plug_Foul_${engine}`, 35);
+        values.set(`L:Lovis_Plug_Foul_${3 - engine}`, 40);
+        values.set(`L:Lovis_Fault_Eng${engine}`, 65);
+        const run = dt => instrument.updateGroundPlugCleanout(engine, true, true, 1700, 0.5, 17, 120, 40, dt);
+        run(30);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 35);
+        run(10);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 32);
+        assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`), 65);
+        run(20);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 26);
+        run(10);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 23);
+        assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`), 1);
+        run(100);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 0);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${3 - engine}`), 40);
+        assert.ok(instrument.eventLog.some(entry => entry.includes(`ENG${engine} MINOR PLUG CLEANOUT COMPLETED`)));
+    }
+});
+
+test("the maintenance update applies Auto Lean minor cleanout during a qualifying run-up", () => {
+    const { values, instrument } = fixture();
+    values.set("A:MOTION SIMULATION", 1);
+    values.set("A:SIM ON GROUND", 1);
+    values.set("A:GENERAL ENG COMBUSTION:2", 1);
+    values.set("A:GENERAL ENG RPM:2", 1700);
+    values.set("A:RECIP ENG MANIFOLD PRESSURE:2", 17);
+    values.set("L:DUCKWORKS_MIXTURE2_SET", 0.5);
+    values.set("L:Lovis_Plug_Foul_2", 30);
+    instrument.evaluateWearAndBathtub(30);
+    assert.equal(values.get("L:Lovis_Plug_Foul_2"), 30);
+    instrument.evaluateWearAndBathtub(10);
+    assert.equal(values.get("L:Lovis_Plug_Foul_2"), 27);
+});
+
+test("normal warm running gradually clears minor fouling without affecting the other engine", () => {
+    for (const engine of [1, 2]) for (const ground of [true, false]) {
+        const { values, instrument } = fixture();
+        values.set("A:MOTION SIMULATION", 1);
+        values.set("A:AMBIENT PRESSURE", 30);
+        values.set(`A:GENERAL ENG PROPELLER LEVER POSITION:${engine}`, 100);
+        values.set(`L:Lovis_Plug_Foul_${engine}`, 30);
+        values.set(`L:Lovis_Plug_Foul_${3 - engine}`, 40);
+        values.set(`L:Lovis_Fault_Eng${engine}`, 65);
+        const run = dt => instrument.updateGroundPlugCleanout(engine, true, ground, 1800, 0.9, 20, 180, 60, dt);
+        run(40);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 26);
+        assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`), 65);
+        run(10);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 25);
+        assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`), 1);
+        run(10);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 24);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${3 - engine}`), 40);
+    }
+});
+
+test("normal warm running does not clear heavy fouling or bypass operating guards", () => {
+    for (const [name, overrides] of [
+        ["stopped", {running: false}], ["low RPM", {rpm: 1699}], ["high RPM", {rpm: 2701}],
+        ["cold CHT", {cht: 159}], ["hot CHT", {cht: 233}], ["cold oil", {oil: 39}],
+        ["cutoff", {mixture: 0.24}], ["lean high pressure", {mixture: 0.5, mp: 28}],
+        ["rich high-power ground run", {mixture: 0.9, mp: 28}],
+        ["heavy fouling", {foul: 35.01}], ["slew", {slew: 1}], ["paused", {motion: 0}]
+    ]) {
+        const { values, instrument } = fixture();
+        const s = {running: true, rpm: 1800, mixture: 0.9, mp: 20, cht: 180, oil: 60,
+            foul: 30, slew: 0, motion: 1, ...overrides};
+        values.set("A:MOTION SIMULATION", s.motion);
+        values.set("A:IS SLEW ACTIVE", s.slew);
+        values.set("A:AMBIENT PRESSURE", 30);
+        values.set("A:GENERAL ENG PROPELLER LEVER POSITION:1", 100);
+        values.set("L:Lovis_Plug_Foul_1", s.foul);
+        instrument.updateGroundPlugCleanout(1, s.running, true, s.rpm, s.mixture, s.mp, s.cht, s.oil, 60);
+        assert.equal(values.get("L:Lovis_Plug_Foul_1"), s.foul, name);
+    }
+});
+
+test("minor Auto Lean cleanout rejects unsafe, interrupted, or severe-fouling runs", () => {
+    for (const engine of [1, 2]) {
+        for (const [name, overrides] of [
+            ["stopped", { running: false }], ["airborne", { ground: false }],
+            ["low RPM", { rpm: 1699 }], ["high RPM", { rpm: 2201 }],
+            ["below Auto Lean", { mixture: 0.449 }], ["above Auto Lean", { mixture: 0.55 }],
+            ["invalid manifold", { mp: 0 }], ["high manifold", { mp: 25.01 }],
+            ["cold CHT", { cht: 119 }], ["hot CHT", { cht: 233 }],
+            ["cold oil", { oil: 39 }], ["severe fouling", { foul: 35.01 }],
+            ["slew", { slew: 1 }]
+        ]) {
+            const { values, instrument } = fixture();
+            const setting = { running: true, ground: true, rpm: 1700, mixture: 0.5, mp: 17,
+                cht: 150, oil: 50, foul: 30, slew: 0, ...overrides };
+            values.set("A:MOTION SIMULATION", 1);
+            values.set(`L:Lovis_Plug_Foul_${engine}`, setting.foul);
+            values.set("A:IS SLEW ACTIVE", 0);
+            const run = s => instrument.updateGroundPlugCleanout(engine, s.running, s.ground, s.rpm,
+                s.mixture, s.mp, s.cht, s.oil, 20);
+            run({ ...setting, running: true, ground: true, rpm: 1700, mixture: 0.5, mp: 17, cht: 150, oil: 50 });
+            values.set("A:IS SLEW ACTIVE", setting.slew);
+            run(setting);
+            values.set("A:IS SLEW ACTIVE", 0);
+            run({ ...setting, running: true, ground: true, rpm: 1700, mixture: 0.5, mp: 17, cht: 150, oil: 50 });
+            assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), setting.foul, name);
+        }
+    }
+});
+
+test("rich ground cleanout clears continuously after warm-up until plugs are clean", () => {
+    for (const engine of [1, 2]) for (const pressure of [25, 30])
+        for (const mixture of [0.76, 0.845, 0.9]) for (const cleanCht of [145, 150, 232]) {
+        const { values, instrument } = fixture();
+        values.set("A:MOTION SIMULATION", 1);
+        values.set("A:SIM ON GROUND", 1);
+        values.set("A:AMBIENT PRESSURE", pressure);
+        values.set(`A:GENERAL ENG COMBUSTION:${engine}`, 1);
+        values.set(`A:GENERAL ENG RPM:${engine}`, 2550);
+        values.set(`A:GENERAL ENG PROPELLER LEVER POSITION:${engine}`, 100);
+        values.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, mixture);
+        values.set(`L:Lovis_Plug_Foul_${engine}`, 50);
+        values.set(`L:Lovis_Fault_Eng${engine}`, 65);
+        values.set(`A:ENG CYLINDER HEAD TEMPERATURE:${engine}`, 145);
+        values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, pressure + 5);
+        instrument.evaluateWearAndBathtub(60);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 50, "warm-up cannot be skipped");
+        values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, pressure);
+        instrument.evaluateWearAndBathtub(1);
+        values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, pressure + 5);
+        values.set(`A:ENG CYLINDER HEAD TEMPERATURE:${engine}`, cleanCht);
+        instrument.evaluateWearAndBathtub(10);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 35);
         assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`), 65);
         instrument.evaluateWearAndBathtub(6);
-        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 18.5);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 26);
+        assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`), 65);
+        instrument.evaluateWearAndBathtub(1);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 24.5);
         assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`), 1);
+        instrument.evaluateWearAndBathtub(3);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 20);
+        assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`), 1);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${3 - engine}`), 0);
+        assert.ok(!instrument.eventLog.some(entry => entry.includes(`ENG${engine} PLUG CLEANOUT COMPLETED`)));
+        instrument.evaluateWearAndBathtub(20);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 0);
+        assert.ok(instrument.eventLog.some(entry => entry.includes(`ENG${engine} PLUG CLEANOUT COMPLETED`)));
+        instrument.evaluateWearAndBathtub(60);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 0);
+    }
+});
+
+test("rich cleanout tolerates bounded sputter-driven manifold fluctuations", () => {
+    for (const engine of [1, 2]) {
+        const { values, instrument } = fixture();
+        values.set("A:MOTION SIMULATION", 1);
+        values.set("A:SIM ON GROUND", 1);
+        values.set("A:AMBIENT PRESSURE", 30);
+        values.set(`A:GENERAL ENG COMBUSTION:${engine}`, 1);
+        values.set(`A:GENERAL ENG RPM:${engine}`, 2400);
+        values.set(`A:GENERAL ENG PROPELLER LEVER POSITION:${engine}`, 100);
+        values.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0.9);
+        values.set(`L:Lovis_Plug_Foul_${engine}`, 50);
+        values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 30);
+        instrument.evaluateWearAndBathtub(1);
+        for (let second = 0; second < 20; second++) {
+            values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, [32.5, 34.2, 37.1, 37.5][second % 4]);
+            instrument.evaluateWearAndBathtub(1);
+            assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 50 - 1.5 * (second + 1));
+        }
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 20);
+        instrument.evaluateWearAndBathtub(5);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 12.5);
+    }
+});
+
+test("interrupted or unsafe rich cleanout does not clear plugs", () => {
+    for (const engine of [1, 2]) for (const [name, value] of [
+        ["A:IS SLEW ACTIVE", 1], ["A:SIM ON GROUND", 0],
+        [`A:GENERAL ENG COMBUSTION:${engine}`, 0],
+        [`A:GENERAL ENG RPM:${engine}`, 1699],
+        [`A:GENERAL ENG PROPELLER LEVER POSITION:${engine}`, 50],
+        [`L:DUCKWORKS_MIXTURE${engine}_SET`, 0.75],
+        [`A:ENG CYLINDER HEAD TEMPERATURE:${engine}`, 144.99],
+        [`A:ENG CYLINDER HEAD TEMPERATURE:${engine}`, 233],
+        [`A:ENG OIL TEMPERATURE:${engine}`, 39],
+        [`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 32.49],
+        [`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 37.51]
+    ]) {
+        const { values, instrument } = fixture();
+        values.set("A:MOTION SIMULATION", 1);
+        values.set("A:SIM ON GROUND", 1);
+        values.set("A:AMBIENT PRESSURE", 30);
+        values.set(`A:GENERAL ENG COMBUSTION:${engine}`, 1);
+        values.set(`A:GENERAL ENG RPM:${engine}`, 2550);
+        values.set(`A:GENERAL ENG PROPELLER LEVER POSITION:${engine}`, 100);
+        values.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0.9);
+        values.set(`L:Lovis_Plug_Foul_${engine}`, 100);
+        values.set(`L:Lovis_Fault_Eng${engine}`, 65);
+        values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 30);
+        instrument.evaluateWearAndBathtub(1);
+        values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 35);
+        instrument.evaluateWearAndBathtub(19);
+        values.set(name, value);
+        instrument.evaluateWearAndBathtub(1);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 71.5, name);
+        assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`) & 64, 64);
+    }
+});
+
+test("rich cleanout retains partial progress but pauses outside the target band", () => {
+    for (const engine of [1, 2]) {
+        const { values, instrument } = fixture();
+        values.set("A:MOTION SIMULATION", 1);
+        values.set("A:AMBIENT PRESSURE", 30);
+        values.set(`A:GENERAL ENG PROPELLER LEVER POSITION:${engine}`, 100);
+        values.set(`L:Lovis_Plug_Foul_${engine}`, 100);
+        const run = (mp, dt) => instrument.updateGroundPlugCleanout(engine, true, true, 2400, 0.9, mp, 180, 50, dt);
+        run(30, 1);
+        run(35, 10);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 85);
+        run(32.49, 10);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 85);
+        run(35, 20);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 55);
+        run(35, 40);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 0);
+    }
+});
+
+test("rich cleanout stops at zero and clears the fouling fault immediately", () => {
+    const { values, instrument } = fixture();
+    values.set("A:MOTION SIMULATION", 1);
+    values.set("A:AMBIENT PRESSURE", 30);
+    values.set("A:GENERAL ENG PROPELLER LEVER POSITION:1", 100);
+    values.set("L:Lovis_Plug_Foul_1", 5);
+    values.set("L:Lovis_Fault_Eng1", 64);
+    instrument.updateGroundPlugCleanout(1, true, true, 2400, 0.9, 30, 180, 50, 1);
+    instrument.updateGroundPlugCleanout(1, true, true, 2400, 0.9, 35, 180, 50, 10);
+    assert.equal(values.get("L:Lovis_Plug_Foul_1"), 0);
+    assert.equal(values.get("L:Lovis_Fault_Eng1"), 0);
+    assert.equal(instrument.eventLog.filter(entry => entry.includes("ENG1 PLUG CLEANOUT COMPLETED")).length, 1);
+});
+
+test("severe fouling can clear continuously without a rich cleanout pass cap", () => {
+    for (const engine of [1, 2]) {
+        const { values, instrument } = fixture();
+        values.set("A:MOTION SIMULATION", 1);
+        values.set("A:SIM ON GROUND", 1);
+        values.set("A:AMBIENT PRESSURE", 30);
+        values.set(`A:GENERAL ENG COMBUSTION:${engine}`, 1);
+        values.set(`A:GENERAL ENG RPM:${engine}`, 2550);
+        values.set(`A:GENERAL ENG PROPELLER LEVER POSITION:${engine}`, 100);
+        values.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0.9);
+        values.set(`L:Lovis_Plug_Foul_${engine}`, 100);
+        values.set(`L:Lovis_Fault_Eng${engine}`, 65);
+        values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 30);
+        instrument.evaluateWearAndBathtub(1);
+        values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 35);
+        instrument.evaluateWearAndBathtub(30);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 55);
+        assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`), 65);
+        instrument.evaluateWearAndBathtub(20);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 25);
+        assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`), 1);
+        instrument.evaluateWearAndBathtub(20);
+        assert.equal(values.get(`L:Lovis_Plug_Foul_${engine}`), 0);
     }
 });
 
@@ -10296,6 +12951,154 @@ test("cold-oil wear applies below 40 C only at high power and with the engine ru
         values.set(`A:ENG OIL TEMPERATURE:${engine}`, 39.9);
         instrument.evaluateWearAndBathtub(1);
         assert.equal(values.get(fault), 2);
+        assert.equal(values.get(`L:Lovis_Fault_Eng${3 - engine}`), 0);
+    }
+});
+
+test("hot shutdown wear is temperature-scaled, cumulative and charged once per stopped engine", () => {
+    for (const engine of [1, 2]) {
+        const { values, instrument } = fixture();
+        const health = `L:Lovis_Wear_Eng${engine}_Health`;
+        values.set("A:MOTION SIMULATION", 1);
+        const update = (running, rpm, cht) => instrument.updateHotShutdownWear(engine, running, true, rpm, cht);
+        update(false, 0, 232);
+        update(true, 1000, 175);
+        update(false, 0, 175);
+        assert.equal(values.get(health), 100);
+        update(true, 1000, 200);
+        update(false, 600, 200);
+        assert.equal(values.get(health), 100);
+        update(false, 99, 160);
+        const oneShutdown = 0.05 * 25 / 57;
+        assert.ok(Math.abs(values.get(health) - (100 - oneShutdown)) < 1e-10);
+        update(false, 0, 200);
+        assert.ok(Math.abs(values.get(health) - (100 - oneShutdown)) < 1e-10);
+        assert.equal(values.get(`L:Lovis_Wear_Eng${3 - engine}_Health`), 100);
+        assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`) || 0, 0);
+        assert.ok(instrument.eventLog.some(entry => entry.includes(`ENG${engine}_HOT_SHUTDOWN:200`)));
+        values.set("L:Lovis_WearRate_Global", 1);
+        update(true, 1000, 240);
+        update(false, 0, 240);
+        assert.ok(Math.abs(values.get(health) - (100 - oneShutdown - 0.1)) < 1e-10);
+    }
+});
+
+test("hot shutdown wear ignores combustion interruptions, airborne stops, slew and paused simulation", () => {
+    for (const engine of [1, 2]) {
+        const { values, instrument } = fixture();
+        const health = `L:Lovis_Wear_Eng${engine}_Health`;
+        const update = (running, ground, rpm) => instrument.updateHotShutdownWear(engine, running, ground, rpm, 220);
+        values.set("A:MOTION SIMULATION", 1);
+        update(true, true, 1000);
+        update(false, true, 500);
+        update(true, true, 500);
+        update(false, false, 0);
+        update(false, true, 0);
+        update(true, true, 1000);
+        values.set("A:IS SLEW ACTIVE", 1);
+        update(false, true, 0);
+        values.set("A:IS SLEW ACTIVE", 0);
+        update(false, true, 0);
+        update(true, true, 1000);
+        values.set("A:MOTION SIMULATION", 0);
+        update(false, true, 0);
+        values.set("A:MOTION SIMULATION", 1);
+        update(false, true, 0);
+        assert.equal(values.get(health), 100);
+    }
+});
+
+test("normal wear evaluation applies hot shutdown wear after the engine stops", () => {
+    const { values, instrument } = fixture();
+    values.set("A:MOTION SIMULATION", 1);
+    values.set("A:SIM ON GROUND", 1);
+    values.set("A:GENERAL ENG COMBUSTION:2", 1);
+    values.set("A:GENERAL ENG RPM:2", 1000);
+    values.set("A:ENG CYLINDER HEAD TEMPERATURE:2", 200);
+    instrument.evaluateWearAndBathtub(3);
+    const before = values.get("L:Lovis_Wear_Eng2_Health");
+    values.set("A:GENERAL ENG COMBUSTION:2", 0);
+    values.set("A:GENERAL ENG RPM:2", 500);
+    instrument.evaluateWearAndBathtub(3);
+    assert.equal(values.get("L:Lovis_Wear_Eng2_Health"), before);
+    values.set("A:GENERAL ENG RPM:2", 0);
+    values.set("A:ENG CYLINDER HEAD TEMPERATURE:2", 180);
+    instrument.evaluateWearAndBathtub(3);
+    assert.ok(Math.abs(values.get("L:Lovis_Wear_Eng2_Health") - (before - 0.05 * 25 / 57)) < 1e-10);
+    assert.equal(values.get("L:Lovis_Wear_Eng1_Health"), 100);
+});
+
+test("cold takeoff wear is gradual, delayed, and limited to the affected engine", () => {
+    for (const engine of [1, 2]) {
+        const { values, instrument } = fixture();
+        const update = (running, ground, ias, rpm, oil, mp, dt) =>
+            instrument.updateColdTakeoffWear(engine, running, ground, ias, rpm, oil, mp, dt);
+        for (const args of [
+            [true, true, 30, 2400, 50, 36, 20],
+            [true, false, 100, 2250, 50, 36, 20],
+            [true, false, 100, 2400, 60, 36, 20],
+            [true, false, 100, 2400, 39.9, 36, 20],
+            [true, false, 100, 2400, 50, 35, 20],
+            [false, false, 100, 2400, 50, 36, 20]
+        ]) update(...args);
+        assert.equal(values.get(`L:Lovis_Wear_Eng${engine}_Health`), 100);
+        update(true, true, 31, 2400, 50, 36, 10);
+        assert.equal(values.get(`L:Lovis_Wear_Eng${engine}_Health`), 100);
+        update(true, true, 31, 2400, 50, 36, 1);
+        assert.ok(Math.abs(values.get(`L:Lovis_Wear_Eng${engine}_Health`) - 99.99) < 1e-8);
+        assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`) & 2, 2);
+        assert.equal(values.get(`L:Lovis_Wear_Eng${3 - engine}_Health`), 100);
+        update(true, false, 100, 2400, 60, 36, 1);
+        update(true, false, 100, 2400, 50, 36, 10);
+        assert.ok(Math.abs(values.get(`L:Lovis_Wear_Eng${engine}_Health`) - 99.99) < 1e-8);
+        for (const [oil, rate] of [[40, 0.02], [59.9, 0.0001]]) {
+            const boundary = fixture();
+            boundary.values.set("L:Lovis_WearRate_Global", 1);
+            boundary.instrument.updateColdTakeoffWear(engine, true, false, 100, 2400, oil, 36, 11);
+            assert.ok(Math.abs(boundary.values.get(`L:Lovis_Wear_Eng${engine}_Health`) -
+                (100 - 2 * rate)) < 1e-8);
+        }
+    }
+});
+
+test("high-power AUTO LEAN wear has a cruise margin and resets its exposure", () => {
+    for (const engine of [1, 2]) {
+        const { values, instrument } = fixture();
+        const update = (running, rpm, mixture, mp, dt) =>
+            instrument.updateLeanHighPowerWear(engine, running, rpm, mixture, mp, dt);
+        for (const args of [
+            [true, 2400, 0.5, 31.5, 60], [true, 1700, 0.5, 36, 60],
+            [true, 2400, 0.85, 36, 60], [true, 2400, 0.09, 36, 60],
+            [false, 2400, 0.5, 36, 60]
+        ]) update(...args);
+        assert.equal(values.get(`L:Lovis_Wear_Eng${engine}_Health`), 100);
+        update(true, 2400, 0.5, 36, 30);
+        assert.equal(values.get(`L:Lovis_Wear_Eng${engine}_Health`), 100);
+        update(true, 2400, 0.75, 36, 1);
+        assert.ok(Math.abs(values.get(`L:Lovis_Wear_Eng${engine}_Health`) - 99.99) < 1e-8);
+        assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`) & 4, 4);
+        assert.equal(values.get(`L:Lovis_Wear_Eng${3 - engine}_Health`), 100);
+        update(true, 2400, 0.85, 36, 1);
+        update(true, 2400, 0.5, 36, 30);
+        assert.ok(Math.abs(values.get(`L:Lovis_Wear_Eng${engine}_Health`) - 99.99) < 1e-8);
+    }
+});
+
+test("normal wear evaluation applies both approved engine-use consequences", () => {
+    for (const engine of [1, 2]) {
+        const { values, instrument } = fixture();
+        values.set("A:MOTION SIMULATION", 1);
+        values.set("A:SIM ON GROUND", 1);
+        values.set("A:AIRSPEED INDICATED", 31);
+        values.set(`A:GENERAL ENG COMBUSTION:${engine}`, 1);
+        values.set(`A:GENERAL ENG RPM:${engine}`, 2400);
+        values.set(`A:ENG OIL TEMPERATURE:${engine}`, 50);
+        values.set(`A:RECIP ENG MANIFOLD PRESSURE:${engine}`, 36);
+        values.set(`L:DUCKWORKS_MIXTURE${engine}_SET`, 0.5);
+        instrument.evaluateWearAndBathtub(31);
+        const expected = 100 - 0.01 * 21 - 0.01 - 0.08 * 31 / 3600;
+        assert.ok(Math.abs(values.get(`L:Lovis_Wear_Eng${engine}_Health`) - expected) < 1e-8);
+        assert.equal(values.get(`L:Lovis_Fault_Eng${engine}`) & 6, 6);
         assert.equal(values.get(`L:Lovis_Fault_Eng${3 - engine}`), 0);
     }
 });

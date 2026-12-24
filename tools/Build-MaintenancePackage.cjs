@@ -5,6 +5,8 @@ const generated=path.join(root,".build","maintenance"),prefix="LovisAutomaticOwn
 const maintenanceOnly=process.argv.includes("--maintenance-only");
 const {parse}=require(path.join(source,"LovisXmlMaintenanceBarrier20261121-rpn.cjs"));
 const template=JSON.parse(fs.readFileSync(path.join(source,"programs-template.json"),"utf8"));
+const packageVersion=JSON.parse(fs.readFileSync(path.join(root,"manifest.json"),"utf8")).package_version;
+assert.ok(typeof packageVersion==="string"&&packageVersion.length>0,"Missing package version");
 assert.deepEqual(template.metadata.mappings.map(mapping=>mapping.title),template.metadata.titles,
     "Aircraft mappings must match supported titles");
 for(const mapping of template.metadata.mappings)
@@ -168,6 +170,7 @@ const identityCode="0\n"+civilianTitles.map(title=>
     "\n                    (A:TITLE, string) 'LOVIS_IMPORT_V1_DC3_CLASSIC_' sstr 0 == or"+
     "\n                    (A:TITLE, string) 'LOVIS_IMPORT_V1_DC3_RETROFIT_' sstr 0 == or"+
     "\n                    (A:TITLE, string) 'LoVis DC-3 - ' sstr 0 == or"+
+    "\n                    (A:TITLE, string) 'LoVis DST - ' sstr 0 == or"+
     "\n                    (&gt;L:Lovis_Airframe_Civil, bool)";
 const identityXml="<ModelBehaviors>\n    <Template Name=\"Lovis_Airframe_Identity\">\n"+
     "        <Component ID=\"Lovis_Airframe_Identity\">\n"+
@@ -176,17 +179,21 @@ const identityXml="<ModelBehaviors>\n    <Template Name=\"Lovis_Airframe_Identit
     "            </UseTemplate>\n        </Component>\n    </Template>\n</ModelBehaviors>\n";
 if(!maintenanceOnly)fs.writeFileSync(path.join(root,"ModelBehaviorDefs","LovisDC3","Airframe.xml"),identityXml);
 const aircraftIdentity=fs.readFileSync(path.join(source,"LovisAircraftIdentity20261204.js"),"utf8");
-const runtime=aircraftIdentity+"\n"+fs.readFileSync(path.join(source,"LovisParkedLeak.js"),"utf8")+"\n"+
+const flightLog=fs.readFileSync(path.join(source,"LovisFlightLog20261220.js"),"utf8");
+const efbPageSource=fs.readFileSync(path.join(source,"efb-page.js"),"utf8");
+const efbPage=require("./Select-EfbVariant.cjs")(efbPageSource,"public");
+const efbSourceId=require("node:crypto").createHash("sha256").update(efbPageSource).digest("hex").slice(0,16);
+const runtime=aircraftIdentity+"\n"+flightLog+"\n"+fs.readFileSync(path.join(source,"LovisParkedLeak.js"),"utf8")+"\n"+
     [".js","-rpn.js"].map(suffix=>fs.readFileSync(path.join(source,prefix+suffix),"utf8")).join("\n")+
     "\nwindow.LovisAutomaticOwnerPrograms20261122="+JSON.stringify(programs)+";\n"+
     fs.readFileSync(path.join(source,prefix+"-browser.js"),"utf8");
 const gauge=fs.readFileSync(path.join(source,prefix+"-gauge.js"));
 const efb="window.LovisAutomaticOwnerMetadata20261122="+JSON.stringify({
-    fields:template.metadata.fields,controls:template.metadata.controls,mappings:template.metadata.mappings,
+    packageVersion,efbSourceId,fields:template.metadata.fields,controls:template.metadata.controls,mappings:template.metadata.mappings,
     electricalComponentIndexes,planning,maintenanceItems:template.metadata.maintenanceItems,
     maintenanceSupplies:template.metadata.maintenanceSupplies,serviceItems:template.metadata.serviceItems
-})+";\n"+aircraftIdentity+"\n"+fs.readFileSync(path.join(source,prefix+"-browser.js"),"utf8")+"\n"+
-    fs.readFileSync(path.join(source,"efb-page.js"),"utf8");
+})+";\n"+aircraftIdentity+"\n"+flightLog+"\n"+fs.readFileSync(path.join(source,prefix+"-browser.js"),"utf8")+"\n"+
+    efbPage;
 fs.mkdirSync(generated,{recursive:true});
 fs.writeFileSync(path.join(generated,prefix+"-programs.json"),JSON.stringify(programs,null,2));
 fs.writeFileSync(path.join(generated,prefix+"-runtime.js"),runtime);
@@ -237,15 +244,21 @@ const gaugeTarget=path.join(root,"html_ui","Pages","VCockpit","Instruments","Lov
 const efbTarget=path.join(root,"html_ui","efb_ui","efb_apps","LovisDC3Logbook","LovisDC3Logbook.js");
 fs.writeFileSync(gaugeTarget,Buffer.concat([Buffer.from(runtime+"\n"),gauge]));
 fs.writeFileSync(efbTarget,efb);
+if(maintenanceOnly) {
+    console.log("Generated maintenance runtime and EFB only; native WASM must be built separately.");
+    return;
+}
+const {cargoLighting,cargoVariants}=require("./Build-CargoLighting.cjs");
+for(const variant of cargoVariants) {
+    const filename=path.join(root,"SimObjects","Airplanes",variant,"systems.cfg");
+    const original=fs.readFileSync(filename,"utf8"),updated=cargoLighting(original);
+    if(updated!==original)fs.writeFileSync(filename,updated);
+}
 const soundTarget=path.join(root,"SimObjects","Airplanes","douglas-dc3","sound","sound.xml");
 for(const filename of ["LovisTireBlow.wav","LovisTireBlowInside.wav","LovisTireFlat.wav","LovisTireFlatInside.wav"])
     assert.ok(fs.statSync(path.join(path.dirname(soundTarget),filename)).size>44,"Missing packaged tire audio: "+filename);
 fs.writeFileSync(soundTarget,require("./Build-TireSounds.cjs").integrateTireSounds(
     require("./Build-PreheaterSound.cjs").integrateShimmySound(fs.readFileSync(soundTarget,"utf8"))));
-if(maintenanceOnly) {
-    console.log("Generated maintenance runtime and EFB only; native WASM must be built separately.");
-    return;
-}
 for(const [directory,filename] of [
     ["model.PaxLeftDoor","dc3PAXL_interior_LOD00.gltf"],
     ["model.Cargo","dc3_Cargo_interior_LOD00.gltf"]
@@ -367,7 +380,10 @@ for(const [directory,modelName] of [
     fs.writeFileSync(path.join(modelDirectory,"LovisBlowerPlacard.bin"),
         blower.build(model,{retrofit:directory.endsWith("MOD"),directory:modelDirectory}));
     fs.writeFileSync(path.join(modelDirectory,"LovisFireWarning.bin"),fireWarning.build(model));
+    require("./Build-CartIndicator.cjs").build(model);
     fs.writeFileSync(modelPath,JSON.stringify(model));
 }
 require("./Build-PreheaterModel.cjs").write();
+require("./Build-WindowTravel.cjs").write(root);
+require("./Build-TrimPlate.cjs").write(root);
 console.log("Built maintenance runtime, EFB and callback programs from repository sources.");

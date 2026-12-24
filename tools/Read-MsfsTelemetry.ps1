@@ -112,6 +112,10 @@ if ($CockpitDetail) {
         @('pilot_quarter_window','L:DC3_Pilot_window'),@('copilot_quarter_window','L:DC3_CoPilot_window'),
         @('pilot_sliding_window','L:Duckworks_Pilot_sliding_window'),
         @('copilot_sliding_window','L:Duckworks_CoPilot_sliding_window'),
+        @('pilot_sliding_window_position','L:Lovis_Window_Pilot_Position'),
+        @('copilot_sliding_window_position','L:Lovis_Window_CoPilot_Position'),
+        @('pilot_sliding_window_acoustic_open','L:DC3_Pilot_sliding_window'),
+        @('copilot_sliding_window_acoustic_open','L:DC3_CoPilot_sliding_window'),
         @('pilot_yoke_hidden','L:XMLVAR_YokeHidden1'),
         @('copilot_yoke_hidden','L:XMLVAR_YokeHidden2'),
         @('beacon_switch','L:LIGHTING_BEACON_1'),
@@ -134,6 +138,9 @@ if ($CockpitDetail) {
         @('boot_valve','STRUCTURAL DEICE SWITCH','bool'),
         @('tailwheel_lock','TAILWHEEL LOCK ON:1','bool'),
         @('attitude_cage','ATTITUDE CAGE','bool'),
+        @('attitude_pitch','ATTITUDE INDICATOR PITCH DEGREES','degrees'),
+        @('attitude_bank','ATTITUDE INDICATOR BANK DEGREES','degrees'),
+        @('suction','SUCTION PRESSURE','inHg'),
         @('transponder_mode','TRANSPONDER STATE:1','enum'),
         @('adf_volume','ADF VOLUME:1','percent'),
         @('adf_audio','ADF SOUND:1','bool'),@('dme_audio','DME SOUND:1','bool'),
@@ -205,6 +212,7 @@ foreach ($axis in 'Rudder','Aileron','Elevator') {
 if ($ElectricalDetail) {
     $fields += ,@('ship_battery_native_capacity_pct', 'ELECTRICAL BATTERY ESTIMATED CAPACITY PCT:1', 'percent')
     $fields += ,@('ship_battery_volts', 'ELECTRICAL BATTERY VOLTAGE:1', 'volts')
+    $fields += ,@('ship_battery_line_connected', "LINE CONNECTION ON:'Main_Battery_Line'_n", 'bool')
     $fields += ,@('ship_battery_cold_drop_volts', 'L:Lovis_Cold_Ship_Battery_Drop', 'volts')
     $fields += ,@('ship_selector_position', 'L:DUCKWORKS_SWITCH_BAT_Position', 'number')
     $fields += ,@('cart_selector_position', 'L:DUCKWORKS_SWITCH_BATCART_Position', 'number')
@@ -309,6 +317,18 @@ foreach ($engine in 1,2) {
     $fields += ,@("engine${engine}_oil_congeal_pct", "L:Lovis_Eng${engine}_Oil_Congeal", 'number')
     $fields += ,@("engine${engine}_primer_count", "L:DUCKWORKS_PRIMER_COUNT_ENG${engine}", 'number')
     $fields += ,@("engine${engine}_primer_on", "RECIP ENG PRIMER:${engine}", 'bool')
+    $fields += ,@("engine${engine}_primer_hold_state", "L:Duckworks_Switch_Primer_${engine}", 'number')
+    $fields += ,@("engine${engine}_sputter_sound", "L:Lovis_Eng${engine}_Sputter_Sound", 'bool')
+    $fields += ,@("engine${engine}_startup_sound_active", "L:1:Lovis_Eng${engine}_Audio_Startup_Active", 'bool')
+    $fields += ,@("engine${engine}_full_start", "L:1:Lovis_Eng${engine}_Audio_Full_Start", 'bool')
+    $fields += ,@("engine${engine}_stable_start_seconds", "L:1:Lovis_Eng${engine}_Audio_Stable_Seconds", 'seconds')
+    $fields += ,@("engine${engine}_primer_target_turns", "L:Lovis_Primer${engine}_Target", 'number')
+    $fields += ,@("engine${engine}_primer_turns", "L:Lovis_Primer${engine}_Turns", 'number')
+    $fields += ,@("engine${engine}_primer_active", "L:Lovis_Primer${engine}_Active", 'bool')
+    $fields += ,@("engine${engine}_primer_fired", "L:Lovis_Primer${engine}_Fired", 'bool')
+    $fields += ,@("engine${engine}_primer_handed", "L:Lovis_Primer${engine}_Handed", 'bool')
+    $fields += ,@("engine${engine}_primer_native_mixture", "L:Lovis_Primer${engine}_NativeMixture", 'number')
+    $fields += ,@("engine${engine}_visual_cranking_rpm", "L:Lovis_StartVisual_${engine}_RPM", 'rpm')
     $fields += ,@("engine${engine}_starter_on", "GENERAL ENG STARTER:${engine}", 'bool')
     $fields += ,@("engine${engine}_intake_ice_pct", "L:Lovis_Eng${engine}_Intake_Ice", 'number')
     $fields += ,@("engine${engine}_fuel_ice_pct", "L:Lovis_Eng${engine}_Fuel_Ice", 'number')
@@ -347,7 +367,9 @@ foreach ($engine in 1,2) {
     $fields += ,@("engine${engine}_generator_bus_volts", "ELECTRICAL GENERATOR VOLTAGE:$engine", 'volts')
     $fields += ,@("engine${engine}_generator_load_pct", "ELECTRICAL GENALT LOAD:$engine", 'percent')
     $generator = if ($engine -eq 1) { 'LH_Alternator' } else { 'RH_Alternator' }
+    $generatorLine = if ($engine -eq 1) { 'LH_Alternator_Line' } else { 'RH_Alternator_Line' }
     $fields += ,@("engine${engine}_generator_breaker_pulled", "ALTERNATOR BREAKER PULLED:'${generator}'_n", 'bool')
+    $fields += ,@("engine${engine}_generator_feeder_breaker_pulled", "LINE BREAKER PULLED:'${generatorLine}'_n", 'bool')
     $fields += ,@("engine${engine}_generator_online", "L:Lovis_Gen${engine}_Online", 'bool')
     $fields += ,@("engine${engine}_generator_failure_applied", "L:Lovis_Fail_Gen${engine}_Applied", 'bool')
     $fields += ,@("engine${engine}_generator_isolation_state", "L:1:Lovis_Gen${engine}_Isolation_State", 'number')
@@ -356,6 +378,22 @@ foreach ($engine in 1,2) {
         $fields += ,@("engine${engine}_starter_active", "GENERAL ENG STARTER ACTIVE:$engine", 'bool')
         $fields += ,@("engine${engine}_starter_switch", "GENERAL ENG STARTER:$engine", 'bool')
         $fields += ,@("engine${engine}_generator_cut_in_latched", "L:1:Lovis_Gen${engine}_CutIn_Latched", 'bool')
+        foreach ($field in 'Time','RPM','Generator_Amps','Generator_Volts','Bus_Volts','Battery_Amps','Ground_Velocity') {
+            $unit = switch ($field) {
+                'Time' { 'seconds' }
+                'RPM' { 'rpm' }
+                'Generator_Amps' { 'amperes' }
+                'Generator_Volts' { 'volts' }
+                'Bus_Volts' { 'volts' }
+                'Battery_Amps' { 'amperes' }
+                'Ground_Velocity' { 'mph' }
+            }
+            $fields += ,@("engine${engine}_trip_$($field.ToLowerInvariant())", "L:Lovis_Gen${engine}_Trip_$field", $unit)
+        }
+        foreach ($field in 'On_Ground','Line_Connected','Avionics','Nav_Lights','Beacon_Lights','Landing_Lights','Pitot_Heat','Boost_Pump','Ship_Master','Cart_Master') {
+            $fields += ,@("engine${engine}_trip_$($field.ToLowerInvariant())", "L:Lovis_Gen${engine}_Trip_$field", 'bool')
+        }
+        $fields += ,@("engine${engine}_pct_max_rpm", "GENERAL ENG PCT MAX RPM:$engine", 'percent')
         $fields += ,@("engine${engine}_fuel_valve", "GENERAL ENG FUEL VALVE:$engine", 'bool')
         $fields += ,@("engine${engine}_fuel_available", "RECIP ENG FUEL AVAILABLE:$engine", 'bool')
         $fields += ,@("engine${engine}_native_fuel_selector", "FUEL TANK SELECTOR:$engine", 'number')

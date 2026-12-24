@@ -144,6 +144,10 @@
             if(controlsReady)this.gauge.checkCockpitActions(dt);
             var motion=controlsReady?this.get("MOTION SIMULATION","bool"):0;
             if(motion!==0&&motion!==1)fail("invalid_wear_motion");
+            if(controlsReady&&motion&&advancing) {
+                this.gauge.updateOilDilution(dt);
+                this.gauge.updatePropDome(dt);
+            }
             var elapsed=this.elapsed+(controlsReady&&motion?dt:0),wearDue=elapsed>=3;
             if(wearDue)this.gauge.evaluateWearAndBathtub(elapsed);
             var logChanged=this.gauge.eventLog.length!==priorLog.length||

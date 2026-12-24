@@ -116,7 +116,21 @@
       "L:Lovis_Inspected_Hyd", "L:Lovis_Inspected_Vac",
       "L:Lovis_Inspected_HydPump1", "L:Lovis_Inspected_HydPump2",
       "L:Lovis_Inspected_Boots", "L:Lovis_Inspected_Brakes",
-      "L:Lovis_Inspected_Plug_Foul_1", "L:Lovis_Inspected_Plug_Foul_2"
+      "L:Lovis_Inspected_Plug_Foul_1", "L:Lovis_Inspected_Plug_Foul_2",
+      "L:Lovis_Wear_Gyro_Health", "L:Lovis_Inspected_Gyro",
+      "L:Lovis_Gyro_Cycle_State", "L:Lovis_Gyro_Shutdown_Cages",
+      "L:Lovis_Wear_Starter1_Health", "L:Lovis_Wear_Starter2_Health",
+      "L:Lovis_Inspected_Starter1", "L:Lovis_Inspected_Starter2",
+      "L:Lovis_Starter1_Heat", "L:Lovis_Starter2_Heat",
+      "L:Lovis_Fail_Starter1", "L:Lovis_Fail_Starter2",
+      "L:Lovis_Wear_Enabled",
+      "L:Lovis_OilDilution_1",
+      "L:Lovis_OilDilution_2",
+      "L:Lovis_OilDilutionFuel_1",
+      "L:Lovis_OilDilutionFuel_2",
+      "L:Lovis_PropDomeTempK_1", "L:Lovis_PropDomeTempK_2",
+      "L:Lovis_PropDomeDilution_1", "L:Lovis_PropDomeDilution_2",
+      "L:Lovis_PropDomeTime_1", "L:Lovis_PropDomeTime_2"
     ],
     "maintenanceSupplies": [
       { "name": "Tire_Left_Psi", "label": "LEFT MAIN TIRE", "unit": "PSI", "initial": 57.5, "max": 120, "low": 55, "high": 60 },
@@ -181,7 +195,10 @@
       { "label": "WHEEL BRAKES (PAIR)", "health": "Brakes", "fault": "Sys", "mask": 16, "reset": ["Fail_BrakeL", "Fail_BrakeR"] },
       { "label": "HYDRAULIC PUMP 1", "health": "HydPump1", "fault": "Sys", "mask": 0, "reset": [], "untracked": true },
       { "label": "HYDRAULIC PUMP 2", "health": "HydPump2", "fault": "Sys", "mask": 0, "reset": [], "untracked": true },
-      { "label": "DE-ICE BOOTS", "health": "Boots", "fault": "Sys", "mask": 0, "reset": ["Boots_Operating_Hours"], "reading": "Boots_Operating_Hours", "readingLabel": "USE H", "untracked": true }
+      { "label": "DE-ICE BOOTS", "health": "Boots", "fault": "Sys", "mask": 0, "reset": ["Boots_Operating_Hours"], "reading": "Boots_Operating_Hours", "readingLabel": "USE H", "untracked": true },
+      { "label": "SPERRY GYROS (PAIR)", "health": "Gyro", "fault": "Sys", "mask": 4096, "reset": [], "untracked": true, "classic": true },
+      { "label": "STARTER 1", "health": "Starter1", "fault": "Eng1", "mask": 4096, "reset": ["Fail_Starter1", "Starter1_Heat"], "untracked": true },
+      { "label": "STARTER 2", "health": "Starter2", "fault": "Eng2", "mask": 4096, "reset": ["Fail_Starter2", "Starter2_Heat"], "untracked": true }
     ],
     "controls": [
       "L:LeftFuelSelector",

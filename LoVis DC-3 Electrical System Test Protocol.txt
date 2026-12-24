@@ -4,7 +4,136 @@ This is a test plan, not an aircraft manual or historical authority. The
 historical live observations below document the earlier v1 candidate; the
 initial v2 observation and its limitation are recorded in the status below.
 
-CURRENT SOURCE STATUS - V2 MIGRATION CANDIDATE
+DECEMBER 23 GENERATOR PROTECTION REDESIGN - WORKSPACE CANDIDATE
+The previously installed custom 100 A / three-second trip was removed from
+the workspace. It conflated forward overcurrent protection with the reverse-
+current relay and cut out during the observed run-up. The replacement uses
+native V2 100 A breakers on the generator feeder lines with TripCurveType
+IEC_Einv. Its documented formula, t = 80 / ((I / Is)^2 - 1), yields about
+26.7 s at 200%, 3.33 s at 500%, 0.81 s at 1000%, and 120.5 s at the observed
+129 A when Is=100 A. The first two estimates fall within the published
+6752-100 windows (15-65 s at 200%, 2-10 s at 500%); 0.81 s at 1000% is
+faster than its published 1-4 s window. The supplied MIL-C-5809G / SAE
+AS58091 calibration summary says a breaker must hold at 105-115% depending
+on series and trip within one hour at 138-145%. The Klixon 6752-100 datasheet
+lists a +25 C ultimate-trip range of 105-138%, with its minimum endpoint
+falling to 100% at +71 C. The IEC formula instead predicts 780.5 s at 105%,
+381 s at 110%, 248 s at 115%, and 88.5-72.6 s at 138-145%. The last range is
+inside the cited one-hour maximum, but does not establish compliance with the
+hold envelope or temperature behavior; the 110-115% results also miss the
+supplied 15-60 minute estimate. It predicts 10 s at 300 A, not the supplied
+sub-0.5-second short-circuit claim. The 129 A result is an interpolation,
+not a manufacturer trip point. Neither the aircraft's installed breaker nor
+the simulator's generator-current calibration is established; this remains
+a provisional simulator proxy, not an exact historical or part-specific
+curve. References supplied: MIL-C-5809G
+(https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-C/MIL-C-5809G_14154/) and
+Klixon 6752-100
+(https://jbcontrols.com/wp-content/uploads/2020/04/Klixon-6752-Circuit-Breaker.pdf).
+
+The saved LoVis trip flags now mirror native LINE BREAKER PULLED state.
+Cockpit RESET clears the saved flag. Shared generator model behavior issues
+one `ELECTRICAL_ALTERNATOR_BREAKER_TOGGLE` per new RESET entry, only when the
+native readback is pulled, using source-bus/alternator pairs 5/1 and 6/2.
+The isolation owner still controls line connections; a pulled breaker that
+does not reset causes the saved latch to return after RESET is released.
+Historical live results below belong to earlier candidates and do not
+validate this replacement.
+
+DECEMBER 23 PILOT-OPERATED GROUND RESULT - CANDIDATE
+The pilot confirmed the candidate was loaded. After CART startup and one
+RESET per engine, both saved trip flags cleared. At 1,252/1,257 RPM both
+generator sources reported 28 V and about 51 A, with both lines connected.
+During a 60-second stationary sample the bus stayed at 28 V, SHIP current
+was 0 A, and reserve rose from 23.766% to 24.702%.
+
+After subsequent taxi/run-up, the pilot reported a trip. The first post-event
+snapshot at 18:48:54Z found the aircraft stopped and parked; engines were at
+1,694/1,762 RPM, both generator sources active at 28 V but supplying 0 A to
+the bus, both lines disconnected, and both saved trip flags set. Both native
+LINE BREAKER PULLED readbacks were clear at that snapshot. Main bus was
+21.185 V, SHIP current 39.546 A, and reserve 22.881%. The last clean
+snapshot at 18:44:22Z showed connected lines and clear flags, so the trip
+occurred in the interval; its exact timing, current and sequence were not
+captured. The RPN latches a saved flag when the native pull readback is true,
+so the post-event clear readbacks do not rule out a transient breaker trip.
+The internal V2 breaker has no cockpit handle or visible indication. Avionics
+was on in the cut-in and post-event snapshots but was not isolated; causality
+is unknown.
+
+FOLLOW-UP READ-ONLY SNAPSHOT - 18:59:44Z
+The aircraft was on the ground with parking brake set and engines at
+965/771 RPM. Both generator lines were disconnected, both trip flags remained
+set, and both native pull readbacks were clear. Main bus was 20.774 V; the
+SHIP battery was at 14.899% and supplying 38.779 A, with SHIP master on and
+CART off. The new trip-snapshot LVars were zero in this loaded candidate,
+consistent with it predating the diagnostic addition; this snapshot does not
+identify the original trip cause.
+The pilot later reported a possible accidental RESET during shutdown. There is
+no post-action telemetry, so the relay/native-breaker state after shutdown is
+unknown; this does not identify the original trip cause.
+
+The taxi/run-up phase did not pass. Do not RESET, retry taxi or fly until the
+pilot approves a new instrumented test. Before movement, start continuous
+read-only capture at 200 ms or faster and include source current, line state,
+native pull readbacks, saved flags, RPM, bus voltage and battery current.
+
+The workspace now captures a first-observed-pull snapshot per generator,
+including simulation time, RPM, generator/bus/battery readings, ground state,
+line state, avionics and major electrical loads. The maintenance-only build
+contains this diagnostic addition, and
+`Read-MsfsTelemetry.ps1 -ElectricalDetail` reads the captured values. After
+MSFS was closed and the pilot approved deployment, only the generated
+`LovisPersistence.js` runtime and `LovisDC3Logbook.js` EFB were copied into the
+installed package. Their installed hashes match the build; `layout.json`
+remains byte-identical with 1,451 entries. No livery, baggage, native WASM or
+other aircraft files were copied. The diagnostic is deployed but not yet
+validated in a new simulator session; it does not change protection behavior.
+
+CURRENT IMPLEMENTATION STATUS
+Offline validation is complete: the maintenance-only build, eight focused
+generator/isolation tests, the feeder-breaker EFB diagnostic, electrical
+preflight guards and `git diff --check` passed. The eight aircraft configs
+were checked for the matching bus/alternator indices. The pilot then
+confirmed the candidate was deployed and completed the stationary CART
+cut-in/charging check above, but the later taxi/run-up trip invalidated
+acceptance. The simulator's actual trip curve and the cause of this event
+remain unverified. The pilot operates the aircraft and controls; the assistant
+only reads telemetry. No flight or repeat taxi until the trip is diagnosed.
+Any new deployment requires MSFS closed and pilot approval.
+
+FUTURE PILOT-OPERATED RE-TEST (ONLY AFTER OFFLINE REVIEW AND PILOT APPROVAL)
+1. Use CART for normal startup. Record existing battery reserve, saved trip
+   latches and native feeder-breaker readbacks; do not service the battery or
+   clear faults externally.
+2. Start continuous read-only telemetry at 200 ms or faster before movement.
+   Record native source amps and volts (uncalibrated indications), native
+   pull readbacks, saved latches, RPM, line/isolation state, bus volts and
+   SHIP current.
+3. Warm normally and observe each generator through cut-in. Do not taxi until
+   both generators are connected and sustained charging is verified.
+4. If a breaker trips during ordinary operation, stop the test and preserve
+   readbacks. If already tripped before RESET, use one pilot-operated RESET
+   cycle and verify the breaker clears, its saved latch clears, the line
+   reconnects and charging resumes. Do not repeatedly reset.
+5. With both engines stable and CART removed by the pilot, observe ordinary
+   ground charging for at least 60 seconds. Stop if either breaker retrips or
+   SHIP continues discharging; no flight until the cause is resolved.
+
+HISTORICAL V2 MIGRATION CONTEXT
+December 21 pilot acceptance covered all checks in the then-current
+six-priority review except generator behavior during climbout. That acceptance
+and the earlier three-second-overload implementation are historical, not
+acceptance of this native-breaker redesign.
+
+December 21 ground result, NATS Cargo Classic: both pilot-operated RESET
+cycles cleared their saved trips, followed by normal cut-in above 1,200 RPM.
+With SHIP ON and CART OFF, 401 samples over 96.506 seconds showed 28 V,
+33.99-34.22 A from each generator, connected lines and zero trips/timers.
+Battery reserve rose 66.956 to 67.661%; owner Ready=2 and StopReason=0.
+Normal ground recovery/charging is accepted for this case. Deliberate
+overload timing, single-generator capacity, Retrofit and flight remain open.
+
 The Retrofit electrical parity candidate is installed but not yet live-tested.
 It applies the Classic native SHIP charge restore and
 tracking, source and distribution behavior, ammeters, modeled starter sag,
@@ -3006,6 +3135,9 @@ seconds old, with a 10 ms allowance for JavaScript/native clock skew; native
 checks again immediately before publication. The WASI realtime clock and its
 compatibility with the EFB clock remain unverified in MSFS. A successful
 read-only clock check only reports compatibility at that instant.
+The later beta candidate allows 50 ms at the native clock gate after an
+offline 13 ms skew was observed. It was installed with approval but is not
+validated in MSFS. JavaScript-side confirmation checks retain their 10 ms bound.
 Do not pause during a trial: pause/resume wholly between observations can
 still be missed, including within the two-second bound. Cancellation cannot
 recall a request already dispatched. The saved intent, publication and final

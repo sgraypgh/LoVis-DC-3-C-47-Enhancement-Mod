@@ -6,7 +6,7 @@
 #include <vector>
 
 namespace lovis {
-constexpr size_t StateFieldCount = 176;
+constexpr size_t StateFieldCount = 199;
 extern const char* const StateFieldNames[StateFieldCount];
 
 constexpr size_t ControlFieldCount = 11;
@@ -55,6 +55,8 @@ public:
                         bool migrateAircraftDefaults = true);
     StoreResult load(const std::string& title, StoredState& state,
                      StoreReadDiagnostic* diagnostic = nullptr) const;
+    StoreResult probe(const std::string& title, StoredState& state,
+                      StoreReadDiagnostic* diagnostic, CurrentCheck current, void* context) const;
     StoreResult save(const std::string& title, const AircraftState& state,
                      bool confirmNew, StoredState& saved) const;
     StoreResult create(const std::string& title, const AircraftState& state, bool confirmed,

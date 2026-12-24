@@ -60,6 +60,12 @@
                         l6 1.378845270890726 - 0 max 0.346592821611429 min 0.346592821611429 / +
                         l6 1.725438092502155 - 0 max 0.189820198314171 min 0.189820198314171 / +
                         25 * l1 min sp1
+                        (L:Lovis_Persistence_Ready, number) 2 ==
+                        (L:Lovis_Wear_Flap_Health, number) 40 &lt; and
+                        (L:Lovis_FailureEffects_Disabled, bool) ! and
+                        (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) and if{
+                            l0 sp1
+                        }
                         l1 (&gt;L:Lovis_Hyd_ExternalFlapTarget, number)
                         l1 16383 * 100 / (&gt;K:FLAPS_CONTINUOUS_SET)
                     </Code>
@@ -124,6 +130,14 @@
                         1 (&gt;L:flapfuncinit, bool)
                     }
                     (L:FlapSelector, bool) 0 == if{ 1 (&gt;L:FlapHandle, number) }
+                    (L:Lovis_Persistence_Ready, number) 2 ==
+                    (L:Lovis_Wear_Flap_Health, number) 40 &lt; and
+                    (L:Lovis_FailureEffects_Disabled, bool) ! and
+                    (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) and if{
+                        (A:FLAPS HANDLE PERCENT, percent) l0 - abs 0.1 &gt; if{
+                            l0 16383 * 100 / (&gt;K:FLAPS_CONTINUOUS_SET)
+                        }
+                    } els{
                     (L:FlapHandle, number) 1 == if{
                         (L:Lovis_CockpitFlapPreviousHandle, number) 1 != if{
                             l0 l2 min 16383 * 100 / (&gt;K:FLAPS_CONTINUOUS_SET)
@@ -139,6 +153,7 @@
                         (A:FLAPS HANDLE PERCENT, percent) l1 - abs 0.1 &gt; if{
                             l1 16383 * 100 / (&gt;K:FLAPS_CONTINUOUS_SET)
                         }
+                    }
                     }
                     (L:FlapHandle, number) (&gt;L:Lovis_CockpitFlapPreviousHandle, number)
                 </UPDATE_CODE>
@@ -268,7 +283,11 @@
                     }
                     (L:Lovis_GearSelector, number) 1 ==
                     (L:Lovis_Gear_Pins_Installed, number) 1 ==
-                    (A:GEAR HANDLE POSITION, bool) 0 == (L:Lovis_GearSelector, number) 0 == or and or if{
+                    (A:GEAR HANDLE POSITION, bool) 0 == (L:Lovis_GearSelector, number) 0 == or and or
+                    (L:Lovis_Persistence_Ready, number) 2 ==
+                    (L:Lovis_Wear_Gear_Health, number) 40 &lt; and
+                    (L:Lovis_FailureEffects_Disabled, bool) ! and
+                    (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) and or if{
                         (A:HYDRAULIC VALVE TARGET POS:'GearSelectorValve'_n, percent over 100) 0 &gt; if{
                             'GearSelectorValve'_n (&gt;K:HYDRAULIC_VALVE_CLOSE)
                         }
