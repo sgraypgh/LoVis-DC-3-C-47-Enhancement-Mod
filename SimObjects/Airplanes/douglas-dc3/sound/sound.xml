@@ -1,0 +1,1602 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!--
+    //**********************************************************\\
+    //                                                          \\
+    //              Douglas DC-3 Sound Environment              \\
+    //                2x Pratt & Whitney R-1830                 \\
+    //                                                          \\
+    //                    !![FS2020 ONLY]!!                     \\
+    //                                                          \\
+    //                                                          \\
+    //                   for Aeroplane Heaven                   \\
+    //                                                          \\
+    //                     by SimAcoustics                      \\
+    //                 (info@simacoustics.com)                  \\
+    //                                                          \\
+    //                           2022                           \\
+    //                                                          \\
+    //**********************************************************\\
+    //**********************************************************\\
+    //                                                          \\
+    //     Dedicated to the Dutch Dakota Association (DDA)      \\
+    //                                                          \\
+    //**********************************************************\\
+    //**********************************************************\\
+-->
+
+<SoundInfo Version="0.1">
+
+    <!-- Package definition -->
+    <WwisePackages>
+        <MainPackage Name="AeroplaneHeaven_DC3"/>
+    </WwisePackages>
+
+    <!-- Spatial configuration -->
+    <AcousticParameters>
+        <Parameter Name="ReverberationPreset" ShareSetInside="rev_inside_t6_texan"/>
+        <Parameter Name="Insulation_ExitClosed" Value="-6"/>
+        <Parameter Name="Insulation_ExitOpen" Value="0"/>
+    </AcousticParameters>
+
+    <!--
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+        //*====================================* ENGINE START & SHUTDOWN *====================================*\\
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+    -->
+
+    <EngineSoundPresets>
+        <!-- Engine 1 -->
+        <Sound WwiseData="true" EngineIndex="1" WwiseEvent="CombustionStart">
+            <WwiseRTPC LocalVar="DC3_Pilot_window"                  Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_FRONT_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_Pilot_sliding_window"          Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_SIDE_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+        <Sound WwiseData="true" EngineIndex="1" WwiseEvent="Shutdown" RPMMin="800">
+            <WwiseRTPC LocalVar="DC3_Pilot_window"                  Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_FRONT_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_Pilot_sliding_window"          Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_SIDE_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+
+        <!-- Engine 2 -->
+        <Sound WwiseData="true" EngineIndex="2" WwiseEvent="CombustionStart">
+            <WwiseRTPC LocalVar="DC3_CoPilot_window"                Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_FRONT_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_CoPilot_sliding_window"        Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_SIDE_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+        <Sound WwiseData="true" EngineIndex="2" WwiseEvent="Shutdown" RPMMin="800">
+            <WwiseRTPC LocalVar="DC3_CoPilot_window"                Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_FRONT_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_CoPilot_sliding_window"        Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_SIDE_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+
+    <!--
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+        //*========================================* RUNNING ENGINE *=========================================*\\
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+    -->
+
+        <!-- Engine 1 interior -->
+        <Sound WwiseData="true" EngineIndex="1" WwiseEvent="Combustion" CustomSuffix="int" ConeHeading="180" FadeOutType="2" FadeOutTime="0.2" RPMMin="500" ViewPoint="Inside">
+            <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ENG TORQUE"                          Units="NEWTON METERS"   Index="1" RTPCName="SIMVAR_ENG_TORQUE_NM"/>
+            <WwiseRTPC SimVar="GENERAL ENG COMBUSTION"              Units="BOOLEAN"         Index="1" RTPCName="SIMVAR_GENERAL_ENG_COMBUSTION" RTPCAttackTime="0.1" RTPCReleaseTime="0.5"/>
+            <WwiseRTPC SimVar="GENERAL ENG THROTTLE LEVER POSITION" Units="PERCENT"         Index="1" RTPCName="SIMVAR_GENERAL_ENG_THROTTLE_LEVER_POSITION_DERIVED" Derived="true" RTPCAttackTime="1.0" RTPCReleaseTime="0.5"/>
+            <WwiseRTPC LocalVar="DC3_Pilot_window"                  Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_FRONT_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_Pilot_sliding_window"          Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_SIDE_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+        
+        <Sound WwiseData="true" EngineIndex="1" WwiseEvent="Propeller" CustomSuffix="int" ConeHeading="0" FadeOutType="2" FadeOutTime="0.2" RPMMin="500" ViewPoint="Inside">
+            <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ENG TORQUE"                          Units="NEWTON METERS"   Index="1" RTPCName="SIMVAR_ENG_TORQUE_NM"/>
+            <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND"              Units="FEET"            Index="0" RTPCName="SIMVAR_PLANE_ALT_ABOVE_GROUND" RTPCAttackTime="0.5" RTPCReleaseTime="0.1"/>
+            <WwiseRTPC SimVar="PROP THRUST"                         Units="POUNDS"          Index="1" RTPCName="SIMVAR_PROP_THRUST"/>
+            <WwiseRTPC LocalVar="DC3_Pilot_window"                  Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_FRONT_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_Pilot_sliding_window"          Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_SIDE_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+
+        <!-- Engine 1 exterior -->
+        <Sound WwiseData="true" EngineIndex="1" WwiseEvent="Combustion" CustomSuffix="ext" FadeOutType="2" FadeOutTime="0.2" RPMMin="500" ViewPoint="Outside">
+            <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ENG TORQUE"                          Units="NEWTON METERS"   Index="1" RTPCName="SIMVAR_ENG_TORQUE_NM"/>
+            <WwiseRTPC SimVar="GENERAL ENG COMBUSTION"              Units="BOOLEAN"         Index="1" RTPCName="SIMVAR_GENERAL_ENG_COMBUSTION" RTPCAttackTime="0.1" RTPCReleaseTime="0.5"/>
+            <WwiseRTPC SimVar="RECIP ENG CYLINDER HEAD TEMPERATURE" Units="CELSIUS"         Index="1" RTPCName="SIMVAR_RECIP_ENG_CYLINDER_HEAD_TEMPERATURE"/>
+        </Sound>
+        <Sound WwiseData="true" EngineIndex="1" WwiseEvent="Combustion" CustomSuffix="ext_exhaust" ConeHeading="120" ConePitch="-35" FadeOutType="2" FadeOutTime="0.2" RPMMin="500" ViewPoint="Outside">
+            <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ENG TORQUE"                          Units="NEWTON METERS"   Index="1" RTPCName="SIMVAR_ENG_TORQUE_NM"/>
+            <WwiseRTPC SimVar="GENERAL ENG COMBUSTION"              Units="BOOLEAN"         Index="1" RTPCName="SIMVAR_GENERAL_ENG_COMBUSTION" RTPCAttackTime="0.1" RTPCReleaseTime="0.5"/>
+            <WwiseRTPC SimVar="GENERAL ENG THROTTLE LEVER POSITION" Units="PERCENT"         Index="1" RTPCName="SIMVAR_GENERAL_ENG_THROTTLE_LEVER_POSITION_DERIVED" Derived="true" RTPCAttackTime="1.0" RTPCReleaseTime="1.0"/>
+            <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND"              Units="FEET"            Index="0" RTPCName="SIMVAR_PLANE_ALT_ABOVE_GROUND" RTPCAttackTime="0.5" RTPCReleaseTime="0.1"/>
+            <WwiseRTPC SimVar="RECIP ENG CYLINDER HEAD TEMPERATURE" Units="CELSIUS"         Index="1" RTPCName="SIMVAR_RECIP_ENG_CYLINDER_HEAD_TEMPERATURE"/>
+        </Sound>
+        <Sound WwiseData="true" EngineIndex="1" WwiseEvent="Propeller" CustomSuffix="ext_front" ConeHeading="0" FadeOutType="2" FadeOutTime="0.2" RPMMin="500" ViewPoint="Outside">
+            <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ENG TORQUE"                          Units="NEWTON METERS"   Index="1" RTPCName="SIMVAR_ENG_TORQUE_NM"/>
+            <WwiseRTPC SimVar="GENERAL ENG COMBUSTION"              Units="BOOLEAN"         Index="1" RTPCName="SIMVAR_GENERAL_ENG_COMBUSTION" RTPCAttackTime="0.1" RTPCReleaseTime="0.5"/>
+        </Sound>
+        <Sound WwiseData="true" EngineIndex="1" WwiseEvent="Propeller" CustomSuffix="ext_side" FadeOutType="2" FadeOutTime="0.2" RPMMin="500" ViewPoint="Outside">
+            <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ENG TORQUE"                          Units="NEWTON METERS"   Index="1" RTPCName="SIMVAR_ENG_TORQUE_NM"/>
+            <WwiseRTPC SimVar="GENERAL ENG COMBUSTION"              Units="BOOLEAN"         Index="1" RTPCName="SIMVAR_GENERAL_ENG_COMBUSTION" RTPCAttackTime="0.1" RTPCReleaseTime="0.5"/>
+        </Sound>
+        <Sound WwiseData="true" EngineIndex="1" WwiseEvent="Propeller" CustomSuffix="ext_aft" ConeHeading="180" FadeOutType="2" FadeOutTime="0.2" RPMMin="500" ViewPoint="Outside">
+            <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ENG TORQUE"                          Units="NEWTON METERS"   Index="1" RTPCName="SIMVAR_ENG_TORQUE_NM"/>
+            <WwiseRTPC SimVar="GENERAL ENG COMBUSTION"              Units="BOOLEAN"         Index="1" RTPCName="SIMVAR_GENERAL_ENG_COMBUSTION" RTPCAttackTime="0.1" RTPCReleaseTime="0.5"/>
+        </Sound>
+        <Sound WwiseData="true" EngineIndex="1" WwiseEvent="Propeller" CustomSuffix="ext_wash" ConeHeading="180" FadeOutType="2" FadeOutTime="0.2" ViewPoint="Outside">
+            <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+        </Sound>
+
+        <!-- Engine 2 interior -->
+        <Sound WwiseData="true" EngineIndex="2" WwiseEvent="Combustion" CustomSuffix="int" ConeHeading="180" FadeOutType="2" FadeOutTime="0.2" RPMMin="500" ViewPoint="Inside">
+            <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ENG TORQUE"                          Units="NEWTON METERS"   Index="2" RTPCName="SIMVAR_ENG_TORQUE_NM"/>
+            <WwiseRTPC SimVar="GENERAL ENG COMBUSTION"              Units="BOOLEAN"         Index="2" RTPCName="SIMVAR_GENERAL_ENG_COMBUSTION" RTPCAttackTime="0.1" RTPCReleaseTime="0.5"/>
+            <WwiseRTPC SimVar="GENERAL ENG THROTTLE LEVER POSITION" Units="PERCENT"         Index="2" RTPCName="SIMVAR_GENERAL_ENG_THROTTLE_LEVER_POSITION_DERIVED" Derived="true" RTPCAttackTime="1.0" RTPCReleaseTime="0.5"/>
+            <WwiseRTPC LocalVar="DC3_CoPilot_window"                Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_FRONT_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_CoPilot_sliding_window"        Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_SIDE_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+        
+        <Sound WwiseData="true" EngineIndex="2" WwiseEvent="Propeller" CustomSuffix="int" ConeHeading="0" FadeOutType="2" FadeOutTime="0.2" RPMMin="500" ViewPoint="Inside">
+            <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ENG TORQUE"                          Units="NEWTON METERS"   Index="2" RTPCName="SIMVAR_ENG_TORQUE_NM"/>
+            <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND"              Units="FEET"            Index="0" RTPCName="SIMVAR_PLANE_ALT_ABOVE_GROUND" RTPCAttackTime="0.5" RTPCReleaseTime="0.1"/>
+            <WwiseRTPC SimVar="PROP THRUST"                         Units="POUNDS"          Index="2" RTPCName="SIMVAR_PROP_THRUST"/>
+            <WwiseRTPC LocalVar="DC3_CoPilot_window"                Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_FRONT_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_CoPilot_sliding_window"        Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_SIDE_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+
+        <!-- Engine 2 exterior -->
+        <Sound WwiseData="true" EngineIndex="2" WwiseEvent="Combustion" CustomSuffix="ext" FadeOutType="2" FadeOutTime="0.2" RPMMin="500" ViewPoint="Outside">
+            <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ENG TORQUE"                          Units="NEWTON METERS"   Index="2" RTPCName="SIMVAR_ENG_TORQUE_NM"/>
+            <WwiseRTPC SimVar="GENERAL ENG COMBUSTION"              Units="BOOLEAN"         Index="2" RTPCName="SIMVAR_GENERAL_ENG_COMBUSTION" RTPCAttackTime="0.1" RTPCReleaseTime="0.5"/>
+            <WwiseRTPC SimVar="RECIP ENG CYLINDER HEAD TEMPERATURE" Units="CELSIUS"         Index="2" RTPCName="SIMVAR_RECIP_ENG_CYLINDER_HEAD_TEMPERATURE"/>
+        </Sound>
+        <Sound WwiseData="true" EngineIndex="2" WwiseEvent="Combustion" CustomSuffix="ext_exhaust" ConeHeading="240" ConePitch="-35" FadeOutType="2" FadeOutTime="0.2" RPMMin="500" ViewPoint="Outside">
+            <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ENG TORQUE"                          Units="NEWTON METERS"   Index="2" RTPCName="SIMVAR_ENG_TORQUE_NM"/>
+            <WwiseRTPC SimVar="GENERAL ENG COMBUSTION"              Units="BOOLEAN"         Index="2" RTPCName="SIMVAR_GENERAL_ENG_COMBUSTION" RTPCAttackTime="0.1" RTPCReleaseTime="0.5"/>
+            <WwiseRTPC SimVar="GENERAL ENG THROTTLE LEVER POSITION" Units="PERCENT"         Index="2" RTPCName="SIMVAR_GENERAL_ENG_THROTTLE_LEVER_POSITION_DERIVED" Derived="true" RTPCAttackTime="1.0" RTPCReleaseTime="1.0"/>
+            <WwiseRTPC SimVar="PLANE ALT ABOVE GROUND"              Units="FEET"            Index="0" RTPCName="SIMVAR_PLANE_ALT_ABOVE_GROUND" RTPCAttackTime="0.5" RTPCReleaseTime="0.1"/>
+            <WwiseRTPC SimVar="RECIP ENG CYLINDER HEAD TEMPERATURE" Units="CELSIUS"         Index="2" RTPCName="SIMVAR_RECIP_ENG_CYLINDER_HEAD_TEMPERATURE"/>
+        </Sound>
+        <Sound WwiseData="true" EngineIndex="2" WwiseEvent="Propeller" CustomSuffix="ext_front" ConeHeading="0" FadeOutType="2" FadeOutTime="0.2" RPMMin="500" ViewPoint="Outside">
+            <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ENG TORQUE"                          Units="NEWTON METERS"   Index="2" RTPCName="SIMVAR_ENG_TORQUE_NM"/>
+            <WwiseRTPC SimVar="GENERAL ENG COMBUSTION"              Units="BOOLEAN"         Index="2" RTPCName="SIMVAR_GENERAL_ENG_COMBUSTION" RTPCAttackTime="0.1" RTPCReleaseTime="0.5"/>
+        </Sound>
+        <Sound WwiseData="true" EngineIndex="2" WwiseEvent="Propeller" CustomSuffix="ext_side" FadeOutType="2" FadeOutTime="0.2" RPMMin="500" ViewPoint="Outside">
+            <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ENG TORQUE"                          Units="NEWTON METERS"   Index="2" RTPCName="SIMVAR_ENG_TORQUE_NM"/>
+            <WwiseRTPC SimVar="GENERAL ENG COMBUSTION"              Units="BOOLEAN"         Index="2" RTPCName="SIMVAR_GENERAL_ENG_COMBUSTION" RTPCAttackTime="0.1" RTPCReleaseTime="0.5"/>
+        </Sound>
+        <Sound WwiseData="true" EngineIndex="2" WwiseEvent="Propeller" CustomSuffix="ext_aft" ConeHeading="180" FadeOutType="2" FadeOutTime="0.2" RPMMin="500" ViewPoint="Outside">
+            <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ENG TORQUE"                          Units="NEWTON METERS"   Index="2" RTPCName="SIMVAR_ENG_TORQUE_NM"/>
+            <WwiseRTPC SimVar="GENERAL ENG COMBUSTION"              Units="BOOLEAN"         Index="2" RTPCName="SIMVAR_GENERAL_ENG_COMBUSTION" RTPCAttackTime="0.1" RTPCReleaseTime="0.5"/>
+        </Sound>
+        <Sound WwiseData="true" EngineIndex="2" WwiseEvent="Propeller" CustomSuffix="ext_wash" ConeHeading="180" FadeOutType="2" FadeOutTime="0.2" ViewPoint="Outside">
+            <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+        </Sound>
+    </EngineSoundPresets>
+
+    <!--
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+        //*=======================================* AURAL WARNINGS *==========================================*\\
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+    -->
+
+    <SimVarSounds>
+    	<!-- Autopilot disconnect (KAP140) -->
+        <Sound WwiseData="true" WwiseEvent="aural_autopilot_disconnect" NodeName="AUTOPILOT_Frame_1" SimVar="AUTOPILOT MASTER" Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Both">
+            <Range UpperBound="0"/>
+            <Requires LocalVar="AP_KAP140_INSTALLED" Units="BOOLEAN" Index="0">
+                <Range LowerBound="1"/>
+            </Requires>
+            <WwiseRTPC SimVar="CIRCUIT ON" Units="BOOLEAN" Index="29" RTPCName="SIMVAR_CIRCUIT_ON"/>
+        </Sound>
+        <!-- Fire warning bell -->
+        <Sound WwiseData="true" WwiseEvent="aural_engine_fire_warning_bell" SimVar="GENERAL ENG FIRE DETECTED" Units="BOOLEAN" Index="1" Continuous="true" ContinuousStopDelay="1.0" ViewPoint="Both">
+            <Range LowerBound="1"/>
+            <Requires SimVar="ELECTRICAL MASTER BATTERY" Units="BOOLEAN" Index="0">
+                <Range LowerBound="1"/>
+            </Requires>
+            <WwiseRTPC SimVar="GENERAL ENG FIRE DETECTED" Units="BOOLEAN" Index="1" RTPCName="SIMVAR_CANOPY_OPEN_DERIVED"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="aural_engine_fire_warning_bell" SimVar="GENERAL ENG FIRE DETECTED" Units="BOOLEAN" Index="2" Continuous="true" ContinuousStopDelay="1.0" ViewPoint="Both">
+            <Range LowerBound="1"/>
+            <Requires SimVar="ELECTRICAL MASTER BATTERY" Units="BOOLEAN" Index="0">
+                <Range LowerBound="1"/>
+            </Requires>
+            <WwiseRTPC SimVar="GENERAL ENG FIRE DETECTED" Units="BOOLEAN" Index="2" RTPCName="SIMVAR_CANOPY_OPEN_DERIVED"/>
+        </Sound>
+
+        <!-- Landing gear warning horn -->
+        <Sound WwiseData="true" WwiseEvent="aural_landing_gear_warning_horn" NodeName="HANDLING_YOKE_Lever_StickForeAft" SimVar="GEAR HANDLE POSITION" Units="BOOLEAN" Index="0" Continuous="true" FadeOutType="2" FadeOutTime="0.1" ViewPoint="Both">
+            <Range UpperBound="0"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="ELECTRICAL MASTER BATTERY" Units="BOOLEAN" Index="0">
+                <Range LowerBound="1"/>
+            </Requires>
+            <Requires LocalVar="throttlewarn" Units="BOOL" Index="1">
+                <Range LowerBound="1"/>
+            </Requires>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="aural_landing_gear_warning_horn" NodeName="HANDLING_YOKE_Lever_StickForeAft" LocalVar="throttlewarn" Units="BOOL" Index="1" Continuous="true" FadeOutType="2" FadeOutTime="0.1" ViewPoint="Both">
+            <Range LowerBound="1"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="ELECTRICAL MASTER BATTERY" Units="BOOLEAN" Index="0">
+                <Range LowerBound="1"/>
+            </Requires>
+        </Sound>
+
+    <!--
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+        //*=======================================* CONTROL SURFACES *========================================*\\
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+    -->
+
+        <!-- Ailerons -->
+        <Sound WwiseData="true" WwiseEvent="aileron_left" NodeName="L_aileron" SimVar="AILERON POSITION" Units="PERCENT" ContinuousStopDelay="1.0">
+            <WwiseRTPC SimVar="AILERON POSITION" Units="PERCENT" RTPCName="SIMVAR_AILERON_POSITION"/>
+            <WwiseRTPC SimVar="AILERON POSITION" Units="PERCENT" Derived="true" RTPCName="SIMVAR_AILERON_POSITION_DERIVED" RTPCAttackTime="0.1" RTPCReleaseTime="0.1"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="aileron_right" NodeName="r_aileron" SimVar="AILERON POSITION" Units="PERCENT" ContinuousStopDelay="1.0">
+            <WwiseRTPC SimVar="AILERON POSITION" Units="PERCENT" RTPCName="SIMVAR_AILERON_POSITION"/>
+            <WwiseRTPC SimVar="AILERON POSITION" Units="PERCENT" Derived="true" RTPCName="SIMVAR_AILERON_POSITION_DERIVED" RTPCAttackTime="0.1" RTPCReleaseTime="0.1"/>
+        </Sound>
+
+        <!-- Elevator -->
+        <Sound WwiseData="true" WwiseEvent="elevator" NodeName="elevator" SimVar="ELEVATOR POSITION" Units="PERCENT" ContinuousStopDelay="1.0">
+            <WwiseRTPC SimVar="ELEVATOR POSITION" Units="PERCENT" RTPCName="SIMVAR_ELEVATOR_POSITION"/>
+            <WwiseRTPC SimVar="ELEVATOR POSITION" Units="PERCENT" Derived="true" RTPCName="SIMVAR_ELEVATOR_POSITION_DERIVED" RTPCAttackTime="0.1" RTPCReleaseTime="0.1"/>
+        </Sound>
+
+        <!-- Flaps -->
+        <Sound WwiseData="true" WwiseEvent="flaps_left" NodeName="l_flap_percent_key" FadeOutType="3" FadeOutTime="0.5" SimVar="TRAILING EDGE FLAPS LEFT PERCENT" Units="PERCENT">
+            <Requires SimVar="FLAP DAMAGE BY SPEED" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+            <WwiseRTPC SimVar="TRAILING EDGE FLAPS LEFT PERCENT" Units="PERCENT" Derived="true" RTPCName="SIMVAR_TRAILING_EDGE_FLAPS_LEFT_PERCENT_DERIVED"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="flaps_right" NodeName="r_flap_percent_key" FadeOutType="3" FadeOutTime="0.5" SimVar="TRAILING EDGE FLAPS RIGHT PERCENT" Units="PERCENT">
+            <Requires SimVar="FLAP DAMAGE BY SPEED" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+            <WwiseRTPC SimVar="TRAILING EDGE FLAPS RIGHT PERCENT" Units="PERCENT" Derived="true" RTPCName="SIMVAR_TRAILING_EDGE_FLAPS_RIGHT_PERCENT_DERIVED"/>
+        </Sound>
+
+        <!-- Rudder -->
+        <Sound WwiseData="true" WwiseEvent="rudder" NodeName="Rudder_anim" SimVar="RUDDER POSITION" Units="PERCENT" ContinuousStopDelay="1.0">
+            <WwiseRTPC SimVar="RUDDER POSITION" Units="PERCENT" RTPCName="SIMVAR_RUDDER_POSITION"/>
+            <WwiseRTPC SimVar="RUDDER POSITION" Units="PERCENT" Derived="true" RTPCName="SIMVAR_RUDDER_POSITION_DERIVED" RTPCAttackTime="0.1" RTPCReleaseTime="0.1"/>
+        </Sound>
+
+    <!--
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+        //*=========================================* EQUIPMENT *=============================================*\\
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+    -->
+
+        <!-- Avionics fans (G3X) -->
+        <Sound WwiseData="true" WwiseEvent="equipment_avionics_fan_g3x" NodeName="$AS3X_Screen_1" LocalVar="Switch_SPERRYshow" Continuous="true" ContinuousStopDelay="2.2">
+            <Range UpperBound="0"/>
+            <WwiseRTPC SimVar="CIRCUIT ON" Units="BOOLEAN" Index="14" RTPCName="SIMVAR_CANOPY_OPEN_DERIVED"/>
+        </Sound>
+
+        <!-- Flap hydraulics -->
+        <Sound WwiseData="true" WwiseEvent="equipment_flap_hydraulics" NodeName="hydrotankfiller" SimVar="TRAILING EDGE FLAPS LEFT PERCENT" Units="PERCENT" Index="0" Continuous="true" ContinuousStopDelay="0.3">
+            <Requires SimVar="FLAP DAMAGE BY SPEED" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+            <WwiseRTPC SimVar="TRAILING EDGE FLAPS LEFT PERCENT" Units="PERCENT" Index="0" RTPCName="SIMVAR_TRAILING_EDGE_FLAPS_LEFT_PERCENT"/>
+            <WwiseRTPC SimVar="TRAILING EDGE FLAPS LEFT PERCENT" Units="PERCENT" Derived="true" Index="0" RTPCName="SIMVAR_TRAILING_EDGE_FLAPS_LEFT_PERCENT_DERIVED"/>
+        </Sound>
+
+        <!-- Fuel pump L -->
+        <Sound WwiseData="true" WwiseEvent="equipment_fuel_pump" NodeName="leftflap" SimVar="GENERAL ENG FUEL PUMP ON" Units="BOOLEAN" Index="1" Continuous="true" ContinuousStopDelay="0.4">
+            <Range LowerBound="1"/>
+            <WwiseRTPC SimVar="GENERAL ENG FUEL PRESSURE"   Units="PSI"     Index="1" RTPCName="SIMVAR_GENERAL_ENG_FUEL_PRESSURE" RTPCAttackTime="0.2" RTPCReleaseTime="0.5"/>
+            <WwiseRTPC SimVar="GENERAL ENG FUEL PUMP ON"    Units="BOOLEAN" Index="1" RTPCName="SIMVAR_CANOPY_OPEN_DERIVED"/>
+            <WwiseRTPC SimVar="RECIP ENG FUEL FLOW"         Units="PPH"     Index="1" RTPCName="SIMVAR_RECIP_ENG_FUEL_FLOW" RTPCAttackTime="0.3" RTPCReleaseTime="0.3"/>
+        </Sound>
+
+        <!-- Fuel pump R -->
+        <Sound WwiseData="true" WwiseEvent="equipment_fuel_pump" NodeName="Rightflap" SimVar="GENERAL ENG FUEL PUMP ON" Units="BOOLEAN" Index="2" Continuous="true" ContinuousStopDelay="0.4">
+            <Range LowerBound="1"/>
+            <WwiseRTPC SimVar="GENERAL ENG FUEL PRESSURE"   Units="PSI"     Index="2" RTPCName="SIMVAR_GENERAL_ENG_FUEL_PRESSURE" RTPCAttackTime="0.2" RTPCReleaseTime="0.5"/>
+            <WwiseRTPC SimVar="GENERAL ENG FUEL PUMP ON"    Units="BOOLEAN" Index="2" RTPCName="SIMVAR_CANOPY_OPEN_DERIVED"/>
+            <WwiseRTPC SimVar="RECIP ENG FUEL FLOW"         Units="PPH"     Index="2" RTPCName="SIMVAR_RECIP_ENG_FUEL_FLOW" RTPCAttackTime="0.3" RTPCReleaseTime="0.3"/>
+        </Sound>
+
+        <!-- Inverter -->
+        <Sound WwiseData="true" WwiseEvent="equipment_inverter" NodeName="radio_tu5_base" LocalVar="SWITCH_Inverter" Continuous="true" ContinuousStopDelay="2.8">
+            <Range LowerBound="1"/>
+            <Requires SimVar="ELECTRICAL MASTER BATTERY" Units="BOOLEAN" Index="0">
+                <Range LowerBound="1"/>
+            </Requires>
+            <WwiseRTPC LocalVar="SWITCH_Inverter" RTPCName="SIMVAR_CANOPY_OPEN_DERIVED"/>
+        </Sound>
+
+        <!-- Landing gear hydraulics -->
+        <Sound WwiseData="true" WwiseEvent="equipment_landing_gear_hydraulics" NodeName="hydrotankfiller" SimVar="GEAR TOTAL PCT EXTENDED" Units="PERCENT" Index="0" Continuous="true" ContinuousStopDelay="0.3">
+            <WwiseRTPC SimVar="GEAR TOTAL PCT EXTENDED" Units="PERCENT" Index="0" RTPCName="SIMVAR_GEAR_TOTAL_PCT_EXTENDED"/>
+            <WwiseRTPC SimVar="GEAR TOTAL PCT EXTENDED" Units="PERCENT" Derived="true" Index="0" RTPCName="SIMVAR_GEAR_TOTAL_PCT_EXTENDED_DERIVED"/>
+        </Sound>
+
+        <!-- Master battery relay -->
+        <Sound WwiseData="true" WwiseEvent="equipment_master_battery_relay_off" NodeName="fusejunctionbox" SimVar="ELECTRICAL MASTER BATTERY" Units="BOOLEAN" Index="1" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="equipment_master_battery_relay_on"  NodeName="fusejunctionbox" SimVar="ELECTRICAL MASTER BATTERY" Units="BOOLEAN" Index="1" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+       
+        <!-- Starter energizer motors -->
+        <Sound WwiseData="true" WwiseEvent="eng1_starter_energizer_motor" NodeName="Prop1" LocalVar="SWITCH_starter" Continuous="true" FadeOutType="2" FadeOutTime="10">
+			<Range UpperBound="0"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range UpperBound="0"/></Requires>
+			<Requires SimVar="ELECTRICAL MAIN BUS VOLTAGE" Units="BOOLEAN" Index="0">
+                <Range LowerBound="21"/>
+            </Requires>
+            <WwiseRTPC LocalVar="DC3_Pilot_window"              RTPCName="SIMVAR_WINDOW_FRONT_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_Pilot_sliding_window"      RTPCName="SIMVAR_WINDOW_SIDE_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="eng2_starter_energizer_motor" NodeName="Prop2" LocalVar="SWITCH_starter" Continuous="true" FadeOutType="2" FadeOutTime="10">
+			<Range LowerBound="2"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range UpperBound="0"/></Requires>
+			<Requires SimVar="ELECTRICAL MAIN BUS VOLTAGE" Units="BOOLEAN" Index="0">
+                <Range LowerBound="21"/>
+            </Requires>
+            <WwiseRTPC LocalVar="DC3_CoPilot_window"            RTPCName="SIMVAR_WINDOW_FRONT_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_CoPilot_sliding_window"    RTPCName="SIMVAR_WINDOW_SIDE_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+		
+        <!-- Starter motor mesh -->
+        <Sound WwiseData="true" WwiseEvent="eng1_starter_mesh" NodeName="Prop1" LocalVar="mesh_Starter" Continuous="true" FadeOutType="2" FadeOutTime="0.5">
+            <Range UpperBound="0"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range UpperBound="0"/></Requires>
+			<Requires LocalVar="SWITCH_starter" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+            <Requires SimVar="ELECTRICAL MAIN BUS VOLTAGE" Units="BOOLEAN" Index="0">
+                <Range LowerBound="21"/>
+            </Requires>
+            <WwiseRTPC LocalVar="DC3_Pilot_window"           Units="BOOLEAN" Index="0" RTPCName="SIMVAR_WINDOW_FRONT_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_Pilot_sliding_window"   Units="BOOLEAN" Index="0" RTPCName="SIMVAR_WINDOW_SIDE_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="eng2_starter_mesh" NodeName="Prop2" LocalVar="mesh_Starter" Continuous="true" FadeOutType="2" FadeOutTime="0.5">
+            <Range LowerBound="2"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range UpperBound="0"/></Requires>
+			<Requires LocalVar="SWITCH_starter" Index="0">
+                <Range LowerBound="2"/>
+            </Requires>
+            <Requires SimVar="ELECTRICAL MAIN BUS VOLTAGE" Units="BOOLEAN" Index="0">
+                <Range LowerBound="21"/>
+            </Requires>
+            <WwiseRTPC LocalVar="DC3_CoPilot_window"         Units="BOOLEAN" Index="0" RTPCName="SIMVAR_WINDOW_FRONT_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_CoPilot_sliding_window" Units="BOOLEAN" Index="0" RTPCName="SIMVAR_WINDOW_SIDE_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+
+        <!-- LoVis uses the V2 bus; the original conditions above remain for Duckworks. -->
+        <Sound WwiseData="true" WwiseEvent="eng1_starter_energizer_motor" NodeName="Prop1" LocalVar="SWITCH_starter" Continuous="true" FadeOutType="2" FadeOutTime="10">
+            <Range UpperBound="0"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="ELECTRICAL BUS VOLTAGE" Units="VOLTS" Index="1"><Range LowerBound="21"/></Requires>
+            <WwiseRTPC LocalVar="DC3_Pilot_window" RTPCName="SIMVAR_WINDOW_FRONT_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_Pilot_sliding_window" RTPCName="SIMVAR_WINDOW_SIDE_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="eng2_starter_energizer_motor" NodeName="Prop2" LocalVar="SWITCH_starter" Continuous="true" FadeOutType="2" FadeOutTime="10">
+            <Range LowerBound="2"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="ELECTRICAL BUS VOLTAGE" Units="VOLTS" Index="1"><Range LowerBound="21"/></Requires>
+            <WwiseRTPC LocalVar="DC3_CoPilot_window" RTPCName="SIMVAR_WINDOW_FRONT_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_CoPilot_sliding_window" RTPCName="SIMVAR_WINDOW_SIDE_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="eng1_starter_mesh" NodeName="Prop1" LocalVar="mesh_Starter" Continuous="true" FadeOutType="2" FadeOutTime="0.5">
+            <Range UpperBound="0"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range LowerBound="1"/></Requires>
+            <Requires LocalVar="SWITCH_starter" Index="0"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="ELECTRICAL BUS VOLTAGE" Units="VOLTS" Index="1"><Range LowerBound="21"/></Requires>
+            <WwiseRTPC LocalVar="DC3_Pilot_window" Units="BOOLEAN" Index="0" RTPCName="SIMVAR_WINDOW_FRONT_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_Pilot_sliding_window" Units="BOOLEAN" Index="0" RTPCName="SIMVAR_WINDOW_SIDE_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="eng2_starter_mesh" NodeName="Prop2" LocalVar="mesh_Starter" Continuous="true" FadeOutType="2" FadeOutTime="0.5">
+            <Range LowerBound="2"/>
+            <Requires LocalVarEX1="Lovis_Starter_Sound_V2"><Range LowerBound="1"/></Requires>
+            <Requires LocalVar="SWITCH_starter" Index="0"><Range LowerBound="2"/></Requires>
+            <Requires SimVar="ELECTRICAL BUS VOLTAGE" Units="VOLTS" Index="1"><Range LowerBound="21"/></Requires>
+            <WwiseRTPC LocalVar="DC3_CoPilot_window" Units="BOOLEAN" Index="0" RTPCName="SIMVAR_WINDOW_FRONT_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+            <WwiseRTPC LocalVar="DC3_CoPilot_sliding_window" Units="BOOLEAN" Index="0" RTPCName="SIMVAR_WINDOW_SIDE_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
+        </Sound>
+
+        <!-- Transformer -->
+        <Sound WwiseData="true" WwiseEvent="equipment_transformer_noise" NodeName="fusejunctionbox" SimVar="ELECTRICAL MAIN BUS VOLTAGE" Units="VOLTS" Index="0" Continuous="true">
+            <Range LowerBound="1"/>
+        </Sound>
+
+        <!-- Windshield wipers -->
+        <Sound WwiseData="true" WwiseEvent="equipment_windshield_wiper"     NodeName="Pilot_wiper"      LocalVar="DUCKWORKS_WHIPER1_SWITCH_POS"  Continuous="true" ContinuousStopDelay="0.2"><Range LowerBound="0.7"/>
+        <Requires LocalVar="hydsystem_check" Index="0">
+                <Range LowerBound="1"/>
+            </Requires>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="equipment_windshield_wiper"     NodeName="CoPilot_wiper"    LocalVar="DUCKWORKS_WHIPER2_SWITCH_POS"  Continuous="true" ContinuousStopDelay="0.2"><Range LowerBound="0.7"/>
+                <Requires LocalVar="hydsystem_check" Index="0">
+                <Range LowerBound="1"/>
+            </Requires>
+        </Sound>
+
+    <!--
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+        //*=============================================* INPUT *=============================================*\\
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+    -->
+
+        <!--
+            ********************************* DOORS, LATCHES & WINDOWS **********************************
+        -->
+
+        <!-- Cockpit front window L -->
+        <Sound WwiseData="true" WwiseEvent="front_window_slide_open"        NodeName="DC3_Pilot_window"             LocalVar="DC3_Pilot_window"             Continuous="false"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="front_window_slide_close"       NodeName="DC3_Pilot_window"             LocalVar="DC3_Pilot_window"             Continuous="false"><Range UpperBound="0"/></Sound>
+
+        <!-- Cockpit front window R -->
+        <Sound WwiseData="true" WwiseEvent="front_window_slide_open"        NodeName="copilotwindow"                LocalVar="DC3_CoPilot_window"           Continuous="false"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="front_window_slide_close"       NodeName="copilotwindow"                LocalVar="DC3_CoPilot_window"           Continuous="false"><Range UpperBound="0"/></Sound>
+
+        <!-- Cockpit side window L -->
+        <Sound WwiseData="true" WwiseEvent="side_window_slide_open"         NodeName="MouseZone_DC3_PilotSlider"    LocalVar="Duckworks_Pilot_sliding_window"     Continuous="false"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="side_window_slide_close" NodeName="MouseZone_DC3_PilotSlider" LocalVar="Lovis_Window_Pilot_Closing" Continuous="false"><Range LowerBound="1"/></Sound>
+
+        <!-- Cockpit side window R -->
+        <Sound WwiseData="true" WwiseEvent="side_window_slide_open"         NodeName="MouseZone_DC3_CoPilotSlider"  LocalVar="Duckworks_CoPilot_sliding_window"   Continuous="false"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="side_window_slide_close" NodeName="MouseZone_DC3_CoPilotSlider" LocalVar="Lovis_Window_CoPilot_Closing" Continuous="false"><Range LowerBound="1"/></Sound>
+
+        <!-- Rear passenger door -->
+        <Sound WwiseData="true" WwiseEvent="rear_pax_door_open"             NodeName="PAXDoor_OPEN"                 LocalVar="SWITCH_Doormain"              Continuous="false"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="rear_pax_door_close"            NodeName="PAXDoor_OPEN"                 LocalVar="SWITCH_Doormain"              Continuous="false"><Range UpperBound="0"/></Sound>
+
+        <!-- Rear cargo door -->
+        <Sound WwiseData="true" WwiseEvent="rear_cargo_door_open"           NodeName="PAXDoor_OPEN"                 LocalVar="SWITCH_DoorLuggage"           Continuous="false"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="rear_cargo_door_close"          NodeName="PAXDoor_OPEN"                 LocalVar="SWITCH_DoorLuggage"           Continuous="false"><Range UpperBound="0"/></Sound>
+
+        <!-- Cockpit door -->
+        <Sound WwiseData="true" WwiseEvent="rear_pax_door_open"             NodeName="Object313"                    LocalVar="Duckworks_Cabin_Door"         Continuous="false"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="rear_pax_door_close"            NodeName="Object313"                    LocalVar="Duckworks_Cabin_Door"         Continuous="false"><Range UpperBound="0"/></Sound>
+
+        <!--
+            ********************************* CABIN LIGHTS **********************************
+        -->
+
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down"          NodeName="rooflight"                 LocalVar="LIGHTING_CABIN_5"              Continuous="false"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"            NodeName="rooflight"                 LocalVar="LIGHTING_CABIN_5"              Continuous="false"><Range UpperBound="0"/></Sound>
+
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down"          NodeName="seatlight007"              LocalVar="LIGHTING_CABIN_6"              Continuous="false"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"            NodeName="seatlight007"              LocalVar="LIGHTING_CABIN_6"              Continuous="false"><Range UpperBound="0"/></Sound>
+
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down"          NodeName="landinglight004"           LocalVar="LIGHTING_CABIN_7"              Continuous="false"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"            NodeName="landinglight004"           LocalVar="LIGHTING_CABIN_7"              Continuous="false"><Range UpperBound="0"/></Sound>
+
+        <!--
+            ********************************* ENGINE CONTROLS **********************************
+        -->
+
+        <!-- Prop levers -->
+        <Sound WwiseData="true" WwiseEvent="lever_prop"                                 NodeName="ENGINE_Lever_Propeller_1"     SimVar="GENERAL ENG PROPELLER LEVER POSITION" Units="PERCENT" Index="1" ContinuousStopDelay="1.0" ViewPoint="Inside">
+            <WwiseRTPC SimVar="GENERAL ENG PROPELLER LEVER POSITION" Units="PERCENT" Index="1" RTPCName="SIMVAR_GENERAL_ENG_PROPELLER_LEVER_POSITION"/>
+            <WwiseRTPC SimVar="GENERAL ENG PROPELLER LEVER POSITION" Units="PERCENT" Index="1" Derived="true" RTPCName="SIMVAR_GENERAL_ENG_PROPELLER_LEVER_POSITION_DERIVED"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_prop"                                 NodeName="ENGINE_Lever_Propeller_2"     SimVar="GENERAL ENG PROPELLER LEVER POSITION" Units="PERCENT" Index="2" ContinuousStopDelay="1.0" ViewPoint="Inside">
+            <WwiseRTPC SimVar="GENERAL ENG PROPELLER LEVER POSITION" Units="PERCENT" Index="2" RTPCName="SIMVAR_GENERAL_ENG_PROPELLER_LEVER_POSITION"/>
+            <WwiseRTPC SimVar="GENERAL ENG PROPELLER LEVER POSITION" Units="PERCENT" Index="2" Derived="true" RTPCName="SIMVAR_GENERAL_ENG_PROPELLER_LEVER_POSITION_DERIVED"/>
+        </Sound>
+
+        <!-- Throttle levers -->
+        <Sound WwiseData="true" WwiseEvent="lever_throttle"                             NodeName="ENGINE_Lever_Throttle_1"      SimVar="GENERAL ENG THROTTLE LEVER POSITION" Units="PERCENT" Index="1" ContinuousStopDelay="1.0" ViewPoint="Inside">
+            <WwiseRTPC SimVar="GENERAL ENG THROTTLE LEVER POSITION" Units="PERCENT" Index="1" RTPCName="SIMVAR_GENERAL_ENG_THROTTLE_LEVER_POSITION"/>
+            <WwiseRTPC SimVar="GENERAL ENG THROTTLE LEVER POSITION" Units="PERCENT" Index="1" Derived="true" RTPCName="SIMVAR_GENERAL_ENG_THROTTLE_LEVER_POSITION_DERIVED"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_throttle"                             NodeName="ENGINE_Lever_Throttle_2"      SimVar="GENERAL ENG THROTTLE LEVER POSITION" Units="PERCENT" Index="2" ContinuousStopDelay="1.0" ViewPoint="Inside">
+            <WwiseRTPC SimVar="GENERAL ENG THROTTLE LEVER POSITION" Units="PERCENT" Index="2" RTPCName="SIMVAR_GENERAL_ENG_THROTTLE_LEVER_POSITION"/>
+            <WwiseRTPC SimVar="GENERAL ENG THROTTLE LEVER POSITION" Units="PERCENT" Index="2" Derived="true" RTPCName="SIMVAR_GENERAL_ENG_THROTTLE_LEVER_POSITION_DERIVED"/>
+        </Sound>
+
+        <!-- Mixture levers -->
+        <Sound WwiseData="true" WwiseEvent="lever_mixture"                              NodeName="FUEL_Lever_Mixture_1"         LocalVar="DUCKWORKS_MIXTURE1_SET" ContinuousStopDelay="1.0" ViewPoint="Inside">
+            <WwiseRTPC LocalVar="DUCKWORKS_MIXTURE1_SET" RTPCName="SIMVAR_GENERAL_ENG_MIXTURE_LEVER_POSITION"/>
+            <WwiseRTPC LocalVar="DUCKWORKS_MIXTURE1_SET" Derived="true" RTPCName="SIMVAR_GENERAL_ENG_MIXTURE_LEVER_POSITION_DERIVED"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_mixture_lockout_press"                NodeName="FUEL_Lever_Mixture_1"         LocalVar="DUCKWORKS_MIXTURE1_SET" Continuous="false" ViewPoint="Inside"><Range LowerBound="0.01"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_mixture_auto_lean"                    NodeName="FUEL_Lever_Mixture_1"         LocalVar="DUCKWORKS_MIXTURE1_SET" Continuous="false" ViewPoint="Inside"><Range LowerBound="0.45" UpperBound="0.55"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_mixture_auto_rich"                    NodeName="FUEL_Lever_Mixture_1"         LocalVar="DUCKWORKS_MIXTURE1_SET" Continuous="false" ViewPoint="Inside"><Range LowerBound="0.80" UpperBound="0.95"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_mixture_lockout_release"              NodeName="FUEL_Lever_Mixture_1"         LocalVar="DUCKWORKS_MIXTURE1_SET" Continuous="false" ViewPoint="Inside"><Range LowerBound="1.00"/></Sound>
+
+        <Sound WwiseData="true" WwiseEvent="lever_mixture"                              NodeName="FUEL_Lever_Mixture_2"         LocalVar="DUCKWORKS_MIXTURE2_SET" ContinuousStopDelay="1.0" ViewPoint="Inside">
+            <WwiseRTPC LocalVar="DUCKWORKS_MIXTURE2_SET" RTPCName="SIMVAR_GENERAL_ENG_MIXTURE_LEVER_POSITION"/>
+            <WwiseRTPC LocalVar="DUCKWORKS_MIXTURE2_SET" Derived="true" RTPCName="SIMVAR_GENERAL_ENG_MIXTURE_LEVER_POSITION_DERIVED"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_mixture_lockout_press"                NodeName="FUEL_Lever_Mixture_2"         LocalVar="DUCKWORKS_MIXTURE2_SET" Continuous="false" ViewPoint="Inside"><Range LowerBound="0.01"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_mixture_auto_lean"                    NodeName="FUEL_Lever_Mixture_2"         LocalVar="DUCKWORKS_MIXTURE2_SET" Continuous="false" ViewPoint="Inside"><Range LowerBound="0.45" UpperBound="0.55"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_mixture_auto_rich"                    NodeName="FUEL_Lever_Mixture_2"         LocalVar="DUCKWORKS_MIXTURE2_SET" Continuous="false" ViewPoint="Inside"><Range LowerBound="0.80" UpperBound="0.95"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_mixture_lockout_release"              NodeName="FUEL_Lever_Mixture_2"         LocalVar="DUCKWORKS_MIXTURE2_SET" Continuous="false" ViewPoint="Inside"><Range LowerBound="1.00"/></Sound>
+
+        <!-- Carb heat levers -->
+        <Sound WwiseData="true" WwiseEvent="lever_carb_heat_stop_hit"                   NodeName="leftcarbheatlever"            SimVar="GENERAL ENG ANTI ICE POSITION"      Units="PERCENT" Index="1" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_carb_heat_move"                       NodeName="leftcarbheatlever"            SimVar="GENERAL ENG ANTI ICE POSITION"      Units="PERCENT" Index="1" Continuous="false" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="lever_carb_heat_stop_hit"                   NodeName="leftcarbheatlever"            SimVar="GENERAL ENG ANTI ICE POSITION"      Units="PERCENT" Index="1" Continuous="false" ViewPoint="Inside"><Range LowerBound="100"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_carb_heat_stop_hit"                   NodeName="RightCarbHeat"                SimVar="GENERAL ENG ANTI ICE POSITION"      Units="PERCENT" Index="2" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_carb_heat_move"                       NodeName="RightCarbHeat"                SimVar="GENERAL ENG ANTI ICE POSITION"      Units="PERCENT" Index="2" Continuous="false" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="lever_carb_heat_stop_hit"                   NodeName="RightCarbHeat"                SimVar="GENERAL ENG ANTI ICE POSITION"      Units="PERCENT" Index="2" Continuous="false" ViewPoint="Inside"><Range LowerBound="100"/></Sound>
+
+		<!-- Carb heat locking lever -->
+        <Sound WwiseData="true" WwiseEvent="lever_carb_heat_lock_to_lock" 				NodeName="carbheatlocklever"			LocalVar="CarbHeatLock"				Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_carb_heat_lock_to_unlock" 			NodeName="carbheatlocklever"			LocalVar="CarbHeatLock"				Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+
+        <!-- Carb heat ram air doors (exterior) -->
+        <Sound WwiseData="true" WwiseEvent="engine_left_intake_ram_air_door_open"       NodeName="exhaustfrontcowl"             LocalVar="LeftCarbHeat"             Continuous="false"><Range UpperBound="0"/><WwiseRTPC LocalVar="DC3_Pilot_sliding_window" 	RTPCName="SIMVAR_WINDOW_SIDE_LEFT_OPEN"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="engine_left_intake_ram_air_door_close"      NodeName="exhaustfrontcowl"             LocalVar="LeftCarbHeat"             Continuous="false"><Range LowerBound="1"/><WwiseRTPC LocalVar="DC3_Pilot_sliding_window" 	RTPCName="SIMVAR_WINDOW_SIDE_LEFT_OPEN"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="engine_right_intake_ram_air_door_open"      NodeName="exhaustfrontcowl001"          LocalVar="RightCarbHeat"            Continuous="false"><Range UpperBound="0"/><WwiseRTPC LocalVar="DC3_CoPilot_sliding_window" 	RTPCName="SIMVAR_WINDOW_SIDE_RIGHT_OPEN"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="engine_right_intake_ram_air_door_close"     NodeName="exhaustfrontcowl001"          LocalVar="RightCarbHeat"            Continuous="false"><Range LowerBound="1"/><WwiseRTPC LocalVar="DC3_CoPilot_sliding_window" 	RTPCName="SIMVAR_WINDOW_SIDE_RIGHT_OPEN"/></Sound>
+
+        <!-- Supercharger control levers -->
+        <Sound WwiseData="true" WwiseEvent="lever_supercharger_fwd"                     NodeName="leftSuperchargerLever"        LocalVar="C47_supercharger_eng1"    Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_supercharger_aft"                     NodeName="leftSuperchargerLever"        LocalVar="C47_supercharger_eng1"    Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_supercharger_fwd"                     NodeName="rightSuperchagerLever"        LocalVar="C47_supercharger_eng2"    Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_supercharger_aft"                     NodeName="rightSuperchagerLever"        LocalVar="C47_supercharger_eng2"    Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+
+        <!--
+            ********************************* FLIGHT CONTROLS **********************************
+        -->
+
+        <!-- Rudder pedals -->
+        <Sound WwiseData="true" WwiseEvent="rudder_pedal" NodeName="LeftPedalShaftRight" SimVar="RUDDER PEDAL POSITION" Units="PERCENT" Index="0" ContinuousStopDelay="1.0" ViewPoint="Inside">
+            <WwiseRTPC SimVar="RUDDER PEDAL POSITION" Units="PERCENT" RTPCName="SIMVAR_RUDDER_PEDAL_POSITION"/>
+            <WwiseRTPC SimVar="RUDDER PEDAL POSITION" Units="PERCENT" Derived="true" RTPCName="SIMVAR_RUDDER_PEDAL_POSITION_DERIVED"/>
+        </Sound>
+
+        <!-- Toe brakes -->
+        <Sound WwiseData="true" WwiseEvent="toe_brake_press_left" NodeName="Cylinder2845" SimVar="BRAKE LEFT POSITION EX1" Units="PERCENT" Index="0" Continuous="false" ViewPoint="Inside">
+            <Range LowerBound="100"/>
+            <Requires LocalVar="DUCKWORKS_PARKING_BRAKE_SET" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires> 
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="toe_brake_release" NodeName="Cylinder2845" SimVar="BRAKE LEFT POSITION EX1" Units="PERCENT" Index="0" Continuous="false" ViewPoint="Inside">
+            <Range UpperBound="0"/>
+            <Requires LocalVar="DUCKWORKS_PARKING_BRAKE_SET" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires> 
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="toe_brake_press_right" NodeName="Cylinder2845" SimVar="BRAKE RIGHT POSITION EX1" Units="PERCENT" Index="0" Continuous="false" ViewPoint="Inside">
+            <Range LowerBound="100"/>
+            <Requires LocalVar="DUCKWORKS_PARKING_BRAKE_SET" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires> 
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="toe_brake_release" NodeName="Cylinder2845" SimVar="BRAKE RIGHT POSITION EX1" Units="PERCENT" Index="0" Continuous="false" ViewPoint="Inside">
+            <Range UpperBound="0"/>
+            <Requires LocalVar="DUCKWORKS_PARKING_BRAKE_SET" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires> 
+        </Sound>
+
+        <!--
+            ********************************* FLOOR **********************************
+        -->
+
+        <!-- Landing gear locking latch -->
+        <Sound WwiseData="true" WwiseEvent="lever_gear_latch_lock"                      NodeName="DC3_Gear_latch"               		LocalVar="DC3_Gear_latch"               Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_gear_latch_unlock"                    NodeName="DC3_Gear_latch"               		LocalVar="DC3_Gear_latch"               Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		
+		<!-- Fire extinguisher door -->
+		<Sound WwiseData="true" WwiseEvent="fire_extinguisher_door_close"               NodeName="Fire_door"               				LocalVar="Fire_door"               		Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="fire_extinguisher_door_open"                NodeName="Fire_door"               				LocalVar="Fire_door"               		Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+
+        <!-- Fire extinguisher engine selector -->		
+        <Sound WwiseData="true" WwiseEvent="selector_engine_fire_extinguisher"          NodeName="ExtinguisherSelector"         		LocalVar="ExtinguisherSelector"         Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="selector_engine_fire_extinguisher"          NodeName="ExtinguisherSelector"         		LocalVar="ExtinguisherSelector"         Continuous="false" ViewPoint="Inside"><Range LowerBound="1" UpperBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="selector_engine_fire_extinguisher"          NodeName="ExtinguisherSelector"         		LocalVar="ExtinguisherSelector"         Continuous="false" ViewPoint="Inside"><Range LowerBound="2"/></Sound>
+
+		<!-- Fire extinguisher handle -->
+		<Sound WwiseData="true" WwiseEvent="lever_fuel_shutoff_stow"               		NodeName="ExtinguisherPULL"               		LocalVar="ExtinguisherPULL"             Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_fuel_shutoff_pull"                	NodeName="ExtinguisherPULL"               		LocalVar="ExtinguisherPULL"             Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+
+		<!-- Fuel and oil cutoff door -->
+		<Sound WwiseData="true" WwiseEvent="fuel_shutoff_door_close"               		NodeName="fuel_oil_cutoffs"               		LocalVar="fuel_oil_cutoffs"             Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="fuel_shutoff_door_open"                		NodeName="fuel_oil_cutoffs"               		LocalVar="fuel_oil_cutoffs"             Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		
+		<!-- Fuel and oil cutoff valves -->
+		<Sound WwiseData="true" WwiseEvent="lever_fuel_shutoff_stow"               		NodeName="FuelCut_emerg"               			LocalVar="FuelCut_emerg"             	Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_fuel_shutoff_pull"                	NodeName="FuelCut_emerg"               			LocalVar="FuelCut_emerg"             	Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		<Sound WwiseData="true" WwiseEvent="lever_fuel_shutoff_stow"               		NodeName="OilCut_emerg"               			LocalVar="OilCut_emerg"             	Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_fuel_shutoff_pull"                	NodeName="OilCut_emerg"               			LocalVar="OilCut_emerg"             	Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+
+        <!--
+            ********************************* GLARESHIELD **********************************
+        -->
+
+		<!-- Decision height selector -->
+		<Sound WwiseData="true" WwiseEvent="selector_decision_height"  					NodeName="AH_knob_decision_height" 				SimVar="DECISION HEIGHT"				Units="FEET" Index="0" Continuous="false" ViewPoint="Inside"/>
+
+		<!-- Wiper left valve -->
+		<Sound WwiseData="true" WwiseEvent="valve_windshield_wiper_close" 				NodeName="SWITCH_PilotWiper" 					LocalVar="DUCKWORKS_WHIPER1_SWITCH_POS" Continuous="false" ViewPoint="Inside"></Sound>
+        <Sound WwiseData="true" WwiseEvent="valve_windshield_wiper_open"  				NodeName="SWITCH_PilotWiper" 					LocalVar="DUCKWORKS_WHIPER1_SWITCH_POS" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		<Sound WwiseData="true" WwiseEvent="valve_windshield_wiper_open"  				NodeName="SWITCH_PilotWiper" 					LocalVar="DUCKWORKS_WHIPER1_SWITCH_POS" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+
+		<!-- Wiper right valve -->		
+		<Sound WwiseData="true" WwiseEvent="valve_windshield_wiper_close" 				NodeName="SWITCH_CoPilotWiper" 					LocalVar="DUCKWORKS_WHIPER2_SWITCH_POS" Continuous="false" ViewPoint="Inside"></Sound>
+        <Sound WwiseData="true" WwiseEvent="valve_windshield_wiper_open"  				NodeName="SWITCH_CoPilotWiper" 					LocalVar="DUCKWORKS_WHIPER2_SWITCH_POS" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="valve_windshield_wiper_open"  				NodeName="SWITCH_CoPilotWiper" 					LocalVar="DUCKWORKS_WHIPER2_SWITCH_POS" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+				
+        <!--
+            ********************************* MAIN PANEL LEFT **********************************
+        -->
+
+        <!-- Altimeter baro adjust (primary) -->
+        <Sound WwiseData="true" WwiseEvent="rotary_altimeter_kollsman_offset"           NodeName="INSTRUMENT_Knob_Altimeter_1"          SimVar="KOHLSMAN SETTING HG" 			Units="INHG" Index="1" Continuous="false" ViewPoint="Inside"/>
+
+        <!-- Gyro compass rotary -->
+        <Sound WwiseData="true" WwiseEvent="rotary_dg_offset"                           NodeName="INSTRUMENT_Knob_Heading_gyro"     	SimVar="HEADING INDICATOR" 				Units="DEGREES" Index="0" Continuous="false" ViewPoint="Inside"/>
+
+        <!-- Attitude indicator offset rotary -->
+        <Sound WwiseData="true" WwiseEvent="rotary_attitude_indicator_offset"           NodeName="INSTRUMENT_AttitudeIndicator_Knob_1"  SimVar="ATTITUDE BARS POSITION" 		Units="PERCENT" Index="0" Continuous="false" ViewPoint="Inside"/>
+
+        <!-- Attitude indicator cage handle -->
+        <Sound WwiseData="true" WwiseEvent="handle_attitude_indicator_cage_pull"        NodeName="Switch_Att_cage"           			SimVar="ATTITUDE CAGE"                  Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="handle_attitude_indicator_cage_release"     NodeName="Switch_Att_cage"           			SimVar="ATTITUDE CAGE"                  Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+
+		<!-- Marker beacon audio switch -->
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down_alt" 	NodeName="AUDIO_Switch_Marker" 					SimVar="MARKER BEACON SENSITIVITY HIGH" Units="BOOLEAN" Index="1" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up_alt"  	NodeName="AUDIO_Switch_Marker" 					SimVar="MARKER BEACON SENSITIVITY HIGH" Units="BOOLEAN" Index="1" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		
+		<!-- Heading offset rotary (non-AP) -->
+        <Sound WwiseData="true" WwiseEvent="rotary_sperry_sensitivity_turn"             NodeName="DC3_nonAP_heading"                 	LocalVar="DC3_nonAP_heading"     		Units="DEGREES" Index="0" Continuous="false" ViewPoint="Inside"/>
+		
+        <!-- Course offset rotary -->		
+        <Sound WwiseData="true" WwiseEvent="rotary_obs_heading"                         NodeName="INSTRUMENT_CDI_Knob_Course_1" 		SimVar="NAV OBS"                        Units="DEGREES" Index="1" Continuous="false" ViewPoint="Inside"/>
+		<Sound WwiseData="true" WwiseEvent="rotary_obs_heading"                         NodeName="INSTRUMENT_CDI_Knob_Course_2" 		SimVar="NAV OBS"                        Units="DEGREES" Index="2" Continuous="false" ViewPoint="Inside"/>
+		
+		<!-- Course compass rose switch -->
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down_alt" 	NodeName="SWITCH_vorswap" 						LocalVar="SWITCH_vorswap"				Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up_alt"  	NodeName="SWITCH_vorswap" 						LocalVar="SWITCH_vorswap"				Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		
+		<!-- ADF setting rotary -->
+		<Sound WwiseData="true" WwiseEvent="rotary_obs_heading"           				NodeName="INSTRUMENT_ADF_Knob_1" 				SimVar="ADF CARD" 						Units="DEGREES" Index="1" Continuous="false" ViewPoint="Inside"/>
+		
+        <!--
+            ********************************* MAIN PANEL CENTER **********************************
+        -->
+
+        <!-- Sperry gyropilot heading controls -->
+		<Sound WwiseData="true" WwiseEvent="selector_sperry_power"                      NodeName="SPERRY_switch_lights" 				LocalVar="SPERRY_switch_lights"         Continuous="false" ViewPoint="Inside"/>
+		<Sound WwiseData="true" WwiseEvent="selector_sperry_power"                      NodeName="SPERRY_Switch_hdghold" 				SimVar="AUTOPILOT HEADING LOCK"     	Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="autopilot_heading_knob"                     NodeName="SPERRY_knob_desired_heading"  		SimVar="AUTOPILOT HEADING LOCK DIR"     Units="DEGREES" Index="0" Continuous="false" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="selector_sperry_power"                      NodeName="SPERRY_Switch_heading_cage" 			LocalVar="sperrycomplock"           	Continuous="false" ViewPoint="Inside"/>
+		
+		<!-- Sperry gyropilot attitude controls -->
+		<Sound WwiseData="true" WwiseEvent="selector_sperry_power"                      NodeName="SPERRY_Switch_althold" 				SimVar="AUTOPILOT PITCH HOLD"     		Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"/>
+		<Sound WwiseData="true" WwiseEvent="selector_sperry_power"                      NodeName="SPERRY_Switch_AP_master" 				SimVar="AUTOPILOT MASTER"    			Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"/>
+		<Sound WwiseData="true" WwiseEvent="rotary_attitude_indicator_offset"           NodeName="SPERRY_knob_attitude_wing" 			LocalVar="SPERRY_knob_attitude_wing"    Continuous="false" ViewPoint="Inside"/>
+		<Sound WwiseData="true" WwiseEvent="selector_sperry_power"                      NodeName="SPERRY_Switch_dgcage" 				LocalVar="SPERRY_dgcage"    			Continuous="false" ViewPoint="Inside"/>
+		
+		<!--
+            ********************************* MAIN PANEL RIGHT **********************************
+        -->
+		
+        <!-- Manifold pressure indicator selector -->		
+        <Sound WwiseData="true" WwiseEvent="selector_man_press_indicator"               NodeName="DC3_manifold_gauge_select_knob"    	LocalVar="DC3_manifold_gauge_select"    Continuous="false" ViewPoint="Inside"/>
+		
+        <!-- Fuel quantity indicator selector -->		
+        <Sound WwiseData="true" WwiseEvent="selector_fuel_qty_indicator"                NodeName="DC3_fuelquantgauge_knob"           	LocalVar="DC3_fuelquantgauge"           Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="selector_fuel_qty_indicator"                NodeName="DC3_fuelquantgauge_knob"           	LocalVar="DC3_fuelquantgauge"           Continuous="false" ViewPoint="Inside"><Range LowerBound="1" UpperBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="selector_fuel_qty_indicator"                NodeName="DC3_fuelquantgauge_knob"           	LocalVar="DC3_fuelquantgauge"           Continuous="false" ViewPoint="Inside"><Range LowerBound="2" UpperBound="2"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="selector_fuel_qty_indicator"                NodeName="DC3_fuelquantgauge_knob"           	LocalVar="DC3_fuelquantgauge"           Continuous="false" ViewPoint="Inside"><Range LowerBound="3"/></Sound>
+		
+		<!-- Altimeter baro adjust (secondary) -->
+        <Sound WwiseData="true" WwiseEvent="rotary_altimeter_kollsman_offset"           NodeName="INSTRUMENT_Knob_Altimeter_2"         	SimVar="KOHLSMAN SETTING HG"            Units="INHG"    Index="2" Continuous="false" ViewPoint="Inside"/>
+
+		<!-- Door switches -->
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down_alt" 	NodeName="SWITCH_security"						LocalVar="SWITCH_security"  			Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up_alt"  	NodeName="SWITCH_security"						LocalVar="SWITCH_security"   			Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down_alt" 	NodeName="SWITCH_Doormain"						LocalVar="SWITCH_Doormain"  			Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up_alt"  	NodeName="SWITCH_Doormain"						LocalVar="SWITCH_Doormain"   			Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down_alt" 	NodeName="SWITCH_DoorLuggage"					LocalVar="SWITCH_DoorLuggage"  			Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up_alt"  	NodeName="SWITCH_DoorLuggage"					LocalVar="SWITCH_DoorLuggage"   		Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+
+        <!--
+            ********************************* OVERHEAD LEFT **********************************			
+        -->
+
+		<!-- Ground power switch -->
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down"       NodeName="ELECTRICAL_Switch_ExternalPower_1" 	LocalVar="DUCKWORKS_SWITCH_BATCART_Position"     Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"         NodeName="ELECTRICAL_Switch_ExternalPower_1" 	LocalVar="DUCKWORKS_SWITCH_BATCART_Position" 	 Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+		
+		<!-- Compass light rheostat -->	
+        <Sound WwiseData="true" WwiseEvent="rotary_panel_light_brightness_turn"         NodeName="SWITCH_Compass"               		LocalVar="SWITCH_Compass"               Continuous="false" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="rotary_panel_light_brightness_off_detent"   NodeName="SWITCH_Compass"               		LocalVar="SWITCH_Compass"               Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="rotary_panel_light_brightness_on_detent"    NodeName="SWITCH_Compass"               		LocalVar="SWITCH_Compass"               Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		
+		<!-- Emergency prop feather left button -->	
+        <Sound WwiseData="true" WwiseEvent="button_emergency_prop_feather_press"       	NodeName="DC3_propfeather1"               		LocalVar="DC3_propfeather1"     		Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="button_emergency_prop_feather_release"      NodeName="DC3_propfeather1"               		LocalVar="DC3_propfeather1"     		Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+			
+        <!-- Panel lights rheostat -->		
+        <Sound WwiseData="true" WwiseEvent="rotary_panel_light_brightness_turn"         NodeName="LIGHTING_UVgauge"             		LocalVar="LIGHTING_UVgauge"       		Continuous="false" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="rotary_panel_light_brightness_off_detent"   NodeName="LIGHTING_UVgauge"             		LocalVar="LIGHTING_UVgauge"        		Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="rotary_panel_light_brightness_on_detent"    NodeName="LIGHTING_UVgauge"             		LocalVar="LIGHTING_UVgauge"         	Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		
+		<!-- Propeller deicer switch -->	
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="DEICE_Switch_Pump" 					SimVar="PROP DEICE SWITCH" 				Units="BOOLEAN" Index="1" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="DEICE_Switch_Pump" 					SimVar="PROP DEICE SWITCH" 				Units="BOOLEAN" Index="1" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+			
+		<!-- Battery and Avionics switches -->	
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down"       NodeName="SWITCHES_qstart"            			SimVar="ELECTRICAL MASTER BATTERY"      Units="BOOLEAN" Index="1" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"         NodeName="SWITCHES_qstart"            			SimVar="ELECTRICAL MASTER BATTERY"      Units="BOOLEAN" Index="1" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down"       NodeName="SWITCHES_qcold"               		SimVar="AVIONICS MASTER SWITCH" 		Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"         NodeName="SWITCHES_qcold"               		SimVar="AVIONICS MASTER SWITCH"  		Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+
+		<!-- Master battery switch -->
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down"       NodeName="ELECTRICAL_Switch_Battery_Master_1" 	LocalVar="LIGHTING_BEACON_1"            Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"         NodeName="ELECTRICAL_Switch_Battery_Master_1" 	LocalVar="LIGHTING_BEACON_1"            Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+
+        <!-- Quick state switches -->
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down"       NodeName="CIRCUITBREAKER2amp008" 	LocalVar="SWITCH_custom_qstart"                     Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"         NodeName="CIRCUITBREAKER2amp008" 	LocalVar="SWITCH_custom_qstart"                     Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down"       NodeName="CIRCUITBREAKER2amp009" 	LocalVar="SWITCH_custom_qcold"                      Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"         NodeName="CIRCUITBREAKER2amp009" 	LocalVar="SWITCH_custom_qcold"                      Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+
+		<!-- Exterior lighting switches -->
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="LIGHTING_SWITCH_LIGHT_LANDING_1" 		SimVar="LIGHT LANDING" 					Units="BOOLEAN" Index="1" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="LIGHTING_SWITCH_LIGHT_LANDING_1" 		SimVar="LIGHT LANDING" 					Units="BOOLEAN" Index="1" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="LIGHTING_SWITCH_LIGHT_LANDING_2" 		SimVar="LIGHT LANDING" 					Units="BOOLEAN" Index="2" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="LIGHTING_SWITCH_LIGHT_LANDING_2" 		SimVar="LIGHT LANDING" 					Units="BOOLEAN" Index="2" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="LIGHTING_SWITCH_LIGHT_NAV_3"			SimVar="LIGHT NAV" 						Units="BOOLEAN" Index="1" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="LIGHTING_SWITCH_LIGHT_NAV_3" 			SimVar="LIGHT NAV" 						Units="BOOLEAN" Index="1" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="LIGHTING_SWITCH_LIGHT_NAV_4"			SimVar="LIGHT NAV" 						Units="BOOLEAN" Index="2" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="LIGHTING_SWITCH_LIGHT_NAV_4" 			SimVar="LIGHT NAV" 						Units="BOOLEAN" Index="2" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="SWITCH_PassingLight"			        SimVar="LIGHT LOGO" 					Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="SWITCH_PassingLight" 			        SimVar="LIGHT LOGO" 					Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+			
+		<!-- Deice switches -->	
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="DEICE_Switch_Windshield" 				SimVar="WINDSHIELD DEICE SWITCH" 		Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="DEICE_Switch_Windshield" 				SimVar="WINDSHIELD DEICE SWITCH" 		Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="DEICE_Switch_Pitotheat" 				SimVar="PITOT HEAT SWITCH" 				Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="DEICE_Switch_Pitotheat" 				SimVar="PITOT HEAT SWITCH" 				Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		<!-- LoVis: this switch is now Pitot Heater AFT; the de-icer boot valve is the former crossfeed lever. -->
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="DEICE_Switch_Airframe" 				LocalVar="Lovis_Pitot_Heat_Aft" 		Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="DEICE_Switch_Airframe" 				LocalVar="Lovis_Pitot_Heat_Aft" 		Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		<Sound WwiseData="true" WwiseEvent="lever_supercharger_fwd" 		NodeName="PumpCrossfeed" 				SimVar="STRUCTURAL DEICE SWITCH" 		Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_supercharger_aft"  		NodeName="PumpCrossfeed" 				SimVar="STRUCTURAL DEICE SWITCH" 		Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+	
+		<!-- Primer switches -->	
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="SWITCH_Engine_primer1" 				SimVar="RECIP ENG PRIMER"               Units="BOOLEAN" Index="1" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="SWITCH_Engine_primer1" 				SimVar="RECIP ENG PRIMER"               Units="BOOLEAN" Index="1" Continuous="false" ViewPoint="Inside"><Range LowerBound="0.5"/></Sound>
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="SWITCH_Engine_primer2" 				SimVar="RECIP ENG PRIMER" 		        Units="BOOLEAN" Index="2" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="SWITCH_Engine_primer2" 				SimVar="RECIP ENG PRIMER" 	            Units="BOOLEAN" Index="2" Continuous="false" ViewPoint="Inside"><Range LowerBound="0.5"/></Sound>
+		
+		<!--
+            ********************************* OVERHEAD CENTER **********************************	
+		-->
+		
+		<!-- Master ignition switch -->
+	    <Sound WwiseData="true" WwiseEvent="magneto_main_switch_off" 					NodeName="SWITCH_Ignition" 						SimVar="MASTER IGNITION SWITCH" 		Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="magneto_main_switch_on"  					NodeName="SWITCH_Ignition" 						SimVar="MASTER IGNITION SWITCH" 		Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+	
+		<!--
+            ********************************* OVERHEAD RIGHT **********************************
+        -->
+
+		<!-- Cockpit light switch -->
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_3pos_down" 		NodeName="DEICE_Switch_Engine" 				    LocalVar="LIGHTING_CABIN_4" 			Continuous="false" ViewPoint="Inside"><Range LowerBound="0" UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_3pos_neutral"  	NodeName="DEICE_Switch_Engine" 				    LocalVar="LIGHTING_CABIN_4" 			Continuous="false" ViewPoint="Inside"><Range LowerBound="1" UpperBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_3pos_up"  		NodeName="DEICE_Switch_Engine" 				    LocalVar="LIGHTING_CABIN_4" 			Continuous="false" ViewPoint="Inside"><Range LowerBound="2" UpperBound="2"/></Sound>
+	
+		<!-- Right generator switch -->	
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_3pos_down" 		NodeName="SWITCH_Inverter" 				        LocalVar="DUCKWORKS_SWITCH_DC_GEN2_Position" 			   Continuous="false" ViewPoint="Inside"><Range LowerBound="0" UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_3pos_neutral"  	NodeName="SWITCH_Inverter" 				        LocalVar="DUCKWORKS_SWITCH_DC_GEN2_Position" 			   Continuous="false" ViewPoint="Inside"><Range LowerBound="1" UpperBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_3pos_up"  		NodeName="SWITCH_Inverter" 				        LocalVar="DUCKWORKS_SWITCH_DC_GEN2_Position" 			   Continuous="false" ViewPoint="Inside"><Range LowerBound="2" UpperBound="2"/></Sound>
+	
+		<!-- Left generator switch -->	
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_3pos_down" 		NodeName="SWITCH_pedestal_light" 				LocalVar="DUCKWORKS_SWITCH_DC_GEN1_Position" 			   Continuous="false" ViewPoint="Inside"><Range LowerBound="0" UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_3pos_neutral"  	NodeName="SWITCH_pedestal_light" 				LocalVar="DUCKWORKS_SWITCH_DC_GEN1_Position" 			   Continuous="false" ViewPoint="Inside"><Range LowerBound="1" UpperBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_3pos_up"  		NodeName="SWITCH_pedestal_light" 				LocalVar="DUCKWORKS_SWITCH_DC_GEN1_Position" 			   Continuous="false" ViewPoint="Inside"><Range LowerBound="2" UpperBound="2"/></Sound>
+	
+		<!-- Emergency prop feather right button -->	
+        <Sound WwiseData="true" WwiseEvent="button_emergency_prop_feather_press"       	NodeName="DC3_propfeather2"               		LocalVar="DC3_propfeather2"     		Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="button_emergency_prop_feather_release"      NodeName="DC3_propfeather2"               		LocalVar="DC3_propfeather2"     		Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+	
+        <!-- Starter energize switch -->		
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_3pos_up"         NodeName="SWITCH_Starter_helper"        		LocalVar="SWITCH_starter"               Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_3pos_neutral"    NodeName="SWITCH_Starter_helper"        		LocalVar="SWITCH_starter"               Continuous="false" ViewPoint="Inside"><Range LowerBound="1" UpperBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_3pos_down"       NodeName="SWITCH_Starter_helper"        		LocalVar="SWITCH_starter"               Continuous="false" ViewPoint="Inside"><Range LowerBound="2"/></Sound>
+		
+        <!-- Starter mesh switch -->		
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_3pos_up"         NodeName="mesh_Starter"                 		LocalVar="mesh_Starter"                 Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_3pos_neutral"    NodeName="mesh_Starter"                 		LocalVar="mesh_Starter"                 Continuous="false" ViewPoint="Inside"><Range LowerBound="1" UpperBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_3pos_down"       NodeName="mesh_Starter"                   		LocalVar="mesh_Starter"                 Continuous="false" ViewPoint="Inside"><Range LowerBound="2"/></Sound>
+	
+        <!-- Interior lighting switches -->	
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="SWITCH_pilotsidewall" 				SimVar="LIGHT CABIN" 					Units="BOOLEAN" Index="3" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="SWITCH_pilotsidewall" 				SimVar="LIGHT CABIN" 					Units="BOOLEAN" Index="3" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		<Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" 		NodeName="SWITCH_copilotsidewall" 				SimVar="LIGHT CABIN" 					Units="BOOLEAN" Index="2" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up"  		NodeName="SWITCH_copilotsidewall" 				SimVar="LIGHT CABIN" 					Units="BOOLEAN" Index="2" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+
+        <!--
+            ********************************* PEDESTAL **********************************
+        -->
+
+        <!-- Fuel tank selectors -->
+        <Sound WwiseData="true" WwiseEvent="selector_fuel_tank"                         NodeName="LeftFuelSelector"             		LocalVar="LeftFuelSelector"             Continuous="false" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="selector_fuel_tank"                         NodeName="RightFuelSelector"            		LocalVar="RightFuelSelector"            Continuous="false" ViewPoint="Inside"/>
+
+        <!-- Elevator trim wheel (manual) -->
+        <Sound WwiseData="true" WwiseEvent="trim_wheel_elevator" NodeName="HANDLING_Wheel_ElevatorTrim" SimVar="ELEVATOR TRIM POSITION" Units="RADIANS" Index="0" Continuous="false" FadeOutType="2" FadeOutTime="0.2" ViewPoint="Inside">
+            <WwiseRTPC SimVar="ELEVATOR TRIM PCT" Units="PERCENT" Derived="true" RTPCName="SIMVAR_ELEVATOR_TRIM_PCT_DERIVED"/>
+            <Requires SimVar="AUTOPILOT MASTER" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+            <Requires SimVar="AUTOPILOT ALTITUDE LOCK" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+            <Requires SimVar="AUTOPILOT ATTITUDE HOLD" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+            <Requires SimVar="AUTOPILOT PITCH HOLD" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+            <Requires SimVar="AUTOPILOT VERTICAL HOLD" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+        </Sound>
+
+        <!-- Rudder trim handle (manual) -->
+        <Sound WwiseData="true" WwiseEvent="trim_handle_rudder_stop_hit"    NodeName="HANDLING_Wheel_RudderTrim" SimVar="RUDDER TRIM PCT"   Units="PERCENT" Index="0" Continuous="false" ViewPoint="Inside"><Range UpperBound="-100"/><Range LowerBound="100"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="trim_handle_rudder_move"        NodeName="HANDLING_Wheel_RudderTrim" SimVar="RUDDER TRIM"       Units="RADIANS" Index="0" Continuous="false" FadeOutType="2" FadeOutTime="0.2" ViewPoint="Inside">
+            <WwiseRTPC SimVar="RUDDER TRIM PCT" Units="PERCENT" Derived="true" RTPCName="SIMVAR_RUDDER_TRIM_PCT_DERIVED"/>
+            <Requires SimVar="AUTOPILOT MASTER" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+            <Requires SimVar="AUTOPILOT BANK HOLD" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+            <Requires SimVar="AUTOPILOT HEADING LOCK" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+            <Requires SimVar="AUTOPILOT YAW DAMPER" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+        </Sound>
+
+        <!-- Aileron trim handle (manual) -->
+        <Sound WwiseData="true" WwiseEvent="trim_handle_aileron_stop_hit"   NodeName="HANDLING_Wheel_AileronTrim" SimVar="AILERON TRIM PCT" Units="PERCENT" Index="0" Continuous="false" ViewPoint="Inside"><Range UpperBound="-100"/><Range LowerBound="100"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="trim_handle_aileron_move"       NodeName="HANDLING_Wheel_AileronTrim" SimVar="AILERON TRIM"     Units="RADIANS" Index="0" Continuous="false" FadeOutType="2" FadeOutTime="0.2" ViewPoint="Inside">
+            <WwiseRTPC SimVar="AILERON TRIM PCT" Units="PERCENT" Derived="true" RTPCName="SIMVAR_AILERON_TRIM_PCT_DERIVED"/>
+            <Requires SimVar="AUTOPILOT MASTER" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+            <Requires SimVar="AUTOPILOT BANK HOLD" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+            <Requires SimVar="AUTOPILOT HEADING LOCK" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+            <Requires SimVar="AUTOPILOT WING LEVELER" Units="BOOLEAN" Index="0">
+                <Range UpperBound="0"/>
+            </Requires>
+        </Sound>
+
+		<!-- Autopilot emergency power switch -->
+        <Sound WwiseData="true" WwiseEvent="valve_autopilot_off" 						NodeName="AutoPilotMaster"            	SimVar="AUTOPILOT MASTER"             	Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="valve_autopilot_on" 						NodeName="AutoPilotMaster"            	SimVar="AUTOPILOT MASTER"             	Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+		
+        <!-- Parking brake handle -->
+        <Sound WwiseData="true" WwiseEvent="handle_parking_brake_on"                    NodeName="LANDING_GEAR_Switch_ParkingBrake" LocalVar="DUCKWORKS_PARKING_BRAKE_SET"                        Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="handle_parking_brake_off"                   NodeName="LANDING_GEAR_Switch_ParkingBrake" LocalVar="DUCKWORKS_PARKING_BRAKE_SET"                        Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+
+        <!-- Tail wheel lock lever -->
+        <Sound WwiseData="true" WwiseEvent="lever_tail_wheel_lock_to_lock"              NodeName="AH_tailwheel_lock"            SimVar="TAILWHEEL LOCK ON"             	Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_tail_wheel_lock_to_unlock"            NodeName="AH_tailwheel_lock"            SimVar="TAILWHEEL LOCK ON"             	Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+
+        <!--
+            ********************************* REAR BULKHEAD **********************************
+        -->
+
+        <!-- Engine pump selector lever -->
+        <Sound WwiseData="true" WwiseEvent="lever_pump_selector_aft"                    NodeName="HydPumpSelectorHandle"        LocalVar="HydPumpSelectorHandle"        Continuous="false" ViewPoint="Inside">
+            <Range UpperBound="0"/>
+            <WwiseRTPC SimVar="ENG HYDRAULIC PRESSURE" Units="PSI" Index="2" RTPCName="SIMVAR_ENG_HYDRAULIC_PRESSURE"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_pump_selector_extend"                 NodeName="HydPumpSelectorHandle"        LocalVar="pumpselectorhub"              Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_pump_selector_fwd"                    NodeName="HydPumpSelectorHandle"        LocalVar="HydPumpSelectorHandle"        Continuous="false" ViewPoint="Inside">
+            <Range LowerBound="1"/>
+            <WwiseRTPC SimVar="ENG HYDRAULIC PRESSURE" Units="PSI" Index="1" RTPCName="SIMVAR_ENG_HYDRAULIC_PRESSURE"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_pump_selector_stow"                   NodeName="HydPumpSelectorHandle"      	LocalVar="pumpselectorhub"              Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+
+        <!-- Autopilot hydraulic valve -->
+        <Sound WwiseData="true" WwiseEvent="valve_autopilot_hydraulic_close"            NodeName="APhydroValve"                 LocalVar="APhydroValve"                 Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="valve_autopilot_hydraulic_open"             NodeName="APhydroValve"                 LocalVar="APhydroValve"                 Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+
+        <!-- Flap setting lever -->
+        <Sound WwiseData="true" WwiseEvent="lever_flaps_down"                           NodeName="FlapHandle"                   LocalVar="FlapHandle"                   Continuous="false" ViewPoint="Inside"><Range LowerBound="2"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="flap_indicator_hydraulic_pressure_low"      NodeName="flapsmarker"                  LocalVar="FlapHandle"                   Continuous="false" ViewPoint="Inside">
+            <Range LowerBound="2"/>
+            <Requires SimVar="HYDRAULIC PRESSURE" Units="PSI" Index="1">
+                <Range UpperBound="5"/>
+            </Requires>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_flaps_extend"                         NodeName="FlapSelector"                 LocalVar="FlapSelector"                 Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_flaps_neutral"                        NodeName="FlapHandle"                   LocalVar="FlapHandle"                   Continuous="false" ViewPoint="Inside"><Range LowerBound="1" UpperBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_flaps_stow"                           NodeName="FlapSelector"                 LocalVar="FlapSelector"                 Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_flaps_up"                             NodeName="FlapHandle"                   LocalVar="FlapHandle"                   Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="flap_indicator_hydraulic_pressure_low"      NodeName="flapsmarker"                  LocalVar="FlapHandle"                   Continuous="false" ViewPoint="Inside">
+            <Range UpperBound="0"/>
+            <Requires SimVar="HYDRAULIC PRESSURE" Units="PSI" Index="1">
+                <Range UpperBound="5"/>
+            </Requires>
+        </Sound>
+
+        <!-- Landing gear lever -->
+        <Sound WwiseData="true" WwiseEvent="lever_landing_gear_down"                    NodeName="LANDING_GEAR_Lever_Gear"      SimVar="GEAR HANDLE POSITION"           Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_landing_gear_up"                      NodeName="LANDING_GEAR_Lever_Gear"      SimVar="GEAR HANDLE POSITION"           Units="BOOLEAN" Index="0" Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_landing_gear_switch_press"            NodeName="LANDING_GEAR_Lever_Gear"      LocalVar="DC3_Gear_latch"               Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_landing_gear_switch_release"          NodeName="LANDING_GEAR_Lever_Gear"      LocalVar="DC3_Gear_latch"               Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+
+        <!-- Manual hydraulic pump valve -->
+        <Sound WwiseData="true" WwiseEvent="valve_manual_hydraulic_pump_close"          NodeName="HydShutOffValve"              LocalVar="HydShutOffValve"              Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="valve_manual_hydraulic_pump_open"           NodeName="HydShutOffValve"              LocalVar="HydShutOffValve"              Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+
+        <!-- Manual hydraulic pump lever -->
+        <Sound WwiseData="true" WwiseEvent="lever_manual_hydraulic_pump_down"           NodeName="HydraulicHandPump"            LocalVar="HydraulicHandPump"            Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="lever_manual_hydraulic_pump_up"             NodeName="HydraulicHandPump"            LocalVar="HydraulicHandPump"            Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+
+        <!--
+            ********************************* SIDE CONSOLE RIGHT **********************************
+        -->
+
+        <!-- Cowl flap selector L -->
+        <Sound WwiseData="true" WwiseEvent="selector_cowl_flap_open"                    NodeName="DC3_lever_cowl_flaps0_knob"   LocalVar="DC3_lever_cowl_flaps0"        Continuous="false" ViewPoint="Inside"><Range LowerBound="3"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="selector_cowl_flap_trail"                   NodeName="DC3_lever_cowl_flaps0_knob"   LocalVar="DC3_lever_cowl_flaps0"        Continuous="false" ViewPoint="Inside"><Range LowerBound="2" UpperBound="2"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="selector_cowl_flap_off"                     NodeName="DC3_lever_cowl_flaps0_knob"   LocalVar="DC3_lever_cowl_flaps0"        Continuous="false" ViewPoint="Inside"><Range LowerBound="1" UpperBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="selector_cowl_flap_close"                   NodeName="DC3_lever_cowl_flaps0_knob"   LocalVar="DC3_lever_cowl_flaps0"        Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+
+        <!-- Cowl flap selector R -->
+        <Sound WwiseData="true" WwiseEvent="selector_cowl_flap_open"                    NodeName="DC3_lever_cowl_flaps1_knob"   LocalVar="DC3_lever_cowl_flaps1"        Continuous="false" ViewPoint="Inside"><Range LowerBound="3"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="selector_cowl_flap_trail"                   NodeName="DC3_lever_cowl_flaps1_knob"   LocalVar="DC3_lever_cowl_flaps1"        Continuous="false" ViewPoint="Inside"><Range LowerBound="2" UpperBound="2"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="selector_cowl_flap_off"                     NodeName="DC3_lever_cowl_flaps1_knob"   LocalVar="DC3_lever_cowl_flaps1"        Continuous="false" ViewPoint="Inside"><Range LowerBound="1" UpperBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="selector_cowl_flap_close"                   NodeName="DC3_lever_cowl_flaps1_knob"   LocalVar="DC3_lever_cowl_flaps1"        Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+
+        <!--
+            ********************************* MISC **********************************
+        -->
+
+        <!-- Seat armrest -->
+        <Sound WwiseData="true" WwiseEvent="seat_armrest_aft"                           NodeName="SEAT_arm"                     LocalVar="SEAT_arm"                     Continuous="false" ViewPoint="Inside"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="seat_armrest_forward"                       NodeName="SEAT_arm"                     LocalVar="SEAT_arm"                     Continuous="false" ViewPoint="Inside"><Range UpperBound="0"/></Sound>
+
+    <!--
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+        //*=========================================* LANDING GEAR *==========================================*\\
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+    -->
+
+        <!-- Brake squeal -->
+        <Sound WwiseData="true" WwiseEvent="landing_gear_brake_squeal" NodeName="LeftGearMaster_anim" FadeOutType="2" FadeOutTime="0.5" SimVar="BRAKE LEFT POSITION EX1" Units="PERCENT" Index="0" Continuous="false">
+            <Range LowerBound="33"/>
+            <Requires SimVar="WHEEL RPM" Units="RPM" Index="1">
+                <Range LowerBound="0.5" UpperBound="100" />
+            </Requires>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="landing_gear_brake_squeal" NodeName="RightGearMaster_anim" FadeOutType="2" FadeOutTime="0.5" SimVar="BRAKE RIGHT POSITION EX1" Units="PERCENT" Index="0" Continuous="false">
+            <Range LowerBound="33"/>
+            <Requires SimVar="WHEEL RPM" Units="RPM" Index="2">
+                <Range LowerBound="0.5" UpperBound="100" />
+            </Requires>
+        </Sound>
+
+        <!-- Gear actuators -->
+        <Sound WwiseData="true" WwiseEvent="landing_gear_travel_left" NodeName="LeftGearMaster_anim" SimVar="GEAR POSITION" Units="PERCENT" Index="1" ContinuousStopDelay="1.0">
+            <WwiseRTPC SimVar="GEAR POSITION"           Units="PERCENT" Index="1" RTPCName="SIMVAR_GEAR_LEFT_POSITION"/>
+            <WwiseRTPC SimVar="GEAR POSITION"           Units="PERCENT" Index="1" RTPCName="SIMVAR_GEAR_LEFT_POSITION_DERIVED" Derived="true"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="landing_gear_travel_right" NodeName="RightGearMaster_anim" SimVar="GEAR POSITION" Units="PERCENT" Index="2" ContinuousStopDelay="1.0">
+            <WwiseRTPC SimVar="GEAR POSITION"           Units="PERCENT" Index="2" RTPCName="SIMVAR_GEAR_RIGHT_POSITION"/>
+            <WwiseRTPC SimVar="GEAR POSITION"           Units="PERCENT" Index="2" RTPCName="SIMVAR_GEAR_RIGHT_POSITION_DERIVED" Derived="true"/>
+        </Sound>
+
+        <!-- Tire surface roll -->
+        <Sound WwiseData="true" WwiseEvent="landing_gear_ground_roll_center" NodeName="tailwheel" FadeOutType="2" FadeOutTime="0.2" SimVar="WHEEL RPM" Units="RPM" Index="0">
+            <Range LowerBound="1"/>
+            <WwiseRTPC SimVar="GEAR STEER ANGLE PCT"    Units="PERCENT" Index="0" RTPCName="SIMVAR_GEAR_STEER_ANGLE_PCT"/>
+            <WwiseRTPC SimVar="GROUND VELOCITY"         Units="KNOTS"   Index="0" RTPCName="SIMVAR_GROUND_VELOCITY"/>
+            <WwiseRTPC SimVar="SIM ON GROUND"           Units="BOOLEAN" Index="0" RTPCName="SIMVAR_SIM_ON_GROUND"/>
+            <WwiseRTPC SimVar="SURFACE TYPE"            Units="ENUM"    Index="0" RTPCName="SIMVAR_SURFACE_TYPE"/>
+            <WwiseRTPC SimVar="WHEEL RPM"               Units="RPM"     Index="0" RTPCName="SIMVAR_WHEEL_RPM"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="landing_gear_ground_roll_left" NodeName="LeftGearMaster_anim" FadeOutType="2" FadeOutTime="0.2" SimVar="WHEEL RPM" Units="RPM" Index="1">
+            <Range LowerBound="1"/>
+            <WwiseRTPC SimVar="SIM ON GROUND"           Units="BOOLEAN" Index="0" RTPCName="SIMVAR_SIM_ON_GROUND"/>
+            <WwiseRTPC SimVar="SURFACE TYPE"            Units="ENUM"    Index="1" RTPCName="SIMVAR_SURFACE_TYPE"/>
+            <WwiseRTPC SimVar="WHEEL RPM"               Units="RPM"     Index="1" RTPCName="SIMVAR_WHEEL_RPM"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="landing_gear_ground_roll_right" NodeName="RightGearMaster_anim" FadeOutType="2" FadeOutTime="0.2" SimVar="WHEEL RPM" Units="RPM" Index="2">
+            <Range LowerBound="1"/>
+            <WwiseRTPC SimVar="SIM ON GROUND"           Units="BOOLEAN" Index="0" RTPCName="SIMVAR_SIM_ON_GROUND"/>
+            <WwiseRTPC SimVar="SURFACE TYPE"            Units="ENUM"    Index="2" RTPCName="SIMVAR_SURFACE_TYPE"/>
+            <WwiseRTPC SimVar="WHEEL RPM"               Units="RPM"     Index="2" RTPCName="SIMVAR_WHEEL_RPM"/>
+        </Sound>
+
+        <!-- Structural rattle -->
+        <Sound WwiseData="true" WwiseEvent="landing_gear_structural_rattle" SimVar="SIM ON GROUND" Units="BOOLEAN" Index="0" FadeOutType="2" FadeOutTime="0.5" ContinuousStopDelay="0.5" ViewPoint="Inside">
+            <Range LowerBound="1" />
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS" Index="0">
+                <Range LowerBound="0.1" />
+            </Requires>
+            <WwiseRTPC SimVar="GROUND VELOCITY" Units="KNOTS" Index="0" RTPCName="SIMVAR_GROUND_VELOCITY"/>
+            <WwiseRTPC SimVar="SURFACE TYPE" Units="ENUM" Index="0" RTPCName="SIMVAR_SURFACE_TYPE"/>
+            <Requires LocalVar="Lovis_Tailwheel_Shimmy_Active"><Range UpperBound="0"/></Requires>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="landing_gear_structural_rattle" LocalVar="Lovis_Tailwheel_Shimmy_Pulse" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.02" ViewPoint="Inside">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Tailwheel_Shimmy_Active"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="1" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="TAILWHEEL LOCK ON" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="CONTACT POINT COMPRESSION" Units="PERCENT OVER 100" Index="0"><Range LowerBound="0.051"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="5.001"/></Requires>
+            <WwiseRTPC SimVar="GROUND VELOCITY" Units="KNOTS" Index="0" RTPCName="SIMVAR_GROUND_VELOCITY"/>
+            <WwiseRTPC SimVar="SURFACE TYPE" Units="ENUM" Index="0" RTPCName="SIMVAR_SURFACE_TYPE"/>
+        </Sound>
+
+    <!--
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+        //*=========================================* ENVIRONMENT *===========================================*\\
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+    -->
+
+        <!-- Rain hitting the aircraft -->
+        <Sound WwiseData="true" WwiseEvent="rain_sound" NodeName="deicingtube" SimVar="AMBIENT PRECIP RATE" Units="MILLIMETERS OF WATER" Index="0">
+            <Range LowerBound="0.1" />
+            <Requires SimVar="AMBIENT PRECIP STATE" Units="MASK" Index="0">
+                <Range LowerBound="4" UpperBound="4"/>
+            </Requires>
+            <WwiseRTPC SimVar="AMBIENT PRECIP RATE" Units="MILLIMETERS OF WATER" Index="0" RTPCName="SIMVAR_AMBIENT_PRECIP_RATE"/>
+            <WwiseRTPC SimVar="AIRSPEED TRUE" Units="KNOTS" Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+        </Sound>
+
+        <!-- Wind from cockpit front window L -->
+        <Sound WwiseData="true" WwiseEvent="wind_sound_front_window_left" NodeName="DC3_Pilot_window" LocalVar="DC3_Pilot_window" ContinuousStopDelay="1" ViewPoint="Inside">
+            <Range LowerBound="0.1"/>
+            <WwiseRTPC SimVar="AIRSPEED INDICATED" Units="KNOTS" Index="0" RTPCName="SIMVAR_AIRSPEED_INDICATED"/>
+            <WwiseRTPC LocalVar="DC3_Pilot_window" RTPCName="SIMVAR_WINDOW_FRONT_LEFT_OPEN" RTPCReleaseTime="0.25"/>
+        </Sound>
+
+        <!-- Wind from cockpit front window R -->
+        <Sound WwiseData="true" WwiseEvent="wind_sound_front_window_right" NodeName="copilotwindow" LocalVar="DC3_CoPilot_window" ContinuousStopDelay="1" ViewPoint="Inside">
+            <Range LowerBound="0.1"/>
+            <WwiseRTPC SimVar="AIRSPEED INDICATED" Units="KNOTS" Index="0" RTPCName="SIMVAR_AIRSPEED_INDICATED"/>
+            <WwiseRTPC LocalVar="DC3_CoPilot_window" RTPCName="SIMVAR_WINDOW_FRONT_RIGHT_OPEN" RTPCReleaseTime="0.25"/>
+        </Sound>
+
+        <!-- Wind from cockpit side window L -->
+        <Sound WwiseData="true" WwiseEvent="wind_sound_side_window_left" NodeName="MouseZone_DC3_PilotSlider" LocalVar="DC3_Pilot_sliding_window" ContinuousStopDelay="1" ViewPoint="Inside">
+            <Range LowerBound="0.1"/>
+            <WwiseRTPC SimVar="AIRSPEED INDICATED" Units="KNOTS" Index="0" RTPCName="SIMVAR_AIRSPEED_INDICATED"/>
+            <WwiseRTPC LocalVar="DC3_Pilot_sliding_window" RTPCName="SIMVAR_WINDOW_SIDE_LEFT_OPEN" RTPCReleaseTime="0.25"/>
+        </Sound>
+
+        <!-- Wind from cockpit side window R -->
+        <Sound WwiseData="true" WwiseEvent="wind_sound_side_window_right" NodeName="MouseZone_DC3_CoPilotSlider" LocalVar="DC3_CoPilot_sliding_window" ContinuousStopDelay="1" ViewPoint="Inside">
+            <Range LowerBound="0.1"/>
+            <WwiseRTPC SimVar="AIRSPEED INDICATED" Units="KNOTS" Index="0" RTPCName="SIMVAR_AIRSPEED_INDICATED"/>
+            <WwiseRTPC LocalVar="DC3_CoPilot_sliding_window" RTPCName="SIMVAR_WINDOW_SIDE_RIGHT_OPEN" RTPCReleaseTime="0.25"/>
+        </Sound>
+
+        <!-- Wind hitting the flaps -->
+        <Sound WwiseData="true" WwiseEvent="wind_sound_flaps_left" NodeName="l_flap_percent_key" SimVar="TRAILING EDGE FLAPS LEFT PERCENT" Units="PERCENT" Index="0" >
+            <Range LowerBound="0.1"/>
+            <WwiseRTPC SimVar="AIRSPEED TRUE" Units="KNOTS" Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="TRAILING EDGE FLAPS LEFT PERCENT" Units="PERCENT" Index="0" RTPCName="SIMVAR_TRAILING_EDGE_FLAPS_LEFT_PERCENT"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="wind_sound_flaps_right" NodeName="r_flap_percent_key" SimVar="TRAILING EDGE FLAPS RIGHT PERCENT" Units="PERCENT" Index="0">
+            <Range LowerBound="0.1"/>
+            <WwiseRTPC SimVar="AIRSPEED TRUE" Units="KNOTS" Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="TRAILING EDGE FLAPS RIGHT PERCENT" Units="PERCENT" Index="0" RTPCName="SIMVAR_TRAILING_EDGE_FLAPS_RIGHT_PERCENT"/>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_ground_sound_01" FileName="LovisPreheaterEngine_0" PositionX="-4.7194" PositionY="-3.946789357270106" PositionZ="3.5356159999999996" LocalVar="Lovis_Preheat_Connected" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.25" ViewPoint="Outside" FullScaleDistance="6" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="1" UpperBound="2"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="BRAKE PARKING INDICATOR" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range UpperBound="0.499"/></Requires>
+            <Requires SimVar="GENERAL ENG RPM" Units="RPM" Index="1"><Range UpperBound="0.999"/></Requires>
+            <Requires SimVar="GENERAL ENG COMBUSTION" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER ACTIVE" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG RPM" Units="RPM" Index="2"><Range UpperBound="0.999"/></Requires>
+            <Requires SimVar="GENERAL ENG COMBUSTION" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER ACTIVE" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="SIM ON GROUND" Units="BOOLEAN">
+                <Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/>
+            </VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_ground_sound_02" FileName="LovisPreheaterEngine_1" PositionX="4.7194" PositionY="-3.946789357270106" PositionZ="3.5356159999999996" LocalVar="Lovis_Preheat_Connected" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.25" ViewPoint="Outside" FullScaleDistance="6" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="1" UpperBound="2"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="BRAKE PARKING INDICATOR" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range UpperBound="0.499"/></Requires>
+            <Requires SimVar="GENERAL ENG RPM" Units="RPM" Index="1"><Range UpperBound="0.999"/></Requires>
+            <Requires SimVar="GENERAL ENG COMBUSTION" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER ACTIVE" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG RPM" Units="RPM" Index="2"><Range UpperBound="0.999"/></Requires>
+            <Requires SimVar="GENERAL ENG COMBUSTION" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER ACTIVE" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="SIM ON GROUND" Units="BOOLEAN">
+                <Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/>
+            </VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_ground_sound_03" FileName="LovisPreheaterEngineInside_0" PositionX="-4.7194" PositionY="-3.946789357270106" PositionZ="3.5356159999999996" LocalVar="Lovis_Preheat_Connected" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.25" ViewPoint="Inside" FullScaleDistance="2.5" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="1" UpperBound="2"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="BRAKE PARKING INDICATOR" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range UpperBound="0.499"/></Requires>
+            <Requires SimVar="GENERAL ENG RPM" Units="RPM" Index="1"><Range UpperBound="0.999"/></Requires>
+            <Requires SimVar="GENERAL ENG COMBUSTION" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER ACTIVE" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG RPM" Units="RPM" Index="2"><Range UpperBound="0.999"/></Requires>
+            <Requires SimVar="GENERAL ENG COMBUSTION" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER ACTIVE" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="SIM ON GROUND" Units="BOOLEAN">
+                <Point SimValue="0" Output="0"/><Point SimValue="1" Output="12"/>
+            </VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_ground_sound_04" FileName="LovisPreheaterEngineInside_1" PositionX="4.7194" PositionY="-3.946789357270106" PositionZ="3.5356159999999996" LocalVar="Lovis_Preheat_Connected" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.25" ViewPoint="Inside" FullScaleDistance="2.5" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="1" UpperBound="2"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="BRAKE PARKING INDICATOR" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range UpperBound="0.499"/></Requires>
+            <Requires SimVar="GENERAL ENG RPM" Units="RPM" Index="1"><Range UpperBound="0.999"/></Requires>
+            <Requires SimVar="GENERAL ENG COMBUSTION" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER ACTIVE" Units="BOOLEAN" Index="1"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG RPM" Units="RPM" Index="2"><Range UpperBound="0.999"/></Requires>
+            <Requires SimVar="GENERAL ENG COMBUSTION" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="GENERAL ENG STARTER ACTIVE" Units="BOOLEAN" Index="2"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="SIM ON GROUND" Units="BOOLEAN">
+                <Point SimValue="0" Output="0"/><Point SimValue="1" Output="12"/>
+            </VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_misc_sound_01" FileName="LovisTireBlow" LocalVar="Lovis_Tire_Left_Blow_Pulse" Continuous="false" ViewPoint="Outside" PositionX="-2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="90"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_rattle_sound_01" FileName="LovisTireFlat" LocalVar="Lovis_Tire_Left_Flat_Roll_Active" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.05" ViewPoint="Outside" PositionX="-2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="0.501"/></Requires>
+            <Requires SimVar="CONTACT POINT COMPRESSION" Units="PERCENT OVER 100" Index="1"><Range LowerBound="0.051"/></Requires>
+            <VolumeCurve SimVar="GROUND VELOCITY" Units="KNOTS"><Point SimValue="0" Output="0"/><Point SimValue="0.5" Output="0"/><Point SimValue="2" Output="36"/><Point SimValue="10" Output="90"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_misc_sound_02" FileName="LovisTireBlowInside" LocalVar="Lovis_Tire_Left_Blow_Pulse" Continuous="false" ViewPoint="Inside" PositionX="-2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="3" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="60"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_rattle_sound_02" FileName="LovisTireFlatInside" LocalVar="Lovis_Tire_Left_Flat_Roll_Active" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.05" ViewPoint="Inside" PositionX="-2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="3" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="0.501"/></Requires>
+            <Requires SimVar="CONTACT POINT COMPRESSION" Units="PERCENT OVER 100" Index="1"><Range LowerBound="0.051"/></Requires>
+            <VolumeCurve SimVar="GROUND VELOCITY" Units="KNOTS"><Point SimValue="0" Output="0"/><Point SimValue="0.5" Output="0"/><Point SimValue="2" Output="24"/><Point SimValue="10" Output="60"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_misc_sound_03" FileName="LovisTireBlow" LocalVar="Lovis_Tire_Right_Blow_Pulse" Continuous="false" ViewPoint="Outside" PositionX="2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="90"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_rattle_sound_03" FileName="LovisTireFlat" LocalVar="Lovis_Tire_Right_Flat_Roll_Active" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.05" ViewPoint="Outside" PositionX="2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="0.501"/></Requires>
+            <Requires SimVar="CONTACT POINT COMPRESSION" Units="PERCENT OVER 100" Index="2"><Range LowerBound="0.051"/></Requires>
+            <VolumeCurve SimVar="GROUND VELOCITY" Units="KNOTS"><Point SimValue="0" Output="0"/><Point SimValue="0.5" Output="0"/><Point SimValue="2" Output="36"/><Point SimValue="10" Output="90"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_misc_sound_04" FileName="LovisTireBlowInside" LocalVar="Lovis_Tire_Right_Blow_Pulse" Continuous="false" ViewPoint="Inside" PositionX="2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="3" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="60"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_rattle_sound_04" FileName="LovisTireFlatInside" LocalVar="Lovis_Tire_Right_Flat_Roll_Active" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.05" ViewPoint="Inside" PositionX="2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="3" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="0.501"/></Requires>
+            <Requires SimVar="CONTACT POINT COMPRESSION" Units="PERCENT OVER 100" Index="2"><Range LowerBound="0.051"/></Requires>
+            <VolumeCurve SimVar="GROUND VELOCITY" Units="KNOTS"><Point SimValue="0" Output="0"/><Point SimValue="0.5" Output="0"/><Point SimValue="2" Output="24"/><Point SimValue="10" Output="60"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_misc_sound_05" FileName="LovisTireBlow" LocalVar="Lovis_Tire_Tail_Blow_Pulse" Continuous="false" ViewPoint="Outside" PositionX="0" PositionY="-0.697668" PositionZ="-9.75004" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="90"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_rattle_sound_05" FileName="LovisTireFlat" LocalVar="Lovis_Tire_Tail_Flat_Roll_Active" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.05" ViewPoint="Outside" PositionX="0" PositionY="-0.697668" PositionZ="-9.75004" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="0.501"/></Requires>
+            <Requires SimVar="CONTACT POINT COMPRESSION" Units="PERCENT OVER 100" Index="0"><Range LowerBound="0.051"/></Requires>
+            <VolumeCurve SimVar="GROUND VELOCITY" Units="KNOTS"><Point SimValue="0" Output="0"/><Point SimValue="0.5" Output="0"/><Point SimValue="2" Output="36"/><Point SimValue="10" Output="90"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_misc_sound_06" FileName="LovisTireBlowInside" LocalVar="Lovis_Tire_Tail_Blow_Pulse" Continuous="false" ViewPoint="Inside" PositionX="0" PositionY="-0.697668" PositionZ="-9.75004" FullScaleDistance="3" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="60"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_rattle_sound_06" FileName="LovisTireFlatInside" LocalVar="Lovis_Tire_Tail_Flat_Roll_Active" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.05" ViewPoint="Inside" PositionX="0" PositionY="-0.697668" PositionZ="-9.75004" FullScaleDistance="3" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires LocalVar="Lovis_FaultEffects_Tires_Enabled"><Range LowerBound="1" UpperBound="1"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Disabled"><Range UpperBound="0"/></Requires>
+            <Requires LocalVar="Lovis_FailureEffects_Freeze"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="0.501"/></Requires>
+            <Requires SimVar="CONTACT POINT COMPRESSION" Units="PERCENT OVER 100" Index="0"><Range LowerBound="0.051"/></Requires>
+            <VolumeCurve SimVar="GROUND VELOCITY" Units="KNOTS"><Point SimValue="0" Output="0"/><Point SimValue="0.5" Output="0"/><Point SimValue="2" Output="24"/><Point SimValue="10" Output="60"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_misc_sound_07" FileName="LovisTireBlow" LocalVar="Lovis_Test_Tire_Blowout_Pulse" Continuous="false" ViewPoint="Outside" PositionX="-2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="BRAKE PARKING INDICATOR" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="0" UpperBound="0.5"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="90"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_misc_sound_08" FileName="LovisTireBlowInside" LocalVar="Lovis_Test_Tire_Blowout_Pulse" Continuous="false" ViewPoint="Inside" PositionX="-2.9753655504" PositionY="-2.8575" PositionZ="1.588" FullScaleDistance="3" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <Requires SimVar="SIM ON GROUND" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="BRAKE PARKING INDICATOR" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="GROUND VELOCITY" Units="KNOTS"><Range LowerBound="0" UpperBound="0.5"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="60"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_01" FileName="LovisEngineBackfire" LocalVar="Lovis_Eng1_Backfire_Sound" Continuous="false" ViewPoint="Outside" PositionX="-4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="93.75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_02" FileName="LovisEngineSputter" LocalVar="Lovis_Eng1_Sputter_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="1.0" ViewPoint="Outside" PositionX="-4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_03" FileName="LovisEngineBackfireInside" LocalVar="Lovis_Eng1_Backfire_Sound" Continuous="false" ViewPoint="Inside" PositionX="-4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="8" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="93.75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_04" FileName="LovisEngineSputterInside" LocalVar="Lovis_Eng1_Sputter_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="1.0" ViewPoint="Inside" PositionX="-4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="8" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_05" FileName="LovisEngineBackfire" LocalVar="Lovis_Eng2_Backfire_Sound" Continuous="false" ViewPoint="Outside" PositionX="4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="93.75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_06" FileName="LovisEngineSputter" LocalVar="Lovis_Eng2_Sputter_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="1.0" ViewPoint="Outside" PositionX="4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_07" FileName="LovisEngineBackfireInside" LocalVar="Lovis_Eng2_Backfire_Sound" Continuous="false" ViewPoint="Inside" PositionX="4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="8" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="93.75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_08" FileName="LovisEngineSputterInside" LocalVar="Lovis_Eng2_Sputter_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="1.0" ViewPoint="Inside" PositionX="4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="8" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_09" FileName="LovisEngineKnock" LocalVar="Lovis_Eng1_Knock_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.2" ViewPoint="Outside" PositionX="-4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_10" FileName="LovisEngineKnockInside" LocalVar="Lovis_Eng1_Knock_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.2" ViewPoint="Inside" PositionX="-4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="8" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_11" FileName="LovisEngineKnock" LocalVar="Lovis_Eng2_Knock_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.2" ViewPoint="Outside" PositionX="4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="25" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+        <Sound WwiseData="false" WwiseEvent="custom_sound_12" FileName="LovisEngineKnockInside" LocalVar="Lovis_Eng2_Knock_Sound" Continuous="true" ContinuousStopDelay="0" FadeOutType="2" FadeOutTime="0.2" ViewPoint="Inside" PositionX="4.7" PositionY="-0.8" PositionZ="2" FullScaleDistance="8" MuteOnVPChange="false">
+            <Range LowerBound="1" UpperBound="1"/>
+            <Requires LocalVar="Lovis_Persistence_Ready"><Range LowerBound="2" UpperBound="2"/></Requires>
+            <Requires SimVar="MOTION SIMULATION" Units="BOOLEAN"><Range LowerBound="1"/></Requires>
+            <Requires SimVar="IS SLEW ACTIVE" Units="BOOLEAN"><Range UpperBound="0"/></Requires>
+            <VolumeCurve SimVar="MOTION SIMULATION" Units="BOOLEAN"><Point SimValue="0" Output="0"/><Point SimValue="1" Output="75"/></VolumeCurve>
+        </Sound>
+    </SimVarSounds>
+
+    <WindSounds>
+        <!-- Wind hitting the aircraft -->
+        <Sound WwiseData="true" WwiseEvent="wind_sound" NodeName="deicingtube">
+            <WwiseRTPC SimVar="AIRSPEED INDICATED"      Units="KNOTS"   Index="0" RTPCName="SIMVAR_AIRSPEED_INDICATED"/>
+            <WwiseRTPC SimVar="GEAR TOTAL PCT EXTENDED" Units="PERCENT" Index="0" RTPCName="SIMVAR_GEAR_TOTAL_PCT_EXTENDED"/>
+            <WwiseRTPC SimVar="INCIDENCE ALPHA"         Units="DEGREES" Index="0" RTPCName="SIMVAR_INCIDENCE_ALPHA"/>
+        </Sound>
+    </WindSounds>
+
+    <!--
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+        //*=======================================* SURFACE CONTACTS *========================================*\\
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+    -->
+
+    <GroundSounds>
+        <!-- Landing gear touchdowns -->
+        <Sound WwiseData="true" WwiseEvent="CENTER_TOUCHDOWN" NodeName="tailwheel" FadeOutType="2" FadeOutTime="0.5">
+            <WwiseRTPC SimVar="GROUND VELOCITY" Units="KNOTS"           Index="0" RTPCName="SIMVAR_GROUND_VELOCITY"/>
+            <WwiseRTPC SimVar="VERTICAL SPEED"  Units="FEET PER MINUTE" Index="0" Derived="true" RTPCName="SIMVAR_VERTICAL_SPEED_DERIVED"/>
+            <WwiseRTPC SimVar="WHEEL RPM"       Units="RPM"             Index="0" Derived="true" RTPCName="SIMVAR_WHEEL_RPM_DERIVED" RTPCReleaseTime="0.3"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="LEFT_TOUCHDOWN" NodeName="LeftGearMaster_anim" FadeOutType="2" FadeOutTime="0.5">
+            <WwiseRTPC SimVar="GROUND VELOCITY" Units="KNOTS"           Index="0" RTPCName="SIMVAR_GROUND_VELOCITY"/>
+            <WwiseRTPC SimVar="VERTICAL SPEED"  Units="FEET PER MINUTE" Index="0" Derived="true" RTPCName="SIMVAR_VERTICAL_SPEED_DERIVED"/>
+            <WwiseRTPC SimVar="WHEEL RPM"       Units="RPM"             Index="1" Derived="true" RTPCName="SIMVAR_WHEEL_RPM_DERIVED" RTPCReleaseTime="0.3"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="RIGHT_TOUCHDOWN" NodeName="RightGearMaster_anim" FadeOutType="2" FadeOutTime="0.5">
+            <WwiseRTPC SimVar="GROUND VELOCITY" Units="KNOTS"           Index="0" RTPCName="SIMVAR_GROUND_VELOCITY"/>
+            <WwiseRTPC SimVar="VERTICAL SPEED"  Units="FEET PER MINUTE" Index="0" Derived="true" RTPCName="SIMVAR_VERTICAL_SPEED_DERIVED"/>
+            <WwiseRTPC SimVar="WHEEL RPM"       Units="RPM"             Index="2" Derived="true" RTPCName="SIMVAR_WHEEL_RPM_DERIVED" RTPCReleaseTime="0.3"/>
+        </Sound>
+
+        <!-- Scrapeage -->
+        <Sound WwiseData="true" WwiseEvent="FUSELAGE_SCRAPE"                            ContinuousStopDelay="0.5"   FadeOutType="1" FadeOutTime="0.10"/>
+        <Sound WwiseData="true" WwiseEvent="LEFT_WING_SCRAPE"   NodeName="L_aileron"    ContinuousStopDelay="0.25"  FadeOutType="2" FadeOutTime="0.25"/>
+        <Sound WwiseData="true" WwiseEvent="RIGHT_WING_SCRAPE"  NodeName="r_aileron"    ContinuousStopDelay="0.25"  FadeOutType="2" FadeOutTime="0.25"/>
+    </GroundSounds>
+
+    <!--
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+        //*=======================================* ANIMATION SOUNDS *========================================*\\
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+    -->
+
+    <AnimationSounds>
+        <!--
+            ********************************* GENERIC **********************************
+        -->
+
+        <Sound WwiseData="true" WwiseEvent="side_window_slide_open" ViewPoint="Inside"/> 
+        <Sound WwiseData="true" WwiseEvent="side_window_slide_close" ViewPoint="All"/> 
+        <Sound WwiseData="true" WwiseEvent="trim_handle_rudder_move" ViewPoint="Inside"/>      
+        <Sound WwiseData="true" WwiseEvent="selector_engine_fire_extinguisher" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="valve_windshield_wiper_close" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="valve_windshield_wiper_open" ViewPoint="Inside"/>
+
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_up" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="switch_metal_toggle_medium_2pos_down" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="autopilot_heading_knob" ViewPoint="Inside"/>
+
+        <!--
+            ********************************* OVERHEAD **********************************
+        -->
+
+        <Sound WwiseData="true" WwiseEvent="magneto_switch" ViewPoint="Inside"/>
+
+        <Sound WwiseData="true" WwiseEvent="NAVCOM_switch_off" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="NAVCOM_switch_on" ViewPoint="Inside"/>
+
+        <Sound WwiseData="true" WwiseEvent="navcom_frequency_inner_knob" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="navcom_frequency_outer_knob" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="swap_push_button_off" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="swap_push_button_on" ViewPoint="Inside"/>
+
+        <Sound WwiseData="true" WwiseEvent="adf_frequency_knob" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="adf_mode_knob" ViewPoint="Inside"/>
+
+        <Sound WwiseData="true" WwiseEvent="transponder_knob_value" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="transponder_mode_knob" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="transponder_push_button_off" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="transponder_push_button_on" ViewPoint="Inside"/>
+
+        <Sound WwiseData="true" WwiseEvent="fuel_pump_switch_off" ViewPoint="Inside"/>
+        <Sound WwiseData="true" WwiseEvent="fuel_pump_switch_on" ViewPoint="Inside"/>
+
+        <!--
+            ********************************* MAIN PANEL **********************************
+        -->
+        <!-- Primary GPS (GNS530) -->
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="gns530_inner_knob"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="gns530_knob_push_button_off"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="gns530_knob_push_button_on"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="gns530_largeknob_push_button_off"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="gns530_largeknob_push_button_on"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="gns530_outer_knob"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="gns530_push_button_off"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="gns530_push_button_on"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="gns530_small_knob"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="gns530_smallknob_push_button_off"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="gns530_smallknob_push_button_on"/>
+        <!-- Secondary GPS (GNS430) -->
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="ASB430_inner_knob"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="ASB430_knob_push_button_off"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="ASB430_knob_push_button_on"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="ASB430_largeknob_push_button_off"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="ASB430_largeknob_push_button_on"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="ASB430_outer_knob"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="ASB430_push_button_off"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="ASB430_push_button_on"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="ASB430_small_knob"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="ASB430_smallknob_push_button_off"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="ASB430_smallknob_push_button_on"/>
+        <!-- Autopilot (KAP140) -->
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="autopilot_push_button_on"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="autopilot_push_button_off"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="autopilot_altitude_100_knob"/>
+        <Sound WwiseData="true" ViewPoint="Inside" WwiseEvent="autopilot_altitude_1000_knob"/>
+    </AnimationSounds>
+
+    <!--
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+        //*======================================* CONTINUOUSLY ACTIVE *======================================*\\
+        //*===================================================================================================*\\
+        //*===================================================================================================*\\
+    -->
+
+    <AlwaysPlaySounds>
+        <!-- Airflow effects -->
+        <Sound WwiseData="true" WwiseEvent="wind_sound_pitch_yaw" NodeName="elevator">
+            <WwiseRTPC SimVar="AIRSPEED TRUE" Units="KNOTS" Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ROTATION VELOCITY BODY X" Units="PERCENT" Index="0" RTPCName="SIMVAR_ROTATION_VELOCITY_BODY_X"/>
+            <WwiseRTPC SimVar="ROTATION VELOCITY BODY Y" Units="PERCENT" Index="0" RTPCName="SIMVAR_ROTATION_VELOCITY_BODY_Y"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="wind_sound_roll_left" NodeName="L_aileron">
+            <WwiseRTPC SimVar="AIRSPEED TRUE" Units="KNOTS" Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ROTATION VELOCITY BODY Z" Units="PERCENT" Index="0" RTPCName="SIMVAR_ROTATION_VELOCITY_BODY_Z"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="wind_sound_roll_right" NodeName="r_aileron">
+            <WwiseRTPC SimVar="AIRSPEED TRUE" Units="KNOTS" Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
+            <WwiseRTPC SimVar="ROTATION VELOCITY BODY Z" Units="PERCENT" Index="0" RTPCName="SIMVAR_ROTATION_VELOCITY_BODY_Z"/>
+        </Sound>
+
+        <!-- Clock -->
+        <Sound WwiseData="true" WwiseEvent="equipment_clock" NodeName="CLOCKKNOB"/>
+
+        <!-- Flight stick movement -->
+        <Sound WwiseData="true" WwiseEvent="control_wheel_x" NodeName="ChamferCyl097" ViewPoint="Inside">
+            <WwiseRTPC SimVar="YOKE X POSITION" Units="PERCENT" Index="0" RTPCName="SIMVAR_YOKE_X_POSITION"/>
+            <WwiseRTPC SimVar="YOKE X POSITION" Units="PERCENT" Index="0" Derived="true" RTPCName="SIMVAR_YOKE_X_POSITION_DERIVED"/>
+        </Sound>
+        <Sound WwiseData="true" WwiseEvent="control_wheel_y" NodeName="HANDLING_YOKE_Lever_StickForeAft" ViewPoint="Inside">
+            <WwiseRTPC SimVar="YOKE Y POSITION" Units="PERCENT" Index="0" RTPCName="SIMVAR_YOKE_Y_POSITION"/>
+            <WwiseRTPC SimVar="YOKE Y POSITION" Units="PERCENT" Index="0" Derived="true" RTPCName="SIMVAR_YOKE_Y_POSITION_DERIVED"/>
+        </Sound>
+
+        <!-- Gyros -->
+        <Sound WwiseData="true" WwiseEvent="equipment_gyros" NodeName="InstGlass07">
+            <WwiseRTPC LocalVar="DUCKWORKS_IS_POWERED" Units="BOOLEAN" RTPCName="SIMVAR_ELECTRICAL_MASTER_BATTERY_INTERPOLATION_A20_R60"/>
+        </Sound>
+    </AlwaysPlaySounds>
+</SoundInfo>

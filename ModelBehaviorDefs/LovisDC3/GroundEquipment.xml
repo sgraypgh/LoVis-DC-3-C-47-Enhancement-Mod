@@ -1,0 +1,54 @@
+<ModelBehaviors>
+    <Template Name="Lovis_Hot_Brake_Smoke">
+        <DefaultTemplateParameters>
+            <FX_GUID>{07E2893C-247A-4A87-B857-5B56BCCDEF54}</FX_GUID>
+            <FX_OFFSET_Y>0.5</FX_OFFSET_Y>
+        </DefaultTemplateParameters>
+        <Component ID="Lovis_Hot_Brake_Smoke_#SIDE#" Node="__NO_NODE__">
+            <UseTemplate Name="ASOBO_GT_FX">
+                <FX_CODE>
+                    (A:TITLE, string) 'LoVis ' sstr 0 ==
+                    (A:TITLE, string) 'LOVIS_IMPORT_V1_' sstr 0 == or
+                    (L:Lovis_Persistence_Ready, number) 2 == and
+                    (L:Lovis_Persistence_Stop_Reason, number) 0 == and
+                    (L:Lovis_Cockpit_Restore_Complete, bool) and
+                    (L:Lovis_Brake#SIDE#_Temp_C, number) 450 &gt;= and
+                    (A:GEAR #GEAR_SIDE# POSITION, percent) 90 &gt;= and
+                    (A:MOTION SIMULATION, bool) and
+                </FX_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+    <Template Name="Lovis_Parking_Brake_Template">
+        <DefaultTemplateParameters>
+            <NODE_ID>LANDING_GEAR_Switch_ParkingBrake</NODE_ID>
+            <ANIM_NAME>LANDING_GEAR_Switch_ParkingBrake</ANIM_NAME>
+            <SWITCH_DIRECTION>Vertical</SWITCH_DIRECTION>
+            <SWITCH_POSITION_TYPE>L</SWITCH_POSITION_TYPE>
+            <SWITCH_POSITION_VAR>DUCKWORKS_PARKING_BRAKE_SET</SWITCH_POSITION_VAR>
+            <TOOLTIPID>PARKING BRAKE</TOOLTIPID>
+        </DefaultTemplateParameters>
+        <Component ID="LANDING_GEAR_Switch_ParkingBrake" Node="LANDING_GEAR_Switch_ParkingBrake">
+            <UseTemplate Name="ASOBO_GT_Switch_2States">
+                <CODE_POS_0></CODE_POS_0>
+                <CODE_POS_1></CODE_POS_1>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (A:BRAKE PARKING POSITION, bool) 0 == (L:SWITCH_security) 1 == and (A:GROUND VELOCITY,knots) 0.1 &lt; and if{
+                        1 (&gt;K:PARKING_BRAKE_SET)
+                    }
+                    (A:BRAKE PARKING POSITION, bool) 0 == (L:SWITCH_security) 0 == and (L:DUCKWORKS_PARKING_BRAKE_SET) 1 == and if{
+                        1 (&gt;K:PARKING_BRAKE_SET)
+                    }
+                    (A:BRAKE PARKING POSITION, bool) 1 == (L:SWITCH_security) 0 == and (L:DUCKWORKS_PARKING_BRAKE_SET) 0 == and if{
+                        0 (&gt;K:PARKING_BRAKE_SET)
+                    }
+                </UPDATE_CODE>
+            </UseTemplate>
+            <UseTemplate Name="Duckworks_Custom_Parking_Brake">
+            </UseTemplate>
+        </Component>
+    </Template>
+</ModelBehaviors>

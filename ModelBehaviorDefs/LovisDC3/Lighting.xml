@@ -1,0 +1,83 @@
+<ModelBehaviors>
+    <InputEvent ID="Lovis_Tail_Lighting">
+        <Presets>
+            <Preset ID="LIGHTING_NAV_2">
+                <Tooltip>
+                    <TTDescription RPN="True">'Tail Light'</TTDescription>
+                    <TTValue RPN="True">
+                        (L:LIGHTING_NAV_2, number) 0 == if{ 'DIM' }
+                        els{ (L:LIGHTING_NAV_2, number) 1 == if{ 'OFF' } els{ 'BRIGHT' } }
+                    </TTValue>
+                </Tooltip>
+                <Value>
+                    <Units>Number</Units>
+                    <Code>(L:LIGHTING_NAV_2, number)</Code>
+                    <Init>
+                        (A:LIGHT NAV:2, bool) if{
+                            (A:LIGHT POTENTIOMETER:23, percent) 0 == if{
+                                2 (&gt;B:LIGHTING_NAV_2_Set)
+                            } els{
+                                (A:LIGHT POTENTIOMETER:23, percent) 75 &gt;= if{ 2 } els{ 0 }
+                                (&gt;L:LIGHTING_NAV_2, number)
+                            }
+                        } els{ 1 (&gt;L:LIGHTING_NAV_2, number) }
+                    </Init>
+                    <WatchVars>
+                        <Simvar ID="LIGHT NAV:2"/>
+                        <Simvar ID="LIGHT POTENTIOMETER:23"/>
+                    </WatchVars>
+                </Value>
+                <Inc>
+                    <Code>(L:LIGHTING_NAV_2, number) 1 + 2 min (&gt;B:LIGHTING_NAV_2_Set)</Code>
+                </Inc>
+                <Dec>
+                    <Code>(L:LIGHTING_NAV_2, number) 1 - 0 max (&gt;B:LIGHTING_NAV_2_Set)</Code>
+                </Dec>
+                <Set>
+                    <Code>
+                        p0 0 max 2 min flr s0 (&gt;L:LIGHTING_NAV_2, number)
+                        2 l0 1 != (&gt;K:2:NAV_LIGHTS_SET)
+                        l0 0 == if{ 50 } els{ l0 1 == if{ 0 } els{ 100 } }
+                        (&gt;K:LIGHT_POTENTIOMETER_23_SET)
+                    </Code>
+                    <Parameters><Param Type="Float" RPN="True">p0</Param></Parameters>
+                    <Bindings>
+                        <Binding Alias="LIGHTING_NAV_2_Toggle">
+                            <Param RPN="True">(L:LIGHTING_NAV_2, number) 1 == if{ 2 } els{ 1 }</Param>
+                        </Binding>
+                        <Binding Alias="KEY_ALL_LIGHTS_TOGGLE">
+                            <Param RPN="True">(L:LIGHTING_NAV_2, number) 1 == if{ 2 } els{ 1 }</Param>
+                        </Binding>
+                        <Binding EventID="NAV_LIGHTS_ON"><Param RPN="True">2</Param></Binding>
+                        <Binding EventID="NAV_LIGHTS_OFF"><Param RPN="True">1</Param></Binding>
+                        <Binding EventID="TOGGLE_NAV_LIGHTS">
+                            <Param RPN="True">(L:LIGHTING_NAV_2, number) 1 == if{ 2 } els{ 1 }</Param>
+                        </Binding>
+                        <Binding EventID="NAV_LIGHTS_SET">
+                            <Param RPN="True">p1 0 &gt; if{ 2 } els{ 1 }</Param>
+                        </Binding>
+                    </Bindings>
+                </Set>
+            </Preset>
+        </Presets>
+    </InputEvent>
+    <Template Name="Lovis_Tail_Light_Switch">
+        <Component ID="LIGHTING_SWITCH_LIGHT_NAV_4" Node="LIGHTING_SWITCH_LIGHT_NAV_4">
+            <UseInputEvent ID="Lovis_Tail_Lighting"/>
+            <UseTemplate Name="ASOBO_GT_Switch_XStates">
+                <ANIM_NAME>LIGHTING_SWITCH_LIGHT_NAV_4</ANIM_NAME>
+                <NUM_STATES>3</NUM_STATES>
+                <SWITCH_POSITION_TYPE>L</SWITCH_POSITION_TYPE>
+                <SWITCH_POSITION_VAR>LIGHTING_NAV_2</SWITCH_POSITION_VAR>
+                <CODE_POS_0>0 (&gt;B:LIGHTING_NAV_2_Set)</CODE_POS_0>
+                <CODE_POS_1>1 (&gt;B:LIGHTING_NAV_2_Set)</CODE_POS_1>
+                <CODE_POS_2>2 (&gt;B:LIGHTING_NAV_2_Set)</CODE_POS_2>
+                <CONSISTENCY_CHECKED_BY_INPUT_EVENT>True</CONSISTENCY_CHECKED_BY_INPUT_EVENT>
+                <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
+                <TOOLTIP_TITLE>'Tail Light'</TOOLTIP_TITLE>
+                <TOOLTIP_ENTRY_0>LIGHTING_NAV_2</TOOLTIP_ENTRY_0>
+                <WWISE_EVENT>NAV_light_SWITCH</WWISE_EVENT>
+            </UseTemplate>
+        </Component>
+    </Template>
+</ModelBehaviors>

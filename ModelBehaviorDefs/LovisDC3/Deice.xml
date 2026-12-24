@@ -1,0 +1,182 @@
+<ModelBehaviors>
+    <!-- Two stacked pitot heads (C-47/DC-3 overhead PITOT HEATER FORWARD/AFT):
+         FORWARD (upper) = native pitot heat, native icing, pilot ASI (A:AIRSPEED INDICATED).
+         AFT (lower) = XML circuit 59 (3.5 A), custom icing, copilot ASI (L:Lovis_ASI_Copilot_mph).
+         The former fuel crossfeed lever (PumpCrossfeed) is the de-icer boot valve (native structural de-ice). -->
+    <InputEvent ID="Lovis_Deice_Tooltip">
+        <Presets>
+            <Preset ID="Lovis_Deice_Tooltip_#NODE_ID#">
+                <Tooltip>
+                    <TTDescription RPN="True">'#TOOLTIP#'</TTDescription>
+                    <TTValue RPN="True">#STATE_CODE# if{ '#VALUE_ON#' } els{ '#VALUE_OFF#' }</TTValue>
+                </Tooltip>
+                <Set><Code>0 p</Code></Set>
+            </Preset>
+        </Presets>
+    </InputEvent>
+    <Template Name="Lovis_Deice_Control">
+        <Component ID="Lovis_Deice_#NODE_ID#" Node="#NODE_ID#">
+            <UseTemplate Name="ASOBO_GT_Part_ID">
+                <PART_ID>#NODE_ID#</PART_ID>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_Anim_Code">
+                <ANIM_NAME>#ANIM_NAME#</ANIM_NAME>
+                <ANIM_CODE>#STATE_CODE# 100 *</ANIM_CODE>
+                <ANIM_LENGTH>100</ANIM_LENGTH>
+                <ANIM_LAG>0</ANIM_LAG>
+            </UseTemplate>
+            <UseInputEvent ID="Lovis_Deice_Tooltip"/>
+            <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+                <TOOLTIP_TITLE>#TITLE#</TOOLTIP_TITLE>
+                <TOOLTIP_ENTRY_0>Lovis_Deice_Tooltip_#NODE_ID#</TOOLTIP_ENTRY_0>
+                <TOOLTIPID>#TOOLTIP#</TOOLTIPID>
+                <LEFT_SINGLE_CODE>#CLICK_CODE#</LEFT_SINGLE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+    <Template Name="Lovis_Pitot_And_Boot_Controls">
+        <UseTemplate Name="Lovis_Deice_Control">
+            <NODE_ID>DEICE_Switch_Airframe</NODE_ID>
+            <ANIM_NAME>DEICE_Switch_Airframe</ANIM_NAME>
+            <STATE_CODE>(L:Lovis_Pitot_Heat_Aft, bool)</STATE_CODE>
+            <TITLE>Pitot Heater AFT</TITLE>
+            <VALUE_ON>ON</VALUE_ON><VALUE_OFF>OFF</VALUE_OFF>
+            <TOOLTIP>AFT pitot heater; feeds the copilot airspeed indicator. 3.5 A.</TOOLTIP>
+            <CLICK_CODE>
+                (L:Lovis_Pitot_Heat_Aft, bool) ! (&gt;L:Lovis_Pitot_Heat_Aft, bool)
+                (L:Lovis_Pitot_Heat_Aft, bool) (A:CIRCUIT SWITCH ON:59, bool) != if{ 59 (&gt;K:ELECTRICAL_CIRCUIT_TOGGLE) }
+            </CLICK_CODE>
+        </UseTemplate>
+        <UseTemplate Name="Lovis_Deice_Control">
+            <NODE_ID>PumpCrossfeed</NODE_ID>
+            <ANIM_NAME>Lovis_Boot_Valve_Anim</ANIM_NAME>
+            <STATE_CODE>(A:STRUCTURAL DEICE SWITCH, bool)</STATE_CODE>
+            <TITLE>De-Icer Boot Valve</TITLE>
+            <VALUE_ON>ON - boots cycling</VALUE_ON><VALUE_OFF>OFF</VALUE_OFF>
+            <TOOLTIP>Former fuel crossfeed lever. Engine-driven vacuum pumps inflate the wing and tail boots.</TOOLTIP>
+            <CLICK_CODE>1 (&gt;K:TOGGLE_STRUCTURAL_DEICE)</CLICK_CODE>
+        </UseTemplate>
+        <Component ID="Lovis_Pitot_Aft_System">
+            <!-- Keep circuit 59 matched to the switch after load or Cold & Dark. -->
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>1</FREQUENCY>
+                <UPDATE_CODE>
+                    (L:Lovis_Pitot_Heat_Aft, bool) (A:CIRCUIT SWITCH ON:59, bool) != if{ 59 (&gt;K:ELECTRICAL_CIRCUIT_TOGGLE) }
+                </UPDATE_CODE>
+            </UseTemplate>
+            <!-- Assumptions: AFT head ices below +2 C in cloud or precipitation (blocked in ~90 s) unless its
+                 heater circuit is powered (clears in ~30 s); above +2 C ice sheds in ~180 s. The copilot ASI uses
+                 the native indication while the FORWARD head is clean, otherwise true airspeed x sqrt(density ratio)
+                 scaled by the last clean calibration. Ram blockage beyond 50% bleeds the reading toward zero. -->
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (E:SIMULATION TIME, seconds) (L:Lovis_Pitot_Aft_Time, seconds) - 0 max 1 min sp0
+                    (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Pitot_Aft_Time, seconds)
+                    (L:Lovis_Pitot_Aft_Ice, percent over 100)
+                    (A:CIRCUIT ON:59, bool) if{ l0 30 / - }
+                    els{
+                        (A:AMBIENT TEMPERATURE, celsius) 2 &lt; (A:AMBIENT IN CLOUD, bool) (A:AMBIENT PRECIP STATE, number) 2 &gt; or and
+                        if{ l0 90 / + } els{ (A:AMBIENT TEMPERATURE, celsius) 2 &gt; if{ l0 180 / - } }
+                    }
+                    0 max 1 min (&gt;L:Lovis_Pitot_Aft_Ice, percent over 100)
+                    (A:AIRSPEED TRUE, mph) (A:AMBIENT PRESSURE, inHg) 29.92 / 288.15 (A:AMBIENT TEMPERATURE, celsius) 273.15 + / * sqrt * sp1
+                    (A:PITOT ICE PCT, percent over 100) 0.01 &lt; l1 30 &gt; and if{
+                        (A:AIRSPEED INDICATED, mph) l1 / 0.9 max 1.1 min (&gt;L:Lovis_ASI_Calibration, number)
+                    }
+                    (A:PITOT ICE PCT, percent over 100) 0.01 &lt; if{ (A:AIRSPEED INDICATED, mph) }
+                    els{ l1 (L:Lovis_ASI_Calibration, number) 0 == if{ 1 } els{ (L:Lovis_ASI_Calibration, number) } * }
+                    1 (L:Lovis_Pitot_Aft_Ice, percent over 100) - 2 * 0 max 1 min *
+                    (L:Lovis_Pitot_Covers_Installed, number) 1 == if{ 0 * }
+                    (&gt;L:Lovis_ASI_Copilot_mph, number)
+                </UPDATE_CODE>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_Anim_Code">
+                <ANIM_NAME>Lovis_ASI_Copilot_mph</ANIM_NAME>
+                <PART_ID>copilotASIneedle</PART_ID>
+                <ANIM_CODE>(L:Lovis_ASI_Copilot_mph, number)</ANIM_CODE>
+                <ANIM_LENGTH>320</ANIM_LENGTH>
+            </UseTemplate>
+        </Component>
+    </Template>
+    <Template Name="Lovis_Prop_Frost_Visibility">
+        <Component ID="Lovis_Prop_Frost_#NODE_ID#" Node="#NODE_ID#">
+            <UseTemplate Name="ASOBO_GT_Visibility_Code">
+                <VISIBILITY_CODE>
+                    (L:Lovis_Prop#ID#_Frost_Visual_Active, bool) !
+                    (L:Lovis_Prop#ID#_Frost_Visual_Pct, number) #THRESHOLD# &gt; or
+                </VISIBILITY_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+    <Template Name="Lovis_Prop_Frost_Visuals">
+        <Component ID="Lovis_Prop#ID#_Frost_Visuals">
+            <!-- Visual approximation only; native structural ice is the initial level and ceiling. -->
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (A:TITLE, string) 'LoVis ' sstr 0 ==
+                    (A:TITLE, string) 'LOVIS_IMPORT_V1_' sstr 0 == or
+                    (A:TITLE, string) 'Classic' sstr 0 &gt;=
+                    (A:TITLE, string) '_CLASSIC_' sstr 0 &gt;= or and
+                    (A:TITLE, string) 'Retrofit' sstr 0 &lt; and
+                    (A:TITLE, string) '_RETROFIT_' sstr 0 &lt; and
+                    (&gt;L:Lovis_Prop#ID#_Frost_Visual_Active, bool)
+                    (L:Lovis_Prop#ID#_Frost_Visual_Active, bool) if{
+                        (A:STRUCTURAL ICE PCT, percent over 100) 0 max 1 min 100 * sp1
+                        (L:Lovis_Prop#ID#_Frost_Visual_Initialized, bool) ! if{
+                            l1 (&gt;L:Lovis_Prop#ID#_Frost_Visual_Pct, number)
+                            (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Prop#ID#_Frost_Visual_Time, seconds)
+                            1 (&gt;L:Lovis_Prop#ID#_Frost_Visual_Initialized, bool)
+                        }
+                        (E:SIMULATION TIME, seconds) (L:Lovis_Prop#ID#_Frost_Visual_Time, seconds) - 0 max 1 min sp0
+                        (A:MOTION SIMULATION, bool) ! if{ 0 sp0 }
+                        (L:Lovis_Prop#ID#_Frost_Visual_Pct, number)
+                        (A:PROP DEICE SWITCH:#ID#, bool) (A:CIRCUIT ON:12, bool) and if{
+                            l0 100 * 60 / -
+                        } els{
+                            (A:AMBIENT TEMPERATURE, celsius) 2 &gt; if{ l0 100 * 180 / - }
+                            els{
+                                (A:AMBIENT TEMPERATURE, celsius) 0 &lt;=
+                                (A:AMBIENT IN CLOUD, bool) (A:AMBIENT PRECIP STATE, number) 2 &gt; or and
+                                if{ l0 100 * 180 / + }
+                            }
+                        }
+                        0 max l1 min sp2
+                        l2 0.000001 &lt; if{ 0 } els{
+                            l1 l2 - 0.000001 &lt; if{ l1 } els{ l2 }
+                        }
+                        (&gt;L:Lovis_Prop#ID#_Frost_Visual_Pct, number)
+                    } els{
+                        0 (&gt;L:Lovis_Prop#ID#_Frost_Visual_Initialized, bool)
+                    }
+                    (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Prop#ID#_Frost_Visual_Time, seconds)
+                </UPDATE_CODE>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Prop_Frost_Visibility">
+                <NODE_ID>#BLADE_1#</NODE_ID>
+                <THRESHOLD>66.666667</THRESHOLD>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Prop_Frost_Visibility">
+                <NODE_ID>#BLADE_2#</NODE_ID>
+                <THRESHOLD>33.333334</THRESHOLD>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Prop_Frost_Visibility">
+                <NODE_ID>#BLADE_3#</NODE_ID>
+                <THRESHOLD>0.000001</THRESHOLD>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Prop_Frost_Visibility">
+                <NODE_ID>#SPINNER_1#</NODE_ID>
+                <THRESHOLD>0.000001</THRESHOLD>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Prop_Frost_Visibility">
+                <NODE_ID>#SPINNER_2#</NODE_ID>
+                <THRESHOLD>0.000001</THRESHOLD>
+            </UseTemplate>
+            <UseTemplate Name="Lovis_Prop_Frost_Visibility">
+                <NODE_ID>#SPINNER_3#</NODE_ID>
+                <THRESHOLD>0.000001</THRESHOLD>
+            </UseTemplate>
+        </Component>
+    </Template>
+</ModelBehaviors>

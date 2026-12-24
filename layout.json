@@ -1,184 +1,1599 @@
 {
-  "content": [
-    {
-      "path": "LoVis DC-3 Electrical System Test Protocol.txt",
-      "size": 9913,
-      "date": 134394541696222182
-    },
-    {
-      "path": "LoVis DC-3 Master Flight Test Protocol.txt",
-      "size": 23209,
-      "date": 134396600461272951
-    },
-    {
-      "path": "readme.txt",
-      "size": 74277,
-      "date": 134396261887407112
-    },
-    {
-      "path": "ModelBehaviorDefs/LovisDC3/Engines.xml",
-      "size": 3405,
-      "date": 134395837965522623
-    },
-    {
-      "path": "html_ui/efb_ui/efb_apps/LovisDC3Logbook/LovisDC3Logbook.css",
-      "size": 3878,
-      "date": 134395874828820342
-    },
-    {
-      "path": "html_ui/efb_ui/efb_apps/LovisDC3Logbook/LovisDC3Logbook.js",
-      "size": 24292,
-      "date": 134395926108028498
-    },
-    {
-      "path": "html_ui/efb_ui/efb_apps/LovisDC3Logbook/Assets/app-icon.svg",
-      "size": 638,
-      "date": 134392567636444338
-    },
-    {
-      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/autopilot_dial.png",
-      "size": 144238,
-      "date": 134393521841240259
-    },
-    {
-      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/DC3_AP_Hyd.html",
-      "size": 585,
-      "date": 134395055117068787
-    },
-    {
-      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/DC3_Gear_Hyd.html",
-      "size": 587,
-      "date": 134395055039284201
-    },
-    {
-      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/DC3_Hydraulics.css",
-      "size": 555,
-      "date": 134395054824482866
-    },
-    {
-      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/DC3_Hydraulics.js",
-      "size": 1393,
-      "date": 134393508919650183
-    },
-    {
-      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/gear_dial.png",
-      "size": 182295,
-      "date": 134393524205453801
-    },
-    {
-      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/gear_needle.png",
-      "size": 19242,
-      "date": 134393522465398868
-    },
-    {
-      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/LovisMaintenance2.html",
-      "size": 1590,
-      "date": 134391443230559600
-    },
-    {
-      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/LovisMaintenance2.js",
-      "size": 7103,
-      "date": 134391675898599663
-    },
-    {
-      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/LovisPersistence.html",
-      "size": 1623,
-      "date": 134391438669473237
-    },
-    {
-      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/LovisPersistence.js",
-      "size": 30538,
-      "date": 134396258190659514
-    },
-    {
-      "path": "html_ui/Pages/VCockpit/Instruments/LovisDC3/needle.png",
-      "size": 25353,
-      "date": 134393521857830569
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3/systems.cfg",
-      "size": 28156,
-      "date": 134394497473570284
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3/model.common/dc3_interior.xml",
-      "size": 187355,
-      "date": 134395789004699334
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3/model.common/dc3_interior_retrofit.xml",
-      "size": 188228,
-      "date": 134395775105378210
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/dc3PAXL_interior.xml",
-      "size": 654,
-      "date": 133126617214969418
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/dc3PAXL_interior_LOD00.bin",
-      "size": 44533084,
-      "date": 133235511644101929
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/dc3PAXL_interior_LOD00.gltf",
-      "size": 2411001,
-      "date": 133235513910624587
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/DC3_Hyd_AP.bin",
-      "size": 140,
-      "date": 134393559712657359
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/DC3_Hyd_AP.gltf",
-      "size": 1446,
-      "date": 134393559712682503
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/DC3_Hyd_AP.xml",
-      "size": 193,
-      "date": 134393559712692884
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/DC3_Hyd_Gear.bin",
-      "size": 140,
-      "date": 134393559712692884
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/DC3_Hyd_Gear.gltf",
-      "size": 1454,
-      "date": 134393559712692884
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3/model.PaxLeftDoor/DC3_Hyd_Gear.xml",
-      "size": 195,
-      "date": 134393559712703480
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3/panel/panel.cfg",
-      "size": 737,
-      "date": 134395152605382680
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3/panel.retrofit/panel.cfg",
-      "size": 822,
-      "date": 134395152714090921
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3/texture/DIALSD_ALB.PNG.KTX2",
-      "size": 5593040,
-      "date": 134392787000000006
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3/texture/DIALSD_ALB.PNG.KTX2.json",
-      "size": 127,
-      "date": 134392787000000006
-    },
-    {
-      "path": "SimObjects/Airplanes/douglas-dc3-livery-PLmetal/model.PAXL/model.CFG",
-      "size": 1096,
-      "date": 134393576446754285
-    }
-  ]
+    "content":  [
+                    {
+                        "path":  "Documents/LoVis DC-3 and C-47 - Combined Pilot Handbook.pdf",
+                        "size":  13589527,
+                        "date":  134426094505121998
+                    },
+                    {
+                        "path":  "Documents/LoVis DC-3 and C-47 - Quick Start and Livery Guide.pdf",
+                        "size":  2043596,
+                        "date":  134426090942297429
+                    },
+                    {
+                        "path":  "Effects/LOVIS_CockpitLight.fx",
+                        "size":  1354,
+                        "date":  134425495070505732
+                    },
+                    {
+                        "path":  "html_ui/efb_ui/efb_apps/LovisDC3Logbook/Assets/app-icon.svg",
+                        "size":  47817,
+                        "date":  134420948515413299
+                    },
+                    {
+                        "path":  "html_ui/efb_ui/efb_apps/LovisDC3Logbook/Assets/app-icon-logo.png",
+                        "size":  41878,
+                        "date":  134421009615139020
+                    },
+                    {
+                        "path":  "html_ui/efb_ui/efb_apps/LovisDC3Logbook/Assets/app-icon-logo-large.png",
+                        "size":  87539,
+                        "date":  134421037360791809
+                    },
+                    {
+                        "path":  "html_ui/efb_ui/efb_apps/LovisDC3Logbook/Assets/app-icon-logo-only.png",
+                        "size":  61196,
+                        "date":  134421027837018451
+                    },
+                    {
+                        "path":  "html_ui/efb_ui/efb_apps/LovisDC3Logbook/Assets/dc3-planform.svg",
+                        "size":  4061,
+                        "date":  134422624114296920
+                    },
+                    {
+                        "path":  "html_ui/efb_ui/efb_apps/LovisDC3Logbook/LovisDC3Logbook.css",
+                        "size":  32939,
+                        "date":  134425345962135907
+                    },
+                    {
+                        "path":  "html_ui/efb_ui/efb_apps/LovisDC3Logbook/LovisDC3Logbook.js",
+                        "size":  369124,
+                        "date":  134426060338829456
+                    },
+                    {
+                        "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/autopilot_dial.png",
+                        "size":  144238,
+                        "date":  134393521841240259
+                    },
+                    {
+                        "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/DC3_AP_Hyd.html",
+                        "size":  585,
+                        "date":  134395055117068787
+                    },
+                    {
+                        "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/DC3_Gear_Hyd.html",
+                        "size":  587,
+                        "date":  134395055039284201
+                    },
+                    {
+                        "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/DC3_Hydraulics.css",
+                        "size":  555,
+                        "date":  134395054824482866
+                    },
+                    {
+                        "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/DC3_Hydraulics.js",
+                        "size":  1393,
+                        "date":  134393508919650183
+                    },
+                    {
+                        "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/gear_dial.png",
+                        "size":  182295,
+                        "date":  134393524205453801
+                    },
+                    {
+                        "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/gear_needle.png",
+                        "size":  19242,
+                        "date":  134393522465398868
+                    },
+                    {
+                        "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/LovisMaintenance2.html",
+                        "size":  1590,
+                        "date":  134391443230559600
+                    },
+                    {
+                        "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/LovisMaintenance2.js",
+                        "size":  7722,
+                        "date":  134411317133451051
+                    },
+                    {
+                        "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/LovisPersistence.html",
+                        "size":  1727,
+                        "date":  134403671650790739
+                    },
+                    {
+                        "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/LovisPersistence.js",
+                        "size":  440355,
+                        "date":  134426053739862632
+                    },
+                    {
+                        "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/LovisSperry.js",
+                        "size":  21636,
+                        "date":  134423086070935774
+                    },
+                    {
+                        "path":  "html_ui/Pages/VCockpit/Instruments/LovisDC3/needle.png",
+                        "size":  25353,
+                        "date":  134393521857830569
+                    },
+                    {
+                        "path":  "Livery Importer/Consolidate-LovisLiveries.ps1",
+                        "size":  8068,
+                        "date":  134410638438009612
+                    },
+                    {
+                        "path":  "Livery Importer/Delete-LovisLivery.cmd",
+                        "size":  285,
+                        "date":  134426015528086116
+                    },
+                    {
+                        "path":  "Livery Importer/Delete-LovisLivery.ps1",
+                        "size":  11878,
+                        "date":  134426017070443443
+                    },
+                    {
+                        "path":  "Livery Importer/Import-LovisLivery.cmd",
+                        "size":  292,
+                        "date":  134426000890789425
+                    },
+                    {
+                        "path":  "Livery Importer/Import-LovisLivery.ps1",
+                        "size":  41123,
+                        "date":  134426015087485250
+                    },
+                    {
+                        "path":  "Livery Importer/Install-DefaultLiveryThumbnails.ps1",
+                        "size":  11742,
+                        "date":  134422955856627151
+                    },
+                    {
+                        "path":  "Livery Importer/Install-LovisLiveries.ps1",
+                        "size":  7910,
+                        "date":  134426014911701038
+                    },
+                    {
+                        "path":  "Livery Importer/Livery-Common.ps1",
+                        "size":  5431,
+                        "date":  134426033865674400
+                    },
+                    {
+                        "path":  "Livery Importer/README.txt",
+                        "size":  4817,
+                        "date":  134426015742511630
+                    },
+                    {
+                        "path":  "MaterialLibs/lovis-preheater/Library.xml",
+                        "size":  1709,
+                        "date":  134418552450000004
+                    },
+                    {
+                        "path":  "MaterialLibs/lovis-preheater/Textures/LOVISHEATERSMOKE.PNG.KTX2",
+                        "size":  22416,
+                        "date":  134418552570000007
+                    },
+                    {
+                        "path":  "MaterialLibs/lovis-preheater/Textures/LoVisHeaterSmoke.png.ktx2.FLAGS",
+                        "size":  41,
+                        "date":  134418552570000007
+                    },
+                    {
+                        "path":  "MaterialLibs/lovis-preheater/Textures/LOVISHEATERSMOKE.PNG.KTX2.json",
+                        "size":  249,
+                        "date":  134418552570000007
+                    },
+                    {
+                        "path":  "ModelBehaviorDefs/LovisDC3/Airframe.xml",
+                        "size":  1465,
+                        "date":  134421276890619757
+                    },
+                    {
+                        "path":  "ModelBehaviorDefs/LovisDC3/CabinHeat.xml",
+                        "size":  6376,
+                        "date":  134425146479608138
+                    },
+                    {
+                        "path":  "ModelBehaviorDefs/LovisDC3/Deice.xml",
+                        "size":  10505,
+                        "date":  134416538837314336
+                    },
+                    {
+                        "path":  "ModelBehaviorDefs/LovisDC3/Engines.xml",
+                        "size":  72342,
+                        "date":  134425377745296613
+                    },
+                    {
+                        "path":  "ModelBehaviorDefs/LovisDC3/FireWarning.xml",
+                        "size":  4446,
+                        "date":  134415068370615118
+                    },
+                    {
+                        "path":  "ModelBehaviorDefs/LovisDC3/GroundEquipment.xml",
+                        "size":  2771,
+                        "date":  134416046015423493
+                    },
+                    {
+                        "path":  "ModelBehaviorDefs/LovisDC3/Hydraulics.xml",
+                        "size":  31407,
+                        "date":  134422529107126980
+                    },
+                    {
+                        "path":  "ModelBehaviorDefs/LovisDC3/Lighting.xml",
+                        "size":  4387,
+                        "date":  134425490627197462
+                    },
+                    {
+                        "path":  "ModelBehaviorDefs/LovisDC3/Oxygen.xml",
+                        "size":  6647,
+                        "date":  134411279716490117
+                    },
+                    {
+                        "path":  "ModelBehaviorDefs/LovisDC3/Windows.xml",
+                        "size":  2803,
+                        "date":  134423597894660143
+                    },
+                    {
+                        "path":  "modules/LovisAutomaticOwner20261122-9dae01ad.wasm",
+                        "size":  1472435,
+                        "date":  134426051552585971
+                    },
+                    {
+                        "path":  "readme.txt",
+                        "size":  2375,
+                        "date":  134426098944409879
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/model.PaxCargo/dc3_PaxCargo.xml",
+                        "size":  19781,
+                        "date":  134415951241750785
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/sound/LovisEngineBackfire.wav",
+                        "size":  457036,
+                        "date":  134420351664180836
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/sound/LovisEngineBackfireInside.wav",
+                        "size":  457036,
+                        "date":  134420368129549881
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/sound/LovisEngineKnock.wav",
+                        "size":  192744,
+                        "date":  134420762610614853
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/sound/LovisEngineKnockInside.wav",
+                        "size":  192744,
+                        "date":  134420762610624819
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/sound/LovisEngineSputter.wav",
+                        "size":  685438,
+                        "date":  134420429510786138
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/sound/LovisEngineSputterInside.wav",
+                        "size":  685438,
+                        "date":  134420429510786138
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/sound/LovisPreheaterEngine_0.wav",
+                        "size":  352844,
+                        "date":  134410926556723083
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/sound/LovisPreheaterEngine_1.wav",
+                        "size":  352844,
+                        "date":  134410926566248561
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/sound/LovisPreheaterEngineInside_0.wav",
+                        "size":  352844,
+                        "date":  134410926562089661
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/sound/LovisPreheaterEngineInside_1.wav",
+                        "size":  352844,
+                        "date":  134410926570396958
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/sound/LovisTireBlow.wav",
+                        "size":  36208,
+                        "date":  134418681304855006
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/sound/LovisTireBlowInside.wav",
+                        "size":  36208,
+                        "date":  134418681304881763
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/sound/LovisTireFlat.wav",
+                        "size":  1129878,
+                        "date":  134418681305034312
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/sound/LovisTireFlatInside.wav",
+                        "size":  1129878,
+                        "date":  134418681305255396
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/sound/sound.xml",
+                        "size":  161823,
+                        "date":  134423536279471540
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/texture/PANELSB_ALB.PNG.DDS",
+                        "size":  22369776,
+                        "date":  134424555702359205
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/douglas-dc3/texture/PANELSB_ALB.PNG.DDS.json",
+                        "size":  104,
+                        "date":  134416538896174058
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47/aircraft.cfg",
+                        "size":  3862,
+                        "date":  134413819134238511
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47/Approach.flt",
+                        "size":  3807,
+                        "date":  133270668956171630
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47/apron.flt",
+                        "size":  3421,
+                        "date":  134414246904271742
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47/cameras.cfg",
+                        "size":  36913,
+                        "date":  133165524303892997
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47/cockpit.cfg",
+                        "size":  4915,
+                        "date":  133448127580000000
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47/Cruise.flt",
+                        "size":  3807,
+                        "date":  133269948746899313
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47/engines.cfg",
+                        "size":  7730,
+                        "date":  134412309945236212
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47/Final.flt",
+                        "size":  3778,
+                        "date":  133270666070012745
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47/flight_model.cfg",
+                        "size":  18159,
+                        "date":  134420341559785559
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47/gameplay.cfg",
+                        "size":  1142,
+                        "date":  133126617204024127
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47/navigation_graph/navigation_graph_preflight.cfg",
+                        "size":  3165,
+                        "date":  134414326619088785
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47/runway.FLT",
+                        "size":  3634,
+                        "date":  133270666163222277
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47/systems.cfg",
+                        "size":  45786,
+                        "date":  134425472838100309
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47/texture.Lovis/texture.cfg",
+                        "size":  147,
+                        "date":  134408833691002195
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-cargo/aircraft.cfg",
+                        "size":  3936,
+                        "date":  134413819134256503
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-cargo/Approach.flt",
+                        "size":  3807,
+                        "date":  133270668956171630
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-cargo/apron.flt",
+                        "size":  3421,
+                        "date":  134414246904327472
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-cargo/cameras.cfg",
+                        "size":  36913,
+                        "date":  133165524303892997
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-cargo/cockpit.cfg",
+                        "size":  4915,
+                        "date":  133448127580000000
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-cargo/Cruise.flt",
+                        "size":  3807,
+                        "date":  133269948746899313
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-cargo/engines.cfg",
+                        "size":  7730,
+                        "date":  134412309945236212
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-cargo/Final.flt",
+                        "size":  3778,
+                        "date":  133270666070012745
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-cargo/flight_model.cfg",
+                        "size":  18056,
+                        "date":  134420341559842763
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-cargo/gameplay.cfg",
+                        "size":  1142,
+                        "date":  133126617204024127
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-cargo/navigation_graph/navigation_graph_preflight.cfg",
+                        "size":  3165,
+                        "date":  134414326619098816
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-cargo/runway.FLT",
+                        "size":  3634,
+                        "date":  133270666163222277
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-cargo/systems.cfg",
+                        "size":  41178,
+                        "date":  134425472838110780
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-cargo/texture.Lovis/texture.cfg",
+                        "size":  147,
+                        "date":  134408833691002195
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-troop/aircraft.cfg",
+                        "size":  3936,
+                        "date":  134413819134260985
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-troop/Approach.flt",
+                        "size":  3807,
+                        "date":  133270668956171630
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-troop/apron.flt",
+                        "size":  3421,
+                        "date":  134414246904370929
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-troop/cameras.cfg",
+                        "size":  36913,
+                        "date":  133165524303892997
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-troop/cockpit.cfg",
+                        "size":  4915,
+                        "date":  133448127580000000
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-troop/Cruise.flt",
+                        "size":  3807,
+                        "date":  133269948746899313
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-troop/engines.cfg",
+                        "size":  7730,
+                        "date":  134412309945236212
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-troop/Final.flt",
+                        "size":  3778,
+                        "date":  133270666070012745
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-troop/flight_model.cfg",
+                        "size":  18089,
+                        "date":  134420341559886355
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-troop/gameplay.cfg",
+                        "size":  1142,
+                        "date":  133126617204024127
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-troop/navigation_graph/navigation_graph_preflight.cfg",
+                        "size":  3165,
+                        "date":  134414326619109108
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-troop/runway.FLT",
+                        "size":  3634,
+                        "date":  133270666163222277
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-troop/systems.cfg",
+                        "size":  41178,
+                        "date":  134425472838130816
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-c47-troop/texture.Lovis/texture.cfg",
+                        "size":  147,
+                        "date":  134408833691002195
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/aircraft.cfg",
+                        "size":  3852,
+                        "date":  134413819134199899
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/Approach.flt",
+                        "size":  3807,
+                        "date":  133270668956171630
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/apron.flt",
+                        "size":  3421,
+                        "date":  134414246904413335
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/cameras.cfg",
+                        "size":  36913,
+                        "date":  133165524303892997
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/cockpit.cfg",
+                        "size":  4915,
+                        "date":  133448127580000000
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/Cruise.flt",
+                        "size":  3807,
+                        "date":  133269948746899313
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/engines.cfg",
+                        "size":  7730,
+                        "date":  134412309945236212
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/Final.flt",
+                        "size":  3778,
+                        "date":  133270666070012745
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/flight_model.cfg",
+                        "size":  18100,
+                        "date":  134411639069619150
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/gameplay.cfg",
+                        "size":  1142,
+                        "date":  133126617204024127
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.Cargo/dc3_Cargo_interior.xml",
+                        "size":  38632,
+                        "date":  134418624690581506
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.Cargo/dc3_Cargo_interior_LOD00.bin",
+                        "size":  33982352,
+                        "date":  134422873455157787
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.Cargo/dc3_Cargo_interior_LOD00.gltf",
+                        "size":  2093373,
+                        "date":  134425456923640438
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.Cargo/DC3_Hyd_SightBall.bin",
+                        "size":  3216,
+                        "date":  134402211593881472
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.Cargo/LovisBlowerPlacard.bin",
+                        "size":  8880,
+                        "date":  134411760388392678
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.Cargo/LovisDoorSwitchLabels.bin",
+                        "size":  156,
+                        "date":  134415662240585729
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.Cargo/LovisFireWarning.bin",
+                        "size":  12228,
+                        "date":  134409122768958892
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.Cargo/LovisOxygenControls.bin",
+                        "size":  280,
+                        "date":  134411717670333540
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.Cargo/LovisSperryControls.bin",
+                        "size":  26028,
+                        "date":  134420748899805733
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.Cargo/LovisTrimPlate.bin",
+                        "size":  648,
+                        "date":  134423429906422732
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.cargoMOD/dc3_Cargo_interior.xml",
+                        "size":  38743,
+                        "date":  134418624691319486
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.cargoMOD/dc3_Cargo_interior_LOD00.bin",
+                        "size":  34736328,
+                        "date":  134422873467854562
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.cargoMOD/dc3_Cargo_interior_LOD00.gltf",
+                        "size":  2167879,
+                        "date":  134425456925228059
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.cargoMOD/DC3_Hyd_SightBall.bin",
+                        "size":  3216,
+                        "date":  134402211593881472
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.cargoMOD/LovisBlowerPlacard.bin",
+                        "size":  9192,
+                        "date":  134411760395088497
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.cargoMOD/LovisDoorSwitchLabels.bin",
+                        "size":  156,
+                        "date":  134415662240856970
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.cargoMOD/LovisFireWarning.bin",
+                        "size":  12228,
+                        "date":  134409122770036720
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.cargoMOD/LovisOxygenControls.bin",
+                        "size":  280,
+                        "date":  134411717671076063
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.cargoMOD/LovisTrimPlate.bin",
+                        "size":  648,
+                        "date":  134423429906674635
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.common/dc3_interior.xml",
+                        "size":  181788,
+                        "date":  134425490627153378
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.common/dc3_interior_retrofit.xml",
+                        "size":  174458,
+                        "date":  134425490627177425
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.LovisCargo/model.cfg",
+                        "size":  285,
+                        "date":  134419911506503451
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.LovisCargoRetrofit/model.cfg",
+                        "size":  288,
+                        "date":  134419911506539021
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.LovisPax/model.cfg",
+                        "size":  624,
+                        "date":  134419911506433053
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.LovisPaxCargo/model.cfg",
+                        "size":  631,
+                        "date":  134419911506582625
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.LovisPaxCargoRetrofit/model.cfg",
+                        "size":  297,
+                        "date":  134419911506624698
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.LovisPaxRetrofit/model.cfg",
+                        "size":  290,
+                        "date":  134419911506462978
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.LovisPaxRight/model.cfg",
+                        "size":  630,
+                        "date":  134419911506655305
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.LovisPropCargo/LovisPropExterior.xml",
+                        "size":  36107,
+                        "date":  134425472838006393
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.LovisPropPax/LovisPropExterior.xml",
+                        "size":  36064,
+                        "date":  134425472838016290
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.LovisPropPaxCargo/LovisPropExterior.xml",
+                        "size":  36974,
+                        "date":  134425472838026262
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.LovisPropPaxRight/LovisPropExterior.xml",
+                        "size":  36127,
+                        "date":  134425472838026262
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargo/DC3_Hyd_SightBall.bin",
+                        "size":  3216,
+                        "date":  134408834208141540
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargo/dc3_PaxCargo_interior.xml",
+                        "size":  38653,
+                        "date":  134418624690774163
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargo/dc3_PaxCargo_interior_LOD00.bin",
+                        "size":  44425732,
+                        "date":  134422873458150066
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargo/dc3_PaxCargo_interior_LOD00.gltf",
+                        "size":  2563986,
+                        "date":  134425456924041689
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargo/LovisBlowerPlacard.bin",
+                        "size":  8880,
+                        "date":  134411760389951761
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargo/LovisDoorSwitchLabels.bin",
+                        "size":  156,
+                        "date":  134415662241142274
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargo/LovisFireWarning.bin",
+                        "size":  12228,
+                        "date":  134409122769193604
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargo/LovisOxygenControls.bin",
+                        "size":  280,
+                        "date":  134411717670497830
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargo/LovisSperryControls.bin",
+                        "size":  26028,
+                        "date":  134420748899976110
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargo/LovisTrimPlate.bin",
+                        "size":  648,
+                        "date":  134423429906487964
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargoMOD/DC3_Hyd_SightBall.bin",
+                        "size":  3216,
+                        "date":  134402211593881472
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargoMOD/dc3_PaxCargo_interior.xml",
+                        "size":  38762,
+                        "date":  134418624691535533
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargoMOD/dc3_PaxCargo_interior_LOD00.bin",
+                        "size":  45179708,
+                        "date":  134422873471082158
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargoMOD/dc3_PaxCargo_interior_LOD00.gltf",
+                        "size":  2639076,
+                        "date":  134425456925677383
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargoMOD/LovisBlowerPlacard.bin",
+                        "size":  9192,
+                        "date":  134411760397697342
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargoMOD/LovisDoorSwitchLabels.bin",
+                        "size":  156,
+                        "date":  134415662241513146
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargoMOD/LovisFireWarning.bin",
+                        "size":  12228,
+                        "date":  134409122770263918
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargoMOD/LovisOxygenControls.bin",
+                        "size":  280,
+                        "date":  134411717671258483
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxCargoMOD/LovisTrimPlate.bin",
+                        "size":  648,
+                        "date":  134423429906758588
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoor/DC3_Hyd_AP.bin",
+                        "size":  140,
+                        "date":  134393559712657359
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoor/DC3_Hyd_AP.gltf",
+                        "size":  1446,
+                        "date":  134393559712682503
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoor/DC3_Hyd_AP.xml",
+                        "size":  193,
+                        "date":  134393559712692884
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoor/DC3_Hyd_Gear.bin",
+                        "size":  140,
+                        "date":  134393559712692884
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoor/DC3_Hyd_Gear.gltf",
+                        "size":  1454,
+                        "date":  134393559712692884
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoor/DC3_Hyd_Gear.xml",
+                        "size":  195,
+                        "date":  134393559712703480
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoor/DC3_Hyd_SightBall.bin",
+                        "size":  3216,
+                        "date":  134402211593881472
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoor/dc3PAXL_interior.xml",
+                        "size":  38695,
+                        "date":  134418624690430095
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoor/dc3PAXL_interior_LOD00.bin",
+                        "size":  44533084,
+                        "date":  134422873452164367
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoor/dc3PAXL_interior_LOD00.gltf",
+                        "size":  2562064,
+                        "date":  134425456923299983
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoor/LovisBlowerPlacard.bin",
+                        "size":  8880,
+                        "date":  134411760387193251
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoor/LovisDoorSwitchLabels.bin",
+                        "size":  156,
+                        "date":  134415662241827906
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoor/LovisFireWarning.bin",
+                        "size":  12228,
+                        "date":  134409122768666098
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoor/LovisOxygenControls.bin",
+                        "size":  280,
+                        "date":  134411717670113218
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoor/LovisSperryControls.bin",
+                        "size":  26028,
+                        "date":  134420748899697037
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoor/LovisTrimPlate.bin",
+                        "size":  648,
+                        "date":  134423429906359816
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoorMOD/DC3_Hyd_SightBall.bin",
+                        "size":  3216,
+                        "date":  134402211593881472
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoorMOD/dc3PAXL_interior.xml",
+                        "size":  38751,
+                        "date":  134418624691127671
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoorMOD/dc3PAXL_interior_LOD00.bin",
+                        "size":  45287060,
+                        "date":  134422873464778044
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoorMOD/dc3PAXL_interior_LOD00.gltf",
+                        "size":  2637154,
+                        "date":  134425456924907462
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoorMOD/LovisBlowerPlacard.bin",
+                        "size":  9192,
+                        "date":  134411760393973035
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoorMOD/LovisDoorSwitchLabels.bin",
+                        "size":  156,
+                        "date":  134415662242135605
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoorMOD/LovisFireWarning.bin",
+                        "size":  12228,
+                        "date":  134409122769764570
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoorMOD/LovisOxygenControls.bin",
+                        "size":  280,
+                        "date":  134411717670879470
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxLeftDoorMOD/LovisTrimPlate.bin",
+                        "size":  648,
+                        "date":  134423429906603654
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxRightDoor/DC3_Hyd_SightBall.bin",
+                        "size":  3216,
+                        "date":  134408834209519822
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxRightDoor/dc3PAXR_interior.xml",
+                        "size":  38645,
+                        "date":  134418624690950289
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxRightDoor/dc3PAXR_interior_LOD00.bin",
+                        "size":  44590160,
+                        "date":  134422873461500594
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxRightDoor/dc3PAXR_interior_LOD00.gltf",
+                        "size":  2560795,
+                        "date":  134425456924477051
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxRightDoor/LovisBlowerPlacard.bin",
+                        "size":  8880,
+                        "date":  134411760391385112
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxRightDoor/LovisDoorSwitchLabels.bin",
+                        "size":  156,
+                        "date":  134415662242386468
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxRightDoor/LovisFireWarning.bin",
+                        "size":  12228,
+                        "date":  134409122769497963
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxRightDoor/LovisOxygenControls.bin",
+                        "size":  280,
+                        "date":  134411717670692391
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxRightDoor/LovisSperryControls.bin",
+                        "size":  26028,
+                        "date":  134420748900123760
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.PaxRightDoor/LovisTrimPlate.bin",
+                        "size":  648,
+                        "date":  134423429906549796
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.Preheater/LovisPreheater.bin",
+                        "size":  1720784,
+                        "date":  134415157470961759
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.Preheater/LovisPreheater.gltf",
+                        "size":  115944,
+                        "date":  134418624690111421
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.Preheater/LovisPreheater.xml",
+                        "size":  36740,
+                        "date":  134418624690133249
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/model.Preheater/LovisPreheater-20261215.bin",
+                        "size":  2294080,
+                        "date":  134418624690122908
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/navigation_graph/navigation_graph_preflight.cfg",
+                        "size":  3165,
+                        "date":  134414326619041665
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/panel.retrofit/panel.cfg",
+                        "size":  1177,
+                        "date":  134411401356495657
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/panel.retrofit/panel.xml",
+                        "size":  663,
+                        "date":  134411398818055637
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/panel/panel.cfg",
+                        "size":  737,
+                        "date":  134395152605382680
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/runway.FLT",
+                        "size":  3634,
+                        "date":  133270666163222277
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/systems.cfg",
+                        "size":  45786,
+                        "date":  134425472838046211
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture.Lovis/texture.cfg",
+                        "size":  132,
+                        "date":  134408833690969870
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/DIALSD_ALB.PNG.KTX2",
+                        "size":  5593040,
+                        "date":  134392787000000006
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/DIALSD_ALB.PNG.KTX2.json",
+                        "size":  127,
+                        "date":  134392787000000006
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_AUTOPILOT_INOP_PLACARD_ALB.PNG.KTX2",
+                        "size":  1398656,
+                        "date":  134411500176403009
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_AUTOPILOT_INOP_PLACARD_ALB.PNG.KTX2.json",
+                        "size":  128,
+                        "date":  134403854618053536
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_BLOWER_PLACARD_ALB.PNG.KTX2",
+                        "size":  1398656,
+                        "date":  134409084344173436
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_BLOWER_PLACARD_ALB.PNG.KTX2.json",
+                        "size":  128,
+                        "date":  134403854618053536
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_DEICING_BOOT_LABEL_ALB.PNG.KTX2",
+                        "size":  1398712,
+                        "date":  134411733525651329
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_DEICING_BOOT_LABEL_ALB.PNG.KTX2.json",
+                        "size":  128,
+                        "date":  134403854618053536
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_DOOR_SWITCH_ALB.PNG.KTX2",
+                        "size":  7118024,
+                        "date":  134415662240223614
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_DOOR_SWITCH_ALB.PNG.KTX2.json",
+                        "size":  128,
+                        "date":  134403854618053536
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_FIRE_WARNING_ALB.PNG.KTX2",
+                        "size":  1398656,
+                        "date":  134409163748775873
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_FIRE_WARNING_ALB.PNG.KTX2.json",
+                        "size":  128,
+                        "date":  134403854618053536
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_OXYGEN_PLACARD_ALB.PNG.KTX2",
+                        "size":  1398656,
+                        "date":  134409084344261111
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_OXYGEN_PLACARD_ALB.PNG.KTX2.json",
+                        "size":  128,
+                        "date":  134403854618053536
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_PUMP_SELECTOR_INOP_PLACARD_ALB.PNG.KTX2",
+                        "size":  1398656,
+                        "date":  134411500176530551
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_PUMP_SELECTOR_INOP_PLACARD_ALB.PNG.KTX2.json",
+                        "size":  128,
+                        "date":  134403854618053536
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_REMOVE_BEFORE_FLIGHT_ALB.PNG.KTX2",
+                        "size":  2796792,
+                        "date":  134411687759332030
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_REMOVE_BEFORE_FLIGHT_ALB.PNG.KTX2.json",
+                        "size":  128,
+                        "date":  134403854618053536
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_SPERRY_ALB.PNG.KTX2",
+                        "size":  44739848,
+                        "date":  134403854618023288
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_SPERRY_ALB.PNG.KTX2.json",
+                        "size":  128,
+                        "date":  134403854618023288
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_SPERRY_VALVE_ALB.PNG.KTX2",
+                        "size":  2796752,
+                        "date":  134420954196601294
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_SPERRY_VALVE_ALB.PNG.KTX2.json",
+                        "size":  128,
+                        "date":  134403854618053536
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_TRIM_FACE_ALB.PNG.KTX2",
+                        "size":  178957592,
+                        "date":  134423432924191505
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/LOVIS_TRIM_FACE_ALB.PNG.KTX2.json",
+                        "size":  128,
+                        "date":  134423416861544665
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/PROBODY.PNG.KTX2",
+                        "size":  699624,
+                        "date":  134421232349525095
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/PROBODY.PNG.KTX2.json",
+                        "size":  61,
+                        "date":  134421232286041554
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/PROP_BLUR.PNG.KTX2",
+                        "size":  699576,
+                        "date":  134421232349633637
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3/texture/PROP_BLUR.PNG.KTX2.json",
+                        "size":  61,
+                        "date":  134421232285059913
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-21-seat/aircraft.cfg",
+                        "size":  3940,
+                        "date":  134413819134209918
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-21-seat/Approach.flt",
+                        "size":  3807,
+                        "date":  133270668956171630
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-21-seat/apron.flt",
+                        "size":  3421,
+                        "date":  134414246904544440
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-21-seat/cameras.cfg",
+                        "size":  36913,
+                        "date":  133165524303892997
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-21-seat/cockpit.cfg",
+                        "size":  4915,
+                        "date":  133448127580000000
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-21-seat/Cruise.flt",
+                        "size":  3807,
+                        "date":  133269948746899313
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-21-seat/engines.cfg",
+                        "size":  7730,
+                        "date":  134412309945236212
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-21-seat/Final.flt",
+                        "size":  3778,
+                        "date":  133270666070012745
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-21-seat/flight_model.cfg",
+                        "size":  18126,
+                        "date":  134411687755535864
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-21-seat/gameplay.cfg",
+                        "size":  1142,
+                        "date":  133126617204024127
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-21-seat/navigation_graph/navigation_graph_preflight.cfg",
+                        "size":  3165,
+                        "date":  134414326619053601
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-21-seat/runway.FLT",
+                        "size":  3634,
+                        "date":  133270666163222277
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-21-seat/systems.cfg",
+                        "size":  45786,
+                        "date":  134425472838056183
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-21-seat/texture.Lovis/texture.cfg",
+                        "size":  145,
+                        "date":  134410644909541356
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-28-seat/aircraft.cfg",
+                        "size":  3940,
+                        "date":  134413819134219947
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-28-seat/Approach.flt",
+                        "size":  3807,
+                        "date":  133270668956171630
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-28-seat/apron.flt",
+                        "size":  3421,
+                        "date":  134414246904586255
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-28-seat/cameras.cfg",
+                        "size":  36913,
+                        "date":  133165524303892997
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-28-seat/cockpit.cfg",
+                        "size":  4915,
+                        "date":  133448127580000000
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-28-seat/Cruise.flt",
+                        "size":  3807,
+                        "date":  133269948746899313
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-28-seat/engines.cfg",
+                        "size":  7730,
+                        "date":  134412309945236212
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-28-seat/Final.flt",
+                        "size":  3778,
+                        "date":  133270666070012745
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-28-seat/flight_model.cfg",
+                        "size":  18126,
+                        "date":  134411687755545818
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-28-seat/gameplay.cfg",
+                        "size":  1142,
+                        "date":  133126617204024127
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-28-seat/navigation_graph/navigation_graph_preflight.cfg",
+                        "size":  3165,
+                        "date":  134414326619066125
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-28-seat/runway.FLT",
+                        "size":  3634,
+                        "date":  133270666163222277
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-28-seat/systems.cfg",
+                        "size":  45786,
+                        "date":  134425472838078749
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-28-seat/texture.Lovis/texture.cfg",
+                        "size":  145,
+                        "date":  134410644909757308
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-cargo/aircraft.cfg",
+                        "size":  3936,
+                        "date":  134413819134229970
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-cargo/Approach.flt",
+                        "size":  3807,
+                        "date":  133270668956171630
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-cargo/apron.flt",
+                        "size":  3421,
+                        "date":  134414246904446293
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-cargo/cameras.cfg",
+                        "size":  36913,
+                        "date":  133165524303892997
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-cargo/cockpit.cfg",
+                        "size":  4915,
+                        "date":  133448127580000000
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-cargo/Cruise.flt",
+                        "size":  3807,
+                        "date":  133269948746899313
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-cargo/engines.cfg",
+                        "size":  7730,
+                        "date":  134412309945236212
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-cargo/Final.flt",
+                        "size":  3778,
+                        "date":  133270666070012745
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-cargo/flight_model.cfg",
+                        "size":  18002,
+                        "date":  134411687755525874
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-cargo/gameplay.cfg",
+                        "size":  1142,
+                        "date":  133126617204024127
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-cargo/navigation_graph/navigation_graph_preflight.cfg",
+                        "size":  3165,
+                        "date":  134414326619078625
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-cargo/runway.FLT",
+                        "size":  3634,
+                        "date":  133270666163222277
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-cargo/systems.cfg",
+                        "size":  41178,
+                        "date":  134425472838078749
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-cargo/texture.Lovis/texture.cfg",
+                        "size":  145,
+                        "date":  134410644909289720
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-sleeper/aircraft.cfg",
+                        "size":  3940,
+                        "date":  134413819134238511
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-sleeper/Approach.flt",
+                        "size":  3807,
+                        "date":  133270668956171630
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-sleeper/apron.flt",
+                        "size":  3421,
+                        "date":  134414246904498926
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-sleeper/cameras.cfg",
+                        "size":  36913,
+                        "date":  133165524303892997
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-sleeper/cockpit.cfg",
+                        "size":  4915,
+                        "date":  133448127580000000
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-sleeper/Cruise.flt",
+                        "size":  3807,
+                        "date":  133269948746899313
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-sleeper/engines.cfg",
+                        "size":  7730,
+                        "date":  134412309945236212
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-sleeper/Final.flt",
+                        "size":  3778,
+                        "date":  133270666070012745
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-sleeper/flight_model.cfg",
+                        "size":  18117,
+                        "date":  134411687755560856
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-sleeper/gameplay.cfg",
+                        "size":  1142,
+                        "date":  133126617204024127
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-sleeper/navigation_graph/navigation_graph_preflight.cfg",
+                        "size":  3165,
+                        "date":  134414326619078625
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-sleeper/runway.FLT",
+                        "size":  3634,
+                        "date":  133270666163222277
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-sleeper/systems.cfg",
+                        "size":  45786,
+                        "date":  134425472838100309
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-dc3-sleeper/texture.Lovis/texture.cfg",
+                        "size":  145,
+                        "date":  134410644909963223
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-blue-stripe/aircraft.cfg",
+                        "size":  469,
+                        "date":  134422924723654150
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-blue-stripe/texture.Lovis/texture.cfg",
+                        "size":  151,
+                        "date":  134422924556120109
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-dc-direct/aircraft.cfg",
+                        "size":  498,
+                        "date":  134422924723703320
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-dc-direct/texture.Lovis/texture.cfg",
+                        "size":  147,
+                        "date":  134422924557344735
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-emerald-harbor/aircraft.cfg",
+                        "size":  494,
+                        "date":  134422924723738113
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-emerald-harbor/texture.Lovis/texture.cfg",
+                        "size":  145,
+                        "date":  134422924558606025
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-metal/aircraft.cfg",
+                        "size":  452,
+                        "date":  134422924917053620
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-metal/texture.Lovis/texture.cfg",
+                        "size":  145,
+                        "date":  134422924561101080
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-ole-dusty/aircraft.cfg",
+                        "size":  498,
+                        "date":  134422924723779683
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-ole-dusty/texture.Lovis/texture.cfg",
+                        "size":  147,
+                        "date":  134422924559849738
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-pure-metal/aircraft.cfg",
+                        "size":  467,
+                        "date":  134422924554278164
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-pure-metal/texture.Lovis/texture.cfg",
+                        "size":  128,
+                        "date":  134422924554878610
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-red-yellow/aircraft.cfg",
+                        "size":  519,
+                        "date":  134422924917102271
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-red-yellow/texture.Lovis/texture.cfg",
+                        "size":  149,
+                        "date":  134422924562360668
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-white/aircraft.cfg",
+                        "size":  457,
+                        "date":  134422924552974894
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-white/texture.Lovis/texture.cfg",
+                        "size":  128,
+                        "date":  134422924553619332
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-world-travel/aircraft.cfg",
+                        "size":  485,
+                        "date":  134422924917155570
+                    },
+                    {
+                        "path":  "SimObjects/Airplanes/lovis-paint-default-world-travel/texture.Lovis/texture.cfg",
+                        "size":  153,
+                        "date":  134422924563621180
+                    },
+                    {
+                        "path":  "VisualEffectLibs/lovis-preheater/effects/LoVisHeaterSmoke.spb",
+                        "size":  1801,
+                        "date":  134418592060000002
+                    },
+                    {
+                        "path":  "VisualEffectLibs/lovis-preheater/effects/VisualEffectLibrary.xml",
+                        "size":  103,
+                        "date":  134418552450000001
+                    }
+                ]
 }

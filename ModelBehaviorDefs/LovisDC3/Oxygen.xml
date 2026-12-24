@@ -1,0 +1,122 @@
+<ModelBehaviors>
+    <InputEvent ID="Lovis_Oxygen_Tooltip">
+        <Presets>
+            <Preset ID="Lovis_Oxygen_Tooltip_#NODE_ID#">
+                <Tooltip>
+                    <TTDescription RPN="True">'#TOOLTIP#'</TTDescription>
+                    <TTValue RPN="True">
+                        (L:Lovis_Airframe_Civil, bool) if{ 'Not fitted' } els{
+                            (L:Lovis_Oxy#ID#_#CONTROL#, bool) if{ '#VALUE_ON#' } els{ '#VALUE_OFF#' }
+                        }
+                    </TTValue>
+                </Tooltip>
+                <Set><Code>0 p</Code></Set>
+            </Preset>
+        </Presets>
+    </InputEvent>
+    <Template Name="Lovis_Crew_Oxygen_Bank">
+        <Component ID="Lovis_Crew_Oxygen_Bank_#ID#">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (L:1:Lovis_Oxy#ID#_Initialized, bool) ! if{
+                        1 (&gt;L:1:Lovis_Oxy#ID#_Initialized, bool)
+                        1 (&gt;L:Lovis_Oxy#ID#_Valve, bool)
+                        1 (&gt;L:Lovis_Oxy#ID#_AutoMix, bool)
+                        0 (&gt;L:Lovis_Oxy#ID#_Mask, bool)
+                        0 (&gt;L:Lovis_Oxy#ID#_Emergency, bool)
+                    }
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+    <Template Name="Lovis_Crew_Oxygen_Control">
+        <Component ID="Lovis_Oxygen_#NODE_ID#" Node="#NODE_ID#">
+            <UseTemplate Name="ASOBO_GT_Part_ID">
+                <PART_ID>#NODE_ID#</PART_ID>
+            </UseTemplate>
+            <Condition NotEmpty="ANIM_NAME">
+                <UseTemplate Name="ASOBO_GT_Anim_Code">
+                    <ANIM_NAME>#ANIM_NAME#</ANIM_NAME>
+                    <ANIM_CODE>(L:Lovis_Oxy#ID#_#CONTROL#, bool) 100 *</ANIM_CODE>
+                    <ANIM_LENGTH>100</ANIM_LENGTH>
+                    <ANIM_LAG>0</ANIM_LAG>
+                </UseTemplate>
+            </Condition>
+            <UseInputEvent ID="Lovis_Oxygen_Tooltip"/>
+            <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+                <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
+                <TOOLTIP_TITLE>
+                    (L:Lovis_Airframe_Civil, bool) if{ 'Oxygen Not Fitted - Civilian DC-3' } els{
+                        '#TITLE#'
+                    }
+                </TOOLTIP_TITLE>
+                <TOOLTIP_ENTRY_0>Lovis_Oxygen_Tooltip_#NODE_ID#</TOOLTIP_ENTRY_0>
+                <TOOLTIPID>#TOOLTIP#</TOOLTIPID>
+                <LEFT_SINGLE_CODE>
+                    (L:Lovis_Airframe_Civil, bool) ! if{
+                        (L:Lovis_Oxy#ID#_#CONTROL#, bool) ! (&gt;L:Lovis_Oxy#ID#_#CONTROL#, bool)
+                    }
+                </LEFT_SINGLE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+    <Template Name="Lovis_Crew_Oxygen">
+        <UseTemplate Name="Lovis_Crew_Oxygen_Bank"><ID>1</ID><CYLINDERS>1</CYLINDERS></UseTemplate>
+        <UseTemplate Name="Lovis_Crew_Oxygen_Bank"><ID>2</ID><CYLINDERS>4</CYLINDERS></UseTemplate>
+        <UseTemplate Name="Lovis_Crew_Oxygen_Control">
+            <ID>1</ID><NODE_ID>ChamferCyl02oxy001</NODE_ID><CONTROL>Mask</CONTROL>
+            <TITLE>Pilot Oxygen Mask</TITLE>
+            <VALUE_ON>ON</VALUE_ON><VALUE_OFF>OFF</VALUE_OFF>
+            <TOOLTIP>Click regulator body to don/remove mask. See EFB OXYGEN for pressure and flow.</TOOLTIP>
+        </UseTemplate>
+        <UseTemplate Name="Lovis_Crew_Oxygen_Control">
+            <ID>2</ID><NODE_ID>ChamferCyl02oxy004</NODE_ID><CONTROL>Mask</CONTROL>
+            <TITLE>Copilot Oxygen Mask</TITLE>
+            <VALUE_ON>ON</VALUE_ON><VALUE_OFF>OFF</VALUE_OFF>
+            <TOOLTIP>Click regulator body to don/remove mask. See EFB OXYGEN for pressure and flow.</TOOLTIP>
+        </UseTemplate>
+        <UseTemplate Name="Lovis_Crew_Oxygen_Control">
+            <ID>1</ID><NODE_ID>OXYTAP001</NODE_ID><CONTROL>AutoMix</CONTROL>
+            <ANIM_NAME>Lovis_Oxy1_AutoMix_Anim</ANIM_NAME>
+            <TITLE>Pilot Oxygen AUTO-MIX</TITLE>
+            <VALUE_ON>ON - altitude mixture</VALUE_ON><VALUE_OFF>OFF - pure oxygen on demand</VALUE_OFF>
+            <TOOLTIP>Click to change. OFF is not oxygen shutoff.</TOOLTIP>
+        </UseTemplate>
+        <UseTemplate Name="Lovis_Crew_Oxygen_Control">
+            <ID>2</ID><NODE_ID>OXYTAP004</NODE_ID><CONTROL>AutoMix</CONTROL>
+            <ANIM_NAME>Lovis_Oxy2_AutoMix_Anim</ANIM_NAME>
+            <TITLE>Copilot Oxygen AUTO-MIX</TITLE>
+            <VALUE_ON>ON - altitude mixture</VALUE_ON><VALUE_OFF>OFF - pure oxygen on demand</VALUE_OFF>
+            <TOOLTIP>Click to change. OFF is not oxygen shutoff.</TOOLTIP>
+        </UseTemplate>
+        <UseTemplate Name="Lovis_Crew_Oxygen_Control">
+            <ID>1</ID><NODE_ID>oxypipevalve</NODE_ID><CONTROL>Valve</CONTROL>
+            <ANIM_NAME>Lovis_Oxy1_Valve_Anim</ANIM_NAME>
+            <TITLE>Pilot Oxygen Supply</TITLE>
+            <VALUE_ON>OPEN</VALUE_ON><VALUE_OFF>CLOSED</VALUE_OFF>
+            <TOOLTIP>Click to isolate/open the pilot bank.</TOOLTIP>
+        </UseTemplate>
+        <UseTemplate Name="Lovis_Crew_Oxygen_Control">
+            <ID>2</ID><NODE_ID>oxypipevalve002</NODE_ID><CONTROL>Valve</CONTROL>
+            <ANIM_NAME>Lovis_Oxy2_Valve_Anim</ANIM_NAME>
+            <TITLE>Copilot Oxygen Supply</TITLE>
+            <VALUE_ON>OPEN</VALUE_ON><VALUE_OFF>CLOSED</VALUE_OFF>
+            <TOOLTIP>Click to isolate/open the other-crew bank. Only copilot consumption is modeled.</TOOLTIP>
+        </UseTemplate>
+        <UseTemplate Name="Lovis_Crew_Oxygen_Control">
+            <ID>1</ID><NODE_ID>OXYKNOB001</NODE_ID><CONTROL>Emergency</CONTROL>
+            <ANIM_NAME>Lovis_Oxy1_Emergency_Anim</ANIM_NAME>
+            <TITLE>Pilot Oxygen Emergency Bypass</TITLE>
+            <VALUE_ON>OPEN - continuous flow</VALUE_ON><VALUE_OFF>CLOSED</VALUE_OFF>
+            <TOOLTIP>Open uses continuous oxygen, even without the mask; normally CLOSED.</TOOLTIP>
+        </UseTemplate>
+        <UseTemplate Name="Lovis_Crew_Oxygen_Control">
+            <ID>2</ID><NODE_ID>OXYKNOB004</NODE_ID><CONTROL>Emergency</CONTROL>
+            <ANIM_NAME>Lovis_Oxy2_Emergency_Anim</ANIM_NAME>
+            <TITLE>Copilot Oxygen Emergency Bypass</TITLE>
+            <VALUE_ON>OPEN - continuous flow</VALUE_ON><VALUE_OFF>CLOSED</VALUE_OFF>
+            <TOOLTIP>Open uses continuous oxygen, even without the mask; normally CLOSED.</TOOLTIP>
+        </UseTemplate>
+    </Template>
+</ModelBehaviors>

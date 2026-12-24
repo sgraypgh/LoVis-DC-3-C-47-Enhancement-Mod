@@ -1,0 +1,117 @@
+<ModelBehaviors>
+    <InputEvent ID="Lovis_Heat_Tooltip">
+        <Presets>
+            <Preset ID="Lovis_Heat_Tooltip_#NODE_ID#">
+                <Tooltip>
+                    <TTDescription RPN="True">'#TOOLTIP#'</TTDescription>
+                    <TTValue RPN="True">#VALUE#</TTValue>
+                </Tooltip>
+                <Set><Code>0 p</Code></Set>
+            </Preset>
+        </Presets>
+    </InputEvent>
+    <Template Name="Lovis_Cabin_Heat_Duct">
+        <Component ID="Lovis_Cabin_Heat_Duct_#ID#">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (A:AMBIENT TEMPERATURE, celsius) sp1
+                    (E:SIMULATION TIME, seconds) (L:1:Lovis_Heat#ID#_Clock, seconds) - 0 max 1 min sp0
+                    (E:SIMULATION TIME, seconds) (&gt;L:1:Lovis_Heat#ID#_Clock, seconds)
+                    (A:MOTION SIMULATION, bool) ! if{ 0 sp0 }
+                    (L:1:Lovis_Heat#ID#_Initialized, bool) ! if{
+                        1 (&gt;L:1:Lovis_Heat#ID#_Initialized, bool)
+                        l1 (&gt;L:Lovis_Heat#ID#_Duct_C, number)
+                        l1 (&gt;L:Lovis_Heat#ID#_Room_C, number)
+                        0 sp0
+                    }
+                    l1 sp2
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool) if{
+                        (A:GENERAL ENG EXHAUST GAS TEMPERATURE:#ID#, celsius) l1 - 0 max
+                        0.42 * 1 (A:AIRSPEED INDICATED, knots) 0 max 100 / + /
+                        (L:Lovis_CabinHeat_Spill, bool) if{ 0.15 * }
+                        l1 + 210 min sp2
+                    }
+                    (L:Lovis_Heat#ID#_Duct_C, number) l2 (L:Lovis_Heat#ID#_Duct_C, number) -
+                    l0 20 / * + (&gt;L:Lovis_Heat#ID#_Duct_C, number)
+                    l1 sp2
+                    (L:Lovis_CabinHeat_Enabled, bool) (L:Lovis_CabinHeat_Spill, bool) ! and
+                    (A:GENERAL ENG COMBUSTION:#ID#, bool) and if{
+                        (L:Lovis_Heat#ID#_Duct_C, number) l1 - 0 max 0.35 *
+                        (A:AIRSPEED INDICATED, knots) 0 max 75 / 1 min *
+                        35 min 20 l1 - 0 max min l1 + sp2
+                    }
+                    (L:Lovis_Heat#ID#_Room_C, number) l2 (L:Lovis_Heat#ID#_Room_C, number) -
+                    l0 #ROOM_TIME# / * + (&gt;L:Lovis_Heat#ID#_Room_C, number)
+                    (L:Lovis_Heat#ID#_Duct_C, number) 232 &gt;
+                    (L:Lovis_Persistence_Ready, number) 2 == if{
+                        (L:Lovis_Calc_Bus_Volts, number)
+                    } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) }
+                    6 &gt; and (&gt;L:Lovis_Heat#ID#_Warning, bool)
+                    (L:Lovis_Heat#ID#_Warning, bool) (L:Lovis_Heat#ID#_Test, bool) or
+                    (L:Lovis_Persistence_Ready, number) 2 == if{
+                        (L:Lovis_Calc_Bus_Volts, number)
+                    } els{ (A:ELECTRICAL BUS VOLTAGE:'MAIN_DC_BUS'_n, volts) }
+                    6 &gt; and (&gt;L:Lovis_Heat#ID#_Lamp, bool)
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+    <Template Name="Lovis_Cabin_Heat_Lens">
+        <Component ID="Lovis_Heat_#NODE_ID#" Node="#NODE_ID#">
+            <UseTemplate Name="ASOBO_GT_Part_ID">
+                <PART_ID>#NODE_ID#</PART_ID>
+            </UseTemplate>
+            <UseInputEvent ID="Lovis_Heat_Tooltip"/>
+            <UseTemplate Name="ASOBO_GT_Interaction_Left_Timed_Code">
+                <LONG_CLICK_TIME>0.5</LONG_CLICK_TIME>
+                <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
+                <TOOLTIP_TITLE>'#TITLE#'</TOOLTIP_TITLE>
+                <TOOLTIP_ENTRY_0>Lovis_Heat_Tooltip_#NODE_ID#</TOOLTIP_ENTRY_0>
+                <TOOLTIPID>#TOOLTIP#</TOOLTIPID>
+                <SHORT_CLICK_CODE>
+                    (L:#CONTROL#, bool) ! (&gt;L:#CONTROL#, bool)
+                    #SHORT_EXTRA#
+                </SHORT_CLICK_CODE>
+                <LONG_CLICK_CODE>
+                    1 (&gt;L:Lovis_Heat#ID#_Test, bool)
+                </LONG_CLICK_CODE>
+                <LEFT_LEAVE_CODE>0 (&gt;L:Lovis_Heat#ID#_Test, bool)</LEFT_LEAVE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+    <Template Name="Lovis_Cabin_Heat_Lamp">
+        <Component ID="Lovis_Heat_Lamp_#ID#" Node="#NODE_ID#">
+            <UseTemplate Name="ASOBO_GT_Visibility_Code">
+                <VISIBILITY_CODE>(L:Lovis_Heat#ID#_Lamp, bool)</VISIBILITY_CODE>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+                <EMISSIVE_CODE>4</EMISSIVE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+    <Template Name="Lovis_Cabin_Heating">
+        <UseTemplate Name="Lovis_Cabin_Heat_Duct"><ID>1</ID><ROOM_TIME>600</ROOM_TIME></UseTemplate>
+        <UseTemplate Name="Lovis_Cabin_Heat_Duct"><ID>2</ID><ROOM_TIME>180</ROOM_TIME></UseTemplate>
+        <UseTemplate Name="Lovis_Cabin_Heat_Lens">
+            <NODE_ID>leftheatwarnOFF</NODE_ID><ID>1</ID>
+            <CONTROL>Lovis_CabinHeat_Enabled</CONTROL><TITLE>Cabin Heat</TITLE>
+            <SHORT_EXTRA>(L:Lovis_CabinHeat_Enabled, bool) 100 * (&gt;L:Lovis_CabinHeat_Mix_Pct, number)</SHORT_EXTRA>
+            <VALUE>(L:Lovis_CabinHeat_Enabled, bool) if{ 'ON' } els{ 'OFF' }</VALUE>
+            <TOOLTIP>Short click toggles heat ON/OFF. Hold 0.5 seconds to test LEFT lamp.</TOOLTIP>
+        </UseTemplate>
+        <UseTemplate Name="Lovis_Cabin_Heat_Lamp">
+            <NODE_ID>leftheatwarnON</NODE_ID><ID>1</ID>
+        </UseTemplate>
+        <UseTemplate Name="Lovis_Cabin_Heat_Lens">
+            <NODE_ID>rightheatwarnOFF</NODE_ID><ID>2</ID>
+            <CONTROL>Lovis_CabinHeat_Spill</CONTROL><TITLE>Heat Spill Valves - Both</TITLE>
+            <SHORT_EXTRA/>
+            <VALUE>(L:Lovis_CabinHeat_Spill, bool) if{ 'OPEN' } els{ 'CLOSED' }</VALUE>
+            <TOOLTIP>Short click toggles both spill valves. Hold 0.5 seconds to test RIGHT lamp until release.</TOOLTIP>
+        </UseTemplate>
+        <UseTemplate Name="Lovis_Cabin_Heat_Lamp">
+            <NODE_ID>rightheatwarnON</NODE_ID><ID>2</ID>
+        </UseTemplate>
+    </Template>
+</ModelBehaviors>

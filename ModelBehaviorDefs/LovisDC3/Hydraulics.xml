@@ -1,0 +1,487 @@
+<ModelBehaviors>
+    <Template Name="Lovis_Cold_Hydraulic_Fluid">
+        <Component ID="Lovis_Cold_Hydraulic_Fluid">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (A:AMBIENT TEMPERATURE, celsius) sp1
+                    (E:SIMULATION TIME, seconds) (L:1:Lovis_Hyd_Thermal_Clock, seconds) - 0 max 1 min sp0
+                    (E:SIMULATION TIME, seconds) (&gt;L:1:Lovis_Hyd_Thermal_Clock, seconds)
+                    (A:MOTION SIMULATION, bool) ! if{ 0 sp0 }
+                    (L:1:Lovis_Hyd_Thermal_Initialized, bool) ! if{
+                        1 (&gt;L:1:Lovis_Hyd_Thermal_Initialized, bool)
+                        l1 (&gt;L:Lovis_Hyd_Fluid_Temp_C, number)
+                        0 sp0
+                    }
+                    (A:GENERAL ENG COMBUSTION:1, bool) (A:GENERAL ENG COMBUSTION:2, bool) or if{
+                        (A:GENERAL ENG COMBUSTION:1, bool) if{
+                            (A:GENERAL ENG OIL TEMPERATURE:1, celsius)
+                        } els{ l1 }
+                        (A:GENERAL ENG COMBUSTION:2, bool) if{
+                            (A:GENERAL ENG OIL TEMPERATURE:2, celsius)
+                        } els{ l1 }
+                        max
+                        l1 - 0 max 0.5 * l1 + sp1
+                    }
+                    (L:Lovis_Hyd_Fluid_Temp_C, number)
+                    l1 (L:Lovis_Hyd_Fluid_Temp_C, number) - l0 900 / * +
+                    (&gt;L:Lovis_Hyd_Fluid_Temp_C, number)
+                    1 20 (L:Lovis_Hyd_Fluid_Temp_C, number) - 0 max 50 min 50 / 0.1 * -
+                    (&gt;L:Lovis_Hyd_Cold_Flow_Factor, number)
+                    (L:Lovis_Hyd_Cold_Flow_Factor, number)
+                    (&gt;A:HYDRAULIC VALVE TARGET POS:'ColdFluidRestriction'_n, percent over 100)
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+    <InputEvent ID="LOVIS_HYDRAULIC_FLAPS">
+        <Presets>
+            <Preset ID="LOVIS_Hydraulic_Flaps">
+                <Value>
+                    <Units>percent</Units>
+                    <Code>(L:Lovis_Hyd_ExternalFlapTarget, number)</Code>
+                </Value>
+                <Set>
+                    <Code>
+                        (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) 0 max 100 min sp0
+                        p3 if{
+                            p3 1 == if{
+                                p2 0 &gt; if{
+                                    l0 0.1 + 25 / flr 1 + 25 *
+                                } els{
+                                    l0 0.1 - 0 max 25 / flr 25 *
+                                }
+                            } els{ l0 p2 + }
+                        } els{ p2 }
+                        0 max 100 min sp1
+                        24025 (A:AIRSPEED INDICATED, mph) 1 max (A:AIRSPEED INDICATED, mph) 1 max * / sp6
+                        l6 0 max 1 min
+                        l6 1 - 0 max 0.378845270890726 min 0.378845270890726 / +
+                        l6 1.378845270890726 - 0 max 0.346592821611429 min 0.346592821611429 / +
+                        l6 1.725438092502155 - 0 max 0.189820198314171 min 0.189820198314171 / +
+                        25 * l1 min sp1
+                        (L:Lovis_Persistence_Ready, number) 2 ==
+                        (L:Lovis_Wear_Flap_Health, number) 40 &lt; and
+                        (L:Lovis_FailureEffects_Disabled, bool) ! and
+                        (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) and if{
+                            l0 sp1
+                        }
+                        l1 (&gt;L:Lovis_Hyd_ExternalFlapTarget, number)
+                        l1 16383 * 100 / (&gt;K:FLAPS_CONTINUOUS_SET)
+                    </Code>
+                    <Parameters>
+                        <Param Type="Float" RPN="True">p0</Param>
+                        <Param Type="Float" RPN="True">p1</Param>
+                        <Param Type="Float" RPN="True">p2</Param>
+                        <Param Type="Float" RPN="True">p3</Param>
+                    </Parameters>
+                    <Bindings>
+                        <Binding EventID="FLAPS_INCR"><Parameters><Param>1</Param><Param RPN="True">p1</Param><Param>25</Param><Param>1</Param></Parameters></Binding>
+                        <Binding EventID="FLAPS_DECR"><Parameters><Param>2</Param><Param RPN="True">p1</Param><Param>-25</Param><Param>1</Param></Parameters></Binding>
+                        <Binding EventID="FLAPS_DOWN"><Parameters><Param>3</Param><Param RPN="True">p1</Param><Param>100</Param><Param>0</Param></Parameters></Binding>
+                        <Binding EventID="FLAPS_UP"><Parameters><Param>4</Param><Param RPN="True">p1</Param><Param>0</Param><Param>0</Param></Parameters></Binding>
+                        <Binding EventID="FLAPS_1"><Parameters><Param>5</Param><Param RPN="True">p1</Param><Param>25</Param><Param>0</Param></Parameters></Binding>
+                        <Binding EventID="FLAPS_2"><Parameters><Param>6</Param><Param RPN="True">p1</Param><Param>50</Param><Param>0</Param></Parameters></Binding>
+                        <Binding EventID="FLAPS_3"><Parameters><Param>7</Param><Param RPN="True">p1</Param><Param>75</Param><Param>0</Param></Parameters></Binding>
+                        <Binding EventID="FLAPS_4"><Parameters><Param>8</Param><Param RPN="True">p1</Param><Param>100</Param><Param>0</Param></Parameters></Binding>
+                        <Binding EventID="FLAPS_SET"><Parameters><Param>9</Param><Param RPN="True">p1</Param><Param RPN="True">p1 16383 / 4 * 0.5 + flr 25 *</Param><Param>0</Param></Parameters></Binding>
+                        <Binding EventID="AXIS_FLAPS_SET"><Parameters><Param>10</Param><Param RPN="True">p1</Param><Param RPN="True">p1 16384 + 32768 / 4 * 0.5 + flr 25 *</Param><Param>0</Param></Parameters></Binding>
+                        <Binding EventID="FLAPS_CONTINUOUS_INCR"><Parameters><Param>11</Param><Param RPN="True">p1</Param><Param RPN="True">p1 16383 / 100 *</Param><Param>2</Param></Parameters></Binding>
+                        <Binding EventID="FLAPS_CONTINUOUS_DECR"><Parameters><Param>12</Param><Param RPN="True">p1</Param><Param RPN="True">0 p1 16383 / 100 * -</Param><Param>2</Param></Parameters></Binding>
+                        <Binding EventID="FLAPS_CONTINUOUS_SET"><Parameters><Param>13</Param><Param RPN="True">p1</Param><Param RPN="True">p1 16383 / 100 *</Param><Param>0</Param></Parameters></Binding>
+                    </Bindings>
+                </Set>
+            </Preset>
+        </Presets>
+    </InputEvent>
+    <Template Name="Lovis_Hydraulic_Flap_Control">
+        <Component ID="Lovis_Hydraulic_Flap_Control">
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>18</FREQUENCY>
+                <UPDATE_CODE>
+                    (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) 0 max 100 min sp0
+                    24025 (A:AIRSPEED INDICATED, mph) 1 max (A:AIRSPEED INDICATED, mph) 1 max * / sp6
+                    l6 0 max 1 min
+                    l6 1 - 0 max 0.378845270890726 min 0.378845270890726 / +
+                    l6 1.378845270890726 - 0 max 0.346592821611429 min 0.346592821611429 / +
+                    l6 1.725438092502155 - 0 max 0.189820198314171 min 0.189820198314171 / +
+                    25 * sp2
+                    l2 (&gt;L:Lovis_FlapRelief_MaxPct, number)
+                    l0 25 / 1 min
+                    l0 25 - 0 max 25 min 25 / 0.378845270890726 * +
+                    l0 50 - 0 max 25 min 25 / 0.346592821611429 * +
+                    l0 75 - 0 max 25 min 25 / 0.189820198314171 * +
+                    (A:AIRSPEED INDICATED, mph) 0 max (A:AIRSPEED INDICATED, mph) 0 max * * 24025 / 485 * sp4
+                    l4 (&gt;L:Lovis_FlapRelief_AeroPressure_Psi, number)
+                    l4
+                    (L:FlapSelector, bool) (L:FlapHandle, number) 2 == and l0 99.9 &gt;= and if{
+                        (A:HYDRAULIC ACTUATOR PRESSURE:'MainFlaps'_n, psi) 0 max max
+                    }
+                    sp5
+                    l5 485.000001 &gt; (&gt;L:Lovis_FlapRelief_Open, bool)
+                    l5 485 min (&gt;L:Lovis_FlapRelief_DownLine_Psi, number)
+                    l0 (&gt;L:flap_noncombustioncheck, number)
+                    l0 (&gt;L:Leftflapnoncombust, number)
+                    (A:TRAILING EDGE FLAPS RIGHT PERCENT, percent) (&gt;L:rightflapnoncombust, number)
+                    (A:GENERAL ENG COMBUSTION:1, bool) (A:GENERAL ENG COMBUSTION:2, bool) or (&gt;L:combustionachieved, bool)
+                    (L:flapfuncinit, bool) 0 == if{
+                        1 (&gt;L:FlapHandle, number)
+                        1 (&gt;L:Lovis_CockpitFlapPreviousHandle, number)
+                        1 (&gt;L:flapfuncinit, bool)
+                    }
+                    (L:FlapSelector, bool) 0 == if{ 1 (&gt;L:FlapHandle, number) }
+                    (L:Lovis_Persistence_Ready, number) 2 ==
+                    (L:Lovis_Wear_Flap_Health, number) 40 &lt; and
+                    (L:Lovis_FailureEffects_Disabled, bool) ! and
+                    (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) and if{
+                        (A:FLAPS HANDLE PERCENT, percent) l0 - abs 0.1 &gt; if{
+                            l0 16383 * 100 / (&gt;K:FLAPS_CONTINUOUS_SET)
+                        }
+                    } els{
+                    (L:FlapHandle, number) 1 == if{
+                        (L:Lovis_CockpitFlapPreviousHandle, number) 1 != if{
+                            l0 l2 min 16383 * 100 / (&gt;K:FLAPS_CONTINUOUS_SET)
+                        } els{
+                            (A:FLAPS HANDLE PERCENT, percent) l2 0.1 + &gt; if{
+                                l2 16383 * 100 / (&gt;K:FLAPS_CONTINUOUS_SET)
+                            }
+                        }
+                    } els{
+                        (L:FlapHandle, number) 2 == if{
+                            l2 sp1
+                        } els{ 0 sp1 }
+                        (A:FLAPS HANDLE PERCENT, percent) l1 - abs 0.1 &gt; if{
+                            l1 16383 * 100 / (&gt;K:FLAPS_CONTINUOUS_SET)
+                        }
+                    }
+                    }
+                    (L:FlapHandle, number) (&gt;L:Lovis_CockpitFlapPreviousHandle, number)
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+    <Template Name="Lovis_Hydraulic_Wiper">
+        <DefaultTemplateParameters>
+            <NODE_ID>#SIDE#_wiper</NODE_ID>
+        </DefaultTemplateParameters>
+        <Component ID="#NODE_ID#" Node="#NODE_ID#">
+            <UseTemplate Name="ASOBO_GT_Anim_Code">
+                <ANIM_NAME>#NODE_ID#</ANIM_NAME>
+                <ANIM_CODE>(L:DUCKWORKS_WIPER#ID#_ANIMATION)</ANIM_CODE>
+                <ANIM_LENGTH>600</ANIM_LENGTH>
+                <ANIM_WRAP>1</ANIM_WRAP>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>50</FREQUENCY>
+                <UPDATE_CODE>
+                    (L:DUCKWORKS_WHIPER#ID#_SWITCH_POS, number) 0 &gt; if{
+                        (A:HYDRAULIC ACTUATOR ACTIVE:'WindshieldWiper#ID#'_n, bool) 0 == if{
+                            'WindshieldWiper#ID#'_n (&gt;K:HYDRAULIC_ACTUATOR_ACTIVE_ON)
+                        }
+                        (A:HYDRAULIC ACTUATOR PCT INTEGRITY:'WindshieldWiper#ID#'_n, percent over 100) 0 max 1 min sp0
+                        l0 0.001 &gt; if{
+                            (L:DUCKWORKS_WIPER#ID#_ANIMATION, number) (L:DUCKWORKS_WHIPER#ID#_SWITCH_POS, number) l0 * + (&gt;L:DUCKWORKS_WIPER#ID#_ANIMATION)
+                            (L:DUCKWORKS_WIPER#ID#_ANIMATION, number) 600 &gt;= if{
+                                0 (&gt;L:DUCKWORKS_WIPER#ID#_ANIMATION)
+                            }
+                            1 (&gt;L:DUCKWORKS_WIPER#ID#_INMONTION)
+                        } els{ 0 (&gt;L:DUCKWORKS_WIPER#ID#_INMONTION) }
+                    } els{
+                        (A:HYDRAULIC ACTUATOR ACTIVE:'WindshieldWiper#ID#'_n, bool) if{
+                            'WindshieldWiper#ID#'_n (&gt;K:HYDRAULIC_ACTUATOR_ACTIVE_OFF)
+                        }
+                        0 (&gt;L:DUCKWORKS_WIPER#ID#_INMONTION)
+                    }
+                </UPDATE_CODE>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_AnimTriggers_SoundEvents_Same">
+                <ANIM_NAME>#NODE_ID#</ANIM_NAME>
+                <WWISE_EVENT>trim_handle_rudder_move</WWISE_EVENT>
+                <COUNT>30</COUNT>
+            </UseTemplate>
+        </Component>
+    </Template>
+    <Template Name="Lovis_Landing_Gear_Selector">
+        <Component ID="LANDING_GEAR_Lever_Gear" Node="LANDING_GEAR_Lever_Gear">
+            <UseInputEvent ID="LANDING_GEAR">
+                <GEAR_ID>1</GEAR_ID>
+            </UseInputEvent>
+            <UseTemplate Name="ASOBO_GT_Lever_DraggingYAxis_Code">
+                <ANIM_NAME>LANDING_GEAR_Lever_Gear</ANIM_NAME>
+                <ANIM_CODE>(L:Lovis_GearSelector, number) 50 *</ANIM_CODE>
+                <ANIM_LENGTH>100</ANIM_LENGTH>
+                <ANIM_LAG>400</ANIM_LAG>
+                <DRAG_SCALAR>10</DRAG_SCALAR>
+                <ALWAYS_USE_ANIM_LAG>True</ALWAYS_USE_ANIM_LAG>
+                <WWISE_EVENT>gear_lever</WWISE_EVENT>
+                <WWISE_EVENT_1>gear_lever_on</WWISE_EVENT_1>
+                <WWISE_EVENT_2>gear_lever_off</WWISE_EVENT_2>
+                <TOOLTIP_TITLE>@TT_Package.LANDING_GEAR_LEVER_GEAR_TITLE</TOOLTIP_TITLE>
+                <UP_CODE>
+                    (L:Lovis_GearSelector, number) 2 == if{
+                        1 (&gt;L:Lovis_GearSelector, number)
+                    } els{
+                        (L:DC3_Gear_latch, bool) if{
+                            0 (&gt;L:Lovis_GearSelector, number)
+                            (A:GEAR HANDLE POSITION, bool) if{
+                                0 (&gt;L:Lovis_GearSelector_PendingTarget, bool)
+                                (E:SIMULATION TIME, seconds) (&gt;L:Lovis_GearSelector_PendingSince, seconds)
+                                1 (&gt;L:Lovis_GearSelector_Pending, bool)
+                            } els{
+                                0 (&gt;L:Lovis_GearSelector_Pending, bool)
+                                0 (&gt;L:Lovis_GearSelector_PreviousHandle, bool)
+                            }
+                            0 (&gt;K:GEAR_SET) 0 (&gt;L:LANDING_GEAR_Gear, number)
+                        }
+                    }
+                </UP_CODE>
+                <DOWN_CODE>
+                    (L:Lovis_GearSelector, number) 1 + 2 min (&gt;L:Lovis_GearSelector, number)
+                    (L:Lovis_GearSelector, number) 2 == if{
+                        (A:GEAR HANDLE POSITION, bool) 0 == if{
+                            1 (&gt;L:Lovis_GearSelector_PendingTarget, bool)
+                            (E:SIMULATION TIME, seconds) (&gt;L:Lovis_GearSelector_PendingSince, seconds)
+                            1 (&gt;L:Lovis_GearSelector_Pending, bool)
+                        } els{
+                            0 (&gt;L:Lovis_GearSelector_Pending, bool)
+                            1 (&gt;L:Lovis_GearSelector_PreviousHandle, bool)
+                        }
+                        1 (&gt;K:GEAR_SET) 1 (&gt;L:LANDING_GEAR_Gear, number)
+                    }
+                </DOWN_CODE>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (A:GEAR HANDLE POSITION, bool) sp0
+                    (L:Lovis_GearSelector_Initialized, bool) 0 == if{
+                        1 (&gt;L:Lovis_GearSelector, number)
+                        l0 if{ (A:HYDRAULIC ACTUATOR PRESSURE:'MainFlaps'_n, psi) 0 max 925 min } els{ 0 }
+                        (&gt;L:Lovis_Hyd_GearDownLine_Psi, number)
+                        l0 (&gt;L:Lovis_GearSelector_PreviousHandle, bool)
+                        1 (&gt;L:Lovis_GearSelector_Initialized, bool)
+                    } els{
+                        (L:Lovis_GearSelector_Pending, bool) if{
+                            l0 (L:Lovis_GearSelector_PendingTarget, bool) == if{
+                                0 (&gt;L:Lovis_GearSelector_Pending, bool)
+                                l0 (&gt;L:Lovis_GearSelector_PreviousHandle, bool)
+                            } els{
+                                (E:SIMULATION TIME, seconds) (L:Lovis_GearSelector_PendingSince, seconds) - 2 &gt;= if{
+                                    l0 if{ 2 } els{ 0 } (&gt;L:Lovis_GearSelector, number)
+                                    l0 (&gt;L:Lovis_GearSelector_PreviousHandle, bool)
+                                    l0 (&gt;L:LANDING_GEAR_Gear, number)
+                                    0 (&gt;L:Lovis_GearSelector_Pending, bool)
+                                }
+                            }
+                        } els{
+                            l0 (L:Lovis_GearSelector_PreviousHandle, bool) != if{
+                                l0 if{ 2 } els{ 0 } (&gt;L:Lovis_GearSelector, number)
+                                l0 (&gt;L:Lovis_GearSelector_PreviousHandle, bool)
+                                l0 (&gt;L:LANDING_GEAR_Gear, number)
+                            }
+                        }
+                    }
+                    (L:Lovis_GearSelector, number) 1 ==
+                    (L:Lovis_Gear_Pins_Installed, number) 1 ==
+                    (A:GEAR HANDLE POSITION, bool) 0 == (L:Lovis_GearSelector, number) 0 == or and or
+                    (L:Lovis_Persistence_Ready, number) 2 ==
+                    (L:Lovis_Wear_Gear_Health, number) 40 &lt; and
+                    (L:Lovis_FailureEffects_Disabled, bool) ! and
+                    (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) and or if{
+                        (A:HYDRAULIC VALVE TARGET POS:'GearSelectorValve'_n, percent over 100) 0 &gt; if{
+                            'GearSelectorValve'_n (&gt;K:HYDRAULIC_VALVE_CLOSE)
+                        }
+                        (A:HYDRAULIC VALVE TARGET POS:'GearReturnValve'_n, percent over 100) 0 &gt; if{
+                            'GearReturnValve'_n (&gt;K:HYDRAULIC_VALVE_CLOSE)
+                        }
+                    } els{
+                        (A:HYDRAULIC VALVE TARGET POS:'GearSelectorValve'_n, percent over 100) 1 &lt; if{
+                            'GearSelectorValve'_n (&gt;K:HYDRAULIC_VALVE_OPEN)
+                        }
+                        (A:HYDRAULIC VALVE TARGET POS:'GearReturnValve'_n, percent over 100) 1 &lt; if{
+                            'GearReturnValve'_n (&gt;K:HYDRAULIC_VALVE_OPEN)
+                        }
+                    }
+                    (L:Lovis_GearSelector, number) 0 == if{
+                        0 (&gt;L:Lovis_Hyd_GearDownLine_Psi, number)
+                    }
+                    (L:Lovis_GearSelector, number) 2 == if{
+                        (L:Lovis_Hyd_Display_Pressure_Psi, number) (&gt;L:Lovis_Hyd_GearDownLine_Psi, number)
+                    }
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+    <Template Name="Lovis_Shared_Hydraulic_Pressure">
+        <Component ID="Lovis_Shared_Hydraulic_Pressure">
+            <UseInputEvent ID="LOVIS_HYDRAULIC_FLAPS"/>
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>10</FREQUENCY>
+                <UPDATE_CODE>
+                    (A:HYDRAULIC ACTUATOR PRESSURE:'MainFlaps'_n, psi) 0 max 925 min sp0
+                    l0 (&gt;L:Lovis_Hyd_System_Pressure_Psi, number)
+                    l0 125 / (&gt;L:hydpumpcount, number)
+                    l0 30 / (&gt;L:totalhydraulicpress, number)
+                    (L:Lovis_Hyd_Display_Initialized, bool) if{
+                        (E:SIMULATION TIME, seconds) (L:Lovis_Hyd_Display_Clock, seconds) - 0 max 0.25 min sp3
+                        0 sp7
+                        (A:GEAR LEFT POSITION, percent) (L:Lovis_Hyd_Display_GearLeft, number) - abs 0.001 &gt;
+                        (A:GEAR RIGHT POSITION, percent) (L:Lovis_Hyd_Display_GearRight, number) - abs 0.001 &gt; or if{ 90 sp7 }
+                        (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) (L:Lovis_Hyd_Display_FlapLeft, number) - abs 0.001 &gt;
+                        (A:TRAILING EDGE FLAPS RIGHT PERCENT, percent) (L:Lovis_Hyd_Display_FlapRight, number) - abs 0.001 &gt; or if{ l7 50 + sp7 }
+                        (L:Lovis_Hyd_Display_Dip, number) l7 &lt; if{
+                            (L:Lovis_Hyd_Display_Dip, number) 80 l3 * + l7 min
+                        } els{
+                            (L:Lovis_Hyd_Display_Dip, number) 40 l3 * - l7 max
+                        } (&gt;L:Lovis_Hyd_Display_Dip, number)
+                    } els{
+                        0 (&gt;L:Lovis_Hyd_Display_Dip, number)
+                        1 (&gt;L:Lovis_Hyd_Display_Initialized, bool)
+                    }
+                    (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Hyd_Display_Clock, seconds)
+                    (A:GEAR LEFT POSITION, percent) (&gt;L:Lovis_Hyd_Display_GearLeft, number)
+                    (A:GEAR RIGHT POSITION, percent) (&gt;L:Lovis_Hyd_Display_GearRight, number)
+                    (A:TRAILING EDGE FLAPS LEFT PERCENT, percent) (&gt;L:Lovis_Hyd_Display_FlapLeft, number)
+                    (A:TRAILING EDGE FLAPS RIGHT PERCENT, percent) (&gt;L:Lovis_Hyd_Display_FlapRight, number)
+                    l0 (L:Lovis_Hyd_Display_Dip, number) l0 0.25 * min - 0 max (&gt;L:Lovis_Hyd_Display_Pressure_Psi, number)
+                    (A:HYDRAULIC ACTUATOR PCT INTEGRITY:'MainFlaps'_n, percent over 100) 0.001 &gt; (&gt;L:hydsystem_check, bool)
+                    (A:HYDRAULIC ACTUATOR PCT INTEGRITY:'CowlFlap1'_n, percent over 100) 0 max 1 min sp2 l2 (&gt;L:Lovis_Hyd_Cowl1Integrity, number)
+                    l2 0.001 &gt; (&gt;L:Lovis_Hyd_Cowl1Available, bool)
+                    (A:HYDRAULIC ACTUATOR PCT INTEGRITY:'CowlFlap2'_n, percent over 100) 0 max 1 min sp2 l2 (&gt;L:Lovis_Hyd_Cowl2Integrity, number)
+                    l2 0.001 &gt; (&gt;L:Lovis_Hyd_Cowl2Available, bool)
+                    (A:HYDRAULIC RESERVOIR PERCENT:'MainReservoir'_n, percent over 100) 100 * 0 max 100 min sp1
+                    l1 (&gt;L:Lovis_Hyd_Reservoir_Pct, number)
+                    (L:Lovis_Persistence_Ready, number) 2 == if{
+                        l1 13 * 100 / 10.4 - (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) ! or if{ 100 } els{ (L:Lovis_Hyd_Fluid_Pct, number) 0 max 100 min } 0.1 * + 0 max 13 min
+                    } els{
+                        l1 13 * 100 /
+                    } sp8
+                    l8 (&gt;L:Lovis_Hyd_Effective_Quarts, number)
+                    (L:Lovis_Persistence_Ready, number) 2 == if{ l8 100 * 13 / } els{ l1 } sp9
+                    l9 (&gt;L:Lovis_Hyd_Effective_Reservoir_Pct, number)
+                    (A:HYDRAULIC PUMP ACTIVE:'EmergencyHandPump'_n, bool)
+                    (E:SIMULATION TIME, seconds) (L:Lovis_Hyd_ManualPump_Start, seconds) - 0.5 &gt;=
+                    (E:SIMULATION TIME, seconds) (L:Lovis_Hyd_ManualPump_Start, seconds) - 0 &lt; or and if{
+                        'EmergencyHandPump'_n (&gt;K:HYDRAULIC_SWITCH_TOGGLE)
+                    }
+                    l9 23.0 &lt;= if{
+                        (A:HYDRAULIC VALVE TARGET POS:'EnginePumpSuctionValve'_n, percent over 100) 0 &gt; if{
+                            'EnginePumpSuctionValve'_n (&gt;K:HYDRAULIC_VALVE_CLOSE)
+                        }
+                    } els{
+                        l9 23.2 &gt;= if{
+                            (A:HYDRAULIC VALVE TARGET POS:'EnginePumpSuctionValve'_n, percent over 100) 1 &lt; if{
+                                'EnginePumpSuctionValve'_n (&gt;K:HYDRAULIC_VALVE_OPEN)
+                            }
+                        }
+                    }
+
+                    (L:HydShutOffValve, bool) if{
+                        (A:HYDRAULIC VALVE TARGET POS:'HandPumpDirectValve'_n, percent over 100) 0 &gt; if{
+                            'HandPumpDirectValve'_n (&gt;K:HYDRAULIC_VALVE_CLOSE)
+                        }
+                        (A:HYDRAULIC VALVE TARGET POS:'HandPumpSystemValve'_n, percent over 100) 1 &lt; if{
+                            'HandPumpSystemValve'_n (&gt;K:HYDRAULIC_VALVE_OPEN)
+                        }
+                    } els{
+                        (A:HYDRAULIC VALVE TARGET POS:'HandPumpDirectValve'_n, percent over 100) 1 &lt; if{
+                            'HandPumpDirectValve'_n (&gt;K:HYDRAULIC_VALVE_OPEN)
+                        }
+                        (A:HYDRAULIC VALVE TARGET POS:'HandPumpSystemValve'_n, percent over 100) 0 &gt; if{
+                            'HandPumpSystemValve'_n (&gt;K:HYDRAULIC_VALVE_CLOSE)
+                        }
+                    }
+                    (L:Lovis_Test_Hyd_Pump1_Failed, bool)
+                    (L:Lovis_Hyd_Pump1_Failed, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) ! or ! and or if{
+                        (A:HYDRAULIC VALVE TARGET POS:'EnginePump1DeliveryValve'_n, percent over 100) 0 &gt; if{
+                            'EnginePump1DeliveryValve'_n (&gt;K:HYDRAULIC_VALVE_CLOSE)
+                        }
+                    } els{
+                        (A:HYDRAULIC VALVE TARGET POS:'EnginePump1DeliveryValve'_n, percent over 100) 1 &lt; if{
+                            'EnginePump1DeliveryValve'_n (&gt;K:HYDRAULIC_VALVE_OPEN)
+                        }
+                    }
+                    (L:Lovis_Test_Hyd_Pump2_Failed, bool)
+                    (L:Lovis_Hyd_Pump2_Failed, bool) (L:Lovis_FailureEffects_Disabled, bool) (L:Lovis_FaultEffects_Hydraulics_Enabled, bool) ! or ! and or if{
+                        (A:HYDRAULIC VALVE TARGET POS:'EnginePump2DeliveryValve'_n, percent over 100) 0 &gt; if{
+                            'EnginePump2DeliveryValve'_n (&gt;K:HYDRAULIC_VALVE_CLOSE)
+                        }
+                    } els{
+                        (A:HYDRAULIC VALVE TARGET POS:'EnginePump2DeliveryValve'_n, percent over 100) 1 &lt; if{
+                            'EnginePump2DeliveryValve'_n (&gt;K:HYDRAULIC_VALVE_OPEN)
+                        }
+                    }
+                    (L:Lovis_Hyd_CowlClock_Initialized, bool) if{
+                        (E:SIMULATION TIME, seconds) (L:Lovis_Hyd_CowlClock, seconds) - 0 max 0.25 min
+                    } els{ 0 } sp3
+                    (E:SIMULATION TIME, seconds) (&gt;L:Lovis_Hyd_CowlClock, seconds)
+                    1 (&gt;L:Lovis_Hyd_CowlClock_Initialized, bool)
+                    (L:Lovis_Persistence_Ready, number) 2 == (L:Lovis_Cockpit_Restore_Complete, bool) and l3 0 &gt; and if{
+                        (L:DC3_lever_cowl_flaps0, number) 0 ==
+                        (L:DC3_lever_cowl_flaps0, number) 3 == or
+                        (L:Lovis_Hyd_Cowl1Available, bool) and if{
+                            (L:DC3_lever_cowl_flaps0, number) 0 == if{ 0 } els{
+                                (A:AIRSPEED INDICATED, mph) 161 &gt; if{
+                                    14500 (E:SIMULATION TIME, seconds) 8 * sin 1800 * +
+                                } els{ 16383 }
+                            } sp4
+                            (A:RECIP ENG COWL FLAP POSITION:1, percent) 16383 * 100 / sp5
+                            (L:Lovis_Hyd_Cowl1Integrity, number) l3 * 1638.3 * sp6
+                            l4 l5 &gt; if{ l5 l6 + l4 min } els{ l5 l6 - l4 max } sp4
+                            l4 (&gt;K:COWLFLAP1_SET)
+                            l4 (&gt;L:Duckworks_Cowl_Position_1)
+                        }
+                        (L:DC3_lever_cowl_flaps1, number) 0 ==
+                        (L:DC3_lever_cowl_flaps1, number) 3 == or
+                        (L:Lovis_Hyd_Cowl2Available, bool) and if{
+                            (L:DC3_lever_cowl_flaps1, number) 0 == if{ 0 } els{
+                                (A:AIRSPEED INDICATED, mph) 161 &gt; if{
+                                    14500 (E:SIMULATION TIME, seconds) 8 * cos 1800 * +
+                                } els{ 16383 }
+                            } sp4
+                            (A:RECIP ENG COWL FLAP POSITION:2, percent) 16383 * 100 / sp5
+                            (L:Lovis_Hyd_Cowl2Integrity, number) l3 * 1638.3 * sp6
+                            l4 l5 &gt; if{ l5 l6 + l4 min } els{ l5 l6 - l4 max } sp4
+                            l4 (&gt;K:COWLFLAP2_SET)
+                            l4 (&gt;L:Duckworks_Cowl_Position_2)
+                        }
+                    }
+                    (A:RECIP ENG COWL FLAP POSITION:1, percent) sp2
+                    (L:DC3_lever_cowl_flaps0, number) 0 == l2 0.1 &gt; and
+                    (L:DC3_lever_cowl_flaps0, number) 3 == if{
+                        (A:AIRSPEED INDICATED, mph) 161 &gt; if{
+                            14500 (E:SIMULATION TIME, seconds) 8 * sin 1800 * +
+                        } els{ 16383 } 16383 / 100 * l2 - abs 0.1 &gt;
+                    } els{ 0 } or (L:Lovis_Persistence_Ready, number) 2 == and if{
+                        (A:HYDRAULIC ACTUATOR ACTIVE:'CowlFlap1'_n, bool) 0 == if{
+                            1 'CowlFlap1'_n (&gt;K:2:HYDRAULIC_ACTUATOR_ACTIVE_SET)
+                        }
+                        1 (&gt;L:Lovis_Hyd_Cowl1Active, bool)
+                    } els{
+                        (A:HYDRAULIC ACTUATOR ACTIVE:'CowlFlap1'_n, bool) if{
+                            0 'CowlFlap1'_n (&gt;K:2:HYDRAULIC_ACTUATOR_ACTIVE_SET)
+                        }
+                        0 (&gt;L:Lovis_Hyd_Cowl1Active, bool)
+                    }
+                    (A:RECIP ENG COWL FLAP POSITION:2, percent) sp2
+                    (L:DC3_lever_cowl_flaps1, number) 0 == l2 0.1 &gt; and
+                    (L:DC3_lever_cowl_flaps1, number) 3 == if{
+                        (A:AIRSPEED INDICATED, mph) 161 &gt; if{
+                            14500 (E:SIMULATION TIME, seconds) 8 * cos 1800 * +
+                        } els{ 16383 } 16383 / 100 * l2 - abs 0.1 &gt;
+                    } els{ 0 } or (L:Lovis_Persistence_Ready, number) 2 == and if{
+                        (A:HYDRAULIC ACTUATOR ACTIVE:'CowlFlap2'_n, bool) 0 == if{
+                            1 'CowlFlap2'_n (&gt;K:2:HYDRAULIC_ACTUATOR_ACTIVE_SET)
+                        }
+                        1 (&gt;L:Lovis_Hyd_Cowl2Active, bool)
+                    } els{
+                        (A:HYDRAULIC ACTUATOR ACTIVE:'CowlFlap2'_n, bool) if{
+                            0 'CowlFlap2'_n (&gt;K:2:HYDRAULIC_ACTUATOR_ACTIVE_SET)
+                        }
+                        0 (&gt;L:Lovis_Hyd_Cowl2Active, bool)
+                    }
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+</ModelBehaviors>

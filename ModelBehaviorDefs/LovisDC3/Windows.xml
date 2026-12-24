@@ -1,0 +1,54 @@
+<ModelBehaviors>
+    <Template Name="Lovis_Window_Toggle_Interaction">
+        <UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+            <NO_HIGHLIGHT_NODE_ID>True</NO_HIGHLIGHT_NODE_ID>
+            <LEFT_SINGLE_CODE>
+                (L:Duckworks_#ID#_sliding_window, number) 0 &gt; if{ 0 } els{ 100 }
+                (&gt;L:Duckworks_#ID#_sliding_window, number)
+            </LEFT_SINGLE_CODE>
+        </UseTemplate>
+    </Template>
+    <Template Name="Lovis_Side_Window_Click">
+        <Component ID="MouseZone_DC3_#ID#Slider" Node="MouseZone_DC3_#ID#Slider">
+            <UseTemplate Name="Lovis_Window_Toggle_Interaction"/>
+            <Component ID="Lovis_Window_Glass_Click_#ID#" Node="#GLASS_NODE_ID#">
+                <UseTemplate Name="Lovis_Window_Toggle_Interaction"/>
+            </Component>
+            <UseTemplate Name="ASOBO_GT_Anim_Code">
+                <ANIM_NAME>DC3_#ID#_sliding_window</ANIM_NAME>
+                <ANIM_CODE>(L:Lovis_Window_#ID#_Position, number)</ANIM_CODE>
+                <ANIM_LENGTH>100</ANIM_LENGTH>
+                <ANIM_LAG>0</ANIM_LAG>
+            </UseTemplate>
+            <UseTemplate Name="ASOBO_GT_Update">
+                <FREQUENCY>30</FREQUENCY>
+                <UPDATE_CODE>
+                    (E:ABSOLUTE TIME, seconds) sp0
+                    l0 (L:Lovis_Window_#ID#_Clock, seconds) - 0 max 0.1 min sp1
+                    l0 (&gt;L:Lovis_Window_#ID#_Clock, seconds)
+                    (L:Duckworks_#ID#_sliding_window, number) 0 max 100 min sp2
+                    (L:Lovis_Window_#ID#_Initialized, bool) ! if{
+                        l2 (&gt;L:Lovis_Window_#ID#_Position, number)
+                        0 (&gt;L:Lovis_Window_#ID#_Closing, bool)
+                        1 (&gt;L:Lovis_Window_#ID#_Initialized, bool)
+                    } els{
+                        (L:Lovis_Window_#ID#_Position, number) sp3
+                        (L:Lovis_Window_#ID#_Position, number) l2 &lt; if{
+                            (L:Lovis_Window_#ID#_Position, number) l1 100 * + l2 min
+                        } els{
+                            (L:Lovis_Window_#ID#_Position, number) l1 100 * - l2 max
+                        }
+                        (&gt;L:Lovis_Window_#ID#_Position, number)
+                        l1 0 &gt; if{
+                            (L:Lovis_Window_#ID#_Position, number) l3 &lt;
+                            (L:Lovis_Window_#ID#_Position, number) 50 &lt;= and
+                            (&gt;L:Lovis_Window_#ID#_Closing, bool)
+                        }
+                    }
+                    (L:Lovis_Window_#ID#_Position, number) 0 &gt;
+                    (&gt;L:DC3_#ID#_sliding_window, number)
+                </UPDATE_CODE>
+            </UseTemplate>
+        </Component>
+    </Template>
+</ModelBehaviors>
