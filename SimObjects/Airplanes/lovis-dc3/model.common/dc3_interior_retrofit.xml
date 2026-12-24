@@ -35,14 +35,14 @@
 <Component ID="Lovis_Cabin_Heating_System">
     <UseTemplate Name="Lovis_Cabin_Heating"/>
 </Component>
-<Component ID="Lovis_Fire_Warning_Panel">
-    <UseTemplate Name="Lovis_Fire_Warning_Panel"/>
-</Component>
-
 <Component ID="Lovis_Cart_Deployed_Indicator" Node="hornswitch">
     <UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
         <EMISSIVE_CODE>(L:DUCKWORKS_SWITCH_BATCART_Position, number) 0 ==</EMISSIVE_CODE>
     </UseTemplate>
+</Component>
+
+<Component ID="Lovis_Fire_Warning_Panel">
+    <UseTemplate Name="Lovis_Fire_Warning_Panel"/>
 </Component>
 
 <!-- Retrofit: Sperry A-3 gyropilot removed. Every Sperry switch, knob, gyro face and lamp is
@@ -2189,8 +2189,8 @@
                 <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
                 <TOOLTIP_TITLE>'Pilot Side Window'</TOOLTIP_TITLE>
                 <TOOLTIPID>Pilot side window</TOOLTIPID>
-                <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-                <TT_DESCRIPTION>'Click to open or close'</TT_DESCRIPTION>
+                <MATHUP>(L:Duckworks_Pilot_sliding_window) 4 - 0 max (&gt;L:Duckworks_Pilot_sliding_window)</MATHUP>
+                <MATHDOWN>(L:Duckworks_Pilot_sliding_window) 4 + 100 min (&gt;L:Duckworks_Pilot_sliding_window)</MATHDOWN>
             </UseTemplate>
             <UseTemplate Name="Lovis_Side_Window_Click">
                 <ID>CoPilot</ID>
@@ -2198,8 +2198,8 @@
                 <TOOLTIP_TITLE_IS_DYNAMIC>True</TOOLTIP_TITLE_IS_DYNAMIC>
                 <TOOLTIP_TITLE>'Copilot Side Window'</TOOLTIP_TITLE>
                 <TOOLTIPID>Copilot side window</TOOLTIPID>
-                <TT_DESCRIPTION_IS_DYNAMIC>True</TT_DESCRIPTION_IS_DYNAMIC>
-                <TT_DESCRIPTION>'Click to open or close'</TT_DESCRIPTION>
+                <MATHUP>(L:Duckworks_CoPilot_sliding_window) 4 + 100 min (&gt;L:Duckworks_CoPilot_sliding_window)</MATHUP>
+                <MATHDOWN>(L:Duckworks_CoPilot_sliding_window) 4 - 0 max (&gt;L:Duckworks_CoPilot_sliding_window)</MATHDOWN>
             </UseTemplate>
             <!-- Cargo Visibility-->
             <UseTemplate Name="Duckworks_Cargo_Visibility_Template">

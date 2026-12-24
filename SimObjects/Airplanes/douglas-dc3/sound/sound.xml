@@ -85,6 +85,7 @@
             <WwiseRTPC LocalVar="DC3_Pilot_window"                  Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_FRONT_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
             <WwiseRTPC LocalVar="DC3_Pilot_sliding_window"          Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_SIDE_LEFT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
         </Sound>
+        
         <Sound WwiseData="true" EngineIndex="1" WwiseEvent="Propeller" CustomSuffix="int" ConeHeading="0" FadeOutType="2" FadeOutTime="0.2" RPMMin="500" ViewPoint="Inside">
             <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
             <WwiseRTPC SimVar="ENG TORQUE"                          Units="NEWTON METERS"   Index="1" RTPCName="SIMVAR_ENG_TORQUE_NM"/>
@@ -137,6 +138,7 @@
             <WwiseRTPC LocalVar="DC3_CoPilot_window"                Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_FRONT_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
             <WwiseRTPC LocalVar="DC3_CoPilot_sliding_window"        Units="BOOLEAN"         Index="0" RTPCName="SIMVAR_WINDOW_SIDE_RIGHT_OPEN" RTPCAttackTime="0.25" RTPCReleaseTime="0.25"/>
         </Sound>
+        
         <Sound WwiseData="true" EngineIndex="2" WwiseEvent="Propeller" CustomSuffix="int" ConeHeading="0" FadeOutType="2" FadeOutTime="0.2" RPMMin="500" ViewPoint="Inside">
             <WwiseRTPC SimVar="AIRSPEED TRUE"                       Units="KNOTS"           Index="0" RTPCName="SIMVAR_AIRSPEED_TRUE"/>
             <WwiseRTPC SimVar="ENG TORQUE"                          Units="NEWTON METERS"   Index="2" RTPCName="SIMVAR_ENG_TORQUE_NM"/>
@@ -452,11 +454,11 @@
 
         <!-- Cockpit side window L -->
         <Sound WwiseData="true" WwiseEvent="side_window_slide_open"         NodeName="MouseZone_DC3_PilotSlider"    LocalVar="Duckworks_Pilot_sliding_window"     Continuous="false"><Range LowerBound="1"/></Sound>
-        <Sound WwiseData="true" WwiseEvent="side_window_slide_close"        NodeName="MouseZone_DC3_PilotSlider"    LocalVar="Lovis_Window_Pilot_Closing"         Continuous="false"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="side_window_slide_close" NodeName="MouseZone_DC3_PilotSlider" LocalVar="Lovis_Window_Pilot_Closing" Continuous="false"><Range LowerBound="1"/></Sound>
 
         <!-- Cockpit side window R -->
         <Sound WwiseData="true" WwiseEvent="side_window_slide_open"         NodeName="MouseZone_DC3_CoPilotSlider"  LocalVar="Duckworks_CoPilot_sliding_window"   Continuous="false"><Range LowerBound="1"/></Sound>
-        <Sound WwiseData="true" WwiseEvent="side_window_slide_close"        NodeName="MouseZone_DC3_CoPilotSlider"  LocalVar="Lovis_Window_CoPilot_Closing"       Continuous="false"><Range LowerBound="1"/></Sound>
+        <Sound WwiseData="true" WwiseEvent="side_window_slide_close" NodeName="MouseZone_DC3_CoPilotSlider" LocalVar="Lovis_Window_CoPilot_Closing" Continuous="false"><Range LowerBound="1"/></Sound>
 
         <!-- Rear passenger door -->
         <Sound WwiseData="true" WwiseEvent="rear_pax_door_open"             NodeName="PAXDoor_OPEN"                 LocalVar="SWITCH_Doormain"              Continuous="false"><Range LowerBound="1"/></Sound>
@@ -1486,7 +1488,7 @@
         -->
 
         <Sound WwiseData="true" WwiseEvent="side_window_slide_open" ViewPoint="Inside"/> 
-        <Sound WwiseData="true" WwiseEvent="side_window_slide_close" ViewPoint="All"/>
+        <Sound WwiseData="true" WwiseEvent="side_window_slide_close" ViewPoint="All"/> 
         <Sound WwiseData="true" WwiseEvent="trim_handle_rudder_move" ViewPoint="Inside"/>      
         <Sound WwiseData="true" WwiseEvent="selector_engine_fire_extinguisher" ViewPoint="Inside"/>
         <Sound WwiseData="true" WwiseEvent="valve_windshield_wiper_close" ViewPoint="Inside"/>

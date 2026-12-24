@@ -9,16 +9,117 @@
         <VISIBILITY_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and</VISIBILITY_CODE>
       </UseTemplate>
     </Component>
+    <Component ID="Lovis_Preheater_Covers" Node="Lovis_Engine_Covers">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Preheat_Classic, number) 1 == if{ (L:Lovis_Engine_Covers_Installed, number) 1 == } els{ (L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and }</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Classic_Extras" Node="Lovis_Classic_Preheater_Extras">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and (L:Lovis_Preheat_Classic, number) 1 == and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Classic_Cover_Extras" Node="Lovis_Classic_Cover_Extras">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Engine_Covers_Installed, number) 1 == (L:Lovis_Preheat_Classic, number) 1 == and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Paint_Military_0" Node="Heater_0">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and (L:Lovis_Preheat_Classic, number) 1 == (L:Lovis_Airframe_Civil, bool) 1 == and ! and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Paint_Civil_0" Node="Heater_Civil_0">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and (L:Lovis_Preheat_Classic, number) 1 == (L:Lovis_Airframe_Civil, bool) 1 == and and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Legacy_Hose_0" Node="Hose_0">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and (L:Lovis_Preheat_Classic, number) 1 != and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Legacy_Front_left_0" Node="Cover_front_left_0">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and (L:Lovis_Preheat_Classic, number) 1 != and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Legacy_Front_right_0" Node="Cover_front_right_0">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and (L:Lovis_Preheat_Classic, number) 1 != and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Paint_Military_1" Node="Heater_1">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and (L:Lovis_Preheat_Classic, number) 1 == (L:Lovis_Airframe_Civil, bool) 1 == and ! and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Paint_Civil_1" Node="Heater_Civil_1">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and (L:Lovis_Preheat_Classic, number) 1 == (L:Lovis_Airframe_Civil, bool) 1 == and and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Legacy_Hose_1" Node="Hose_1">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and (L:Lovis_Preheat_Classic, number) 1 != and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Legacy_Front_left_1" Node="Cover_front_left_1">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and (L:Lovis_Preheat_Classic, number) 1 != and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Legacy_Front_right_1" Node="Cover_front_right_1">
+      <UseTemplate Name="ASOBO_GT_Visibility_Code">
+        <VISIBILITY_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and (L:Lovis_Preheat_Classic, number) 1 != and</VISIBILITY_CODE>
+      </UseTemplate>
+    </Component>
     <Component ID="Lovis_Preheater_Exhaust_0" Node="Lovis_Preheater_Exhaust_0">
       <UseTemplate Name="ASOBO_GT_FX">
-        <FX_GUID>{07E2893C-247A-4A87-B857-5B56BCCDEF54}</FX_GUID>
-        <FX_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and</FX_CODE>
+        <FX_GUID>{CE420D0A-0446-4B53-A053-16600419C383}</FX_GUID>
+        <FX_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and (L:Lovis_Preheat_Classic, number) 1 != and</FX_CODE>
       </UseTemplate>
     </Component>
     <Component ID="Lovis_Preheater_Exhaust_1" Node="Lovis_Preheater_Exhaust_1">
       <UseTemplate Name="ASOBO_GT_FX">
-        <FX_GUID>{07E2893C-247A-4A87-B857-5B56BCCDEF54}</FX_GUID>
-        <FX_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and</FX_CODE>
+        <FX_GUID>{CE420D0A-0446-4B53-A053-16600419C383}</FX_GUID>
+        <FX_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and (L:Lovis_Preheat_Classic, number) 1 != and</FX_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Classic_Exhaust_0" Node="Lovis_Preheater_Classic_Exhaust_0">
+      <UseTemplate Name="ASOBO_GT_FX">
+        <FX_GUID>{CE420D0A-0446-4B53-A053-16600419C383}</FX_GUID>
+        <FX_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and (L:Lovis_Preheat_Classic, number) 1 == and</FX_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Classic_Exhaust_1" Node="Lovis_Preheater_Classic_Exhaust_1">
+      <UseTemplate Name="ASOBO_GT_FX">
+        <FX_GUID>{CE420D0A-0446-4B53-A053-16600419C383}</FX_GUID>
+        <FX_CODE>(L:Lovis_Preheat_Connected, number) 1 == (L:Lovis_Persistence_Ready, number) 1 == (L:Lovis_Persistence_Ready, number) 2 == or and (A:SIM ON GROUND, bool) and (A:BRAKE PARKING INDICATOR, bool) and (A:GROUND VELOCITY, knots) 0.5 &lt; and (A:GENERAL ENG RPM:1, rpm) 1 &lt; and (A:GENERAL ENG RPM:2, rpm) 1 &lt; and (A:GENERAL ENG COMBUSTION:1, bool) ! and (A:GENERAL ENG COMBUSTION:2, bool) ! and (A:GENERAL ENG STARTER:1, bool) ! and (A:GENERAL ENG STARTER:2, bool) ! and (A:GENERAL ENG STARTER ACTIVE:1, bool) ! and (A:GENERAL ENG STARTER ACTIVE:2, bool) ! and (L:Lovis_Preheat_Classic, number) 1 == and</FX_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Unit_1_Height" Node="Lovis_Preheater_Unit_1">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Preheater_Unit_1_Height</ANIM_NAME>
+        <ANIM_CODE>(A:CONTACT POINT COMPRESSION:1, percent over 100) 0 max 1 min 0.5364479999999999 * (A:PLANE PITCH DEGREES, degrees) abs 11.5 - 0.046257533414805284 * - 0 max 0.5364479999999999 min 0.5364479999999999 / 100 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Classic_Preheater_Unit_1_Height" Node="Lovis_Classic_Preheater_Unit_1">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Classic_Preheater_Unit_1_Height</ANIM_NAME>
+        <ANIM_CODE>(A:CONTACT POINT COMPRESSION:1, percent over 100) 0 max 1 min 0.5364479999999999 * (A:PLANE PITCH DEGREES, degrees) abs 11.5 - 0.046257533414805284 * - 0 max 0.5364479999999999 min 0.5364479999999999 / 100 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Preheater_Unit_2_Height" Node="Lovis_Preheater_Unit_2">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Preheater_Unit_2_Height</ANIM_NAME>
+        <ANIM_CODE>(A:CONTACT POINT COMPRESSION:2, percent over 100) 0 max 1 min 0.5364479999999999 * (A:PLANE PITCH DEGREES, degrees) abs 11.5 - 0.046257533414805284 * - 0 max 0.5364479999999999 min 0.5364479999999999 / 100 *</ANIM_CODE>
+      </UseTemplate>
+    </Component>
+    <Component ID="Lovis_Classic_Preheater_Unit_2_Height" Node="Lovis_Classic_Preheater_Unit_2">
+      <UseTemplate Name="ASOBO_GT_Anim_Code">
+        <ANIM_NAME>Lovis_Classic_Preheater_Unit_2_Height</ANIM_NAME>
+        <ANIM_CODE>(A:CONTACT POINT COMPRESSION:2, percent over 100) 0 max 1 min 0.5364479999999999 * (A:PLANE PITCH DEGREES, degrees) abs 11.5 - 0.046257533414805284 * - 0 max 0.5364479999999999 min 0.5364479999999999 / 100 *</ANIM_CODE>
       </UseTemplate>
     </Component>
     <Component ID="Lovis_Restraint_Visibility" Node="Lovis_Restraint_Equipment">

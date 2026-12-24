@@ -1,7 +1,0 @@
-<Project Version="2" Name="LoVisPreheaterEffects" FolderName="Packages">
-  <OutputDirectory>.</OutputDirectory>
-  <TemporaryOutputDirectory>_PackageInt</TemporaryOutputDirectory>
-  <Packages>
-    <Package>PackageDefinitions\lovis-preheater-effects.xml</Package>
-  </Packages>
-</Project>

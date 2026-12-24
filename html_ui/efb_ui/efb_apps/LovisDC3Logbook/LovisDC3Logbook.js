@@ -350,7 +350,7 @@ window.LovisAutomaticOwnerMetadata20261122={"packageVersion":"0.3.0","efbSourceI
     };
     Driver.prototype.parkedForControlRestore=function(read) {
         return read("MOTION SIMULATION","bool")===1&&read("SIM ON GROUND","bool")===1&&
-            read("BRAKE PARKING INDICATOR","bool")===1&&Math.abs(read("GPS GROUND SPEED","mph"))<=1&&
+            read("BRAKE PARKING INDICATOR","bool")===1&&Math.abs(read("GROUND VELOCITY","mph"))<=1&&
             [1,2].every(function(engine) {
                 return read("GENERAL ENG RPM:"+engine,"rpm")===0&&
                     read("GENERAL ENG COMBUSTION:"+engine,"bool")===0&&
@@ -560,6 +560,8 @@ window.LovisAutomaticOwnerMetadata20261122={"packageVersion":"0.3.0","efbSourceI
         if(pending.length)this.cockpitPending=pending;
     };
     Driver.prototype.saveCockpitValves=function() {
+        for(var engine=1;engine<=2;++engine)
+            if(this.read("L:DUCKWORKS_SWITCH_DC_GEN"+engine+"_Position","number")===2)return false;
         var values={version:1};
         cockpitControls.forEach(function(control) {
             if(control.classic&&this.gauge.aircraftVariant!=="classic")return;
@@ -899,7 +901,7 @@ window.LovisAutomaticOwnerMetadata20261122={"packageVersion":"0.3.0","efbSourceI
                     "GENERAL ENG STARTER ACTIVE:1","GENERAL ENG STARTER ACTIVE:2"].map(function(name) {
                     return read(name,name.indexOf("RPM:")!==-1?"rpm":"bool");
                 });
-                guard.splice(3,0,Math.round(read("GPS GROUND SPEED","mph")*100)/100);
+                guard.splice(3,0,Math.round(read("GROUND VELOCITY","mph")*100)/100);
                 error("cockpit_restore_interrupted:"+guard.join(","));
             }
             if(this.cockpitPending.every(function(control) {
@@ -913,7 +915,7 @@ window.LovisAutomaticOwnerMetadata20261122={"packageVersion":"0.3.0","efbSourceI
         }
         if(this.fuelRestorePending) {
             if(!owner.get("SIM ON GROUND","bool")||!owner.get("BRAKE PARKING INDICATOR","bool")||
-                Math.abs(owner.get("GPS GROUND SPEED","mph"))>1||
+                Math.abs(owner.get("GROUND VELOCITY","mph"))>1||
                 owner.get("GENERAL ENG RPM:1","rpm")!==0||owner.get("GENERAL ENG RPM:2","rpm")!==0||
                 owner.get("GENERAL ENG STARTER:1","bool")||owner.get("GENERAL ENG STARTER:2","bool")||
                 owner.get("GENERAL ENG STARTER ACTIVE:1","bool")||owner.get("GENERAL ENG STARTER ACTIVE:2","bool")||
@@ -963,7 +965,7 @@ window.LovisAutomaticOwnerMetadata20261122={"packageVersion":"0.3.0","efbSourceI
                     if(this.cockpitPending)return false;
                 }
                 var safeFuelRestore=owner.get("BRAKE PARKING INDICATOR","bool")&&
-                    Math.abs(owner.get("GPS GROUND SPEED","mph"))<=1&&
+                    Math.abs(owner.get("GROUND VELOCITY","mph"))<=1&&
                     owner.get("GENERAL ENG RPM:1","rpm")===0&&owner.get("GENERAL ENG RPM:2","rpm")===0&&
                     !owner.get("GENERAL ENG STARTER:1","bool")&&!owner.get("GENERAL ENG STARTER:2","bool")&&
                     !owner.get("GENERAL ENG STARTER ACTIVE:1","bool")&&!owner.get("GENERAL ENG STARTER ACTIVE:2","bool");
